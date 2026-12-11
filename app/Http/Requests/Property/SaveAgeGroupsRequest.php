@@ -21,7 +21,7 @@ final class SaveAgeGroupsRequest extends FormRequest
         return [
             'groups' => ['present', 'array', 'max:10'],
             'groups.*.id' => ['nullable', 'integer'],
-            'groups.*.label' => ['required', 'string', 'max:50'],
+            'groups.*.label' => ['required', 'string', 'max:50', 'distinct:ignore_case'],
             'groups.*.max_age' => ['required', 'integer', 'min:0', 'max:17'],
         ];
     }

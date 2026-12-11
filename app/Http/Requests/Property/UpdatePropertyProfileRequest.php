@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Property;
 
+use App\Support\IsoCodes;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 
 final class UpdatePropertyProfileRequest extends FormRequest
@@ -26,7 +28,11 @@ final class UpdatePropertyProfileRequest extends FormRequest
             'city' => ['nullable', 'string', 'max:100'],
             'state_code' => ['nullable', 'string', 'max:50'],
             'postal_code' => ['nullable', 'string', 'max:20'],
-            'country_code' => ['sometimes', 'string', 'size:2', 'alpha'],
+            'country_code' => ['sometimes', 'string', 'size:2', 'alpha', static function (string $attribute, mixed $value, Closure $fail): void {
+                if (is_string($value) && ! IsoCodes::isCountry($value)) {
+                    $fail(__('Choose a valid country.'));
+                }
+            }],
             'contact_email' => ['nullable', 'email', 'max:255'],
             'contact_phone' => ['nullable', 'string', 'max:50'],
         ];

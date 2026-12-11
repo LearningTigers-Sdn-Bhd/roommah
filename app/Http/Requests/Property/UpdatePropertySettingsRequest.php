@@ -6,6 +6,8 @@ namespace App\Http\Requests\Property;
 
 use App\Enums\Property\Locale;
 use App\Enums\Property\WeekendNights;
+use App\Support\IsoCodes;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -22,7 +24,11 @@ final class UpdatePropertySettingsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'currency' => ['sometimes', 'string', 'size:3', 'alpha'],
+            'currency' => ['sometimes', 'string', 'size:3', 'alpha', static function (string $attribute, mixed $value, Closure $fail): void {
+                if (is_string($value) && ! IsoCodes::isCurrency($value)) {
+                    $fail(__('Choose a valid currency.'));
+                }
+            }],
             'time_zone' => ['sometimes', 'string', 'timezone:all'],
             'default_locale' => ['sometimes', 'string', Rule::enum(Locale::class)],
             'check_in_time' => ['sometimes', 'date_format:H:i'],

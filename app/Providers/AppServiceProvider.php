@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Pennant\Feature;
@@ -34,6 +35,15 @@ final class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
         $this->configureGates();
         $this->configurePennant();
+        $this->configureRoutePatterns();
+    }
+
+    /**
+     * Anything but a number in an id answers 404, not a PostgreSQL error.
+     */
+    private function configureRoutePatterns(): void
+    {
+        Route::patterns(array_fill_keys(['media', 'propertyGroup', 'staffInvitation', 'user'], '[0-9]{1,18}'));
     }
 
     private function configurePennant(): void

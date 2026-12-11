@@ -15,6 +15,7 @@ use App\Data\Property\PropertySettingData;
 use App\Enums\Property\PropertyStatus;
 use App\Enums\Property\PropertyType;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Property\AdminPropertyIndexRequest;
 use App\Models\Property\Property;
 use App\Models\Property\PropertyAgeGroup;
 use App\Models\Property\PropertyLicence;
@@ -29,7 +30,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 final class AdminPropertyController extends Controller
 {
-    public function index(Request $request, PropertyDirectory $directory): Response
+    public function index(AdminPropertyIndexRequest $request, PropertyDirectory $directory): Response
     {
         $search = $request->string('search')->toString();
         $status = $request->string('status')->toString();
