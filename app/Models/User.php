@@ -27,6 +27,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property CarbonImmutable|null $two_factor_confirmed_at
  * @property CarbonImmutable|null $deactivated_at
  * @property bool $email_device_check
+ * @property bool $is_admin
  * @property string|null $remember_token
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
@@ -43,6 +44,11 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->deactivated_at !== null;
     }
 
+    public function isPlatformAdmin(): bool
+    {
+        return $this->is_admin && ! $this->isDeactivated();
+    }
+
     /**
      * Get the attributes that should be cast.
      *
@@ -56,6 +62,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'two_factor_confirmed_at' => 'immutable_datetime',
             'deactivated_at' => 'immutable_datetime',
             'email_device_check' => 'boolean',
+            'is_admin' => 'boolean',
         ];
     }
 }

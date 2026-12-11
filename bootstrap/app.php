@@ -6,6 +6,7 @@ use App\Exceptions\ActionRefused;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\LogoutDeactivatedUsers;
+use App\Http\Middleware\RequireAdminTwoFactor;
 use App\Http\Middleware\TrackSignInActivity;
 use App\Http\Responses\ApiError;
 use App\Support\Toast;
@@ -34,6 +35,10 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+
+        $middleware->alias([
+            'admin.2fa' => RequireAdminTwoFactor::class,
+        ]);
 
         $middleware->web(append: [
             LogoutDeactivatedUsers::class,

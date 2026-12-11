@@ -13,6 +13,21 @@ declare namespace App {
                 resendInSeconds: number;
             };
         }
+        namespace Platform {
+            export type PlatformAdminData = {
+                id: number;
+                name: string;
+                email: string;
+                hasTwoFactor: boolean;
+                isDeactivated: boolean;
+                createdAt: string | null;
+            };
+            export type PlatformSettingsData = {
+                requireGoLiveApproval: boolean;
+                mediaDisk: App.Enums.Platform.MediaDisk;
+                r2Configured: boolean;
+            };
+        }
     }
     namespace Enums {
         namespace Accounts {
@@ -21,6 +36,9 @@ declare namespace App {
                 | 'failed'
                 | 'two_factor_failed'
                 | 'locked_out';
+        }
+        namespace Platform {
+            export type MediaDisk = 'local' | 'r2';
         }
     }
 }

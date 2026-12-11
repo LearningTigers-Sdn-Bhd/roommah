@@ -35,7 +35,16 @@ class UserFactory extends Factory
             'two_factor_confirmed_at' => null,
             'deactivated_at' => null,
             'email_device_check' => true,
+            'is_admin' => false,
         ];
+    }
+
+    public function admin(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'is_admin' => true,
+            'email_device_check' => false,
+        ]);
     }
 
     public function withoutDeviceCheck(): static

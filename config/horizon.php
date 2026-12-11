@@ -19,21 +19,6 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Platform Admins
-    |--------------------------------------------------------------------------
-    |
-    | Emails allowed to open Horizon outside local. Phase 01 replaces this
-    | with the platform admin accounts.
-    |
-    */
-
-    'admins' => array_values(array_filter(array_map(
-        fn (string $email): string => mb_strtolower(trim($email)),
-        explode(',', (string) env('HORIZON_ADMINS', '')),
-    ))),
-
-    /*
-    |--------------------------------------------------------------------------
     | Horizon Domain
     |--------------------------------------------------------------------------
     |

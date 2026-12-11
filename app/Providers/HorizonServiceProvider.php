@@ -11,24 +11,13 @@ use Laravel\Horizon\HorizonApplicationServiceProvider;
 final class HorizonServiceProvider extends HorizonApplicationServiceProvider
 {
     /**
-     * Horizon allows every user in local. Outside local the gate must pass.
+     * Horizon allows every user in local. Outside local only active platform admins pass.
      */
     protected function gate(): void
     {
         Gate::define(
             'viewHorizon',
-            fn (?User $user = null): bool => $user instanceof User && $this->isPlatformAdmin($user),
+            fn (?User $user = null): bool => $user instanceof User && $user->isPlatformAdmin(),
         );
-    }
-
-    /**
-     * Platform admin accounts arrive in phase 01. Until then the owner lists
-     * their emails in HORIZON_ADMINS.
-     */
-    private function isPlatformAdmin(User $user): bool
-    {
-        $admins = config('horizon.admins', []);
-
-        return $user->hasVerifiedEmail() && is_array($admins) && in_array(mb_strtolower($user->email), $admins, true);
     }
 }
