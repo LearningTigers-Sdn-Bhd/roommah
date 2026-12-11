@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\Catalogues\TransactionCategory;
 use App\Models\Catalogues\ChargeItem;
 use App\Models\Catalogues\Discount;
 use App\Models\Catalogues\PaymentMethod;
@@ -39,6 +40,26 @@ test('transaction code constraints refuse bad rows', function () {
     checkFails('transaction_codes', [...$base, 'code' => 'TAX_'.str_repeat('A', 50).'X']);
     DB::table('transaction_codes')->insert([...$base, 'code' => 'TAX_'.str_repeat('A', 50)]);
     expect(DB::table('transaction_codes')->where('code', 'like', 'TAX_%')->exists())->toBeTrue();
+});
+
+test('every transaction category case is accepted by the database', function () {
+    $property = PropertyTestHelper::createProperty();
+
+    foreach (TransactionCategory::cases() as $index => $category) {
+        DB::table('transaction_codes')->insert([
+            'property_id' => $property->id,
+            'system_key' => null,
+            'code' => 'CAT_'.$index,
+            'name' => 'Category '.$index,
+            'kind' => 'charge',
+            'category' => $category->value,
+            'is_system' => false,
+            'active' => true,
+        ]);
+    }
+
+    expect(DB::table('transaction_codes')->where('property_id', $property->id)->count())
+        ->toBe(count(TransactionCategory::cases()));
 });
 
 test('a used code cannot be deleted, and duplicates are stopped by the database', function () {

@@ -80,6 +80,21 @@ test('a charge item starts priced when charging, per item, and in the active lis
     ])->assertJsonValidationErrors(['name', 'code']);
 });
 
+test('creating a charge item with category transport works', function () {
+    $property = PropertyTestHelper::createProperty();
+    $owner = PropertyTestHelper::addStaff($property);
+
+    $this->actingAs($owner)->post(route('catalogues.charge-items.store', $property), [
+        'name' => 'Airport shuttle',
+        'code' => 'SHUTTLE',
+        'category' => TransactionCategory::Transport->value,
+    ])->assertRedirect(route('catalogues.charge-items.index', $property));
+
+    $item = $property->chargeItems()->with('transactionCode')->where('name', 'Airport shuttle')->firstOrFail();
+    expect($item->transactionCode->category)->toBe(TransactionCategory::Transport)
+        ->and($item->transactionCode->code)->toBe('SHUTTLE');
+});
+
 test('money follows the property currency decimals', function () {
     $property = PropertyTestHelper::createProperty();
     $property->settings()->update(['currency' => 'JPY']);
