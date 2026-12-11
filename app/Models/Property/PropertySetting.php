@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models\Property;
+
+use App\Enums\Property\Locale;
+use App\Enums\Property\WeekendNights;
+use Carbon\CarbonImmutable;
+use Database\Factories\Property\PropertySettingFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * @property int $id
+ * @property int $property_id
+ * @property string $currency
+ * @property string $time_zone
+ * @property Locale $default_locale
+ * @property string $check_in_time
+ * @property string $check_out_time
+ * @property int $arrival_grace_minutes
+ * @property bool $auto_assign_rooms
+ * @property WeekendNights $weekend_nights
+ * @property bool $allow_support_access
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
+ * @property-read Property $property
+ */
+#[Fillable([
+    'currency',
+    'time_zone',
+    'default_locale',
+    'check_in_time',
+    'check_out_time',
+    'arrival_grace_minutes',
+    'auto_assign_rooms',
+    'weekend_nights',
+    'allow_support_access',
+])]
+final class PropertySetting extends Model
+{
+    /** @use HasFactory<PropertySettingFactory> */
+    use HasFactory;
+
+    /**
+     * @return BelongsTo<Property, $this>
+     */
+    public function property(): BelongsTo
+    {
+        return $this->belongsTo(Property::class);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'property_id' => 'integer',
+            'default_locale' => Locale::class,
+            'arrival_grace_minutes' => 'integer',
+            'auto_assign_rooms' => 'boolean',
+            'weekend_nights' => WeekendNights::class,
+            'allow_support_access' => 'boolean',
+        ];
+    }
+}

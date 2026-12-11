@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Http\Controllers\Platform\AdminDashboardController;
 use App\Http\Controllers\Platform\PlatformAdminController;
 use App\Http\Controllers\Platform\PlatformSettingsController;
+use App\Http\Controllers\Property\AdminPropertyController;
+use App\Http\Controllers\Property\AdminPropertyMediaController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')
@@ -25,4 +27,20 @@ Route::prefix('admin')
         Route::put('/settings', [PlatformSettingsController::class, 'update'])
             ->middleware('admin.2fa')
             ->name('settings.update');
+
+        Route::get('/properties', [AdminPropertyController::class, 'index'])->name('properties.index');
+        Route::post('/properties', [AdminPropertyController::class, 'store'])
+            ->middleware('admin.2fa')
+            ->name('properties.store');
+        Route::get('/properties/{property}', [AdminPropertyController::class, 'show'])->name('properties.show');
+        Route::post('/properties/{property}/suspend', [AdminPropertyController::class, 'suspend'])
+            ->middleware('admin.2fa')
+            ->name('properties.suspend');
+        Route::post('/properties/{property}/reactivate', [AdminPropertyController::class, 'reactivate'])
+            ->middleware('admin.2fa')
+            ->name('properties.reactivate');
+        Route::get('/properties/{property}/logo', [AdminPropertyMediaController::class, 'logo'])
+            ->name('properties.logo');
+        Route::get('/properties/{property}/photos/{media}', [AdminPropertyMediaController::class, 'photo'])
+            ->name('properties.photos.show');
     });

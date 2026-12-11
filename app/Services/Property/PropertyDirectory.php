@@ -1,0 +1,95 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Property;
+
+use App\Enums\Property\PropertyStatus;
+use App\Enums\Property\PropertyType;
+use App\Models\Property\Property;
+use App\Support\SearchPattern;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Str;
+
+/**
+ * Admin property directory with safe search, allowlisted filters and sorts.
+ */
+final class PropertyDirectory
+{
+    public const int PER_PAGE = 25;
+
+    /** @var list<string> */
+    private const array ALLOWED_SORTS = ['code', 'name', 'created_at'];
+
+    /**
+     * @return LengthAwarePaginator<int, Property>
+     */
+    public function paginate(
+        ?string $search = null,
+        ?string $status = null,
+        ?string $type = null,
+        ?string $sort = null,
+    ): LengthAwarePaginator {
+        $query = Property::query();
+
+        if ($search !== null && trim($search) !== '') {
+            $this->applySearch($query, trim($search));
+        }
+
+        if ($status !== null && PropertyStatus::tryFrom($status) !== null) {
+            $query->where('status', $status);
+        }
+
+        if ($type !== null && PropertyType::tryFrom($type) !== null) {
+            $query->where('type', $type);
+        }
+
+        $this->applySort($query, $sort);
+
+        return $query->paginate(self::PER_PAGE)->withQueryString();
+    }
+
+    /**
+     * @param  Builder<Property>  $query
+     */
+    private function applySearch(Builder $query, string $search): void
+    {
+        if (preg_match('/^[A-Za-z]{2}[0-9]{4,}$/', $search) === 1) {
+            $query->where('code', Str::upper($search));
+
+            return;
+        }
+
+        $pattern = SearchPattern::contains($search);
+
+        $query->where(function (Builder $nested) use ($pattern): void {
+            $nested
+                ->whereRaw('name ILIKE ?', [$pattern])
+                ->orWhereRaw('city ILIKE ?', [$pattern]);
+        });
+    }
+
+    /**
+     * @param  Builder<Property>  $query
+     */
+    private function applySort(Builder $query, ?string $sort): void
+    {
+        if ($sort === null || $sort === '') {
+            $query->orderByDesc('created_at')->orderByDesc('id');
+
+            return;
+        }
+
+        $direction = str_starts_with($sort, '-') ? 'desc' : 'asc';
+        $column = ltrim($sort, '-');
+
+        if (! in_array($column, self::ALLOWED_SORTS, true)) {
+            $query->orderByDesc('created_at')->orderByDesc('id');
+
+            return;
+        }
+
+        $query->orderBy($column, $direction)->orderBy('id', $direction);
+    }
+}

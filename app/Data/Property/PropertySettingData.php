@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Data\Property;
+
+use App\Enums\Property\Locale;
+use App\Enums\Property\WeekendNights;
+use App\Models\Property\PropertySetting;
+use Spatie\LaravelData\Data;
+use Spatie\TypeScriptTransformer\Attributes\TypeScript;
+
+#[TypeScript]
+final class PropertySettingData extends Data
+{
+    public function __construct(
+        public string $currency,
+        public string $time_zone,
+        public Locale $default_locale,
+        public string $check_in_time,
+        public string $check_out_time,
+        public int $arrival_grace_minutes,
+        public bool $auto_assign_rooms,
+        public WeekendNights $weekend_nights,
+        public bool $allow_support_access,
+    ) {}
+
+    public static function fromSetting(PropertySetting $setting): self
+    {
+        return new self(
+            currency: $setting->currency,
+            time_zone: $setting->time_zone,
+            default_locale: $setting->default_locale,
+            check_in_time: substr($setting->check_in_time, 0, 5),
+            check_out_time: substr($setting->check_out_time, 0, 5),
+            arrival_grace_minutes: $setting->arrival_grace_minutes,
+            auto_assign_rooms: $setting->auto_assign_rooms,
+            weekend_nights: $setting->weekend_nights,
+            allow_support_access: $setting->allow_support_access,
+        );
+    }
+}

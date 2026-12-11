@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Models\Platform\PlatformSetting;
+use App\Models\Property\Property;
+use App\Models\Property\PropertyAgeGroup;
+use App\Models\Property\PropertyLicence;
+use App\Models\Property\PropertySetting;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\Response;
@@ -44,7 +49,14 @@ final class AppServiceProvider extends ServiceProvider
 
         // Class names never reach the database. Modules add their alias with
         // their first polymorphic relation.
-        Relation::enforceMorphMap([]);
+        Relation::enforceMorphMap([
+            'user' => User::class,
+            'platform_setting' => PlatformSetting::class,
+            'property' => Property::class,
+            'property_setting' => PropertySetting::class,
+            'property_age_group' => PropertyAgeGroup::class,
+            'property_licence' => PropertyLicence::class,
+        ]);
 
         DB::prohibitDestructiveCommands(
             app()->isProduction(),

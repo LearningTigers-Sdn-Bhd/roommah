@@ -1,0 +1,145 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models\Property;
+
+use App\Enums\Property\PropertyStatus;
+use App\Enums\Property\PropertyType;
+use Carbon\CarbonImmutable;
+use Database\Factories\Property\PropertyFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Str;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
+
+/**
+ * @property int $id
+ * @property string $code
+ * @property string $name
+ * @property PropertyType|null $type
+ * @property PropertyStatus $status
+ * @property string|null $address_line1
+ * @property string|null $address_line2
+ * @property string|null $city
+ * @property string|null $state_code
+ * @property string|null $postal_code
+ * @property string|null $country_code
+ * @property string|null $contact_email
+ * @property string|null $contact_phone
+ * @property string|null $legal_name
+ * @property string|null $registration_number
+ * @property string|null $tin
+ * @property string|null $about
+ * @property CarbonImmutable|null $onboarding_started_at
+ * @property CarbonImmutable|null $went_live_at
+ * @property CarbonImmutable|null $suspended_at
+ * @property PropertyStatus|null $suspended_from_status
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
+ * @property-read PropertySetting|null $settings
+ */
+#[Fillable([
+    'name',
+    'type',
+    'address_line1',
+    'address_line2',
+    'city',
+    'state_code',
+    'postal_code',
+    'country_code',
+    'contact_email',
+    'contact_phone',
+    'legal_name',
+    'registration_number',
+    'tin',
+    'about',
+])]
+final class Property extends Model implements HasMedia
+{
+    /** @use HasFactory<PropertyFactory> */
+    use HasFactory, InteractsWithMedia;
+
+    public const string CODE_PREFIX = 'RH';
+
+    public const string LOGO = 'logo';
+
+    public const string PHOTOS = 'photos';
+
+    public const int PHOTO_LIMIT = 20;
+
+    public function getRouteKeyName(): string
+    {
+        return 'code';
+    }
+
+    /**
+     * @param  mixed  $value
+     * @param  string|null  $field
+     */
+    public function resolveRouteBinding($value, $field = null): ?Model
+    {
+        $column = $field ?? $this->getRouteKeyName();
+
+        if ($column === 'code' && is_string($value)) {
+            $value = Str::upper(trim($value));
+        }
+
+        return $this->where($column, $value)->first();
+    }
+
+    public function registerMediaCollections(): void
+    {
+        $disk = (string) config('media-library.disk_name', 'local');
+
+        $this->addMediaCollection(self::LOGO)
+            ->singleFile()
+            ->useDisk($disk);
+
+        $this->addMediaCollection(self::PHOTOS)
+            ->useDisk($disk);
+    }
+
+    /**
+     * @return HasOne<PropertySetting, $this>
+     */
+    public function settings(): HasOne
+    {
+        return $this->hasOne(PropertySetting::class);
+    }
+
+    /**
+     * @return HasMany<PropertyAgeGroup, $this>
+     */
+    public function ageGroups(): HasMany
+    {
+        return $this->hasMany(PropertyAgeGroup::class)->orderBy('min_age');
+    }
+
+    /**
+     * @return HasMany<PropertyLicence, $this>
+     */
+    public function licences(): HasMany
+    {
+        return $this->hasMany(PropertyLicence::class)->orderBy('position');
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'type' => PropertyType::class,
+            'status' => PropertyStatus::class,
+            'suspended_from_status' => PropertyStatus::class,
+            'onboarding_started_at' => 'immutable_datetime',
+            'went_live_at' => 'immutable_datetime',
+            'suspended_at' => 'immutable_datetime',
+        ];
+    }
+}

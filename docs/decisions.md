@@ -18,6 +18,7 @@ Add a row when you choose something another agent must know. Never edit an old r
 | D-012 | 2026-12-11 | Replaces D-008. Meals, packages, boats and facilities are required. Only the kiosk and card hardware wait, in phase 25                     | Owner's decision                                                                 |
 | D-013 | 2026-12-11 | Horizon outside local admits the emails in `HORIZON_ADMINS` until phase 01 adds platform admin accounts                                    | Phase 00 has no roles yet, and Horizon must not be open to every user            |
 | D-014 | 2026-12-11 | Replaces D-013. Horizon outside local admits platform admins with two-factor. An admin without two-factor gets the emailed new-device code | estatell lets admins skip the code, so a stolen password alone would be enough   |
+| D-015 | 2026-12-11 | Replaces D-007. Property code prefix is `RH` with a counter starting at 1101                                                               | Owner's decision for Roommah property codes                                      |
 
 ## Open questions for the owner
 

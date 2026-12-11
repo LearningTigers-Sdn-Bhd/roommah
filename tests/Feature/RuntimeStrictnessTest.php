@@ -12,7 +12,11 @@ test('models are strict and enforce a morph map outside production', function ()
         ->and(Model::preventsSilentlyDiscardingAttributes())->toBeTrue()
         ->and(Model::preventsAccessingMissingAttributes())->toBeTrue();
 
-    expect(fn (): string => (new User)->getMorphClass())
+    expect((new User)->getMorphClass())->toBe('user');
+
+    $unmappedModel = new class extends Model {};
+
+    expect(fn (): string => $unmappedModel->getMorphClass())
         ->toThrow(ClassMorphViolationException::class);
 });
 

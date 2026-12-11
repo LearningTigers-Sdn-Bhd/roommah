@@ -28,6 +28,73 @@ declare namespace App {
                 r2Configured: boolean;
             };
         }
+        namespace Property {
+            export type AdminPropertyDetailData = {
+                id: number;
+                code: string;
+                name: string;
+                type: App.Enums.Property.PropertyType | null;
+                status: App.Enums.Property.PropertyStatus;
+                address_line1: string | null;
+                address_line2: string | null;
+                city: string | null;
+                state_code: string | null;
+                postal_code: string | null;
+                country_code: string | null;
+                contact_email: string | null;
+                contact_phone: string | null;
+                legal_name: string | null;
+                registration_number: string | null;
+                tin: string | null;
+                about: string | null;
+                onboarding_started_at: string | null;
+                went_live_at: string | null;
+                suspended_at: string | null;
+                created_at: string;
+            };
+            export type AdminPropertyRowData = {
+                id: number;
+                code: string;
+                name: string;
+                type: App.Enums.Property.PropertyType | null;
+                status: App.Enums.Property.PropertyStatus;
+                city: string | null;
+                country_code: string | null;
+                created_at: string;
+            };
+            export type PropertyAgeGroupData = {
+                id: number;
+                label: string;
+                min_age: number;
+                max_age: number;
+            };
+            export type PropertyLicenceData = {
+                id: number;
+                issuer: string;
+                number: string;
+                expires_on: string | null;
+                show_on_documents: boolean;
+                position: number;
+            };
+            export type PropertyMediaData = {
+                id: number;
+                url: string;
+                mime_type: string | null;
+                size: number;
+                order: number;
+            };
+            export type PropertySettingData = {
+                currency: string;
+                time_zone: string;
+                default_locale: App.Enums.Property.Locale;
+                check_in_time: string;
+                check_out_time: string;
+                arrival_grace_minutes: number;
+                auto_assign_rooms: boolean;
+                weekend_nights: App.Enums.Property.WeekendNights;
+                allow_support_access: boolean;
+            };
+        }
     }
     namespace Enums {
         namespace Accounts {
@@ -39,6 +106,17 @@ declare namespace App {
         }
         namespace Platform {
             export type MediaDisk = 'local' | 'r2';
+        }
+        namespace Property {
+            export type Locale = 'en' | 'ms';
+            export type PropertyStatus = 'onboarding' | 'live' | 'suspended';
+            export type PropertyType =
+                | 'hotel'
+                | 'hostel'
+                | 'resort'
+                | 'serviced_apartment'
+                | 'homestay';
+            export type WeekendNights = 'fri_sat' | 'sat_sun';
         }
     }
 }

@@ -24,9 +24,16 @@ final class UpdatePlatformSettings
 
             if ($updates !== []) {
                 $settings->fill($updates);
+                $dirty = $settings->getDirty();
 
-                if ($settings->isDirty()) {
+                if ($dirty !== []) {
                     $settings->save();
+
+                    activity()
+                        ->performedOn($settings)
+                        ->event('platform.settings.updated')
+                        ->withProperties(['changed' => array_keys($dirty)])
+                        ->log('Platform settings updated');
                 }
             }
 
