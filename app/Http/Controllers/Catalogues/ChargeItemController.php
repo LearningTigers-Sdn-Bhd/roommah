@@ -8,6 +8,7 @@ use App\Actions\Catalogues\CreateChargeItem;
 use App\Actions\Catalogues\ReorderChargeItems;
 use App\Actions\Catalogues\UpdateChargeItem;
 use App\Data\Catalogues\ChargeItemData;
+use App\Data\Catalogues\TaxOptionData;
 use App\Data\Property\PropertyAgeGroupData;
 use App\Enums\Catalogues\ChargingUnit;
 use App\Enums\Catalogues\TransactionCategory;
@@ -32,6 +33,7 @@ final class ChargeItemController extends Controller
             ->with([
                 'transactionCode.versions.changedBy',
                 'childPrices.ageGroup',
+                'taxes',
             ])
             ->orderByDesc('active')
             ->ordered()
@@ -43,6 +45,8 @@ final class ChargeItemController extends Controller
                 ->map(static fn ($group): PropertyAgeGroupData => PropertyAgeGroupData::fromAgeGroup($group))->all(),
             'units' => ChargingUnit::options(),
             'categories' => TransactionCategory::chargeItemOptions(),
+            'taxOptions' => $property->taxes()->orderBy('name')->get()
+                ->map(static fn ($tax): TaxOptionData => TaxOptionData::fromTax($tax))->all(),
             'currency' => $property->settings()->value('currency'),
             'currencyDecimals' => CatalogueRules::currencyDecimals($property),
         ]);

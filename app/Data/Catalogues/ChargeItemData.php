@@ -14,6 +14,7 @@ final class ChargeItemData extends Data
     /**
      * @param  list<ChargeItemChildPriceData>  $child_prices
      * @param  list<TransactionCodeVersionData>  $code_versions
+     * @param  list<int>  $tax_ids
      */
     public function __construct(
         public int $id,
@@ -35,6 +36,7 @@ final class ChargeItemData extends Data
         public bool $active,
         public array $child_prices,
         public array $code_versions,
+        public array $tax_ids,
     ) {}
 
     public static function fromItem(ChargeItem $item): self
@@ -64,6 +66,7 @@ final class ChargeItemData extends Data
                 ->sortByDesc('effective_from')
                 ->map(static fn ($version): TransactionCodeVersionData => TransactionCodeVersionData::fromVersion($version))
                 ->all()),
+            tax_ids: array_values($item->taxes->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all()),
         );
     }
 }

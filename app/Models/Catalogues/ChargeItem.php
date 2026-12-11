@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -81,6 +82,14 @@ final class ChargeItem extends Model
     public function childPrices(): HasMany
     {
         return $this->hasMany(ChargeItemChildPrice::class);
+    }
+
+    /**
+     * @return BelongsToMany<Tax, $this>
+     */
+    public function taxes(): BelongsToMany
+    {
+        return $this->belongsToMany(Tax::class, 'tax_transaction_code', 'transaction_code_id', 'tax_id', 'transaction_code_id');
     }
 
     /**

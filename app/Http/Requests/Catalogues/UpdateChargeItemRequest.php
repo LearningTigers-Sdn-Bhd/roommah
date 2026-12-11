@@ -59,6 +59,11 @@ final class UpdateChargeItemRequest extends FormRequest
             'auto_add_channels' => ['sometimes', 'boolean'],
             'housekeeping_item' => ['sometimes', 'boolean'],
             'active' => ['required', 'boolean'],
+            'tax_ids' => ['sometimes', 'array'],
+            'tax_ids.*' => [
+                'integer', 'distinct',
+                Rule::exists('taxes', 'id')->where('property_id', $property->id),
+            ],
             'child_prices' => [
                 'sometimes', 'array',
                 function (string $attribute, mixed $value, Closure $fail) use ($property): void {
@@ -90,8 +95,7 @@ final class UpdateChargeItemRequest extends FormRequest
                     }
                 },
             ],
-            'child_prices.*.value' => [
-                'required_if:child_prices.*.pricing,percent,fixed', 'nullable', 'numeric',
+            'child_prices.*.value' => ['required_if:child_prices.*.pricing,percent,fixed', 'nullable', 'numeric',
                 function (string $attribute, mixed $value, Closure $fail) use ($property): void {
                     $index = explode('.', $attribute)[1];
                     $pricing = $this->input("child_prices.{$index}.pricing");

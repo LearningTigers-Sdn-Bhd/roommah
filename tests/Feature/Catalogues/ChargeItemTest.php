@@ -10,6 +10,7 @@ use App\Enums\Catalogues\TransactionCategory;
 use App\Enums\Staff\DefaultRoleEnum;
 use App\Exceptions\ActionRefused;
 use App\Models\Catalogues\ChargeItem;
+use App\Models\Catalogues\Tax;
 use App\Models\Catalogues\TransactionCode;
 use App\Models\Platform\Activity;
 use App\Models\Property\PropertyAgeGroup;
@@ -232,4 +233,29 @@ test('a new age group adds a child price and marks the item for review', functio
     $item->refresh();
     expect($item->childPrices()->count())->toBe(3)
         ->and($item->needs_child_price_review)->toBeTrue();
+});
+
+test('a charge item applies taxes from the same property only', function () {
+    $property = PropertyTestHelper::createProperty();
+    $owner = PropertyTestHelper::addStaff($property);
+    $item = ChargeItem::factory()->create(['property_id' => $property->id]);
+    $first = Tax::factory()->create(['property_id' => $property->id]);
+    $second = Tax::factory()->create(['property_id' => $property->id]);
+
+    $payload = cataloguePayload($item, ['tax_ids' => [$first->id, $second->id]]);
+    $this->actingAs($owner)->put(route('catalogues.charge-items.update', [$property, $item]), $payload)->assertRedirect();
+
+    expect($item->taxes()->orderBy('taxes.id')->pluck('taxes.id')->all())->toBe([$first->id, $second->id]);
+
+    $logCount = Activity::query()->where('event', 'charge_item.updated')->count();
+    $this->actingAs($owner)->put(route('catalogues.charge-items.update', [$property, $item]), $payload)->assertRedirect();
+    expect(Activity::query()->where('event', 'charge_item.updated')->count())->toBe($logCount);
+
+    $this->actingAs($owner)->put(route('catalogues.charge-items.update', [$property, $item]), cataloguePayload($item, ['tax_ids' => [$first->id]]))
+        ->assertRedirect();
+    expect($item->taxes()->pluck('taxes.id')->all())->toBe([$first->id]);
+
+    $foreignTax = Tax::factory()->create();
+    $this->actingAs($owner)->putJson(route('catalogues.charge-items.update', [$property, $item]), cataloguePayload($item, ['tax_ids' => [$foreignTax->id]]))
+        ->assertJsonValidationErrors('tax_ids.0');
 });

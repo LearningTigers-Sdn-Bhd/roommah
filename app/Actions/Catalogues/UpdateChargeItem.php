@@ -80,16 +80,27 @@ final class UpdateChargeItem
         }
 
         $childPrices = $attributes['child_prices'] ?? null;
-        unset($attributes['code'], $attributes['category'], $attributes['child_prices']);
+        $taxIds = null;
+        if (array_key_exists('tax_ids', $attributes)) {
+            $taxIds = [];
+            foreach ((array) $attributes['tax_ids'] as $id) {
+                $taxIds[] = (int) $id;
+            }
+        }
+        unset($attributes['code'], $attributes['category'], $attributes['child_prices'], $attributes['tax_ids']);
 
         $chargeItem->fill($attributes);
         if ($childPrices !== null) {
             $chargeItem->needs_child_price_review = false;
         }
 
+        $taxesChanged = $taxIds !== null && $this->taxIds($chargeItem) !== $this->sorted($taxIds);
         $changes = array_keys([...$transactionCode->getDirty(), ...$chargeItem->getDirty()]);
         if (($this->syncChildPrices)($chargeItem, $childPrices)) {
             $changes[] = 'child_prices';
+        }
+        if ($taxesChanged) {
+            $changes[] = 'taxes';
         }
 
         if ($changes === []) {
@@ -99,6 +110,9 @@ final class UpdateChargeItem
         ($this->recordVersion)($actor, $transactionCode);
         $transactionCode->save();
         $chargeItem->save();
+        if ($taxesChanged) {
+            $chargeItem->taxes()->sync($taxIds);
+        }
 
         activity()
             ->performedOn($chargeItem)
@@ -112,5 +126,27 @@ final class UpdateChargeItem
             ->log('Charge item updated');
 
         return true;
+    }
+
+    /**
+     * @param  list<int>  $ids
+     * @return list<int>
+     */
+    private function sorted(array $ids): array
+    {
+        sort($ids);
+
+        return $ids;
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function taxIds(ChargeItem $chargeItem): array
+    {
+        $ids = $chargeItem->taxes()->pluck('taxes.id')->map(static fn (mixed $id): int => (int) $id)->all();
+        sort($ids);
+
+        return $ids;
     }
 }

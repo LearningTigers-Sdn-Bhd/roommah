@@ -10,6 +10,7 @@ use App\Models\BusinessDates\BusinessDate;
 use App\Models\BusinessDates\DocumentSequence;
 use App\Models\BusinessDates\PropertyDocumentPrefixHistory;
 use App\Models\Catalogues\ChargeItem;
+use App\Models\Catalogues\Tax;
 use App\Models\Catalogues\TransactionCode;
 use App\Models\Notifications\PropertyNotificationSetting;
 use App\Models\Staff\PropertyMembership;
@@ -162,6 +163,14 @@ final class Property extends Model implements HasMedia
     public function chargeItems(): HasMany
     {
         return $this->hasMany(ChargeItem::class);
+    }
+
+    /**
+     * @return HasMany<Tax, $this>
+     */
+    public function taxes(): HasMany
+    {
+        return $this->hasMany(Tax::class);
     }
 
     /**
