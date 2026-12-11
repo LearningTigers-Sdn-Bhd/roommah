@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Rooms\BedController;
 use App\Http\Controllers\Rooms\RoomArchiveController;
+use App\Http\Controllers\Rooms\RoomBlockController;
+use App\Http\Controllers\Rooms\RoomBlockPageController;
 use App\Http\Controllers\Rooms\RoomBulkController;
 use App\Http\Controllers\Rooms\RoomController;
 use App\Http\Controllers\Rooms\RoomGeneratorController;
@@ -76,6 +78,18 @@ Route::prefix('p/{property:code}/settings/rooms')
             Route::post('{room}/beds/{bed}/archive', [BedController::class, 'archive'])->name('beds.archive');
             Route::post('{room}/beds/{bed}/restore', [BedController::class, 'restore'])->name('beds.restore');
         });
+    });
+
+Route::prefix('p/{property:code}/front-desk/room-blocks')
+    ->name('rooms.room-blocks.')
+    ->middleware(['auth', 'property.access', 'can:rooms.block'])
+    ->scopeBindings()
+    ->group(function (): void {
+        Route::get('/', RoomBlockPageController::class)->name('index');
+        Route::post('/', [RoomBlockController::class, 'store'])->name('store');
+        Route::put('{roomBlock}', [RoomBlockController::class, 'update'])->name('update');
+        Route::post('{roomBlock}/end', [RoomBlockController::class, 'end'])->name('end');
+        Route::post('{roomBlock}/cancel', [RoomBlockController::class, 'cancel'])->name('cancel');
     });
 
 Route::prefix('p/{property:code}/settings/room-groups')

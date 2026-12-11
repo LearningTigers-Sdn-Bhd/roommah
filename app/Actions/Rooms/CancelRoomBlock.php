@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions\Rooms;
+
+use App\Exceptions\ActionRefused;
+use App\Models\Property\Property;
+use App\Models\Rooms\Room;
+use App\Models\Rooms\RoomBlock;
+use App\Models\User;
+use App\Services\BusinessDates\PropertyBusinessDate;
+use Illuminate\Support\Facades\DB;
+
+final class CancelRoomBlock
+{
+    public function __construct(private readonly PropertyBusinessDate $businessDate) {}
+
+    /**
+     * Delete a block that has not started. The activity log keeps its details.
+     */
+    public function __invoke(Property $property, User $actor, RoomBlock $block): void
+    {
+        DB::transaction(function () use ($property, $actor, $block): void {
+            $property = Property::query()->lockForUpdate()->findOrFail($property->id);
+
+            Room::query()
+                ->where('property_id', $property->id)
+                ->lockForUpdate()
+                ->findOrFail($block->room_id);
+
+            $block = RoomBlock::query()
+                ->where('property_id', $property->id)
+                ->lockForUpdate()
+                ->findOrFail($block->id);
+
+            $today = $this->businessDate->date($property);
+
+            if ($block->completed_at !== null) {
+                throw ActionRefused::because(
+                    __('This block has already ended and cannot be cancelled.'),
+                    'room_block_ended',
+                );
+            }
+
+            if ($block->starts_on->lessThanOrEqualTo($today)) {
+                throw ActionRefused::because(
+                    __('This block has started. End it instead of cancelling it.'),
+                    'room_block_started',
+                );
+            }
+
+            activity()
+                ->performedOn($block)
+                ->causedBy($actor)
+                ->event('room_block.cancelled')
+                ->withProperties([
+                    'property_id' => $property->id,
+                    'room_id' => $block->room_id,
+                    'bed_id' => $block->bed_id,
+                    'reason' => $block->reason->value,
+                    'starts_on' => $block->starts_on->toDateString(),
+                    'ends_on' => $block->ends_on->toDateString(),
+                    'notes' => $block->notes,
+                ])
+                ->tap(static fn ($activity) => $activity->property_id = $property->id)
+                ->log('Room block cancelled');
+
+            $block->delete();
+        });
+    }
+}

@@ -105,7 +105,9 @@ test('nobody can edit the Owner role, edit their own role, or grant a permission
         'guard_name' => 'web',
     ]);
     $roleEditor->permissions()->attach(
-        Permission::query()->where('name', PermissionEnum::RolesManage->value)->value('id'),
+        Permission::query()
+            ->whereIn('name', [PermissionEnum::RolesManage->value, PermissionEnum::RoomsBlock->value])
+            ->pluck('id'),
     );
 
     $editorUser = PropertyTestHelper::addStaff($property, $roleEditor);

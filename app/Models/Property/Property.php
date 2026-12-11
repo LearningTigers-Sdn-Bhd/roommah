@@ -17,6 +17,7 @@ use App\Models\Catalogues\TransactionCode;
 use App\Models\Notifications\PropertyNotificationSetting;
 use App\Models\Platform\Amenity;
 use App\Models\Rooms\Room;
+use App\Models\Rooms\RoomBlock;
 use App\Models\Rooms\RoomGroup;
 use App\Models\Rooms\RoomType;
 use App\Models\Staff\PropertyMembership;
@@ -237,6 +238,12 @@ final class Property extends Model implements HasMedia
     public function rooms(): HasMany
     {
         return $this->hasMany(Room::class);
+    }
+
+    /** @return HasMany<RoomBlock, $this> */
+    public function roomBlocks(): HasMany
+    {
+        return $this->hasMany(RoomBlock::class);
     }
 
     /**
