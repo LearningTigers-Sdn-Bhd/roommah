@@ -73,6 +73,11 @@ declare namespace App {
                 min_age: number;
                 max_age: number;
             };
+            export type PropertyGroupData = {
+                id: number;
+                name: string;
+                properties: App.Data.Property.PropertySummaryData[];
+            };
             export type PropertyLicenceData = {
                 id: number;
                 issuer: string;

@@ -7,6 +7,7 @@ use App\Http\Controllers\Platform\PlatformAdminController;
 use App\Http\Controllers\Platform\PlatformSettingsController;
 use App\Http\Controllers\Property\AdminPropertyController;
 use App\Http\Controllers\Property\AdminPropertyMediaController;
+use App\Http\Controllers\Staff\AdminPropertyGroupController;
 use App\Http\Controllers\Staff\AdminPropertyStoreController;
 use Illuminate\Support\Facades\Route;
 
@@ -44,4 +45,19 @@ Route::prefix('admin')
             ->name('properties.logo');
         Route::get('/properties/{property}/photos/{media}', [AdminPropertyMediaController::class, 'photo'])
             ->name('properties.photos.show');
+
+        Route::get('/property-groups', [AdminPropertyGroupController::class, 'index'])
+            ->name('property-groups.index');
+        Route::post('/property-groups', [AdminPropertyGroupController::class, 'store'])
+            ->middleware('admin.2fa')
+            ->name('property-groups.store');
+        Route::put('/property-groups/{propertyGroup}', [AdminPropertyGroupController::class, 'update'])
+            ->middleware('admin.2fa')
+            ->name('property-groups.update');
+        Route::post('/property-groups/{propertyGroup}/properties/{property}', [AdminPropertyGroupController::class, 'addProperty'])
+            ->middleware('admin.2fa')
+            ->name('property-groups.properties.store');
+        Route::delete('/property-groups/{propertyGroup}/properties/{property}', [AdminPropertyGroupController::class, 'removeProperty'])
+            ->middleware('admin.2fa')
+            ->name('property-groups.properties.destroy');
     });

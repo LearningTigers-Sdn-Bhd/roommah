@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Staff\AcceptInvitationController;
 use App\Http\Controllers\Staff\RoleController;
+use App\Http\Controllers\Staff\StaffAccessController;
 use App\Http\Controllers\Staff\StaffController;
 use App\Http\Controllers\Staff\StaffInvitationController;
 use Illuminate\Support\Facades\Route;
@@ -40,6 +41,7 @@ Route::prefix('p/{property:code}')
                 });
 
                 Route::middleware('can:staff.manage')->group(function (): void {
+                    Route::post('/access', [StaffAccessController::class, 'store'])->name('access.store');
                     Route::put('/{user}/role', [StaffController::class, 'assignRole'])->name('role.update');
                     Route::post('/{user}/deactivate', [StaffController::class, 'deactivate'])->name('deactivate');
                     Route::post('/{user}/reactivate', [StaffController::class, 'reactivate'])->name('reactivate');

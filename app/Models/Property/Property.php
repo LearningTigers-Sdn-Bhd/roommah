@@ -14,6 +14,7 @@ use Database\Factories\Property\PropertyFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
@@ -23,6 +24,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
 /**
  * @property int $id
  * @property string $code
+ * @property int|null $property_group_id
  * @property string $name
  * @property PropertyType|null $type
  * @property PropertyStatus $status
@@ -108,6 +110,14 @@ final class Property extends Model implements HasMedia
     }
 
     /**
+     * @return BelongsTo<PropertyGroup, $this>
+     */
+    public function group(): BelongsTo
+    {
+        return $this->belongsTo(PropertyGroup::class, 'property_group_id');
+    }
+
+    /**
      * @return HasOne<PropertySetting, $this>
      */
     public function settings(): HasOne
@@ -161,6 +171,7 @@ final class Property extends Model implements HasMedia
     protected function casts(): array
     {
         return [
+            'property_group_id' => 'integer',
             'type' => PropertyType::class,
             'status' => PropertyStatus::class,
             'suspended_from_status' => PropertyStatus::class,

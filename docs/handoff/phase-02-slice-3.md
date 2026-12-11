@@ -11,15 +11,15 @@
 
 ## Ported from estatell
 
-| estatell file | Roommah file | Change |
-| ------------- | ------------ | ------ |
-| `app/Actions/Staff/InviteStaff.php` | `app/Actions/Staff/InviteStaff.php` | 72-hour expiry (was 7 days); enforces `RoleGuard::canAssignRole` on server; throws `ActionRefused`; encrypted notification; sets `activity_log.property_id`. |
-| `app/Actions/Staff/AcceptStaffInvitation.php` | `app/Actions/Staff/AcceptStaffInvitation.php` | No `users.property_id`; uses `property_memberships` only; email strictly from invitation; row locked via `lockForUpdate()`. |
-| `app/Actions/Staff/DeactivateStaff.php` | `app/Actions/Staff/DeactivateStaff.php` | Throws `ActionRefused` with clear messages; sets `activity_log.property_id`. |
-| `app/Actions/Staff/ReactivateStaff.php` | `app/Actions/Staff/ReactivateStaff.php` | Throws `ActionRefused`; sets `activity_log.property_id`. |
-| `app/Actions/Staff/AssignStaffRole.php` | `app/Actions/Staff/AssignStaffRole.php` | Enforces `RoleGuard::canAssignRole` on server (Owner-only for Owner + no missing permissions); throws `ActionRefused`. |
-| `app/Services/Staff/PropertyOwners.php` | `app/Services/Staff/PropertyOwners.php` | Ported `isOwner` and `hasActiveOwnerOtherThan` scoped by `property_memberships` and morph alias. |
-| `app/Actions/Onboarding/CreatePropertyForOwner.php` | `app/Actions/Staff/CreatePropertyWithOwner.php` | Dropped initial passwords and partners (SEC-01); always invites first Owner by email with 72h hashed token. |
+| estatell file                                       | Roommah file                                    | Change                                                                                                                                                       |
+| --------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `app/Actions/Staff/InviteStaff.php`                 | `app/Actions/Staff/InviteStaff.php`             | 72-hour expiry (was 7 days); enforces `RoleGuard::canAssignRole` on server; throws `ActionRefused`; encrypted notification; sets `activity_log.property_id`. |
+| `app/Actions/Staff/AcceptStaffInvitation.php`       | `app/Actions/Staff/AcceptStaffInvitation.php`   | No `users.property_id`; uses `property_memberships` only; email strictly from invitation; row locked via `lockForUpdate()`.                                  |
+| `app/Actions/Staff/DeactivateStaff.php`             | `app/Actions/Staff/DeactivateStaff.php`         | Throws `ActionRefused` with clear messages; sets `activity_log.property_id`.                                                                                 |
+| `app/Actions/Staff/ReactivateStaff.php`             | `app/Actions/Staff/ReactivateStaff.php`         | Throws `ActionRefused`; sets `activity_log.property_id`.                                                                                                     |
+| `app/Actions/Staff/AssignStaffRole.php`             | `app/Actions/Staff/AssignStaffRole.php`         | Enforces `RoleGuard::canAssignRole` on server (Owner-only for Owner + no missing permissions); throws `ActionRefused`.                                       |
+| `app/Services/Staff/PropertyOwners.php`             | `app/Services/Staff/PropertyOwners.php`         | Ported `isOwner` and `hasActiveOwnerOtherThan` scoped by `property_memberships` and morph alias.                                                             |
+| `app/Actions/Onboarding/CreatePropertyForOwner.php` | `app/Actions/Staff/CreatePropertyWithOwner.php` | Dropped initial passwords and partners (SEC-01); always invites first Owner by email with 72h hashed token.                                                  |
 
 ## Left out
 
@@ -29,11 +29,11 @@
 
 ## Fixed while porting
 
-| ID or new | Problem | Fix | Test |
-| --------- | ------- | --- | ---- |
-| SEC-01 | estatell stored recoverable temporary passwords and allowed creating owners with initial passwords | Removed all temporary/initial password flows; all staff and initial owners join via single-use SHA-256 hashed 72h email invitations | `tests/Feature/Staff/StaffInvitationTest.php`, `tests/Feature/Property/AdminPropertyTest.php` |
-| New | Invitation notification in estatell was queued in plain text carrying the raw token | Implemented `ShouldBeEncrypted` on `StaffInvitationNotification` | `tests/Feature/Staff/StaffInvitationTest.php` |
-| New | Server did not block inviting/assigning roles containing permissions the actor lacked, or losing last Owner via profile deletion | Enforced `RoleGuard::canAssignRole` in `InviteStaff`, `BulkInviteStaff`, `ResendStaffInvitation`, `RevokeStaffInvitation`, `AssignStaffRole`; refused `DeleteOwnAccount` for any user with a membership | `tests/Feature/Staff/StaffInvitationTest.php`, `tests/Feature/Staff/StaffLifecycleTest.php` |
+| ID or new | Problem                                                                                                                          | Fix                                                                                                                                                                                                     | Test                                                                                          |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| SEC-01    | estatell stored recoverable temporary passwords and allowed creating owners with initial passwords                               | Removed all temporary/initial password flows; all staff and initial owners join via single-use SHA-256 hashed 72h email invitations                                                                     | `tests/Feature/Staff/StaffInvitationTest.php`, `tests/Feature/Property/AdminPropertyTest.php` |
+| New       | Invitation notification in estatell was queued in plain text carrying the raw token                                              | Implemented `ShouldBeEncrypted` on `StaffInvitationNotification`                                                                                                                                        | `tests/Feature/Staff/StaffInvitationTest.php`                                                 |
+| New       | Server did not block inviting/assigning roles containing permissions the actor lacked, or losing last Owner via profile deletion | Enforced `RoleGuard::canAssignRole` in `InviteStaff`, `BulkInviteStaff`, `ResendStaffInvitation`, `RevokeStaffInvitation`, `AssignStaffRole`; refused `DeleteOwnAccount` for any user with a membership | `tests/Feature/Staff/StaffInvitationTest.php`, `tests/Feature/Staff/StaffLifecycleTest.php`   |
 
 ## Behavior changes
 
@@ -43,24 +43,24 @@
 
 ## Frontend contract
 
-| Method and URL | Route name | Page component | Props (Data class) | Permission |
-| -------------- | ---------- | -------------- | ------------------ | ---------- |
-| `GET /invitations/{token}` | `invitations.show` | `auth/accept-invitation` or `auth/invitation-unavailable` | `email`, `propertyName`, `roleName` (when usable) | `guest` |
-| `GET /p/{code}/settings/staff` | `property.settings.staff.index` | `property/settings/staff` | `tab` (`active`), `staff` (`StaffMemberData[]`), `assignableRoles` (`RoleData[]`) | `staff.view` |
-| `GET /p/{code}/settings/staff/deactivated` | `property.settings.staff.deactivated` | `property/settings/staff` | `tab` (`deactivated`), `staff` (`StaffMemberData[]`), `assignableRoles` | `staff.view` |
-| `GET /p/{code}/settings/staff/invited` | `property.settings.staff.invited` | `property/settings/staff` | `tab` (`invited`), `invitations` (`StaffInvitationData[]`), `assignableRoles` (`RoleData[]`) | `staff.view` |
+| Method and URL                             | Route name                            | Page component                                            | Props (Data class)                                                                           | Permission   |
+| ------------------------------------------ | ------------------------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------ |
+| `GET /invitations/{token}`                 | `invitations.show`                    | `auth/accept-invitation` or `auth/invitation-unavailable` | `email`, `propertyName`, `roleName` (when usable)                                            | `guest`      |
+| `GET /p/{code}/settings/staff`             | `property.settings.staff.index`       | `property/settings/staff`                                 | `tab` (`active`), `staff` (`StaffMemberData[]`), `assignableRoles` (`RoleData[]`)            | `staff.view` |
+| `GET /p/{code}/settings/staff/deactivated` | `property.settings.staff.deactivated` | `property/settings/staff`                                 | `tab` (`deactivated`), `staff` (`StaffMemberData[]`), `assignableRoles`                      | `staff.view` |
+| `GET /p/{code}/settings/staff/invited`     | `property.settings.staff.invited`     | `property/settings/staff`                                 | `tab` (`invited`), `invitations` (`StaffInvitationData[]`), `assignableRoles` (`RoleData[]`) | `staff.view` |
 
-| Form route | Fields and rules | On success | On refusal |
-| ---------- | ---------------- | ---------- | ---------- |
-| `POST /admin/properties` (`admin.properties.store`) | `name` (req, max 150), `type` (`PropertyType`), `owner_email` (req, email), `country_code` (2 alpha) | Redirect `admin.properties.show` | 422 / `ActionRefused` (`email_already_registered`) / `admin.2fa` |
-| `POST /invitations/{token}` (`invitations.accept`, throttled `6,1`) | `name` (req, max 255), `password` (req, confirmed, `Password::defaults()`) | Signs user in, redirects `dashboard` | 422 / `ActionRefused` (`invitation_unavailable`) |
-| `POST /p/{code}/settings/staff/invitations` | `email` (req, email), `role_id` (req, int) | Redirect `property.settings.staff.invited` | 422 / 403 `ActionRefused` |
-| `POST /p/{code}/settings/staff/invitations/bulk` | `rows` (array 1..50 of `{email, role_id}`) | Redirect `property.settings.staff.invited` | 422 / 403 `ActionRefused` (atomic: 0 saved) |
-| `POST …/invitations/{staffInvitation}/resend` | none | Redirect `property.settings.staff.invited` | 404 / 403 / 422 |
-| `DELETE …/invitations/{staffInvitation}` | none | Redirect `property.settings.staff.invited` | 404 / 403 / 422 |
-| `PUT /p/{code}/settings/staff/{user}/role` | `role_id` (req, int) | Redirect `property.settings.staff.index` | 404 / 403 / 422 (`last_owner_protected`) |
-| `POST /p/{code}/settings/staff/{user}/deactivate` | none | Redirect `property.settings.staff.index` | 403 / 422 (`last_owner_protected`) |
-| `POST /p/{code}/settings/staff/{user}/reactivate` | none | Redirect `property.settings.staff.deactivated` | 403 / 422 |
+| Form route                                                          | Fields and rules                                                                                     | On success                                     | On refusal                                                       |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------- |
+| `POST /admin/properties` (`admin.properties.store`)                 | `name` (req, max 150), `type` (`PropertyType`), `owner_email` (req, email), `country_code` (2 alpha) | Redirect `admin.properties.show`               | 422 / `ActionRefused` (`email_already_registered`) / `admin.2fa` |
+| `POST /invitations/{token}` (`invitations.accept`, throttled `6,1`) | `name` (req, max 255), `password` (req, confirmed, `Password::defaults()`)                           | Signs user in, redirects `dashboard`           | 422 / `ActionRefused` (`invitation_unavailable`)                 |
+| `POST /p/{code}/settings/staff/invitations`                         | `email` (req, email), `role_id` (req, int)                                                           | Redirect `property.settings.staff.invited`     | 422 / 403 `ActionRefused`                                        |
+| `POST /p/{code}/settings/staff/invitations/bulk`                    | `rows` (array 1..50 of `{email, role_id}`)                                                           | Redirect `property.settings.staff.invited`     | 422 / 403 `ActionRefused` (atomic: 0 saved)                      |
+| `POST …/invitations/{staffInvitation}/resend`                       | none                                                                                                 | Redirect `property.settings.staff.invited`     | 404 / 403 / 422                                                  |
+| `DELETE …/invitations/{staffInvitation}`                            | none                                                                                                 | Redirect `property.settings.staff.invited`     | 404 / 403 / 422                                                  |
+| `PUT /p/{code}/settings/staff/{user}/role`                          | `role_id` (req, int)                                                                                 | Redirect `property.settings.staff.index`       | 404 / 403 / 422 (`last_owner_protected`)                         |
+| `POST /p/{code}/settings/staff/{user}/deactivate`                   | none                                                                                                 | Redirect `property.settings.staff.index`       | 403 / 422 (`last_owner_protected`)                               |
+| `POST /p/{code}/settings/staff/{user}/reactivate`                   | none                                                                                                 | Redirect `property.settings.staff.deactivated` | 403 / 422                                                        |
 
 ## Results
 

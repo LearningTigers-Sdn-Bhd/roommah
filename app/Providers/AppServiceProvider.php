@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Models\Platform\PlatformSetting;
 use App\Models\Property\Property;
 use App\Models\Property\PropertyAgeGroup;
+use App\Models\Property\PropertyGroup;
 use App\Models\Property\PropertyLicence;
 use App\Models\Property\PropertySetting;
 use App\Models\Staff\PropertyMembership;
@@ -67,6 +68,7 @@ final class AppServiceProvider extends ServiceProvider
             'user' => User::class,
             'platform_setting' => PlatformSetting::class,
             'property' => Property::class,
+            'property_group' => PropertyGroup::class,
             'property_setting' => PropertySetting::class,
             'property_age_group' => PropertyAgeGroup::class,
             'property_licence' => PropertyLicence::class,
