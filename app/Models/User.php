@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Models\Notifications\PropertyDatabaseNotification;
+use App\Models\Notifications\UserNotificationPreference;
 use App\Models\Staff\PropertyMembership;
 use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
@@ -50,6 +51,14 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function memberships(): HasMany
     {
         return $this->hasMany(PropertyMembership::class);
+    }
+
+    /**
+     * @return HasMany<UserNotificationPreference, $this>
+     */
+    public function notificationPreferences(): HasMany
+    {
+        return $this->hasMany(UserNotificationPreference::class);
     }
 
     /**

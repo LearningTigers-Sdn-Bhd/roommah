@@ -21,6 +21,13 @@ declare namespace App {
             };
         }
         namespace Notifications {
+            export type NotificationChannelCellData = {
+                channel: App.Enums.Notifications.NotificationChannel;
+                supported: boolean;
+                mandatory: boolean;
+                enabled: boolean;
+                disabledByProperty: boolean;
+            };
             export type NotificationItemData = {
                 id: string;
                 type: string;
@@ -35,6 +42,14 @@ declare namespace App {
                 read: boolean;
                 readAt: string | null;
                 createdAt: string;
+            };
+            export type NotificationPreferenceRowData = {
+                type: App.Enums.Notifications.NotificationType;
+                label: string;
+                description: string;
+                group: string;
+                icon: string;
+                cells: App.Data.Notifications.NotificationChannelCellData[];
             };
         }
         namespace Platform {

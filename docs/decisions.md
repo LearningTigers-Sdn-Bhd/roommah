@@ -24,6 +24,7 @@ Add a row when you choose something another agent must know. Never edit an old r
 | D-018 | 2026-12-11 | Public sign-up is closed. Accounts come from an invitation only, plus admins                                                                | A stranger could register an owner's email first, and an email with an account cannot be invited |
 | D-019 | 2026-12-11 | Email goes through the owner's self-hosted MillionSend, with delivery webhooks                                                              | Owner's decision. It answers the mail provider question                                          |
 | D-020 | 2026-12-11 | `redberry/mailbox-for-laravel` is the local mailbox, as a dev-only package                                                                  | Owner's decision. `MAIL_MAILER=log` is hard to read                                              |
+| D-021 | 2026-12-11 | Omit `hidden_notification_features` and notification archiving for now                                                                      | With two notification types nothing needs feature filters or archiving yet                       |
 
 ## Open questions for the owner
 

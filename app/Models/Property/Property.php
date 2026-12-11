@@ -9,6 +9,7 @@ use App\Enums\Property\PropertyType;
 use App\Models\BusinessDates\BusinessDate;
 use App\Models\BusinessDates\DocumentSequence;
 use App\Models\BusinessDates\PropertyDocumentPrefixHistory;
+use App\Models\Notifications\PropertyNotificationSetting;
 use App\Models\Staff\PropertyMembership;
 use App\Models\Staff\Role;
 use App\Models\Staff\StaffInvitation;
@@ -111,6 +112,14 @@ final class Property extends Model implements HasMedia
 
         $this->addMediaCollection(self::PHOTOS)
             ->useDisk($disk);
+    }
+
+    /**
+     * @return HasMany<PropertyNotificationSetting, $this>
+     */
+    public function notificationSettings(): HasMany
+    {
+        return $this->hasMany(PropertyNotificationSetting::class);
     }
 
     /**
