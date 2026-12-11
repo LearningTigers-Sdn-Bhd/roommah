@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Rooms\RoomTypeController;
+use App\Http\Controllers\Rooms\RoomTypePhotoController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('p/{property:code}/settings/room-types')
@@ -18,10 +19,17 @@ Route::prefix('p/{property:code}/settings/room-types')
             ->middleware('can:rooms.view')
             ->name('edit');
 
+        Route::get('{roomType}/photos/{photo}', [RoomTypePhotoController::class, 'show'])
+            ->middleware('can:rooms.view')
+            ->name('photos.show');
+
         Route::middleware('can:rooms.manage')->group(function (): void {
             Route::post('/', [RoomTypeController::class, 'store'])->name('store');
             Route::put('order', [RoomTypeController::class, 'reorder'])->name('reorder');
             Route::put('{roomType}', [RoomTypeController::class, 'update'])->name('update');
+            Route::post('{roomType}/photos', [RoomTypePhotoController::class, 'store'])->name('photos.store');
+            Route::put('{roomType}/photos/order', [RoomTypePhotoController::class, 'reorder'])->name('photos.reorder');
+            Route::delete('{roomType}/photos/{photo}', [RoomTypePhotoController::class, 'destroy'])->name('photos.destroy');
             Route::post('{roomType}/archive', [RoomTypeController::class, 'archive'])->name('archive');
             Route::post('{roomType}/restore', [RoomTypeController::class, 'restore'])->name('restore');
         });

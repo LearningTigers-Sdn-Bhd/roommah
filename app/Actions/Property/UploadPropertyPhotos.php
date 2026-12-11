@@ -9,6 +9,7 @@ use App\Models\Platform\Activity;
 use App\Models\Property\Property;
 use App\Models\User;
 use App\Services\Property\PropertyMediaValidator;
+use App\Support\PhotoSanitizer;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -17,6 +18,7 @@ final class UploadPropertyPhotos
 {
     public function __construct(
         private PropertyMediaValidator $validator,
+        private PhotoSanitizer $sanitizer,
     ) {}
 
     /**
@@ -45,9 +47,15 @@ final class UploadPropertyPhotos
             }
 
             foreach ($validated as $item) {
-                $locked->addMedia($item['file'])
-                    ->usingFileName(Str::uuid().'.'.$item['extension'])
-                    ->toMediaCollection(Property::PHOTOS);
+                $clean = $this->sanitizer->sanitize($item['file']->getRealPath(), $item['extension']);
+
+                try {
+                    $locked->addMedia($clean)
+                        ->usingFileName(Str::uuid().'.'.$item['extension'])
+                        ->toMediaCollection(Property::PHOTOS);
+                } finally {
+                    @unlink($clean);
+                }
             }
 
             activity()

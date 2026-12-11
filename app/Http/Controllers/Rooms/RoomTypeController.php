@@ -10,6 +10,7 @@ use App\Actions\Rooms\ReorderRoomTypes;
 use App\Actions\Rooms\RestoreRoomType;
 use App\Actions\Rooms\UpdateRoomType;
 use App\Data\Rooms\RoomTypeData;
+use App\Data\Rooms\RoomTypePhotoData;
 use App\Enums\Rooms\SellUnit;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Rooms\ReorderRoomTypesRequest;
@@ -22,6 +23,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 final class RoomTypeController extends Controller
 {
@@ -60,8 +62,23 @@ final class RoomTypeController extends Controller
 
     public function edit(Request $request, Property $property, RoomType $roomType): Response
     {
+        $photos = $roomType->getMedia(RoomType::PHOTOS)
+            ->map(static fn (Media $media): RoomTypePhotoData => RoomTypePhotoData::fromMedia(
+                $media,
+                route('rooms.room-types.photos.show', [
+                    'property' => $property->code,
+                    'roomType' => $roomType->id,
+                    'photo' => $media->id,
+                ]),
+            ))
+            ->values()
+            ->all();
+
         return Inertia::render('rooms/room-types/edit', [
             'roomType' => RoomTypeData::fromRoomType($roomType),
+            'photos' => $photos,
+            'photoLimit' => RoomType::PHOTO_LIMIT,
+            'photoMaxKb' => RoomType::PHOTO_MAX_KB,
             'sellUnits' => SellUnit::options(),
             'bedsOn' => in_array(SellUnit::Bed, SellUnit::availableFor($property), true),
             'canManage' => $request->user()?->can('rooms.manage') ?? false,

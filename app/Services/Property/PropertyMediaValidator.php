@@ -17,6 +17,9 @@ final class PropertyMediaValidator
 
     public const int PHOTO_MAX_BYTES = 5 * 1024 * 1024; // 5 MB
 
+    /** A small compressed file can unpack to gigabytes of pixels. */
+    public const int MAX_PIXELS = 24_000_000;
+
     /** @var array<string, string> */
     private const array LOGO_MIME_EXTENSIONS = [
         'image/png' => 'png',
@@ -87,6 +90,13 @@ final class PropertyMediaValidator
             throw ActionRefused::because(
                 __('The file is not a valid :types image. Choose another file.', ['types' => $typesLabel]),
                 'invalid_image_content',
+            );
+        }
+
+        if ($imageInfo[0] * $imageInfo[1] > self::MAX_PIXELS) {
+            throw ActionRefused::because(
+                __('This image is larger than :megapixels megapixels. Resize it and upload it again.', ['megapixels' => (int) (self::MAX_PIXELS / 1_000_000)]),
+                'image_too_many_pixels',
             );
         }
 

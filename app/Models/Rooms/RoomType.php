@@ -13,6 +13,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
 
 /**
  * What a property sells: a room or a bed. It has no price; prices live in daily rates.
@@ -38,14 +40,32 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'name', 'print_label', 'description', 'sell_unit', 'max_adults', 'max_children',
     'base_occupancy', 'smoking_allowed', 'pets_allowed', 'position', 'archived_at',
 ])]
-final class RoomType extends Model
+final class RoomType extends Model implements HasMedia
 {
     /** @use HasFactory<RoomTypeFactory> */
-    use HasFactory;
+    use HasFactory, InteractsWithMedia;
+
+    public const string PHOTOS = 'photos';
+
+    public const int PHOTO_LIMIT = 10;
+
+    public const int PHOTO_MAX_KB = 5120;
+
+    public const array PHOTO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
     public const int MAX_ADULTS = 50;
 
     public const int MAX_CHILDREN = 50;
+
+    /**
+     * Photos are private until the booking engine publishes them, so they live on the media disk.
+     */
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection(self::PHOTOS)
+            ->acceptsMimeTypes(self::PHOTO_MIME_TYPES)
+            ->useDisk((string) config('media-library.disk_name', 'local'));
+    }
 
     /**
      * @return BelongsTo<Property, $this>
