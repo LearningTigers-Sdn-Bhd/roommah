@@ -16,6 +16,7 @@ Add a row when you choose something another agent must know. Never edit an old r
 | D-010 | 2026-12-11 | No recoverable passwords, no OTA passwords                                                                             | SEC-01, SEC-02                                                                   |
 | D-011 | 2026-12-11 | QNE is excluded for now, by the owner                                                                                  | Confirms D-004: no accounting provider is left                                   |
 | D-012 | 2026-12-11 | Replaces D-008. Meals, packages, boats and facilities are required. Only the kiosk and card hardware wait, in phase 25 | Owner's decision                                                                 |
+| D-013 | 2026-12-11 | Horizon outside local admits the emails in `HORIZON_ADMINS` until phase 01 adds platform admin accounts                | Phase 00 has no roles yet, and Horizon must not be open to every user            |
 
 ## Open questions for the owner
 
