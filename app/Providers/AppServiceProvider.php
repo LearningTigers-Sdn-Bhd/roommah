@@ -8,6 +8,9 @@ use App\Integrations\MillionSend\MillionSendTransport;
 use App\Models\BusinessDates\BusinessDate;
 use App\Models\BusinessDates\DocumentSequence;
 use App\Models\Catalogues\ChargeItem;
+use App\Models\Catalogues\Discount;
+use App\Models\Catalogues\PaymentMethod;
+use App\Models\Catalogues\PropertyBankAccount;
 use App\Models\Catalogues\Tax;
 use App\Models\Catalogues\TransactionCode;
 use App\Models\Catalogues\TransactionCodeVersion;
@@ -179,6 +182,9 @@ final class AppServiceProvider extends ServiceProvider
             'business_date' => BusinessDate::class,
             'document_sequence' => DocumentSequence::class,
             'charge_item' => ChargeItem::class,
+            'discount' => Discount::class,
+            'payment_method' => PaymentMethod::class,
+            'property_bank_account' => PropertyBankAccount::class,
             'tax' => Tax::class,
             'transaction_code' => TransactionCode::class,
             'transaction_code_version' => TransactionCodeVersion::class,

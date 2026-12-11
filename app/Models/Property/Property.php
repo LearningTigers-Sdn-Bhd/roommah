@@ -10,6 +10,9 @@ use App\Models\BusinessDates\BusinessDate;
 use App\Models\BusinessDates\DocumentSequence;
 use App\Models\BusinessDates\PropertyDocumentPrefixHistory;
 use App\Models\Catalogues\ChargeItem;
+use App\Models\Catalogues\Discount;
+use App\Models\Catalogues\PaymentMethod;
+use App\Models\Catalogues\PropertyBankAccount;
 use App\Models\Catalogues\Tax;
 use App\Models\Catalogues\TransactionCode;
 use App\Models\Notifications\PropertyNotificationSetting;
@@ -171,6 +174,30 @@ final class Property extends Model implements HasMedia
     public function taxes(): HasMany
     {
         return $this->hasMany(Tax::class);
+    }
+
+    /**
+     * @return HasMany<PaymentMethod, $this>
+     */
+    public function paymentMethods(): HasMany
+    {
+        return $this->hasMany(PaymentMethod::class);
+    }
+
+    /**
+     * @return HasMany<Discount, $this>
+     */
+    public function discounts(): HasMany
+    {
+        return $this->hasMany(Discount::class);
+    }
+
+    /**
+     * @return HasMany<PropertyBankAccount, $this>
+     */
+    public function bankAccounts(): HasMany
+    {
+        return $this->hasMany(PropertyBankAccount::class);
     }
 
     /**
