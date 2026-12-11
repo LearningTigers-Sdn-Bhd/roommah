@@ -1,25 +1,19 @@
 <?php
 
-use Laravel\Fortify\Features;
+declare(strict_types=1);
 
-beforeEach(function () {
-    $this->skipUnlessFortifyHas(Features::registration());
-});
+use App\Models\User;
 
-test('registration screen can be rendered', function () {
-    $response = $this->get(route('register'));
+test('public sign-up is closed', function () {
+    $this->get('/register')->assertNotFound();
 
-    $response->assertOk();
-});
+    $this->post('/register', [
+        'name' => 'Stranger',
+        'email' => 'owner@hotel.test',
+        'password' => 'StrongPass#12345',
+        'password_confirmation' => 'StrongPass#12345',
+    ])->assertNotFound();
 
-test('new users can register', function () {
-    $response = $this->post(route('register.store'), [
-        'name' => 'Test User',
-        'email' => 'test@example.com',
-        'password' => 'password',
-        'password_confirmation' => 'password',
-    ]);
-
-    $this->assertAuthenticated();
-    $response->assertRedirect(route('dashboard', absolute: false));
+    $this->assertGuest();
+    expect(User::query()->where('email', 'owner@hotel.test')->exists())->toBeFalse();
 });

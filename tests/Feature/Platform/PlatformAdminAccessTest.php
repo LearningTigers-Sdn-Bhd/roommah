@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 use App\Actions\Platform\RemovePlatformAdmin;
 use App\Exceptions\ActionRefused;
+use App\Models\Staff\StaffInvitation;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Database\Eloquent\MassAssignmentException;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia;
+use Tests\Support\PropertyTestHelper;
 
 test('non-admins receive 404 on admin routes and guests are redirected to login', function () {
     $staff = User::factory()->create();
@@ -27,7 +29,7 @@ test('non-admins receive 404 on admin routes and guests are redirected to login'
     ])->assertNotFound();
 });
 
-test('is_admin is never mass assignable and public registration cannot set it', function () {
+test('is_admin is never mass assignable and the profile and invitation forms cannot set it', function () {
     expect(fn (): User => User::query()->create([
         'name' => 'Attacker',
         'email' => 'attacker@example.com',
@@ -35,16 +37,28 @@ test('is_admin is never mass assignable and public registration cannot set it', 
         'is_admin' => true,
     ]))->toThrow(MassAssignmentException::class);
 
-    $this->post(route('register.store'), [
-        'name' => 'Public User',
-        'email' => 'public@example.com',
-        'password' => 'Password123!',
-        'password_confirmation' => 'Password123!',
+    $user = User::factory()->create();
+    $this->actingAs($user)->patch(route('profile.update'), [
+        'name' => 'Staff',
+        'email' => $user->email,
+        'is_admin' => true,
+    ])->assertSessionHasNoErrors();
+    expect($user->refresh()->is_admin)->toBeFalse();
+    auth()->logout();
+
+    $property = PropertyTestHelper::createProperty();
+    $invitation = StaffInvitation::factory()->create([
+        'property_id' => $property->id,
+        'role_id' => $property->roles()->value('id'),
+        'token_hash' => hash('sha256', 'invited'),
+    ]);
+    $this->post(route('invitations.accept', ['token' => 'invited']), [
+        'name' => 'Invited',
+        'password' => 'StrongPass#12345',
+        'password_confirmation' => 'StrongPass#12345',
         'is_admin' => true,
     ])->assertRedirect(route('dashboard'));
-
-    $user = User::query()->where('email', 'public@example.com')->sole();
-    expect($user->is_admin)->toBeFalse();
+    expect(User::query()->where('email', $invitation->email)->sole()->is_admin)->toBeFalse();
 });
 
 test('console command creates a platform admin and emails a password reset link without printing a password', function () {
