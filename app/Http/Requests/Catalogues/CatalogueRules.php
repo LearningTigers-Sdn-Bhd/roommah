@@ -7,6 +7,7 @@ namespace App\Http\Requests\Catalogues;
 use App\Models\Catalogues\ChargeItem;
 use App\Models\Catalogues\TransactionCode;
 use App\Models\Property\Property;
+use App\Support\Input;
 use Brick\Money\Exception\UnknownCurrencyException;
 use Brick\Money\IsoCurrencyProvider;
 use Closure;
@@ -14,17 +15,9 @@ use Illuminate\Support\Str;
 
 final class CatalogueRules
 {
-    /**
-     * Typed text, trimmed. Anything that is not text becomes empty, so `required` answers instead of an error page.
-     */
-    public static function text(mixed $value): string
-    {
-        return is_scalar($value) ? trim((string) $value) : '';
-    }
-
     public static function normalizeCode(mixed $code): string
     {
-        return Str::of(self::text($code))->upper()->replaceMatches('/[^A-Z0-9]+/', '_')->trim('_')->toString();
+        return Str::of(Input::text($code))->upper()->replaceMatches('/[^A-Z0-9]+/', '_')->trim('_')->toString();
     }
 
     /**

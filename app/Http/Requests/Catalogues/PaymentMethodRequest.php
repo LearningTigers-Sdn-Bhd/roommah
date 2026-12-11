@@ -9,6 +9,7 @@ use App\Enums\Catalogues\SurchargeType;
 use App\Models\Catalogues\ChargeItem;
 use App\Models\Catalogues\PaymentMethod;
 use App\Models\Property\Property;
+use App\Support\Input;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Http\FormRequest;
@@ -24,14 +25,14 @@ final class PaymentMethodRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $surchargeType = CatalogueRules::text($this->input('surcharge_type'));
+        $surchargeType = Input::text($this->input('surcharge_type'));
 
         $this->merge([
-            'name' => CatalogueRules::text($this->input('name')),
+            'name' => Input::text($this->input('name')),
             'code' => CatalogueRules::normalizeCode($this->input('code')),
             'surcharge_value' => $surchargeType === SurchargeType::None->value || ! filled($this->input('surcharge_value'))
                 ? null
-                : CatalogueRules::text($this->input('surcharge_value')),
+                : Input::text($this->input('surcharge_value')),
             'surcharge_charge_item_id' => $surchargeType === SurchargeType::None->value || ! filled($this->input('surcharge_charge_item_id'))
                 ? null
                 : $this->integer('surcharge_charge_item_id'),

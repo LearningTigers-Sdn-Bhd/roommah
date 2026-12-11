@@ -9,6 +9,7 @@ use App\Enums\Catalogues\ChargingUnit;
 use App\Enums\Catalogues\TransactionCategory;
 use App\Models\Catalogues\ChargeItem;
 use App\Models\Property\Property;
+use App\Support\Input;
 use Brick\Math\BigDecimal;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
@@ -24,10 +25,10 @@ final class UpdateChargeItemRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $description = CatalogueRules::text($this->input('description'));
+        $description = Input::text($this->input('description'));
 
         $this->merge([
-            'name' => CatalogueRules::text($this->input('name')),
+            'name' => Input::text($this->input('name')),
             'code' => CatalogueRules::normalizeCode($this->input('code')),
             'description' => $description === '' ? null : $description,
             'default_amount' => filled($this->input('default_amount')) ? $this->input('default_amount') : null,
@@ -72,7 +73,7 @@ final class UpdateChargeItemRequest extends FormRequest
             'child_prices' => [
                 'sometimes', 'array',
                 function (string $attribute, mixed $value, Closure $fail) use ($groupIds): void {
-                    $unit = ChargingUnit::tryFrom(CatalogueRules::text($this->input('charging_unit')));
+                    $unit = ChargingUnit::tryFrom(Input::text($this->input('charging_unit')));
                     if (! $unit?->pricesChildren()) {
                         return;
                     }

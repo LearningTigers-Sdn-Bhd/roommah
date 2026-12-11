@@ -6,6 +6,7 @@ namespace App\Http\Requests\Catalogues;
 
 use App\Models\Catalogues\PropertyBankAccount;
 use App\Models\Property\Property;
+use App\Support\Input;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
@@ -20,12 +21,12 @@ final class BankAccountRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $swift = Str::of(CatalogueRules::text($this->input('swift_code')))->upper()->toString();
+        $swift = Str::of(Input::text($this->input('swift_code')))->upper()->toString();
 
         $this->merge([
-            'bank_name' => CatalogueRules::text($this->input('bank_name')),
-            'account_name' => CatalogueRules::text($this->input('account_name')),
-            'account_number' => CatalogueRules::text($this->input('account_number')),
+            'bank_name' => Input::text($this->input('bank_name')),
+            'account_name' => Input::text($this->input('account_name')),
+            'account_number' => Input::text($this->input('account_number')),
             'swift_code' => $swift === '' ? null : $swift,
         ]);
     }

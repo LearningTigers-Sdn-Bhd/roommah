@@ -22,6 +22,7 @@ use App\Models\Property\PropertyAgeGroup;
 use App\Models\Property\PropertyGroup;
 use App\Models\Property\PropertyLicence;
 use App\Models\Property\PropertySetting;
+use App\Models\Rooms\RoomType;
 use App\Models\Staff\PropertyMembership;
 use App\Models\Staff\Role;
 use App\Models\Staff\StaffInvitation;
@@ -134,7 +135,7 @@ final class AppServiceProvider extends ServiceProvider
     private function configureRoutePatterns(): void
     {
         Route::patterns([
-            ...array_fill_keys(['bankAccount', 'chargeItem', 'discount', 'mailEvent', 'media', 'paymentMethod', 'propertyGroup', 'staffInvitation', 'tax', 'transactionCode', 'user'], '[0-9]{1,18}'),
+            ...array_fill_keys(['bankAccount', 'chargeItem', 'discount', 'mailEvent', 'media', 'paymentMethod', 'propertyGroup', 'roomType', 'staffInvitation', 'tax', 'transactionCode', 'user'], '[0-9]{1,18}'),
             'notification' => '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}',
         ]);
     }
@@ -188,6 +189,7 @@ final class AppServiceProvider extends ServiceProvider
             'payment_method' => PaymentMethod::class,
             'property_bank_account' => PropertyBankAccount::class,
             'room_revenue_policy' => RoomRevenuePolicy::class,
+            'room_type' => RoomType::class,
             'room_revenue_policy_step' => RoomRevenuePolicyStep::class,
             'tax' => Tax::class,
             'transaction_code' => TransactionCode::class,

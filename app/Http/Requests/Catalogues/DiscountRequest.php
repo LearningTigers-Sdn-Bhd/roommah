@@ -10,6 +10,7 @@ use App\Enums\Catalogues\TransactionKind;
 use App\Models\Catalogues\Discount;
 use App\Models\Catalogues\TransactionCode;
 use App\Models\Property\Property;
+use App\Support\Input;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Http\FormRequest;
@@ -28,7 +29,7 @@ final class DiscountRequest extends FormRequest
         $codeIds = $this->input('transaction_code_ids', []);
 
         $this->merge([
-            'name' => CatalogueRules::text($this->input('name')),
+            'name' => Input::text($this->input('name')),
             'code' => CatalogueRules::normalizeCode($this->input('code')),
             'value' => filled($this->input('value')) ? $this->input('value') : null,
             'transaction_code_ids' => is_array($codeIds)

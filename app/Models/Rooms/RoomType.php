@@ -1,0 +1,90 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models\Rooms;
+
+use App\Enums\Rooms\SellUnit;
+use App\Models\Property\Property;
+use Carbon\CarbonImmutable;
+use Database\Factories\Rooms\RoomTypeFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * What a property sells: a room or a bed. It has no price; prices live in daily rates.
+ *
+ * @property int $id
+ * @property int $property_id
+ * @property string $name
+ * @property string|null $print_label The short label printed on the House status report. Null: the initials of the name.
+ * @property string|null $description
+ * @property SellUnit $sell_unit
+ * @property int $max_adults
+ * @property int $max_children
+ * @property int $base_occupancy Guests included in a PerRoom price.
+ * @property bool $smoking_allowed
+ * @property bool $pets_allowed
+ * @property int $position
+ * @property CarbonImmutable|null $archived_at
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
+ * @property-read Property $property
+ */
+#[Fillable([
+    'name', 'print_label', 'description', 'sell_unit', 'max_adults', 'max_children',
+    'base_occupancy', 'smoking_allowed', 'pets_allowed', 'position', 'archived_at',
+])]
+final class RoomType extends Model
+{
+    /** @use HasFactory<RoomTypeFactory> */
+    use HasFactory;
+
+    public const int MAX_ADULTS = 50;
+
+    public const int MAX_CHILDREN = 50;
+
+    /**
+     * @return BelongsTo<Property, $this>
+     */
+    public function property(): BelongsTo
+    {
+        return $this->belongsTo(Property::class);
+    }
+
+    /**
+     * @param  Builder<RoomType>  $query
+     */
+    public function scopeActive(Builder $query): void
+    {
+        $query->whereNull('archived_at');
+    }
+
+    /**
+     * @param  Builder<RoomType>  $query
+     */
+    public function scopeOrdered(Builder $query): void
+    {
+        $query->orderBy('position')->orderBy('id');
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'sell_unit' => SellUnit::class,
+            'max_adults' => 'integer',
+            'max_children' => 'integer',
+            'base_occupancy' => 'integer',
+            'smoking_allowed' => 'boolean',
+            'pets_allowed' => 'boolean',
+            'position' => 'integer',
+            'archived_at' => 'immutable_datetime',
+        ];
+    }
+}

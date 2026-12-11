@@ -6,6 +6,7 @@ namespace App\Http\Requests\Catalogues;
 
 use App\Enums\Catalogues\TransactionCategory;
 use App\Models\Property\Property;
+use App\Support\Input;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use LogicException;
@@ -20,7 +21,7 @@ final class StoreChargeItemRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'name' => CatalogueRules::text($this->input('name')),
+            'name' => Input::text($this->input('name')),
             'code' => CatalogueRules::normalizeCode($this->input('code')),
         ]);
     }

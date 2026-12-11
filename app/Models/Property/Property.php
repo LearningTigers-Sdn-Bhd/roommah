@@ -17,6 +17,7 @@ use App\Models\Catalogues\RoomRevenuePolicy;
 use App\Models\Catalogues\Tax;
 use App\Models\Catalogues\TransactionCode;
 use App\Models\Notifications\PropertyNotificationSetting;
+use App\Models\Rooms\RoomType;
 use App\Models\Staff\PropertyMembership;
 use App\Models\Staff\Role;
 use App\Models\Staff\StaffInvitation;
@@ -215,6 +216,14 @@ final class Property extends Model implements HasMedia
     public function licences(): HasMany
     {
         return $this->hasMany(PropertyLicence::class)->orderBy('position');
+    }
+
+    /**
+     * @return HasMany<RoomType, $this>
+     */
+    public function roomTypes(): HasMany
+    {
+        return $this->hasMany(RoomType::class);
     }
 
     /**

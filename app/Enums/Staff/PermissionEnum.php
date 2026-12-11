@@ -13,6 +13,8 @@ enum PermissionEnum: string
     case StaffView = 'staff.view';
     case StaffManage = 'staff.manage';
     case RolesManage = 'roles.manage';
+    case RoomsView = 'rooms.view';
+    case RoomsManage = 'rooms.manage';
 
     public function label(): string
     {
@@ -21,6 +23,8 @@ enum PermissionEnum: string
             self::StaffView => __('View staff'),
             self::StaffManage => __('Manage staff'),
             self::RolesManage => __('Manage roles'),
+            self::RoomsView => __('View room types'),
+            self::RoomsManage => __('Manage room types'),
         };
     }
 
@@ -30,7 +34,9 @@ enum PermissionEnum: string
             self::SettingsManage,
             self::StaffView,
             self::StaffManage,
-            self::RolesManage => __('Setup'),
+            self::RolesManage,
+            self::RoomsView,
+            self::RoomsManage => __('Setup'),
         };
     }
 }

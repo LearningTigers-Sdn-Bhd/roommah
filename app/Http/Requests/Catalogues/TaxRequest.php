@@ -8,6 +8,7 @@ use App\Enums\Catalogues\TaxRateType;
 use App\Models\Catalogues\Tax;
 use App\Models\Catalogues\TransactionCode;
 use App\Models\Property\Property;
+use App\Support\Input;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Http\FormRequest;
@@ -24,11 +25,11 @@ final class TaxRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $registrationNumber = Str::of(CatalogueRules::text($this->input('registration_number')))
+        $registrationNumber = Str::of(Input::text($this->input('registration_number')))
             ->upper()->replaceMatches('/\s+/', ' ')->toString();
 
         $this->merge([
-            'name' => CatalogueRules::text($this->input('name')),
+            'name' => Input::text($this->input('name')),
             'code' => CatalogueRules::normalizeCode($this->input('code')),
             'registration_number' => $registrationNumber === '' ? null : $registrationNumber,
         ]);

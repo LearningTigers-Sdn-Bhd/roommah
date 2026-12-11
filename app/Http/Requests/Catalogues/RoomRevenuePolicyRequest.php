@@ -12,6 +12,7 @@ use App\Enums\Catalogues\SystemTransactionCode;
 use App\Models\Catalogues\RoomRevenuePolicy;
 use App\Models\Catalogues\RoomRevenuePolicyStep;
 use App\Models\Property\Property;
+use App\Support\Input;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Arr;
@@ -28,8 +29,8 @@ final class RoomRevenuePolicyRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $merge = [
-            'text_en' => CatalogueRules::text($this->input('text_en')),
-            'text_ms' => CatalogueRules::text($this->input('text_ms')),
+            'text_en' => Input::text($this->input('text_en')),
+            'text_ms' => Input::text($this->input('text_ms')),
         ];
 
         $allowed = PolicyScope::allowedFor($this->code());

@@ -157,7 +157,7 @@ test('inertia shares auth.user with 5 fields plus property context Data classes'
     $response->assertInertia(fn (Assert $page) => $page
         ->where('currentProperty.code', $propertyA->code)
         ->where('currentProperty.name', $propertyA->name)
-        ->where('propertyPermissions.permissions', ['roles.manage', 'settings.manage', 'staff.manage', 'staff.view'])
+        ->where('propertyPermissions.permissions', ['roles.manage', 'rooms.manage', 'rooms.view', 'settings.manage', 'staff.manage', 'staff.view'])
         ->has('accessibleProperties', 2)
         ->where('auth.user', function (mixed $authUser): bool {
             $keys = array_keys(is_array($authUser) ? $authUser : $authUser->toArray());

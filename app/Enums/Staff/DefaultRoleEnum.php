@@ -37,6 +37,8 @@ enum DefaultRoleEnum: string
                 PermissionEnum::SettingsManage,
                 PermissionEnum::StaffView,
                 PermissionEnum::StaffManage,
+                PermissionEnum::RoomsView,
+                PermissionEnum::RoomsManage,
             ],
             self::FrontDesk,
             self::Housekeeping,
