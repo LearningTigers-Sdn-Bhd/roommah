@@ -36,6 +36,16 @@ test('admin go-live requires admin gate and 2FA and opens first business date in
     $honoluluProperty->settings()->update(['time_zone' => 'Pacific/Honolulu']);
 
     $this->actingAs($nonAdmin)->post(route('admin.properties.go-live', $klProperty))->assertNotFound();
+
+    // A property without an Owner cannot go live: nobody could run it.
+    $this->actingAs($admin)
+        ->postJson(route('admin.properties.go-live', $klProperty))
+        ->assertStatus(422);
+    expect($klProperty->refresh()->status)->toBe(PropertyStatus::Onboarding);
+
+    PropertyTestHelper::addStaff($klProperty);
+    PropertyTestHelper::addStaff($honoluluProperty);
+
     $this->actingAs($adminNo2fa)->postJson(route('admin.properties.go-live', $klProperty))->assertForbidden();
 
     $this->actingAs($admin)
@@ -163,4 +173,12 @@ test('document prefixes are unique, recorded in history, and document numbers in
     $afterRollback = $next($property1, DocumentType::Receipt);
     expect($afterRollback->number)->toBe(3)
         ->and($afterRollback->reference)->toBe('GRH-26500003');
+});
+
+test('document numbers use the business date year, not the calendar year', function () {
+    $property = PropertyTestHelper::createProperty(live: true);
+    app(OpenBusinessDate::class)($property, CarbonImmutable::parse('2026-12-31'));
+    $this->travelTo(CarbonImmutable::parse('2027-01-01 03:00:00', 'Asia/Kuala_Lumpur'));
+
+    expect(app(NextDocumentNumber::class)($property, DocumentType::Receipt)->year)->toBe(2026);
 });

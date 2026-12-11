@@ -31,16 +31,16 @@ final class AssignStaffRole
             );
         }
 
-        if (! $this->roleGuard->canAssignRole($property, $actor, $role)) {
-            throw ActionRefused::because(
-                __('You do not have permission to assign this role.'),
-                'role_assignment_refused',
-                403,
-            );
-        }
-
         DB::transaction(function () use ($actor, $property, $staff, $role): void {
             Property::query()->lockForUpdate()->findOrFail($property->id);
+
+            if (! $this->roleGuard->canAssignRole($property, $actor, $role)) {
+                throw ActionRefused::because(
+                    __('You do not have permission to assign this role.'),
+                    'role_assignment_refused',
+                    403,
+                );
+            }
 
             $hasMembership = PropertyMembership::query()
                 ->where('property_id', $property->id)
@@ -61,6 +61,14 @@ final class AssignStaffRole
                 throw ActionRefused::because(
                     __('Only an Owner can change another Owner\'s role.'),
                     'owner_required',
+                    403,
+                );
+            }
+
+            if (! $this->roleGuard->canManageStaff($property, $actor, $staff)) {
+                throw ActionRefused::because(
+                    __('You cannot change the role of staff who hold permissions that you do not hold yourself.'),
+                    'staff_outranks_actor',
                     403,
                 );
             }

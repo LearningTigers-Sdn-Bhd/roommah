@@ -10,6 +10,7 @@ use App\Models\Platform\Activity;
 use App\Models\Property\Property;
 use App\Models\User;
 use App\Services\BusinessDates\PropertyToday;
+use App\Services\Staff\PropertyOwners;
 use Illuminate\Support\Facades\DB;
 
 final class MakePropertyLive
@@ -18,6 +19,7 @@ final class MakePropertyLive
         private PropertyToday $propertyToday,
         private OpenBusinessDate $openBusinessDate,
         private GenerateDocumentPrefix $generateDocumentPrefix,
+        private PropertyOwners $owners,
     ) {}
 
     /**
@@ -33,6 +35,13 @@ final class MakePropertyLive
                 throw ActionRefused::because(
                     __('Only a property in Onboarding status can be made live.'),
                     'property_cannot_go_live',
+                );
+            }
+
+            if (! $this->owners->hasActiveOwner($locked)) {
+                throw ActionRefused::because(
+                    __('This property has no Owner yet. Wait until the Owner accepts the invitation, or send a new one.'),
+                    'property_has_no_owner',
                 );
             }
 

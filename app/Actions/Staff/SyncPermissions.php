@@ -72,7 +72,8 @@ final class SyncPermissions
         });
 
         if ($created > 0) {
-            $this->permissionRegistrar->forgetCachedPermissions();
+            // Before the commit, another request could cache the old roles again.
+            DB::afterCommit(fn () => $this->permissionRegistrar->forgetCachedPermissions());
         }
 
         return $created;

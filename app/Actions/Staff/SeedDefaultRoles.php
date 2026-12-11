@@ -60,6 +60,7 @@ final class SeedDefaultRoles
             }
         });
 
-        $this->permissionRegistrar->forgetCachedPermissions();
+        // Before the commit, another request could cache the old roles again.
+        DB::afterCommit(fn () => $this->permissionRegistrar->forgetCachedPermissions());
     }
 }

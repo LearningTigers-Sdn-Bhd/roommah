@@ -10,6 +10,7 @@ use App\Models\Property\Property;
 use App\Models\Staff\PropertyMembership;
 use App\Models\User;
 use App\Services\Staff\PropertyOwners;
+use App\Services\Staff\RoleGuard;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -17,6 +18,7 @@ final class DeactivateStaff
 {
     public function __construct(
         private PropertyOwners $owners,
+        private RoleGuard $roleGuard,
     ) {}
 
     public function __invoke(User $actor, Property $property, User $staff): void
@@ -60,6 +62,14 @@ final class DeactivateStaff
                         'last_owner_protected',
                     );
                 }
+            }
+
+            if (! $this->roleGuard->canManageStaff($property, $actor, $staff)) {
+                throw ActionRefused::because(
+                    __('You cannot deactivate staff who hold permissions that you do not hold yourself.'),
+                    'staff_outranks_actor',
+                    403,
+                );
             }
 
             $membership->forceFill(['deactivated_at' => now()])->save();

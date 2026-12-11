@@ -5,15 +5,12 @@ declare(strict_types=1);
 namespace App\Actions\Staff;
 
 use App\Exceptions\ActionRefused;
-use App\Models\Platform\Activity;
 use App\Models\Property\Property;
 use App\Models\Staff\Role;
 use App\Models\Staff\StaffInvitation;
 use App\Models\User;
-use App\Notifications\Staff\StaffInvitationNotification;
 use App\Services\Staff\RoleGuard;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 
 final class BulkInviteStaff
@@ -22,6 +19,7 @@ final class BulkInviteStaff
 
     public function __construct(
         private RoleGuard $roleGuard,
+        private IssueStaffInvitation $issueInvitation,
     ) {}
 
     /**
@@ -39,8 +37,7 @@ final class BulkInviteStaff
             );
         }
 
-        /** @var list<array{invitation: StaffInvitation, token: string}> $created */
-        $created = DB::transaction(function () use ($property, $inviter, $rows): array {
+        return DB::transaction(function () use ($property, $inviter, $rows): array {
             Property::query()->lockForUpdate()->findOrFail($property->id);
 
             $roleIds = array_values(array_unique(array_column($rows, 'role_id')));
@@ -84,7 +81,7 @@ final class BulkInviteStaff
                     );
                 }
 
-                $prepared[] = ['email' => $email, 'role' => $role, 'row' => $rowNum];
+                $prepared[] = ['email' => $email, 'role' => $role];
             }
 
             $emails = array_keys($seenEmails);
@@ -112,45 +109,13 @@ final class BulkInviteStaff
                 );
             }
 
-            $results = [];
+            $invitations = [];
 
             foreach ($prepared as $item) {
-                $token = Str::random(48);
-
-                $invitation = $property->staffInvitations()->create([
-                    'email' => $item['email'],
-                    'role_id' => $item['role']->id,
-                    'token_hash' => hash('sha256', $token),
-                    'expires_at' => now()->addHours(StaffInvitation::VALID_HOURS),
-                    'last_sent_at' => now(),
-                    'invited_by' => $inviter->id,
-                ]);
-
-                activity()
-                    ->performedOn($invitation)
-                    ->causedBy($inviter)
-                    ->event('staff.invited')
-                    ->withProperties(['role' => $item['role']->name, 'bulk' => true])
-                    ->tap(function (Activity $activity) use ($property): void {
-                        $activity->property_id = $property->id;
-                    })
-                    ->log('Staff invited');
-
-                $results[] = ['invitation' => $invitation, 'token' => $token];
+                $invitations[] = ($this->issueInvitation)($property, $inviter, $item['email'], $item['role'], ['bulk' => true]);
             }
 
-            return $results;
+            return $invitations;
         });
-
-        $invitations = [];
-
-        foreach ($created as $item) {
-            $invitation = $item['invitation']->load(['property', 'role']);
-            Notification::route('mail', $invitation->email)
-                ->notify(new StaffInvitationNotification($invitation, $item['token']));
-            $invitations[] = $invitation;
-        }
-
-        return $invitations;
     }
 }

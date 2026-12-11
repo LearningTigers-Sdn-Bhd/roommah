@@ -71,6 +71,22 @@ final class RoleGuard
     }
 
     /**
+     * An actor may only manage staff who hold no permission the actor lacks.
+     * Only an Owner may manage another Owner.
+     */
+    public function canManageStaff(Property $property, User $actor, User $staff): bool
+    {
+        if ($this->isOwner($property, $staff) && ! $this->isOwner($property, $actor)) {
+            return false;
+        }
+
+        return array_diff(
+            $this->actorPermissions($property, $staff),
+            $this->actorPermissions($property, $actor),
+        ) === [];
+    }
+
+    /**
      * @param  list<PermissionEnum>  $requestedPermissions
      */
     public function canEditRole(Property $property, User $actor, Role $role, array $requestedPermissions): bool

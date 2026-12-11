@@ -10,17 +10,21 @@ use App\Models\Property\Property;
 use App\Models\Staff\PropertyMembership;
 use App\Models\User;
 use App\Services\Staff\PropertyOwners;
+use App\Services\Staff\RoleGuard;
 use Illuminate\Support\Facades\DB;
 
 final class ReactivateStaff
 {
     public function __construct(
         private PropertyOwners $owners,
+        private RoleGuard $roleGuard,
     ) {}
 
     public function __invoke(User $actor, Property $property, User $staff): void
     {
         DB::transaction(function () use ($actor, $property, $staff): void {
+            $locked = Property::query()->lockForUpdate()->findOrFail($property->id);
+
             $membership = PropertyMembership::query()
                 ->where('property_id', $property->id)
                 ->where('user_id', $staff->id)
@@ -42,6 +46,21 @@ final class ReactivateStaff
                 );
             }
 
+            if (! $this->roleGuard->canManageStaff($property, $actor, $staff)) {
+                throw ActionRefused::because(
+                    __('You cannot reactivate staff who hold permissions that you do not hold yourself.'),
+                    'staff_outranks_actor',
+                    403,
+                );
+            }
+
+            if ($this->worksOnlyOutsideGroup($locked, $staff)) {
+                throw ActionRefused::because(
+                    __('This staff member now works at a property outside your group. Ask them to leave it first.'),
+                    'staff_not_in_group',
+                );
+            }
+
             $membership->forceFill(['deactivated_at' => null])->save();
 
             User::query()
@@ -60,5 +79,21 @@ final class ReactivateStaff
                 })
                 ->log('Staff reactivated');
         });
+    }
+
+    /**
+     * Staff may only hold two active memberships when both properties are in one group.
+     */
+    private function worksOnlyOutsideGroup(Property $property, User $staff): bool
+    {
+        $groupIds = Property::query()
+            ->whereIn('id', PropertyMembership::query()
+                ->where('user_id', $staff->id)
+                ->active()
+                ->select('property_id'))
+            ->pluck('property_group_id');
+
+        return $groupIds->isNotEmpty()
+            && ($property->property_group_id === null || ! $groupIds->contains($property->property_group_id));
     }
 }

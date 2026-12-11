@@ -6,6 +6,7 @@ namespace App\Services\Staff;
 
 use App\Enums\Staff\DefaultRoleEnum;
 use App\Models\Property\Property;
+use App\Models\Staff\StaffInvitation;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -19,14 +20,37 @@ final class PropertyOwners
             ->exists();
     }
 
+    public function hasActiveOwner(Property $property): bool
+    {
+        return $this->activeOwnersQuery($property)->exists();
+    }
+
+    public function openInvitation(Property $property): ?StaffInvitation
+    {
+        return $property->staffInvitations()
+            ->open()
+            ->whereRelation('role', 'default_role', DefaultRoleEnum::Owner->value)
+            ->with('role')
+            ->latest('id')
+            ->first();
+    }
+
     public function hasActiveOwnerOtherThan(Property $property, User $user): bool
+    {
+        return $this->activeOwnersQuery($property)
+            ->where('users.id', '<>', $user->id)
+            ->exists();
+    }
+
+    /**
+     * @return Builder<User>
+     */
+    private function activeOwnersQuery(Property $property): Builder
     {
         return $this->ownersQuery()
             ->where('roles.property_id', $property->id)
-            ->where('users.id', '<>', $user->id)
             ->whereNotNull('property_memberships.id')
-            ->whereNull('property_memberships.deactivated_at')
-            ->exists();
+            ->whereNull('property_memberships.deactivated_at');
     }
 
     /**
