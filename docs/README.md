@@ -23,12 +23,12 @@ Source: `../estatell/estatell` at commit `352deaf75` (main, pulled 2026-12-11). 
 | --- | -------------------------------------------------------------------------- | -------- | ---- | --------------- |
 | 00  | [Foundation](phases/00-foundation.md)                                      | -        | M    | Done            |
 | 01  | [Accounts and platform](phases/01-accounts-platform.md)                    | 00       | M    | Done            |
-| 02  | [Property and staff](phases/02-property-staff.md)                          | 01       | L    | Not started     |
-| 03  | [Notifications and mail](phases/03-notifications.md)                       | 02       | M    | Not started     |
-| 04  | [Catalogues and taxes](phases/04-catalogues.md)                            | 02       | M    | Not started     |
-| 05  | [Rooms](phases/05-rooms.md)                                                | 02       | M    | Not started     |
+| 02  | [Property and staff](phases/02-property-staff.md)                          | 01       | L    | Done            |
+| 03  | [Notifications and mail](phases/03-notifications.md)                       | 02       | M    | Done            |
+| 04  | [Catalogues and taxes](phases/04-catalogues.md)                            | 02       | M    | Done            |
+| 05  | [Rooms](phases/05-rooms.md)                                                | 02       | M    | Done            |
 | 06  | [Rates](phases/06-rates.md)                                                | 04, 05   | L    | Not started     |
-| 07  | [Guests](phases/07-guests.md)                                              | 02       | M    | Not started     |
+| 07  | [Guests](phases/07-guests.md)                                              | 02       | M    | Done            |
 | 08  | [Stay and ledger core](phases/08-stay-ledger-core.md)                      | 06, 07   | L    | Not started     |
 | 09  | [Reservations](phases/09-reservations.md)                                  | 08       | XL   | Not started     |
 | 10  | [Folio operations and payments](phases/10-folio-payments.md)               | 09       | XL   | Not started     |

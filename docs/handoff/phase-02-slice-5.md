@@ -11,13 +11,13 @@
 
 ## Ported from estatell
 
-| estatell file | Roommah file | Change |
-| ------------- | ------------ | ------ |
-| `app/Services/Property/PropertyToday.php` | `app/Services/BusinessDates/PropertyToday.php` | Moved to `BusinessDates` to keep module direction one-way. |
-| `app/Actions/Property/GenerateDocumentPrefix.php` | `app/Actions/BusinessDates/GenerateDocumentPrefix.php` | Moved to `BusinessDates`; changed fallback prefix from `EST` to `RMH`; added row lock on property. |
-| `app/Services/NightAudit/CurrentBusinessDate.php` | `app/Services/BusinessDates/CurrentBusinessDate.php` | Moved to `BusinessDates` (level 2). |
-| `app/Services/NightAudit/FirstBusinessDate.php` | `app/Services/BusinessDates/FirstBusinessDate.php` | Moved to `BusinessDates` (level 2). |
-| `app/Services/NightAudit/NextDocumentNumber.php` | `app/Services/BusinessDates/NextDocumentNumber.php` | Moved to `BusinessDates`; removed `planned`, `ceiling`, and `floor` (wastays replay importer logic). |
+| estatell file                                     | Roommah file                                           | Change                                                                                               |
+| ------------------------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `app/Services/Property/PropertyToday.php`         | `app/Services/BusinessDates/PropertyToday.php`         | Moved to `BusinessDates` to keep module direction one-way.                                           |
+| `app/Actions/Property/GenerateDocumentPrefix.php` | `app/Actions/BusinessDates/GenerateDocumentPrefix.php` | Moved to `BusinessDates`; changed fallback prefix from `EST` to `RMH`; added row lock on property.   |
+| `app/Services/NightAudit/CurrentBusinessDate.php` | `app/Services/BusinessDates/CurrentBusinessDate.php`   | Moved to `BusinessDates` (level 2).                                                                  |
+| `app/Services/NightAudit/FirstBusinessDate.php`   | `app/Services/BusinessDates/FirstBusinessDate.php`     | Moved to `BusinessDates` (level 2).                                                                  |
+| `app/Services/NightAudit/NextDocumentNumber.php`  | `app/Services/BusinessDates/NextDocumentNumber.php`    | Moved to `BusinessDates`; removed `planned`, `ceiling`, and `floor` (wastays replay importer logic). |
 
 ## Left out
 
@@ -27,9 +27,9 @@
 
 ## Fixed while porting
 
-| ID or new | Problem | Fix | Test |
-| --------- | ------- | --- | ---- |
-| New | `GenerateDocumentPrefix` fell back to `EST` (estatell brand) and did not lock the property row before checking/writing `document_prefix` | Replaced fallback with `RMH` and added `lockForUpdate()` inside the transaction | `tests/Feature/BusinessDates/BusinessDatesAndNumberingTest.php` |
+| ID or new | Problem                                                                                                                                  | Fix                                                                             | Test                                                            |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| New       | `GenerateDocumentPrefix` fell back to `EST` (estatell brand) and did not lock the property row before checking/writing `document_prefix` | Replaced fallback with `RMH` and added `lockForUpdate()` inside the transaction | `tests/Feature/BusinessDates/BusinessDatesAndNumberingTest.php` |
 
 ## Behavior changes
 
@@ -39,13 +39,13 @@
 
 ## Frontend contract
 
-| Method and URL | Route name | Page component | Props (Data class) | Permission |
-| -------------- | ---------- | -------------- | ------------------ | ---------- |
+| Method and URL                | Route name                    | Page component  | Props (Data class)                                         | Permission                |
+| ----------------------------- | ----------------------------- | --------------- | ---------------------------------------------------------- | ------------------------- |
 | `GET /p/{code}/business-date` | `property.business-date.show` | (JSON endpoint) | `BusinessDateData\|null` (`date`, `status`, `system_date`) | `auth`, `property.access` |
 
-| Form route | Fields and rules | On success | On refusal |
-| ---------- | ---------------- | ---------- | ---------- |
-| `POST /admin/properties/{property}/go-live` (`admin.properties.go-live`) | none | Redirect `admin.properties.show` with success toast | 422 (`property_cannot_go_live`) / `admin.2fa` |
+| Form route                                                               | Fields and rules | On success                                          | On refusal                                                             |
+| ------------------------------------------------------------------------ | ---------------- | --------------------------------------------------- | ---------------------------------------------------------------------- |
+| `POST /admin/properties/{property}/go-live` (`admin.properties.go-live`) | none             | Redirect `admin.properties.show` with success toast | 422 (`property_cannot_go_live`, `property_has_no_owner`) / `admin.2fa` |
 
 ## Results
 
