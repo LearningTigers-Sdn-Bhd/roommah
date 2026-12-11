@@ -10,23 +10,16 @@ use App\Models\User;
 use App\Services\Accounts\DeviceDescriber;
 use App\Services\Accounts\VisitorLocation;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Context;
 
 final class RecordSignIn
 {
-    public const string SUPPORT_SWITCH_CONTEXT_KEY = 'sign_in_log.support_switch';
-
     public function __construct(
         private readonly DeviceDescriber $devices,
         private readonly VisitorLocation $location,
     ) {}
 
-    public function __invoke(SignInResult $result, ?User $user, Request $request): bool
+    public function __invoke(SignInResult $result, ?User $user, Request $request): void
     {
-        if (Context::hasHidden(self::SUPPORT_SWITCH_CONTEXT_KEY)) {
-            return false;
-        }
-
         $ipAddress = $request->ip() ?? 'unknown';
 
         $event = SignInEvent::query()->create([
@@ -49,8 +42,6 @@ final class RecordSignIn
                 TouchSignInSession::TOUCHED_AT_KEY => now()->getTimestamp(),
             ]);
         }
-
-        return true;
     }
 
     private function asn(Request $request): ?int

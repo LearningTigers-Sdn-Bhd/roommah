@@ -97,3 +97,16 @@ test('prune command deletes sign-in events older than 90 days and is idempotent'
         ->expectsOutput('Pruned 0 sign-in event(s).')
         ->assertSuccessful();
 });
+
+test('a wrong two-factor code is recorded in the sign-in log', function () {
+    $user = User::factory()->withTwoFactor()->create();
+
+    $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])
+        ->assertRedirect(route('two-factor.login'));
+
+    $this->post(route('two-factor.login.store'), ['recovery_code' => 'wrong-code']);
+
+    $this->assertGuest();
+    expect(SignInEvent::query()->sole()->result)->toBe(SignInResult::TwoFactorFailed)
+        ->and(SignInEvent::query()->sole()->user_id)->toBe($user->id);
+});

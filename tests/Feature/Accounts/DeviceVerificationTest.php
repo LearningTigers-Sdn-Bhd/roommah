@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\Accounts\ConfirmNewDeviceSignIn;
 use App\Actions\Fortify\RedirectIfTwoFactorOrNewDevice;
 use App\Models\Accounts\EmailOtp;
 use App\Models\Accounts\UserTrustedDevice;
@@ -9,6 +10,8 @@ use App\Models\User;
 use App\Notifications\Accounts\NewDeviceCodeNotification;
 use App\Services\Accounts\NewDeviceCodes;
 use App\Services\Accounts\TrustedDevices;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
@@ -220,4 +223,45 @@ test('verify-device routes redirect to login when no sign-in is pending', functi
     $this->post(route('login.otp.resend'))->assertRedirect(route('login'));
 
     expect(session()->has(RedirectIfTwoFactorOrNewDevice::SESSION_USER_KEY))->toBeFalse();
+});
+
+test('a browser whose trust has expired needs a new code', function () {
+    Notification::fake();
+
+    $user = User::factory()->create();
+    $token = Str::random(40);
+
+    UserTrustedDevice::factory()->create([
+        'user_id' => $user->id,
+        'token_hash' => hash('sha256', $token),
+        'expires_at' => now()->subMinute(),
+    ]);
+
+    $this->withCookie(TrustedDevices::COOKIE, $token)
+        ->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])
+        ->assertRedirect(route('login.otp.show'));
+
+    $this->assertGuest();
+});
+
+test('a code that another request just used is refused', function () {
+    $user = User::factory()->create();
+
+    EmailOtp::query()->create([
+        'user_id' => $user->id,
+        'code_hash' => Hash::make('123456'),
+        'attempts' => 0,
+        'expires_at' => now()->addMinutes(5),
+        'created_at' => now(),
+    ]);
+
+    // Stands in for a second request that uses the code between check and delete.
+    Hash::shouldReceive('check')->once()->andReturnUsing(function () use ($user): bool {
+        DB::table('email_otps')->where('user_id', $user->id)->delete();
+
+        return true;
+    });
+
+    expect(app(ConfirmNewDeviceSignIn::class)($user, '123456', false, request()))->toBeFalse();
+    $this->assertGuest();
 });

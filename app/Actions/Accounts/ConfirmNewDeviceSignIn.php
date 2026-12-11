@@ -50,7 +50,6 @@ final class ConfirmNewDeviceSignIn
         }
 
         Auth::login($user, $remember);
-        $request->session()->regenerate();
         ($this->trustDevice)($user, $request);
 
         return true;

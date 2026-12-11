@@ -43,7 +43,6 @@ final class InvitePlatformAdmin
                 'password' => Hash::make(Str::random(64)),
                 'email_verified_at' => now(),
                 'is_admin' => true,
-                'email_device_check' => false,
             ])->save();
 
             return $admin;

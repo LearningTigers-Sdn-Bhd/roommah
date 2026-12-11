@@ -22,7 +22,7 @@ Source: `../estatell/estatell` at commit `352deaf75` (main, pulled 2026-12-11). 
 | #   | Phase                                                                      | Needs    | Size | Status          |
 | --- | -------------------------------------------------------------------------- | -------- | ---- | --------------- |
 | 00  | [Foundation](phases/00-foundation.md)                                      | -        | M    | Done            |
-| 01  | [Accounts and platform](phases/01-accounts-platform.md)                    | 00       | M    | Not started     |
+| 01  | [Accounts and platform](phases/01-accounts-platform.md)                    | 00       | M    | Done            |
 | 02  | [Property and staff](phases/02-property-staff.md)                          | 01       | L    | Not started     |
 | 03  | [Notifications and mail](phases/03-notifications.md)                       | 02       | M    | Not started     |
 | 04  | [Catalogues and taxes](phases/04-catalogues.md)                            | 02       | M    | Not started     |

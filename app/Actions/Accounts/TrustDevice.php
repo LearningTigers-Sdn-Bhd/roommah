@@ -41,7 +41,6 @@ final class TrustDevice
             TrustedDevices::COOKIE,
             $token,
             TrustedDevices::TRUST_DAYS * 24 * 60,
-            secure: (bool) config('session.secure'),
             httpOnly: true,
             sameSite: 'lax',
         ));

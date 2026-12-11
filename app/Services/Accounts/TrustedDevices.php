@@ -35,7 +35,7 @@ final class TrustedDevices
             return false;
         }
 
-        return ! $user->is_admin && $user->email_device_check && ! $user->hasEnabledTwoFactorAuthentication();
+        return $user->email_device_check && ! $user->hasEnabledTwoFactorAuthentication();
     }
 
     public function find(User $user, Request $request): ?UserTrustedDevice

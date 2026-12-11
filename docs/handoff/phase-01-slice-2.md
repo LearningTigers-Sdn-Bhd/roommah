@@ -6,7 +6,7 @@
 - Added `App\Models\Accounts\EmailOtp`, `App\Models\Accounts\UserTrustedDevice`, and `UserTrustedDeviceFactory`.
 - Added `App\Services\Accounts\NewDeviceCodes` (15-minute expiry, 60-second resend cooldown, 5 max attempts) and `App\Services\Accounts\TrustedDevices` (`roommah_device` cookie, 90-day sliding trust, SHA-256 token hash).
 - Put the new-device check behind `config('auth.new_device_check')` (`AUTH_NEW_DEVICE_CHECK`), which is on by default and can ONLY be disabled when `$app->isLocal()` is true (production and tests always enforce it regardless of `.env`). Turned it off in local `.env` so the owner is not locked out before building the page.
-- Added `App\Actions\Accounts\SendNewDeviceCode`, `ConfirmNewDeviceSignIn` (atomic attempt increment + atomic delete + session regeneration), `TrustDevice`, and `App\Actions\Fortify\RedirectIfTwoFactorOrNewDevice` wired via `Fortify::redirectUserForTwoFactorAuthenticationUsing()`.
+- Added `App\Actions\Accounts\SendNewDeviceCode`, `ConfirmNewDeviceSignIn` (atomic attempt increment + atomic delete), `TrustDevice`, and `App\Actions\Fortify\RedirectIfTwoFactorOrNewDevice` wired via `Fortify::redirectUserForTwoFactorAuthenticationUsing()`.
 - Added `App\Notifications\Accounts\NewDeviceCodeNotification` (sent synchronously with 6-digit code, device, IP, and location).
 - Added `App\Http\Controllers\Accounts\DeviceVerificationController`, `VerifyDeviceRequest`, `DeviceVerificationData` (exported to `resources/js/types/generated.d.ts`), `routes/account.php`, and the `login-otp` rate limiter (10/min).
 
@@ -18,23 +18,22 @@
 | `app/Services/Account/NewDeviceCodes.php`                    | `app/Services/Accounts/NewDeviceCodes.php`                       | Handles `CarbonImmutable` return from Eloquent cast                                                                                                  |
 | `app/Services/Account/TrustedDevices.php`                    | `app/Services/Accounts/TrustedDevices.php`                       | Cookie renamed to `roommah_device`; removed demo branch; added `isEnabled()` enforcing local-only config flag via constructor-injected `Application` |
 | `app/Actions/Account/SendNewDeviceCode.php`                  | `app/Actions/Accounts/SendNewDeviceCode.php`                     | `final` with strict types                                                                                                                            |
-| `app/Actions/Account/ConfirmNewDeviceSignIn.php`             | `app/Actions/Accounts/ConfirmNewDeviceSignIn.php`                | Checks atomic delete count (`$deleted === 0`) to prevent concurrent code reuse, and regenerates the session after `Auth::login()`                    |
-| `app/Actions/Account/TrustDevice.php`                        | `app/Actions/Accounts/TrustDevice.php`                           | Passes `secure: (bool) config('session.secure')` to `Cookie::make()`                                                                                 |
+| `app/Actions/Account/ConfirmNewDeviceSignIn.php`             | `app/Actions/Accounts/ConfirmNewDeviceSignIn.php`                | Checks atomic delete count (`$deleted === 0`) to prevent concurrent code reuse, and relies on `Auth::login()` to regenerate the session              |
+| `app/Actions/Account/TrustDevice.php`                        | `app/Actions/Accounts/TrustDevice.php`                           | `final` with strict types                                                                                                                            |
 | `app/Http/Controllers/Auth/DeviceVerificationController.php` | `app/Http/Controllers/Accounts/DeviceVerificationController.php` | Injects `LoginResponse` instead of `app()`; uses `DeviceVerificationData` and `Toast`                                                                |
 | `app/Notifications/NewDeviceCodeNotification.php`            | `app/Notifications/Accounts/NewDeviceCodeNotification.php`       | Uses standard Laravel `MailMessage` instead of custom markdown view                                                                                  |
 
 ## Left out
 
 - Trusted devices management UI ("Forget this device") and expired trusted-device pruning (marked "Not yet" in estatell's doc).
-- Admin skip in `TrustedDevices::requiresCheck()` (waits for `users.is_admin` in Slice 3).
+- estatell's admin skip. An admin without two-factor gets the code too (D-014).
 
 ## Fixed while porting
 
-| ID or new | Problem                                                                                 | Fix                                                                                                      | Test                                                |
-| --------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| new       | Concurrent requests with the right code could both pass `Hash::check` before `delete()` | Check affected row count of `EmailOtp::query()->whereKey()->delete()` and regenerate session after login | `tests/Feature/Accounts/DeviceVerificationTest.php` |
-| new       | `TrustDevice` did not pass `secure` flag on the device cookie                           | Pass `secure: (bool) config('session.secure')` on `roommah_device` cookie                                | `tests/Feature/Accounts/DeviceVerificationTest.php` |
-| new       | `DeviceVerificationController` used `app(LoginResponse::class)`                         | Constructor/method injection of `LoginResponse`                                                          | `tests/Arch/CodeRulesTest.php`                      |
+| ID or new | Problem                                                                                 | Fix                                                                   | Test                                                |
+| --------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------- |
+| new       | Concurrent requests with the right code could both pass `Hash::check` before `delete()` | Check affected row count of `EmailOtp::query()->whereKey()->delete()` | `tests/Feature/Accounts/DeviceVerificationTest.php` |
+| new       | `DeviceVerificationController` used `app(LoginResponse::class)`                         | Constructor/method injection of `LoginResponse`                       | `tests/Arch/CodeRulesTest.php`                      |
 
 ## Behavior changes
 

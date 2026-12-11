@@ -2,10 +2,15 @@
 
 declare(strict_types=1);
 
+use App\Actions\Platform\InvitePlatformAdmin;
 use App\Models\User;
+use App\Notifications\Accounts\NewDeviceCodeNotification;
 use App\Services\Platform\AdminTwoFactor;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
+use Laravel\Passkeys\Actions\VerifyPasskey;
+use Laravel\Passkeys\Passkey;
 
 test('admin two-factor is required by default and can only be disabled in local (SEC-09)', function () {
     config(['platform.require_admin_two_factor' => false]);
@@ -24,7 +29,7 @@ test('admin two-factor is required by default and can only be disabled in local 
     expect(app(AdminTwoFactor::class)->isRequired())->toBeTrue();
 });
 
-test('admin two-factor is enforced across password login, passkey login, remember-me, and password reset', function () {
+test('admin two-factor is enforced across password login, remember-me, and password reset', function () {
     // 1. Password login: admin WITH 2FA is challenged before signing in.
     $adminWith2fa = User::factory()->admin()->withTwoFactor()->create();
 
@@ -36,7 +41,7 @@ test('admin two-factor is enforced across password login, passkey login, remembe
     $this->assertGuest();
 
     // Password login: admin WITHOUT 2FA is blocked from admin write actions.
-    $adminWithout2fa = User::factory()->admin()->create();
+    $adminWithout2fa = User::factory()->admin()->withoutDeviceCheck()->create();
 
     $loginResponse = $this->post(route('login.store'), [
         'email' => $adminWithout2fa->email,
@@ -67,14 +72,7 @@ test('admin two-factor is enforced across password login, passkey login, remembe
         ->putJson(route('admin.settings.update'), ['require_go_live_approval' => true])
         ->assertForbidden();
 
-    // 3. Passkey login: guard login without 2FA still blocks admin writes.
-    $this->app['auth']->forgetGuards();
-    Auth::guard('web')->login($adminWithout2fa);
-
-    $this->putJson(route('admin.settings.update'), ['require_go_live_approval' => true])
-        ->assertForbidden();
-
-    // 4. Password reset: resetting password does not log in or bypass 2FA challenge.
+    // 3. Password reset: resetting password does not log in or bypass 2FA challenge.
     $this->post(route('logout'));
     $token = Password::broker()->createToken($adminWith2fa);
 
@@ -93,4 +91,69 @@ test('admin two-factor is enforced across password login, passkey login, remembe
     ])->assertRedirect(route('two-factor.login'));
 
     $this->assertGuest();
+});
+
+test('an admin without two-factor needs the emailed code on a new device', function () {
+    Notification::fake();
+
+    $admin = app(InvitePlatformAdmin::class)('New Admin', 'new-admin@example.com');
+    $admin->forceFill(['password' => 'password'])->save();
+
+    $this->post(route('login.store'), [
+        'email' => $admin->email,
+        'password' => 'password',
+    ])->assertRedirect(route('login.otp.show'));
+
+    $this->assertGuest();
+    Notification::assertSentTo($admin, NewDeviceCodeNotification::class);
+});
+
+test('a passkey sign-in still blocks admin writes without two-factor', function () {
+    $admin = User::factory()->admin()->create();
+
+    // The signature check is the package's job; everything after it is real.
+    $passkey = (new Passkey)->setRelation('user', $admin);
+    $this->mock(VerifyPasskey::class)->shouldReceive('__invoke')->once()->andReturn($passkey);
+
+    $this->getJson(route('passkey.login-options'))->assertOk();
+
+    $encode = fn (string $bytes): string => rtrim(strtr(base64_encode($bytes), '+/', '-_'), '=');
+    $id = $encode('credential-id');
+
+    $this->postJson(route('passkey.login'), ['credential' => [
+        'id' => $id,
+        'rawId' => $id,
+        'type' => 'public-key',
+        'response' => [
+            'clientDataJSON' => $encode((string) json_encode([
+                'type' => 'webauthn.get',
+                'challenge' => $encode('challenge'),
+                'origin' => 'http://localhost',
+            ])),
+            'authenticatorData' => $encode(str_repeat("\0", 32)."\x05".str_repeat("\0", 4)),
+            'signature' => $encode('signature'),
+            'userHandle' => null,
+        ],
+    ]])->assertSuccessful();
+
+    $this->assertAuthenticatedAs($admin);
+
+    $this->putJson(route('admin.settings.update'), ['require_go_live_approval' => true])
+        ->assertForbidden();
+});
+
+test('an admin without two-factor cannot invite or remove admins', function () {
+    $admin = User::factory()->admin()->create();
+    $other = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->postJson(route('admin.admins.store'), ['name' => 'Nope', 'email' => 'nope@example.com'])
+        ->assertForbidden();
+
+    $this->actingAs($admin)
+        ->deleteJson(route('admin.admins.destroy', $other))
+        ->assertForbidden();
+
+    expect(User::query()->where('email', 'nope@example.com')->exists())->toBeFalse()
+        ->and($other->fresh()->is_admin)->toBeTrue();
 });

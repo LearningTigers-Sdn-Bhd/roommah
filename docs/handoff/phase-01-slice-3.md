@@ -6,7 +6,8 @@
 - Defined the `admin` Gate in `AppServiceProvider` returning `Response::denyAsNotFound()` for non-admins so `/admin/*` answers 404 to non-admins.
 - Replaced `HORIZON_ADMINS` with `is_admin` in `HorizonServiceProvider` and deleted the old `horizon.admins` config key and `.env` / `.env.example` variable.
 - Added `config/platform.php`, `App\Services\Platform\AdminTwoFactor`, and `App\Http\Middleware\RequireAdminTwoFactor` (`admin.2fa` alias). Two-factor authentication for platform admin write actions is required by default and can ONLY be disabled in `local` (closes SEC-09).
-- Updated `TrustedDevices::requiresCheck()` so platform admins skip the email new-device check (they use two-factor).
+- Platform admins get the emailed new-device code until they turn on two-factor (D-014).
+- Platform admins cannot delete their own account from the profile page. Another admin removes them, so the last admin always stays.
 - Added `App\Actions\Platform\InvitePlatformAdmin`, `RemovePlatformAdmin` (locks active admins in a transaction, refuses self-removal and removing the last active admin), `AdminDirectory`, `PlatformAdminData`, `AdminDashboardController`, `PlatformAdminController`, `InvitePlatformAdminRequest`, and `php artisan platform:create-admin {email} {--name=}` (never asks for, prints, or stores a password; emails a password reset link).
 - Added single-row `platform_settings` table (CHECK `id = 1`, CHECK `media_disk IN ('local', 'r2')`), `App\Models\Platform\PlatformSetting`, `App\Enums\Platform\MediaDisk`, `App\Services\Platform\PlatformSettings` (cached raw attributes), `App\Actions\Platform\UpdatePlatformSettings`, `PlatformSettingsData`, `PlatformSettingsController`, and `UpdatePlatformSettingsRequest` (rejects unconfigured R2).
 - Added `routes/admin.php` and regenerated `resources/js/types/generated.d.ts`.
@@ -37,8 +38,10 @@
 
 ## Behavior changes
 
-- Horizon outside local now authorizes active `is_admin` users instead of the removed `HORIZON_ADMINS` allowlist.
+- Horizon outside local now authorizes active `is_admin` users with two-factor instead of the removed `HORIZON_ADMINS` allowlist.
 - Platform admins must confirm two-factor authentication before performing admin write actions (`POST /admin/admins`, `DELETE /admin/admins/{user}`, `PUT /admin/settings`) outside `local`.
+- Removing an admin also deactivates the account, so the same email cannot be invited again.
+- Admins land on `/dashboard` after sign-in. estatell sends them to `/admin`. This waits for the owner's admin page.
 
 ## Frontend contract
 
