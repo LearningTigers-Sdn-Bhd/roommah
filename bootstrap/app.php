@@ -1,12 +1,27 @@
 <?php
 
+declare(strict_types=1);
+
+use App\Exceptions\ActionRefused;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Responses\ApiError;
+use App\Support\Toast;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\View;
+use Illuminate\Validation\ValidationException;
+use Inertia\ExceptionResponse;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -24,7 +39,71 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->dontReport([ActionRefused::class]);
+
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+            fn (Request $request): bool => $request->is('api/*') || $request->expectsJson(),
         );
+
+        $exceptions->render(function (ActionRefused $exception, Request $request): Response {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return ApiError::response($exception->errorCode, $exception->getMessage(), $exception->status);
+            }
+
+            Toast::error($exception->getMessage());
+
+            return redirect()->back();
+        });
+
+        $exceptions->render(fn (AuthenticationException $exception, Request $request) => $request->is('api/*')
+            ? ApiError::response('unauthenticated', __('Sign in to continue.'), 401)
+            : null);
+
+        $exceptions->render(fn (AccessDeniedHttpException $exception, Request $request) => $request->is('api/*')
+            ? ApiError::response('forbidden', __('You do not have permission to perform this action.'), 403)
+            : null);
+
+        $exceptions->render(fn (NotFoundHttpException $exception, Request $request) => $request->is('api/*')
+            ? ApiError::response('not_found', __('The requested resource was not found.'), 404)
+            : null);
+
+        $exceptions->render(fn (ThrottleRequestsException $exception, Request $request) => $request->is('api/*')
+            ? ApiError::response('rate_limited', __('Too many requests. Wait a moment and try again.'), 429, $exception->getHeaders())
+            : null);
+
+        $exceptions->render(fn (ValidationException $exception, Request $request) => $request->is('api/*')
+            ? ApiError::response('invalid_fields', $exception->getMessage(), $exception->status, details: ['fields' => $exception->errors()])
+            : null);
+
+        $exceptions->render(fn (HttpExceptionInterface $exception, Request $request) => $request->is('api/*')
+            ? ApiError::response('http_error', $exception->getMessage() ?: __('Request could not be completed.'), $exception->getStatusCode(), $exception->getHeaders())
+            : null);
+
+        $exceptions->render(fn (Throwable $exception, Request $request) => $request->is('api/*')
+            ? ApiError::response('server_error', __('The server could not complete this request. Try again later.'), 500)
+            : null);
+
+        Inertia::handleExceptionsUsing(function (ExceptionResponse $exception): ?Response {
+            $request = $exception->request;
+            $status = $exception->statusCode();
+
+            if ($request->is('api/*') || $request->expectsJson()
+                || ! in_array($status, [403, 404, 419, 500, 503], true)
+                || ($status === 500 && app()->environment('local'))) {
+                return null;
+            }
+
+            $appearance = $request->cookie('appearance');
+            View::share('appearance', in_array($appearance, ['light', 'dark', 'system'], true) ? $appearance : 'system');
+            Inertia::flushShared();
+
+            $response = $exception->rootView('app')->render('errors', ['status' => $status])->toResponse($request);
+
+            $headers = $exception->response->headers->all();
+            unset($headers['content-type'], $headers['content-length']);
+            $response->headers->add($headers);
+            $response->setVary('X-Inertia', replace: false);
+
+            return $response;
+        });
     })->create();
