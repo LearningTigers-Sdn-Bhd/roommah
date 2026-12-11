@@ -16,6 +16,8 @@ use App\Models\Catalogues\Tax;
 use App\Models\Catalogues\TransactionCode;
 use App\Models\Notifications\PropertyNotificationSetting;
 use App\Models\Platform\Amenity;
+use App\Models\Rooms\Room;
+use App\Models\Rooms\RoomGroup;
 use App\Models\Rooms\RoomType;
 use App\Models\Staff\PropertyMembership;
 use App\Models\Staff\Role;
@@ -25,7 +27,6 @@ use Database\Factories\Property\PropertyFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -131,14 +132,6 @@ final class Property extends Model implements HasMedia
     }
 
     /**
-     * @return BelongsTo<PropertyGroup, $this>
-     */
-    public function group(): BelongsTo
-    {
-        return $this->belongsTo(PropertyGroup::class, 'property_group_id');
-    }
-
-    /**
      * @return HasOne<PropertySetting, $this>
      */
     public function settings(): HasOne
@@ -232,6 +225,18 @@ final class Property extends Model implements HasMedia
     public function roomTypes(): HasMany
     {
         return $this->hasMany(RoomType::class);
+    }
+
+    /** @return HasMany<RoomGroup, $this> */
+    public function roomGroups(): HasMany
+    {
+        return $this->hasMany(RoomGroup::class);
+    }
+
+    /** @return HasMany<Room, $this> */
+    public function rooms(): HasMany
+    {
+        return $this->hasMany(Room::class);
     }
 
     /**

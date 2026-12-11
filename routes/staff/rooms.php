@@ -2,6 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Rooms\RoomArchiveController;
+use App\Http\Controllers\Rooms\RoomController;
+use App\Http\Controllers\Rooms\RoomGroupController;
+use App\Http\Controllers\Rooms\RoomOrderController;
+use App\Http\Controllers\Rooms\RoomPageController;
 use App\Http\Controllers\Rooms\RoomTypeAmenityController;
 use App\Http\Controllers\Rooms\RoomTypeController;
 use App\Http\Controllers\Rooms\RoomTypePhotoController;
@@ -35,4 +40,33 @@ Route::prefix('p/{property:code}/settings/room-types')
             Route::post('{roomType}/archive', [RoomTypeController::class, 'archive'])->name('archive');
             Route::post('{roomType}/restore', [RoomTypeController::class, 'restore'])->name('restore');
         });
+    });
+
+Route::prefix('p/{property:code}/settings/rooms')
+    ->name('rooms.rooms.')
+    ->middleware(['auth', 'property.access'])
+    ->scopeBindings()
+    ->group(function (): void {
+        Route::get('/', RoomPageController::class)
+            ->middleware('can:rooms.view')
+            ->name('index');
+
+        Route::middleware('can:rooms.manage')->group(function (): void {
+            Route::post('/', [RoomController::class, 'store'])->name('store');
+            Route::put('order', RoomOrderController::class)->name('reorder');
+            Route::put('{room}', [RoomController::class, 'update'])->name('update');
+            Route::post('{room}/archive', [RoomArchiveController::class, 'archive'])->name('archive');
+            Route::post('{room}/restore', [RoomArchiveController::class, 'restore'])->name('restore');
+        });
+    });
+
+Route::prefix('p/{property:code}/settings/room-groups')
+    ->name('rooms.room-groups.')
+    ->middleware(['auth', 'property.access', 'can:rooms.manage'])
+    ->scopeBindings()
+    ->group(function (): void {
+        Route::post('/', [RoomGroupController::class, 'store'])->name('store');
+        Route::put('order', [RoomGroupController::class, 'reorder'])->name('reorder');
+        Route::put('{roomGroup}', [RoomGroupController::class, 'update'])->name('update');
+        Route::delete('{roomGroup}', [RoomGroupController::class, 'destroy'])->name('destroy');
     });

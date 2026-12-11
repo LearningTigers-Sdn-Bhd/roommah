@@ -23,8 +23,8 @@ enum PermissionEnum: string
             self::StaffView => __('View staff'),
             self::StaffManage => __('Manage staff'),
             self::RolesManage => __('Manage roles'),
-            self::RoomsView => __('View room types'),
-            self::RoomsManage => __('Manage room types'),
+            self::RoomsView => __('View rooms and room types'),
+            self::RoomsManage => __('Manage rooms and room types'),
         };
     }
 

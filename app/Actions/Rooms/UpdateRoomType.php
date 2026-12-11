@@ -16,7 +16,8 @@ final class UpdateRoomType
 {
     /**
      * Save changes to an active room type. The sell unit needs its feature; a type that
-     * already sells beds keeps it. Writes no activity log when nothing changed.
+     * already sells beds keeps it. Once the type has any room, archived ones too, the sell
+     * unit is locked. Writes no activity log when nothing changed.
      *
      * @param  array<string, mixed>  $attributes  Validated room type fields.
      */
@@ -51,6 +52,13 @@ final class UpdateRoomType
         }
 
         $unit = $attributes['sell_unit'] ?? null;
+
+        if ($unit !== null && $unit !== $roomType->sell_unit->value && $roomType->rooms()->exists()) {
+            throw ActionRefused::because(
+                __(':name already has rooms. Move them to another room type before you change what it sells.', ['name' => $roomType->name]),
+                'sell_unit_locked',
+            );
+        }
 
         if (
             $unit === SellUnit::Bed->value

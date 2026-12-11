@@ -16,13 +16,17 @@ final class Input
     }
 
     /**
-     * Optional text, with blank as null. A list stays a list, so the `string` rule refuses
-     * it instead of silently clearing what was saved.
+     * Optional text, with blank and null as null. A list stays a list, so the `string` rule
+     * refuses it instead of silently clearing what was saved.
      */
     public static function optionalText(mixed $value): mixed
     {
         if (is_array($value)) {
             return $value;
+        }
+
+        if ($value === null) {
+            return null;
         }
 
         $text = self::text($value);

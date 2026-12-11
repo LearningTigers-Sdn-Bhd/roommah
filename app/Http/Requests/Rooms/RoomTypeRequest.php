@@ -69,6 +69,12 @@ final class RoomTypeRequest extends FormRequest
                     $unit = SellUnit::tryFrom((string) $value);
                     $kept = $current instanceof RoomType && $current->sell_unit === $unit;
 
+                    if ($current instanceof RoomType && ! $kept && $current->rooms()->exists()) {
+                        $fail(__(':name already has rooms. Move them to another room type before you change what it sells.', ['name' => $current->name]));
+
+                        return;
+                    }
+
                     if ($unit instanceof SellUnit && ! $kept && ! in_array($unit, SellUnit::availableFor($property), true)) {
                         $fail(__('Bed room types are not available yet. Sell this room type as a private room.'));
                     }

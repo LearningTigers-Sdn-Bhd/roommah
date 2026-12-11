@@ -1,0 +1,97 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions\Rooms;
+
+use App\Exceptions\ActionRefused;
+use App\Models\Property\Property;
+use App\Models\Rooms\Room;
+use App\Models\Rooms\RoomType;
+use App\Models\User;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+
+final class UpdateRoom
+{
+    public function __construct(
+        private readonly LockRoomType $lockRoomType,
+    ) {}
+
+    /**
+     * Save changes to an active room. A room may keep a type archived later, but a new type
+     * must be active. Writes no activity log when nothing changed.
+     *
+     * @param  array<string, mixed>  $attributes  Validated room fields.
+     */
+    public function __invoke(User $actor, Room $room, array $attributes): bool
+    {
+        try {
+            return DB::transaction(fn (): bool => $this->save($actor, $room, $attributes));
+        } catch (QueryException $exception) {
+            throw DuplicateRoomNumber::from($exception);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    private function save(User $actor, Room $room, array $attributes): bool
+    {
+        // Property, room type, room, bed: the order every write in this module locks in.
+        Property::query()->lockForUpdate()->findOrFail($room->property_id);
+
+        $typeId = (int) ($attributes['room_type_id'] ?? $room->room_type_id);
+        $roomType = ($this->lockRoomType)($typeId, $room->property_id);
+
+        $room = Room::query()->where('property_id', $room->property_id)->lockForUpdate()->findOrFail($room->id);
+
+        if ($room->archived_at !== null) {
+            throw ActionRefused::because(
+                __('Room :number is archived. Restore it before editing.', ['number' => $room->number]),
+                'room_archived',
+            );
+        }
+
+        if ($typeId !== $room->room_type_id) {
+            $this->checkNewType($room, $roomType);
+        }
+
+        $room->fill($attributes);
+        $changes = $room->getDirty();
+
+        if ($changes === []) {
+            return false;
+        }
+
+        $room->save();
+
+        activity()
+            ->performedOn($room)
+            ->causedBy($actor)
+            ->event('room.updated')
+            ->withProperties(['property_id' => $room->property_id, 'changed' => array_keys($changes)])
+            ->tap(fn ($activity) => $activity->property_id = $room->property_id)
+            ->log('Room updated');
+
+        return true;
+    }
+
+    private function checkNewType(Room $room, ?RoomType $roomType): void
+    {
+        if ($roomType === null) {
+            throw ActionRefused::because(
+                __('That room type is not yours. Reload the page and pick a room type of this property.'),
+                'room_type_not_found',
+                404,
+            );
+        }
+
+        if ($roomType->archived_at !== null) {
+            throw ActionRefused::because(
+                __(':name is archived. Choose an active room type.', ['name' => $roomType->name]),
+                'room_type_archived',
+            );
+        }
+    }
+}
