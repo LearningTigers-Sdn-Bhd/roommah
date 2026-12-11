@@ -9,6 +9,7 @@ use App\Enums\Notifications\NotificationType;
 use App\Enums\Property\PropertyStatus;
 use App\Enums\Staff\DefaultRoleEnum;
 use App\Enums\Staff\PermissionEnum;
+use App\Events\BusinessDates\PropertyWentLive;
 use App\Models\Notifications\PropertyDatabaseNotification;
 use App\Models\Staff\Role;
 use App\Models\Staff\StaffInvitation;
@@ -19,6 +20,7 @@ use App\Notifications\Staff\StaffInvitationNotification;
 use App\Services\Notifications\NotificationRecipients;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
@@ -162,6 +164,11 @@ test('queued notification re-checks membership, account status and permission wi
     $secondOwner = PropertyTestHelper::addStaff($property, DefaultRoleEnum::Owner);
     app(DeactivateStaff::class)($secondOwner, $property, $owner);
     expect($wentLive->shouldSend($owner, 'database'))->toBeFalse();
+
+    // A deactivated membership stops delivery even when the role is still assigned
+    expect($wentLive->shouldSend($secondOwner, 'database'))->toBeTrue();
+    $secondOwner->memberships()->update(['deactivated_at' => now()]);
+    expect($wentLive->shouldSend($secondOwner, 'database'))->toBeFalse();
 });
 
 test('a queue or mail outage reports the error without breaking the triggering action', function () {
@@ -278,4 +285,27 @@ test('staff joined and property went live emails render without errors when sent
     app(MakePropertyLive::class)($admin, $property);
 
     expect($owner->notifications()->count())->toBe(1);
+});
+
+test('queueing a notification runs the same number of queries for one recipient or many', function () {
+    $countQueries = function (int $owners): int {
+        $property = PropertyTestHelper::createProperty(live: true);
+
+        for ($i = 0; $i < $owners; $i++) {
+            PropertyTestHelper::addStaff($property, DefaultRoleEnum::Owner);
+        }
+
+        Queue::fake();
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        PropertyWentLive::dispatch($property);
+        $queries = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        Queue::assertPushedTimes(SendQueuedNotifications::class, $owners * 2);
+
+        return $queries;
+    };
+
+    expect($countQueries(5))->toBe($countQueries(1));
 });

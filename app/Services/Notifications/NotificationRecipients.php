@@ -8,10 +8,12 @@ use App\Enums\Notifications\NotificationType;
 use App\Enums\Staff\DefaultRoleEnum;
 use App\Enums\Staff\PermissionEnum;
 use App\Models\Property\Property;
-use App\Models\Staff\PropertyMembership;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Database\Query\JoinClause;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 final class NotificationRecipients
 {
@@ -19,9 +21,9 @@ final class NotificationRecipients
      * Active staff members of the property whose role there holds the given permission,
      * and whose account is active. Uses a single query.
      *
-     * @return Collection<int, User>
+     * @return EloquentCollection<int, User>
      */
-    public function forPermission(Property $property, PermissionEnum $permission, ?User $except = null): Collection
+    public function forPermission(Property $property, PermissionEnum $permission, ?User $except = null): EloquentCollection
     {
         $morphType = (new User)->getMorphClass();
 
@@ -54,9 +56,9 @@ final class NotificationRecipients
     /**
      * Active Owners of the property whose account is active. Uses a single query.
      *
-     * @return Collection<int, User>
+     * @return EloquentCollection<int, User>
      */
-    public function owners(Property $property): Collection
+    public function owners(Property $property): EloquentCollection
     {
         $morphType = (new User)->getMorphClass();
 
@@ -84,50 +86,54 @@ final class NotificationRecipients
     }
 
     /**
-     * Re-verify eligibility at delivery time (e.g. inside a queued job with no permission team):
-     * active account, active membership at the property, and still holds the role/permission.
+     * Checked again at delivery time: active account, active membership at the property,
+     * and still holds the role or permission.
      */
     public function canReceive(User $user, Property $property, NotificationType $type): bool
     {
-        $isActiveMember = User::query()
-            ->whereKey($user->id)
-            ->whereNull('deactivated_at')
-            ->whereExists(static function (QueryBuilder $query) use ($property): void {
-                $query->selectRaw('1')
-                    ->from((new PropertyMembership)->getTable())
-                    ->whereColumn('property_memberships.user_id', 'users.id')
-                    ->where('property_memberships.property_id', $property->id)
-                    ->whereNull('property_memberships.deactivated_at');
+        return in_array($type, $this->receivableTypes($user, $property)[$property->id] ?? [], true);
+    }
+
+    /**
+     * What the user may receive at each property, keyed by property id. Uses a single query.
+     *
+     * @return array<int, list<NotificationType>>
+     */
+    public function receivableTypes(User $user, ?Property $property = null): array
+    {
+        $morphType = $user->getMorphClass();
+
+        return DB::table('property_memberships')
+            ->join('users', 'users.id', '=', 'property_memberships.user_id')
+            ->leftJoin('model_has_roles', static function (JoinClause $join) use ($morphType): void {
+                $join->on('model_has_roles.model_id', '=', 'users.id')
+                    ->on('model_has_roles.property_id', '=', 'property_memberships.property_id')
+                    ->where('model_has_roles.model_type', $morphType);
             })
-            ->exists();
+            ->leftJoin('roles', static function (JoinClause $join): void {
+                $join->on('roles.id', '=', 'model_has_roles.role_id')
+                    ->on('roles.property_id', '=', 'property_memberships.property_id');
+            })
+            ->leftJoin('role_has_permissions', 'role_has_permissions.role_id', '=', 'roles.id')
+            ->leftJoin('permissions', 'permissions.id', '=', 'role_has_permissions.permission_id')
+            ->where('property_memberships.user_id', $user->id)
+            ->whereNull('property_memberships.deactivated_at')
+            ->whereNull('users.deactivated_at')
+            ->when($property !== null, static fn (QueryBuilder $query) => $query->where('property_memberships.property_id', $property?->id))
+            ->get(['property_memberships.property_id', 'roles.default_role', 'permissions.name as permission'])
+            ->groupBy('property_id')
+            ->map(static fn (Collection $rows): array => array_values(array_filter(
+                NotificationType::cases(),
+                static function (NotificationType $type) use ($rows): bool {
+                    if ($type->ownersOnly()) {
+                        return $rows->contains('default_role', DefaultRoleEnum::Owner->value);
+                    }
 
-        if (! $isActiveMember) {
-            return false;
-        }
+                    $permission = $type->recipientPermission();
 
-        $previousTeamId = getPermissionsTeamId();
-        setPermissionsTeamId($property->id);
-
-        try {
-            $user->unsetRelation('roles')->unsetRelation('permissions');
-
-            if ($type->ownersOnly()) {
-                return $user->roles()
-                    ->where('roles.property_id', $property->id)
-                    ->where('roles.default_role', DefaultRoleEnum::Owner->value)
-                    ->exists();
-            }
-
-            $permission = $type->recipientPermission();
-
-            if ($permission === null) {
-                return true;
-            }
-
-            return $user->hasPermissionTo($permission->value);
-        } finally {
-            setPermissionsTeamId($previousTeamId);
-            $user->unsetRelation('roles')->unsetRelation('permissions');
-        }
+                    return $permission === null || $rows->contains('permission', $permission->value);
+                },
+            )))
+            ->all();
     }
 }

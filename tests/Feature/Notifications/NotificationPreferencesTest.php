@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Notifications\Notifications\PropertyWentLiveNotification;
 use App\Notifications\Notifications\StaffJoinedNotification;
 use App\Services\Notifications\NotificationPreferences;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\PropertyTestHelper;
 
@@ -229,4 +230,26 @@ test('a user cannot turn on what the property turned off and preferences control
         true,
     );
     expect(UserNotificationPreference::query()->where('user_id', $manager->id)->count())->toBe(0);
+});
+
+test('the account notification page runs the same number of queries for one property or many', function () {
+    $countQueries = function (int $properties): int {
+        $user = User::factory()->create();
+
+        for ($i = 0; $i < $properties; $i++) {
+            PropertyTestHelper::addStaff(PropertyTestHelper::createProperty(live: true), DefaultRoleEnum::Owner, $user);
+        }
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $rows = app(NotificationPreferences::class)->userMatrix($user->fresh());
+        $queries = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        expect($rows)->toHaveCount(2);
+
+        return $queries;
+    };
+
+    expect($countQueries(5))->toBe($countQueries(1));
 });

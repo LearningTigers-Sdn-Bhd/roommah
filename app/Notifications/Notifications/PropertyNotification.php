@@ -41,6 +41,9 @@ abstract class PropertyNotification extends Notification implements ShouldQueue
     }
 
     /**
+     * Runs once per recipient inside the request that sends, so it makes no queries.
+     * shouldSend() decides when each queued channel is delivered.
+     *
      * @return list<string>
      */
     public function via(object $notifiable): array
@@ -49,22 +52,15 @@ abstract class PropertyNotification extends Notification implements ShouldQueue
             return [];
         }
 
-        $property = $this->property();
-
-        if ($property === null) {
-            return [];
-        }
-
-        return app(NotificationPreferences::class)->channelsFor($notifiable, $this->type, $property);
+        return array_column($this->type->channels(), 'value');
     }
 
     public function shouldSend(object $notifiable, string $channel): bool
     {
-        return in_array($channel, $this->via($notifiable), true);
-    }
+        $property = Property::query()->find($this->propertyId);
 
-    protected function property(): ?Property
-    {
-        return Property::query()->find($this->propertyId);
+        return $notifiable instanceof User
+            && $property !== null
+            && in_array($channel, app(NotificationPreferences::class)->channelsFor($notifiable, $this->type, $property), true);
     }
 }

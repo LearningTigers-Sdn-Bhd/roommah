@@ -97,8 +97,10 @@ final class NotificationPreferences
      */
     public function enablingProperty(User $user, NotificationType $type, NotificationChannel $channel): ?Property
     {
+        $receivable = $this->recipients->receivableTypes($user);
+
         foreach ($this->activePropertiesFor($user) as $property) {
-            if ($this->recipients->canReceive($user, $property, $type)
+            if (in_array($type, $receivable[$property->id] ?? [], true)
                 && $this->propertyEnabled($property, $type, $channel)) {
                 return $property;
             }
@@ -160,11 +162,12 @@ final class NotificationPreferences
         }
 
         $user->loadMissing('notificationPreferences');
+        $receivable = $this->recipients->receivableTypes($user);
         $rows = [];
 
         foreach (NotificationType::cases() as $type) {
             $eligibleProperties = $properties->filter(
-                fn (Property $property): bool => $this->recipients->canReceive($user, $property, $type),
+                static fn (Property $property): bool => in_array($type, $receivable[$property->id] ?? [], true),
             );
 
             if ($eligibleProperties->isEmpty()) {
