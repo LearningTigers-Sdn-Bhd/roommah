@@ -1,0 +1,75 @@
+# Roommah backend port
+
+Goal: rebuild estatell's backend in this Laravel project, clean, secure and without unneeded code. The owner builds the frontend.
+
+Source: `../estatell/estatell` at commit `352deaf75` (main, pulled 2026-12-11). Pinned so that executor and auditor read the same code. The auditor moves the pin, nobody else.
+
+## Documents
+
+| File                                       | What it holds                                      |
+| ------------------------------------------ | -------------------------------------------------- |
+| [AGENTS.md](../AGENTS.md)                  | Rules every agent follows                          |
+| [architecture.md](architecture.md)         | Folder structure, modules, dependency direction    |
+| [porting-rules.md](porting-rules.md)       | What to copy, what to cut, how to port one feature |
+| [security.md](security.md)                 | Problems found in estatell that must not be copied |
+| [packages.md](packages.md)                 | Approved and rejected packages                     |
+| [decisions.md](decisions.md)               | Decision log                                       |
+| [audit.md](audit.md)                       | How the auditor checks a slice                     |
+| [handoff/TEMPLATE.md](handoff/TEMPLATE.md) | Report the executor writes after each slice        |
+
+## Phases
+
+| #   | Phase                                                                      | Needs    | Size | Status          |
+| --- | -------------------------------------------------------------------------- | -------- | ---- | --------------- |
+| 00  | [Foundation](phases/00-foundation.md)                                      | -        | M    | Not started     |
+| 01  | [Accounts and platform](phases/01-accounts-platform.md)                    | 00       | M    | Not started     |
+| 02  | [Property and staff](phases/02-property-staff.md)                          | 01       | L    | Not started     |
+| 03  | [Notifications and mail](phases/03-notifications.md)                       | 02       | M    | Not started     |
+| 04  | [Catalogues and taxes](phases/04-catalogues.md)                            | 02       | M    | Not started     |
+| 05  | [Rooms](phases/05-rooms.md)                                                | 02       | M    | Not started     |
+| 06  | [Rates](phases/06-rates.md)                                                | 04, 05   | L    | Not started     |
+| 07  | [Guests](phases/07-guests.md)                                              | 02       | M    | Not started     |
+| 08  | [Stay and ledger core](phases/08-stay-ledger-core.md)                      | 06, 07   | L    | Not started     |
+| 09  | [Reservations](phases/09-reservations.md)                                  | 08       | XL   | Not started     |
+| 10  | [Folio operations and payments](phases/10-folio-payments.md)               | 09       | XL   | Not started     |
+| 11  | [Front desk](phases/11-front-desk.md)                                      | 10       | XL   | Not started     |
+| 12  | [Registration, housekeeping, guest requests](phases/12-stay-operations.md) | 11       | M    | Not started     |
+| 13  | [Night audit](phases/13-night-audit.md)                                    | 12       | L    | Not started     |
+| 14  | [Reports](phases/14-reports.md)                                            | 13       | L    | Not started     |
+| 15  | [Channel manager](phases/15-channels.md)                                   | 13       | L    | Not started     |
+| 16  | [Online payments, API and booking engine](phases/16-booking-engine.md)     | 13       | L    | Not started     |
+| 17  | [Unit owners and statements](phases/17-owners.md)                          | 14       | M    | Not started     |
+| 18  | [Door locks and self check-in](phases/18-self-check-in.md)                 | 16       | L    | Not started     |
+| 19  | [City ledger and company portal](phases/19-city-ledger.md)                 | 14       | L    | Not started     |
+| 20  | [Onboarding, partners, support, groups](phases/20-onboarding-groups.md)    | 14       | L    | Not started     |
+| 21  | [Commissions, e-invoice, webhooks](phases/21-finance-compliance.md)        | 16, 19   | L    | Not started     |
+| 22  | [AI assistant](phases/22-ai-assistant.md)                                  | 18       | M    | Not started     |
+| 23  | [Meals, transport, facilities, packages](phases/23-hotel-extras.md)        | 14       | XL   | Not started     |
+| 24  | [Release hardening](phases/24-release.md)                                  | 00 to 23 | M    | Not started     |
+| 25  | [Kiosk and card hardware](phases/25-kiosk.md)                              | 18       | M    | On request only |
+
+Phases 00 to 14 are a working PMS. Phases 15 to 23 can run in any order that respects "Needs". Phase 24 is the release. Phase 25 starts only when the owner asks.
+
+## Loop for each slice
+
+1. The executor reads `AGENTS.md` and one phase file, and builds **one slice**.
+2. The executor runs the definition of done, writes the handoff report and commits to its own branch.
+3. The auditor checks it with [audit.md](audit.md) and answers **PASS** or **FIX** with a list.
+4. On PASS the auditor rebases the branch onto `main`, fast-forwards and updates the status above. The executor takes the next slice.
+
+## Prompt for an executor
+
+```text
+Read AGENTS.md, then docs/phases/NN-name.md. Build slice N only.
+Source to port from: ../estatell/estatell (read-only, commit 352deaf75).
+Follow docs/architecture.md, docs/porting-rules.md and docs/security.md.
+Backend only. Fix security and quality problems as you port; do not copy them.
+When the definition of done passes, write docs/handoff/phase-NN-slice-N.md,
+commit to a new branch as AGENTS.md says, and stop.
+```
+
+## Prompt for the auditor
+
+```text
+Audit phase NN slice N using docs/audit.md. The report is docs/handoff/phase-NN-slice-N.md.
+```
