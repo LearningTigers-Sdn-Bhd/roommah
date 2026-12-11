@@ -21,6 +21,25 @@ declare namespace App {
             };
         }
         namespace Notifications {
+            export type AdminMailEventData = {
+                id: number;
+                propertyId: number | null;
+                propertyCode: string | null;
+                propertyName: string | null;
+                actorType: App.Enums.Notifications.MailActorType;
+                actorTypeLabel: string;
+                actorUserId: number | null;
+                actorName: string | null;
+                notificationType: string | null;
+                recipient: string;
+                recipientCount: number;
+                subject: string;
+                status: App.Enums.Notifications.MailStatus;
+                statusLabel: string;
+                providerMessageId: string | null;
+                error: string | null;
+                sentAt: string;
+            };
             export type NotificationChannelCellData = {
                 channel: App.Enums.Notifications.NotificationChannel;
                 supported: boolean;
@@ -205,6 +224,14 @@ declare namespace App {
                 | 'credit_note';
         }
         namespace Notifications {
+            export type MailActorType = 'system' | 'property' | 'admin';
+            export type MailStatus =
+                | 'sent'
+                | 'delivered'
+                | 'bounced'
+                | 'complained'
+                | 'failed'
+                | 'suppressed';
             export type NotificationChannel = 'mail' | 'database';
             export type NotificationInboxTab = 'all' | 'unread';
             export type NotificationType =

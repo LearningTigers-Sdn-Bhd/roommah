@@ -18,15 +18,20 @@ use App\Models\Staff\Role;
 use App\Models\Staff\StaffInvitation;
 use App\Models\User;
 use App\Notifications\Notifications\PropertyDatabaseChannel;
+use App\Services\Notifications\MailActorResolver;
+use App\Services\Notifications\MailSendTracker;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Log\Context\Repository as ContextRepository;
 use Illuminate\Mail\Markdown;
 use Illuminate\Notifications\Channels\DatabaseChannel;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
@@ -34,12 +39,14 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Pennant\Feature;
+use Psr\EventDispatcher\EventDispatcherInterface;
 
 final class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
         $this->app->bind(DatabaseChannel::class, PropertyDatabaseChannel::class);
+        $this->app->singleton(MailSendTracker::class);
     }
 
     public function boot(): void
@@ -47,9 +54,22 @@ final class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
         $this->configureGates();
         $this->configureMailers();
+        $this->configureMailContext();
         $this->configureLocalMailbox();
         $this->configurePennant();
         $this->configureRoutePatterns();
+    }
+
+    private function configureMailContext(): void
+    {
+        Context::dehydrating(function (ContextRepository $context): void {
+            if (! $context->hasHidden(MailActorResolver::CONTEXT_KEY)) {
+                $context->addHidden(
+                    MailActorResolver::CONTEXT_KEY,
+                    $this->app->make(MailActorResolver::class)->fromRequest(),
+                );
+            }
+        });
     }
 
     private function configureLocalMailbox(): void
@@ -87,6 +107,15 @@ final class AppServiceProvider extends ServiceProvider
             baseUrl: (string) config('services.millionsend.base_url', ''),
             apiKey: (string) config('services.millionsend.api_key', ''),
             requireHttps: ! $this->app->environment(['local', 'testing']),
+            dispatcher: new class implements EventDispatcherInterface
+            {
+                public function dispatch(object $event): object
+                {
+                    Event::dispatch($event);
+
+                    return $event;
+                }
+            },
         ));
     }
 
@@ -96,7 +125,7 @@ final class AppServiceProvider extends ServiceProvider
     private function configureRoutePatterns(): void
     {
         Route::patterns([
-            ...array_fill_keys(['media', 'propertyGroup', 'staffInvitation', 'user'], '[0-9]{1,18}'),
+            ...array_fill_keys(['mailEvent', 'media', 'propertyGroup', 'staffInvitation', 'user'], '[0-9]{1,18}'),
             'notification' => '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}',
         ]);
     }

@@ -32,7 +32,7 @@ final class NewDeviceCodeNotification extends Notification
     public function toMail(User $notifiable): MailMessage
     {
         $mail = (new MailMessage)
-            ->subject(__(':code is your :app sign-in code', ['code' => $this->code, 'app' => (string) config('app.name')]))
+            ->subject(__('Your :app sign-in code', ['app' => (string) config('app.name')]))
             ->greeting(__('Hello :name,', ['name' => $notifiable->name]))
             ->line(__('Someone signed in to your account on a new device or browser. Enter this code to finish signing in.'))
             ->line($this->code);

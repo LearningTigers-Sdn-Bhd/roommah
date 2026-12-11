@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\BusinessDates\AdminPropertyGoLiveController;
+use App\Http\Controllers\Notifications\AdminMailLogController;
 use App\Http\Controllers\Platform\AdminDashboardController;
 use App\Http\Controllers\Platform\PlatformAdminController;
 use App\Http\Controllers\Platform\PlatformSettingsController;
@@ -70,4 +71,9 @@ Route::prefix('admin')
         Route::delete('/property-groups/{propertyGroup}/properties/{property}', [AdminPropertyGroupController::class, 'removeProperty'])
             ->middleware('admin.2fa')
             ->name('property-groups.properties.destroy');
+
+        Route::get('/mail-log', [AdminMailLogController::class, 'index'])
+            ->name('mail-log.index');
+        Route::get('/mail-log/{mailEvent}', [AdminMailLogController::class, 'show'])
+            ->name('mail-log.show');
     });

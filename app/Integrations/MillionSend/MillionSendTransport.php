@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
+use Psr\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mailer\Transport\AbstractTransport;
@@ -32,10 +33,19 @@ final class MillionSendTransport extends AbstractTransport
      */
     private static ?WeakMap $suppressedMessages = null;
 
+    /**
+     * Tracks provider message IDs returned by MillionSend without adding
+     * internal headers to the email.
+     *
+     * @var WeakMap<SentMessage, string>|null
+     */
+    private static ?WeakMap $providerIds = null;
+
     public function __construct(
         private readonly string $baseUrl,
         private readonly string $apiKey,
         bool $requireHttps = true,
+        ?EventDispatcherInterface $dispatcher = null,
     ) {
         $trimmedUrl = trim($baseUrl);
         $trimmedKey = trim($apiKey);
@@ -52,12 +62,19 @@ final class MillionSendTransport extends AbstractTransport
             throw new InvalidArgumentException('MILLIONSEND_BASE_URL must use HTTPS outside local and testing environments.');
         }
 
-        parent::__construct();
+        parent::__construct($dispatcher);
     }
 
     public static function wasSuppressed(SentMessage $message): bool
     {
         return self::$suppressedMessages !== null && isset(self::$suppressedMessages[$message]);
+    }
+
+    public static function providerMessageId(SentMessage $message): ?string
+    {
+        return self::$providerIds !== null && isset(self::$providerIds[$message])
+            ? self::$providerIds[$message]
+            : null;
     }
 
     protected function doSend(SentMessage $message): void
@@ -86,6 +103,7 @@ final class MillionSendTransport extends AbstractTransport
 
             if (is_string($providerId) && $providerId !== '') {
                 $message->setMessageId($providerId);
+                self::rememberProviderId($message, $providerId);
             }
 
             return;
@@ -164,6 +182,12 @@ final class MillionSendTransport extends AbstractTransport
     {
         self::$suppressedMessages ??= new WeakMap;
         self::$suppressedMessages[$message] = true;
+    }
+
+    private static function rememberProviderId(SentMessage $message, string $providerId): void
+    {
+        self::$providerIds ??= new WeakMap;
+        self::$providerIds[$message] = $providerId;
     }
 
     public function __toString(): string
