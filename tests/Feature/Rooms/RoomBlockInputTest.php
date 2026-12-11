@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Actions\Rooms\UpdateRoomBlock;
+use App\Exceptions\ActionRefused;
 use App\Models\Property\Property;
 use App\Models\Rooms\Bed;
 use App\Models\Rooms\Room;
@@ -143,3 +145,32 @@ test('the block page asks for the property business date in its props', function
             ->where('today', CarbonImmutable::parse('2026-10-14')->toDateString())
             ->where('maxNights', 365));
 });
+
+test('broken text encoding in a form is cleaned instead of crashing', function () {
+    [$property, $owner, $room] = blockInputState();
+    $this->actingAs($owner);
+
+    $this->post(route('rooms.room-blocks.store', ['property' => $property->code]), [
+        ...blockInputBase($room),
+        'notes' => "Aircon\xff",
+    ])->assertRedirect()->assertSessionHasNoErrors();
+    $this->post(route('rooms.rooms.store', ['property' => $property->code]), [
+        'number' => "9\xff",
+        'room_type_id' => $room->room_type_id,
+    ])->assertRedirect()->assertSessionHasNoErrors();
+
+    expect(RoomBlock::query()->latest('id')->value('notes'))->toBe('Aircon?')
+        ->and(Room::query()->latest('id')->value('number'))->toBe('9?');
+});
+
+test('editing a block that was just cancelled is refused, not a missing page', function () {
+    [$property, $owner, , $block] = blockInputState();
+    RoomBlock::query()->whereKey($block->id)->toBase()->delete();
+
+    app(UpdateRoomBlock::class)($property, $owner, $block, [
+        'reason' => 'maintenance',
+        'starts_on' => '2026-10-20',
+        'ends_on' => '2026-10-23',
+        'notes' => null,
+    ]);
+})->throws(ActionRefused::class, 'This block was removed.');

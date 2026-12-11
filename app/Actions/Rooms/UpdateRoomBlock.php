@@ -69,7 +69,14 @@ final class UpdateRoomBlock
             ->where('property_id', $property->id)
             ->with('bed')
             ->lockForUpdate()
-            ->findOrFail($block->id);
+            ->find($block->id);
+
+        if ($block === null) {
+            throw ActionRefused::because(
+                __('This block was removed. Refresh the block list and choose another block.'),
+                'room_block_removed',
+            );
+        }
 
         $today = $this->businessDate->date($property);
 
