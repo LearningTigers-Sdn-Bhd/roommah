@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Rooms\BedController;
 use App\Http\Controllers\Rooms\RoomArchiveController;
 use App\Http\Controllers\Rooms\RoomBulkController;
 use App\Http\Controllers\Rooms\RoomController;
@@ -60,9 +61,20 @@ Route::prefix('p/{property:code}/settings/rooms')
             Route::post('change-type', [RoomBulkController::class, 'changeType'])->name('change-type');
             Route::post('archive-many', [RoomBulkController::class, 'archiveMany'])->name('archive-many');
             Route::put('order', RoomOrderController::class)->name('reorder');
+
             Route::put('{room}', [RoomController::class, 'update'])->name('update');
             Route::post('{room}/archive', [RoomArchiveController::class, 'archive'])->name('archive');
             Route::post('{room}/restore', [RoomArchiveController::class, 'restore'])->name('restore');
+        });
+
+        // The feature middleware runs before the permission check, so a bed route is a 404
+        // rather than a 403 while bed room types are off.
+        Route::middleware(['beds', 'can:rooms.manage'])->group(function (): void {
+            Route::post('beds/generate', [BedController::class, 'generate'])->name('beds.generate');
+            Route::post('{room}/beds', [BedController::class, 'store'])->name('beds.store');
+            Route::put('{room}/beds/{bed}', [BedController::class, 'update'])->name('beds.update');
+            Route::post('{room}/beds/{bed}/archive', [BedController::class, 'archive'])->name('beds.archive');
+            Route::post('{room}/beds/{bed}/restore', [BedController::class, 'restore'])->name('beds.restore');
         });
     });
 

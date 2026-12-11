@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Rooms;
 
+use App\Enums\Rooms\SellUnit;
 use App\Models\Property\Property;
 use App\Models\Rooms\Room;
 use App\Models\Rooms\RoomGroup;
@@ -75,6 +76,12 @@ final class RoomRequest extends FormRequest
 
                     if (! $kept && $type->archived_at !== null) {
                         $fail(__(':name is archived. Choose an active room type.', ['name' => $type->name]));
+
+                        return;
+                    }
+
+                    if (! $kept && $type->sell_unit === SellUnit::Room && $current instanceof Room && $current->beds()->exists()) {
+                        $fail(__('Room :number has beds. Choose a room type that sells beds.', ['number' => $current->number]));
                     }
                 },
             ],

@@ -10,6 +10,7 @@ use App\Models\Property\Property;
 use App\Models\Rooms\Room;
 use App\Models\Rooms\RoomType;
 use App\Models\User;
+use App\Services\Rooms\RoomTypeChangeGuard;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -18,6 +19,7 @@ final class ChangeRoomsType
     public function __construct(
         private readonly LockRoomType $lockRoomType,
         private readonly UpdateRoom $updateRoom,
+        private readonly RoomTypeChangeGuard $guard,
     ) {}
 
     /**
@@ -59,6 +61,12 @@ final class ChangeRoomsType
 
                     if ($locked->room_type_id === $type->id) {
                         return false;
+                    }
+
+                    $refusal = $this->guard->refusal($locked, $type);
+
+                    if ($refusal !== null) {
+                        throw ActionRefused::because($refusal, 'room_has_beds');
                     }
 
                     return ($this->updateRoom)($actor, $locked, ['room_type_id' => $type->id]);

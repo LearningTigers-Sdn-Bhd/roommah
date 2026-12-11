@@ -1,0 +1,119 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions\Rooms;
+
+use App\Enums\Rooms\SellUnit;
+use App\Exceptions\ActionRefused;
+use App\Models\Property\Property;
+use App\Models\Rooms\Bed;
+use App\Models\Rooms\Room;
+use App\Models\User;
+use App\Services\Rooms\BedLabelGenerator;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+
+final class GenerateBeds
+{
+    public function __construct(private readonly BedLabelGenerator $labels) {}
+
+    /**
+     * Add `$count` beds to each active dorm room in `$roomIds`. The prefix defaults to the room's
+     * letter, its place among the property's active dorm rooms, so a picked room keeps its letter
+     * whichever rooms are picked. Numbers continue after the room's highest active label with the
+     * same prefix. Rooms that are not active dorm rooms are skipped.
+     *
+     * @param  list<int>  $roomIds
+     * @return int The number of beds created.
+     */
+    public function __invoke(Property $property, User $actor, array $roomIds, int $count, ?string $prefix = null): int
+    {
+        if ($count < 1 || $count > BedLabelGenerator::MAX_BEDS) {
+            throw ActionRefused::because(
+                __('Add between 1 and :max beds per room.', ['max' => BedLabelGenerator::MAX_BEDS]),
+                'bed_count_invalid',
+            );
+        }
+
+        try {
+            return DB::transaction(fn (): int => $this->create($property, $actor, $roomIds, $count, $prefix));
+        } catch (QueryException $exception) {
+            throw DuplicateBedLabel::from($exception);
+        }
+    }
+
+    /**
+     * @param  list<int>  $roomIds
+     */
+    private function create(Property $property, User $actor, array $roomIds, int $count, ?string $prefix): int
+    {
+        $property = Property::query()->lockForUpdate()->findOrFail($property->id);
+
+        $dormRooms = Room::query()
+            ->where('property_id', $property->id)
+            ->active()
+            ->whereHas('roomType', static fn ($query) => $query->where('sell_unit', SellUnit::Bed->value))
+            ->ordered()
+            ->get();
+
+        $targetIds = $dormRooms->whereIn('id', $roomIds)->pluck('id')->all();
+
+        if ($targetIds === []) {
+            return 0;
+        }
+
+        Room::query()
+            ->whereIn('id', $targetIds)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+
+        $letters = [];
+
+        foreach ($dormRooms->values() as $index => $room) {
+            $letters[$room->id] = $this->labels->letter($index);
+        }
+
+        $created = 0;
+
+        foreach ($dormRooms->whereIn('id', $targetIds) as $room) {
+            $roomPrefix = $prefix ?? $letters[$room->id];
+            $start = $this->labels->nextNumber(
+                $roomPrefix,
+                Bed::query()->where('room_id', $room->id)->active()->pluck('label'),
+            );
+            $position = (int) Bed::query()->where('room_id', $room->id)->max('position');
+
+            foreach ($this->labels->labels($roomPrefix, $count, $start) as $label) {
+                if (mb_strlen($label) > 30) {
+                    throw ActionRefused::because(
+                        __('Bed :label is longer than 30 characters. Use a shorter prefix.', ['label' => $label]),
+                        'bed_label_too_long',
+                    );
+                }
+
+                $bed = new Bed(['label' => $label, 'position' => ++$position]);
+                $bed->room_id = $room->id;
+                $bed->save();
+                $created++;
+            }
+        }
+
+        activity()
+            ->performedOn($property)
+            ->causedBy($actor)
+            ->event('bed.generated')
+            ->withProperties([
+                'property_id' => $property->id,
+                'room_ids' => $targetIds,
+                'count_per_room' => $count,
+                'prefix' => $prefix,
+                'created' => $created,
+            ])
+            ->tap(static fn ($activity) => $activity->property_id = $property->id)
+            ->log('Beds added');
+
+        return $created;
+    }
+}

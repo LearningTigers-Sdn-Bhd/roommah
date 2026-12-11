@@ -9,6 +9,7 @@ use App\Models\Property\Property;
 use App\Models\Rooms\Room;
 use App\Models\Rooms\RoomType;
 use App\Models\User;
+use App\Services\Rooms\RoomTypeChangeGuard;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
@@ -16,6 +17,7 @@ final class UpdateRoom
 {
     public function __construct(
         private readonly LockRoomType $lockRoomType,
+        private readonly RoomTypeChangeGuard $guard,
     ) {}
 
     /**
@@ -54,7 +56,13 @@ final class UpdateRoom
         }
 
         if ($typeId !== $room->room_type_id) {
-            $this->checkNewType($room, $roomType);
+            $roomType = $this->checkNewType($roomType);
+
+            $refusal = $this->guard->refusal($room, $roomType, true);
+
+            if ($refusal !== null) {
+                throw ActionRefused::because($refusal, 'room_has_beds');
+            }
         }
 
         $room->fill($attributes);
@@ -77,7 +85,7 @@ final class UpdateRoom
         return true;
     }
 
-    private function checkNewType(Room $room, ?RoomType $roomType): void
+    private function checkNewType(?RoomType $roomType): RoomType
     {
         if ($roomType === null) {
             throw ActionRefused::because(
@@ -93,5 +101,7 @@ final class UpdateRoom
                 'room_type_archived',
             );
         }
+
+        return $roomType;
     }
 }

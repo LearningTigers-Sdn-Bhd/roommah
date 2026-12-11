@@ -111,6 +111,14 @@ final class RoomType extends Model implements HasMedia
     }
 
     /**
+     * Whether one room of this type is sold one bed at a time.
+     */
+    public function sellsBeds(): bool
+    {
+        return $this->sell_unit === SellUnit::Bed;
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
