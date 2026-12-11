@@ -20,25 +20,22 @@ final class MailActorResolver
 {
     public const string CONTEXT_KEY = 'mail_actor';
 
-    public const string PROPERTY_CONTEXT_KEY = 'mail_property_id';
-
     /**
      * @return MailActor
      */
     public function current(): array
     {
-        $actor = $this->fromContextOrRequest();
-        $propertyId = Context::getHidden(self::PROPERTY_CONTEXT_KEY);
+        $actor = Context::getHidden(self::CONTEXT_KEY);
 
-        if (is_int($propertyId)) {
-            return [
-                'type' => $actor['type'],
-                'user_id' => $actor['user_id'],
-                'property_id' => $propertyId,
-            ];
+        if (! is_array($actor) || ! is_string($actor['type'] ?? null)) {
+            return $this->fromRequest();
         }
 
-        return $actor;
+        return [
+            'type' => $actor['type'],
+            'user_id' => is_int($actor['user_id'] ?? null) ? $actor['user_id'] : null,
+            'property_id' => is_int($actor['property_id'] ?? null) ? $actor['property_id'] : null,
+        ];
     }
 
     /**
@@ -63,24 +60,6 @@ final class MailActorResolver
             'type' => MailActorType::System->value,
             'user_id' => null,
             'property_id' => $propertyId,
-        ];
-    }
-
-    /**
-     * @return MailActor
-     */
-    private function fromContextOrRequest(): array
-    {
-        $actor = Context::getHidden(self::CONTEXT_KEY);
-
-        if (! is_array($actor) || ! is_string($actor['type'] ?? null)) {
-            return $this->fromRequest();
-        }
-
-        return [
-            'type' => $actor['type'],
-            'user_id' => is_int($actor['user_id'] ?? null) ? $actor['user_id'] : null,
-            'property_id' => is_int($actor['property_id'] ?? null) ? $actor['property_id'] : null,
         ];
     }
 }

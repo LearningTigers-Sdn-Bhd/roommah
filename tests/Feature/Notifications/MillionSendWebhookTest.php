@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\Notifications\ApplyMailDeliveryEvent;
 use App\Enums\Notifications\MailActorType;
 use App\Enums\Notifications\MailStatus;
 use App\Jobs\Notifications\RetryMailDeliveryEventJob;
@@ -183,4 +184,22 @@ test('early webhook queues a retry job that applies the status once the mail log
     app()->call([new RetryMailDeliveryEventJob('email.delivered', 'ms_early_1'), 'handle']);
 
     expect($row->refresh()->status)->toBe(MailStatus::Delivered);
+});
+
+test('bounce text is stored without the email addresses in it', function () {
+    $event = MailEvent::query()->create([
+        'actor_type' => MailActorType::System,
+        'recipient' => 'guest@example.test',
+        'recipient_hmac' => MailEvent::recipientHmac('guest@example.test'),
+        'recipient_count' => 1,
+        'subject' => 'Welcome',
+        'status' => MailStatus::Sent,
+        'provider_message_id' => 'msg_bounce_text',
+        'sent_at' => now(),
+    ]);
+
+    app(ApplyMailDeliveryEvent::class)('email.bounced', 'msg_bounce_text', '550 5.1.1 <Guest@example.test>: user unknown');
+
+    expect($event->refresh()->error)->toBe('550 5.1.1 <[email]>: user unknown')
+        ->and($event->status)->toBe(MailStatus::Bounced);
 });

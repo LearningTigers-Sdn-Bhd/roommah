@@ -55,11 +55,19 @@ final class ApplyMailDeliveryEvent
             $event->forceFill([
                 'status' => $status,
                 'error' => $reason !== null && $reason !== ''
-                    ? Str::limit($reason, 500, '')
+                    ? Str::limit(self::withoutAddresses($reason), 500, '')
                     : $event->error,
             ])->save();
 
             return 'applied';
         });
+    }
+
+    /**
+     * Mail servers repeat the recipient in their bounce text. The log keeps recipients encrypted only.
+     */
+    private static function withoutAddresses(string $reason): string
+    {
+        return (string) preg_replace('/[^\s<>"\'(),;:]+@[^\s<>"\'(),;:]+/u', '[email]', $reason);
     }
 }

@@ -14,12 +14,16 @@ use App\Models\Platform\Activity;
 use App\Models\Staff\Role;
 use App\Models\User;
 use App\Notifications\Accounts\NewDeviceCodeNotification;
+use App\Notifications\Notifications\PropertyWentLiveNotification;
 use App\Notifications\Staff\StaffInvitationNotification;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Contracts\Debug\ExceptionHandler;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -304,6 +308,8 @@ test('admin mail log enforces admin access, supports filters and hmac search, an
     $this->actingAs($admin)->getJson('/admin/mail-log?property[]=1')->assertJsonValidationErrors('property');
     $this->actingAs($admin)->getJson('/admin/mail-log?from=not-a-date')->assertJsonValidationErrors('from');
     $this->actingAs($admin)->getJson('/admin/mail-log?to=2026-99-99')->assertJsonValidationErrors('to');
+    $this->actingAs($admin)->getJson('/admin/mail-log?from=0000-01-01')->assertJsonValidationErrors('from');
+    $this->actingAs($admin)->getJson('/admin/mail-log?to=0000-01-01')->assertJsonValidationErrors('to');
 });
 
 test('admin mail log runs a constant number of queries regardless of row count', function () {
@@ -364,3 +370,69 @@ test('prune mail events command deletes rows older than 90 days and keeps newer 
         ->and(MailEvent::query()->whereKey($old->id)->exists())->toBeFalse()
         ->and(app(PruneMailEvents::class)())->toBe(0);
 });
+
+test('a notification sent through millionsend is logged with the outcome', function (Closure $answer, MailStatus $status, ?string $providerId, ?string $error) {
+    $connection = DB::getDefaultConnection();
+    useMillionSend($answer);
+
+    $property = PropertyTestHelper::createProperty(live: true);
+    $owner = PropertyTestHelper::addStaff($property, DefaultRoleEnum::Owner);
+
+    try {
+        $owner->notifyNow(new PropertyWentLiveNotification($property), ['mail']);
+    } catch (TransportException|ConnectionException) {
+        expect($status)->toBe(MailStatus::Failed);
+    } finally {
+        DB::setDefaultConnection($connection);
+    }
+
+    $event = MailEvent::query()->sole();
+
+    expect($event->status)->toBe($status)
+        ->and($event->provider_message_id)->toBe($providerId)
+        ->and($event->error)->toBe($error)
+        ->and($event->property_id)->toBe($property->id)
+        ->and($event->notification_type)->toBe('PropertyWentLiveNotification');
+})->with([
+    'accepted' => [fn () => Http::response(['id' => 'msg_1']), MailStatus::Sent, 'msg_1', null],
+    'suppressed' => [fn () => Http::response(['name' => 'all_recipients_suppressed'], 422), MailStatus::Suppressed, null, null],
+    'refused' => [fn () => Http::response(['name' => 'unavailable'], 503), MailStatus::Failed, null, 'MillionSend 503: unavailable'],
+    'unreachable' => [fn () => throw new ConnectionException('Could not connect'), MailStatus::Failed, null, 'ConnectionException'],
+]);
+
+test('mail that is not a notification is logged when millionsend refuses it', function () {
+    $connection = DB::getDefaultConnection();
+    useMillionSend(fn () => Http::response(['name' => 'unavailable'], 503));
+
+    try {
+        Mail::raw('Hello', fn ($message) => $message->to('guest@example.test')->subject('Direct'));
+        $this->fail('The failed send must reach the caller.');
+    } catch (TransportException) {
+        // Expected.
+    } finally {
+        DB::setDefaultConnection($connection);
+    }
+
+    expect(MailEvent::query()->sole()->error)->toBe('MillionSend 503: unavailable');
+});
+
+/**
+ * MillionSend refuses to send inside a transaction, and every test runs in one.
+ * An idle connection stands in for the default one until the request is made.
+ */
+function useMillionSend(Closure $answer): void
+{
+    config([
+        'mail.default' => 'millionsend',
+        'services.millionsend.base_url' => 'https://mail.example.test',
+        'services.millionsend.api_key' => 'test-key',
+    ]);
+
+    $connection = DB::getDefaultConnection();
+    Event::listen(MessageSending::class, fn () => DB::setDefaultConnection('sqlite'));
+    Http::fake(function () use ($answer, $connection) {
+        DB::setDefaultConnection($connection);
+
+        return $answer();
+    });
+}

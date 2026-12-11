@@ -24,8 +24,8 @@ final class AdminMailLogIndexRequest extends FormRequest
             'search' => ['nullable', 'string', 'max:255'],
             'status' => ['nullable', 'string', Rule::enum(MailStatus::class)],
             'property' => ['nullable', 'integer', 'min:1'],
-            'from' => ['nullable', 'date_format:Y-m-d'],
-            'to' => ['nullable', 'date_format:Y-m-d'],
+            'from' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:2000-01-01'],
+            'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:2000-01-01'],
             'page' => ['nullable', 'integer', 'min:1'],
         ];
     }
