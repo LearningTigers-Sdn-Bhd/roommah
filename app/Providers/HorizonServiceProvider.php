@@ -29,6 +29,6 @@ final class HorizonServiceProvider extends HorizonApplicationServiceProvider
     {
         $admins = config('horizon.admins', []);
 
-        return is_array($admins) && in_array(mb_strtolower($user->email), $admins, true);
+        return $user->hasVerifiedEmail() && is_array($admins) && in_array(mb_strtolower($user->email), $admins, true);
     }
 }

@@ -15,3 +15,11 @@ test('only allowlisted emails pass the horizon gate', function () {
         ->and(Gate::forUser($staff)->allows('viewHorizon'))->toBeFalse()
         ->and(Gate::allows('viewHorizon'))->toBeFalse();
 });
+
+test('an allowlisted email must be verified to pass the horizon gate', function () {
+    config(['horizon.admins' => ['admin@example.com']]);
+
+    $admin = User::factory()->unverified()->create(['email' => 'admin@example.com']);
+
+    expect(Gate::forUser($admin)->allows('viewHorizon'))->toBeFalse();
+});

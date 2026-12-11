@@ -2,4 +2,7 @@
 
 declare(strict_types=1);
 
-// Scheduled commands are registered here as modules are added.
+use Illuminate\Support\Facades\Schedule;
+
+// Without snapshots, Horizon's metrics stay empty.
+Schedule::command('horizon:snapshot')->everyFiveMinutes();

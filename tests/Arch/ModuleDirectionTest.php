@@ -65,6 +65,15 @@ const MODULE_LEVELS = [
     'Support' => 0,
 ];
 
+/**
+ * Folders inside the module layers that are not modules.
+ */
+const NON_MODULE_FOLDERS = [
+    'Api', // Controllers/Api/{Family}
+    'Fortify',
+    'Settings',
+];
+
 function resolveModuleFromRelativePath(string $relativePath): ?string
 {
     $normalized = str_replace('\\', '/', $relativePath);
@@ -190,5 +199,27 @@ test('modules in the same row do not depend on each other in both directions', f
 
     expect($result['cycles'])->toBeEmpty(
         'Same-row mutual module dependencies found: '.implode('; ', $result['cycles']),
+    );
+});
+
+// The direction test skips folders it does not know, so an unknown one must fail.
+test('every module folder is a known module', function () {
+    $unknown = [];
+
+    foreach ([
+        'Actions', 'Services', 'Data', 'Models', 'Enums', 'Events', 'Listeners', 'Jobs',
+        'Notifications', 'Policies', 'Http/Controllers', 'Http/Requests',
+    ] as $layer) {
+        foreach (glob(dirname(__DIR__, 2)."/app/{$layer}/*", GLOB_ONLYDIR) ?: [] as $folder) {
+            $module = basename($folder);
+
+            if (! array_key_exists($module, MODULE_LEVELS) && ! in_array($module, NON_MODULE_FOLDERS, true)) {
+                $unknown[] = "app/{$layer}/{$module}";
+            }
+        }
+    }
+
+    expect($unknown)->toBeEmpty(
+        'Unknown modules. Use a module from docs/architecture.md: '.implode(', ', $unknown),
     );
 });

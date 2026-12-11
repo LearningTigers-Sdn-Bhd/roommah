@@ -11,6 +11,7 @@ use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
@@ -76,10 +77,13 @@ return Application::configure(basePath: dirname(__DIR__))
             : null);
 
         $exceptions->render(fn (HttpExceptionInterface $exception, Request $request) => $request->is('api/*')
-            ? ApiError::response('http_error', $exception->getMessage() ?: __('Request could not be completed.'), $exception->getStatusCode(), $exception->getHeaders())
+            ? ($exception->getStatusCode() >= 500
+                ? ApiError::response('server_error', __('The server could not complete this request. Try again later.'), $exception->getStatusCode(), $exception->getHeaders())
+                : ApiError::response('http_error', $exception->getMessage() ?: __('Request could not be completed.'), $exception->getStatusCode(), $exception->getHeaders()))
             : null);
 
-        $exceptions->render(fn (Throwable $exception, Request $request) => $request->is('api/*')
+        // HttpResponseException already carries the response to send.
+        $exceptions->render(fn (Throwable $exception, Request $request) => $request->is('api/*') && ! $exception instanceof HttpResponseException
             ? ApiError::response('server_error', __('The server could not complete this request. Try again later.'), 500)
             : null);
 
@@ -90,6 +94,13 @@ return Application::configure(basePath: dirname(__DIR__))
             if ($request->is('api/*') || $request->expectsJson()
                 || ! in_array($status, [403, 404, 419, 500, 503], true)
                 || ($status === 500 && app()->environment('local'))) {
+                return null;
+            }
+
+            // A missing page would crash the error response itself.
+            try {
+                app('inertia.view-finder')->find('errors');
+            } catch (InvalidArgumentException) {
                 return null;
             }
 
