@@ -8,7 +8,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 test('successful sign-in writes an encrypted sign-in event and tracks activity and sign-out', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->withoutDeviceCheck()->create();
 
     $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.42'])
         ->withHeaders([

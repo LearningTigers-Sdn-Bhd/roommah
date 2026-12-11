@@ -114,4 +114,16 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | New-Device Email Check
+    |--------------------------------------------------------------------------
+    |
+    | Requires a one-time emailed code when signing in from an untrusted
+    | browser. Only the local environment may disable this setting.
+    |
+    */
+
+    'new_device_check' => env('AUTH_NEW_DEVICE_CHECK', true),
+
 ];

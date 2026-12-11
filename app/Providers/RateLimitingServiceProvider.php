@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Actions\Fortify\RedirectIfTwoFactorOrNewDevice;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
@@ -31,6 +32,12 @@ final class RateLimitingServiceProvider extends ServiceProvider
 
                 throw new ThrottleRequestsException('Too Many Attempts.', null, $headers);
             });
+        });
+
+        RateLimiter::for('login-otp', function (Request $request): Limit {
+            $key = $request->session()->get(RedirectIfTwoFactorOrNewDevice::SESSION_USER_KEY, $request->ip());
+
+            return Limit::perMinute(10)->by('login-otp:'.$key);
         });
 
         RateLimiter::for('passkeys', function (Request $request): Limit {

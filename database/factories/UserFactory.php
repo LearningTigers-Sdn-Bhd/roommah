@@ -34,7 +34,15 @@ class UserFactory extends Factory
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,
             'deactivated_at' => null,
+            'email_device_check' => true,
         ];
+    }
+
+    public function withoutDeviceCheck(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'email_device_check' => false,
+        ]);
     }
 
     public function deactivated(): static

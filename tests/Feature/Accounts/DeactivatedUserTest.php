@@ -54,7 +54,7 @@ test('deactivated user is signed out immediately on their next web request', fun
 });
 
 test('deactivated user presenting a remember-me cookie is signed out immediately', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->withoutDeviceCheck()->create();
 
     $loginResponse = $this->post(route('login.store'), [
         'email' => $user->email,

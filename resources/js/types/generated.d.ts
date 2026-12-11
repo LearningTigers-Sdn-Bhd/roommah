@@ -8,6 +8,10 @@ declare namespace App {
                 avatar: string | null;
                 email_verified_at: string | null;
             };
+            export type DeviceVerificationData = {
+                email: string;
+                resendInSeconds: number;
+            };
         }
     }
     namespace Enums {

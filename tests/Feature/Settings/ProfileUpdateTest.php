@@ -34,7 +34,7 @@ test('profile information can be updated', function () {
 });
 
 test('email is stored in lowercase so the user can still log in', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->withoutDeviceCheck()->create();
 
     $this
         ->actingAs($user)

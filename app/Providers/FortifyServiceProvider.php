@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
+use App\Actions\Fortify\RedirectIfTwoFactorOrNewDevice;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -31,6 +32,7 @@ final class FortifyServiceProvider extends ServiceProvider
     {
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::createUsersUsing(CreateNewUser::class);
+        Fortify::redirectUserForTwoFactorAuthenticationUsing(RedirectIfTwoFactorOrNewDevice::class);
 
         Fortify::authenticateUsing(function (Request $request): ?User {
             $user = User::query()
