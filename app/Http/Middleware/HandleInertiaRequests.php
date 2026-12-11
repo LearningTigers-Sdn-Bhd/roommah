@@ -10,6 +10,7 @@ use App\Data\Property\PropertySummaryData;
 use App\Data\Staff\PropertyPermissionsData;
 use App\Models\Property\Property;
 use App\Models\User;
+use App\Services\Notifications\NotificationInbox;
 use App\Services\Staff\RoleGuard;
 use App\Services\Staff\StaffProperties;
 use Illuminate\Http\Request;
@@ -20,6 +21,7 @@ class HandleInertiaRequests extends Middleware
     public function __construct(
         private readonly StaffProperties $staffProperties,
         private readonly RoleGuard $roleGuard,
+        private readonly NotificationInbox $notificationInbox,
     ) {}
 
     /**
@@ -65,6 +67,10 @@ class HandleInertiaRequests extends Middleware
                 ->all()
             : [];
 
+        $unreadNotificationsCount = $property instanceof Property && $user instanceof User
+            ? $this->notificationInbox->unreadCount($user)
+            : null;
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
@@ -74,6 +80,7 @@ class HandleInertiaRequests extends Middleware
             'currentProperty' => $currentProperty,
             'propertyPermissions' => $propertyPermissions,
             'accessibleProperties' => $accessibleProperties,
+            'unreadNotificationsCount' => $unreadNotificationsCount,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

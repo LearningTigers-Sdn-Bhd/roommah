@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\BusinessDates;
 
 use App\Enums\Property\PropertyStatus;
+use App\Events\BusinessDates\PropertyWentLive;
 use App\Exceptions\ActionRefused;
 use App\Models\Platform\Activity;
 use App\Models\Property\Property;
@@ -68,7 +69,11 @@ final class MakePropertyLive
                 })
                 ->log('Property made live');
 
-            return $locked->refresh();
+            $liveProperty = $locked->refresh();
+
+            PropertyWentLive::dispatch($liveProperty);
+
+            return $liveProperty;
         });
     }
 }

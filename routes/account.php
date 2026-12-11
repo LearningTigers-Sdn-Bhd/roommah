@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Accounts\DeviceVerificationController;
+use App\Http\Controllers\Notifications\NotificationInboxController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function (): void {
@@ -17,3 +18,13 @@ Route::middleware('guest')->group(function (): void {
         ->middleware('throttle:login-otp')
         ->name('login.otp.resend');
 });
+
+Route::middleware('auth')
+    ->prefix('account/inbox')
+    ->name('account.inbox.')
+    ->group(function (): void {
+        Route::get('/', [NotificationInboxController::class, 'index'])->name('index');
+        Route::post('/read-all', [NotificationInboxController::class, 'markAllRead'])->name('read-all');
+        Route::post('/{notification}/read', [NotificationInboxController::class, 'markRead'])->name('read');
+        Route::delete('/{notification}/read', [NotificationInboxController::class, 'markUnread'])->name('unread');
+    });

@@ -16,10 +16,13 @@ use App\Models\Staff\PropertyMembership;
 use App\Models\Staff\Role;
 use App\Models\Staff\StaffInvitation;
 use App\Models\User;
+use App\Notifications\Notifications\PropertyDatabaseChannel;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Mail\Markdown;
+use Illuminate\Notifications\Channels\DatabaseChannel;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -30,6 +33,11 @@ use Laravel\Pennant\Feature;
 
 final class AppServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        $this->app->bind(DatabaseChannel::class, PropertyDatabaseChannel::class);
+    }
+
     public function boot(): void
     {
         $this->configureDefaults();
@@ -43,7 +51,10 @@ final class AppServiceProvider extends ServiceProvider
      */
     private function configureRoutePatterns(): void
     {
-        Route::patterns(array_fill_keys(['media', 'propertyGroup', 'staffInvitation', 'user'], '[0-9]{1,18}'));
+        Route::patterns([
+            ...array_fill_keys(['media', 'propertyGroup', 'staffInvitation', 'user'], '[0-9]{1,18}'),
+            'notification' => '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}',
+        ]);
     }
 
     private function configurePennant(): void
@@ -69,6 +80,7 @@ final class AppServiceProvider extends ServiceProvider
     private function configureDefaults(): void
     {
         Date::use(CarbonImmutable::class);
+        Markdown::withSecuredEncoding();
 
         // Lazy loading, silently discarded attributes and missing attributes are
         // bugs here, but production must still serve the request.

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Staff;
 
+use App\Events\Staff\StaffInvitationAccepted;
 use App\Exceptions\ActionRefused;
 use App\Models\Platform\Activity;
 use App\Models\Staff\StaffInvitation;
@@ -23,7 +24,7 @@ final class AcceptStaffInvitation
         return DB::transaction(function () use ($hash, $name, $password): User {
             $invitation = StaffInvitation::query()
                 ->where('token_hash', $hash)
-                ->with('role')
+                ->with(['role', 'property'])
                 ->lockForUpdate()
                 ->first();
 
@@ -74,6 +75,8 @@ final class AcceptStaffInvitation
                     $activity->property_id = $invitation->property_id;
                 })
                 ->log('Staff invitation accepted');
+
+            StaffInvitationAccepted::dispatch($invitation->property, $user, $invitation->role);
 
             return $user;
         });

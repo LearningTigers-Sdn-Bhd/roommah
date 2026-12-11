@@ -20,6 +20,23 @@ declare namespace App {
                 system_date: string;
             };
         }
+        namespace Notifications {
+            export type NotificationItemData = {
+                id: string;
+                type: string;
+                typeLabel: string;
+                icon: string;
+                tone: string;
+                title: string;
+                body: string;
+                url: string | null;
+                propertyCode: string | null;
+                propertyName: string | null;
+                read: boolean;
+                readAt: string | null;
+                createdAt: string;
+            };
+        }
         namespace Platform {
             export type PlatformAdminData = {
                 id: number;
@@ -171,6 +188,13 @@ declare namespace App {
                 | 'receipt'
                 | 'invoice'
                 | 'credit_note';
+        }
+        namespace Notifications {
+            export type NotificationChannel = 'mail' | 'database';
+            export type NotificationInboxTab = 'all' | 'unread';
+            export type NotificationType =
+                | 'staff_joined'
+                | 'property_went_live';
         }
         namespace Platform {
             export type MediaDisk = 'local' | 'r2';
