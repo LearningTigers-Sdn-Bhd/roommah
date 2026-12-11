@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Rooms\RoomArchiveController;
+use App\Http\Controllers\Rooms\RoomBulkController;
 use App\Http\Controllers\Rooms\RoomController;
+use App\Http\Controllers\Rooms\RoomGeneratorController;
 use App\Http\Controllers\Rooms\RoomGroupController;
 use App\Http\Controllers\Rooms\RoomOrderController;
 use App\Http\Controllers\Rooms\RoomPageController;
@@ -53,6 +55,10 @@ Route::prefix('p/{property:code}/settings/rooms')
 
         Route::middleware('can:rooms.manage')->group(function (): void {
             Route::post('/', [RoomController::class, 'store'])->name('store');
+            Route::post('generate/preview', [RoomGeneratorController::class, 'preview'])->name('generate.preview');
+            Route::post('generate', [RoomGeneratorController::class, 'store'])->name('generate');
+            Route::post('change-type', [RoomBulkController::class, 'changeType'])->name('change-type');
+            Route::post('archive-many', [RoomBulkController::class, 'archiveMany'])->name('archive-many');
             Route::put('order', RoomOrderController::class)->name('reorder');
             Route::put('{room}', [RoomController::class, 'update'])->name('update');
             Route::post('{room}/archive', [RoomArchiveController::class, 'archive'])->name('archive');
