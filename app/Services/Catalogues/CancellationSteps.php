@@ -10,6 +10,7 @@ use App\Models\Catalogues\RoomRevenuePolicy;
 use App\Models\Catalogues\RoomRevenuePolicyStep;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Collection;
+use LogicException;
 
 /**
  * Pure helper for paid cancellation charge steps: "N or more days before arrival -> charge".
@@ -31,8 +32,13 @@ final class CancellationSteps
      */
     public function of(RoomRevenuePolicy $policy): Collection
     {
-        if (! $this->usesSteps($policy) || ! $policy->relationLoaded('steps')) {
+        if (! $this->usesSteps($policy)) {
             return collect();
+        }
+
+        // No steps would mean no charge, so a forgotten eager load must not pass as a free cancellation.
+        if (! $policy->relationLoaded('steps')) {
+            throw new LogicException('Load the steps of a cancellation policy before reading them.');
         }
 
         return $policy->steps->sortByDesc('days_before')->values();

@@ -9,6 +9,7 @@ use App\Enums\Catalogues\ChargingUnit;
 use App\Enums\Catalogues\TransactionCategory;
 use App\Models\Catalogues\ChargeItem;
 use App\Models\Property\Property;
+use Brick\Math\BigDecimal;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -23,10 +24,12 @@ final class UpdateChargeItemRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $description = CatalogueRules::text($this->input('description'));
+
         $this->merge([
-            'name' => trim((string) $this->input('name')),
+            'name' => CatalogueRules::text($this->input('name')),
             'code' => CatalogueRules::normalizeCode($this->input('code')),
-            'description' => filled($this->input('description')) ? trim((string) $this->input('description')) : null,
+            'description' => $description === '' ? null : $description,
             'default_amount' => filled($this->input('default_amount')) ? $this->input('default_amount') : null,
         ]);
     }
@@ -39,6 +42,8 @@ final class UpdateChargeItemRequest extends FormRequest
         $property = $this->property();
         $current = $this->route('chargeItem');
         $current = $current instanceof ChargeItem ? $current : null;
+
+        $groupIds = $this->has('child_prices') ? $property->ageGroups()->pluck('id')->all() : [];
 
         return [
             'name' => CatalogueRules::name($property, $current?->id),
@@ -66,27 +71,23 @@ final class UpdateChargeItemRequest extends FormRequest
             ],
             'child_prices' => [
                 'sometimes', 'array',
-                function (string $attribute, mixed $value, Closure $fail) use ($property): void {
-                    $unit = ChargingUnit::tryFrom((string) $this->input('charging_unit'));
+                function (string $attribute, mixed $value, Closure $fail) use ($groupIds): void {
+                    $unit = ChargingUnit::tryFrom(CatalogueRules::text($this->input('charging_unit')));
                     if (! $unit?->pricesChildren()) {
                         return;
                     }
 
-                    $groupIds = $property->ageGroups()->pluck('id')->all();
-                    $sent = is_array($value) ? array_map(static fn (array $row): int => (int) $row['property_age_group_id'], $value) : [];
+                    $sent = array_map(intval(...), array_filter(
+                        array_column(is_array($value) ? array_filter($value, is_array(...)) : [], 'property_age_group_id'),
+                        is_numeric(...),
+                    ));
                     if (count($sent) !== count($groupIds) || array_diff($sent, $groupIds) !== []) {
                         $fail(__('The age groups changed. Reload the page and try again.'));
                     }
                 },
             ],
-            'child_prices.*.property_age_group_id' => [
-                'required', 'integer', 'distinct',
-                function (string $attribute, mixed $value, Closure $fail) use ($property): void {
-                    if (! $property->ageGroups()->whereKey($value)->exists()) {
-                        $fail(__('Choose age groups from this property.'));
-                    }
-                },
-            ],
+            'child_prices.*' => ['array'],
+            'child_prices.*.property_age_group_id' => ['required', 'integer', 'distinct', Rule::in($groupIds)],
             'child_prices.*.pricing' => [
                 'required', Rule::enum(AgeBandPricing::class),
                 function (string $attribute, mixed $value, Closure $fail): void {
@@ -95,28 +96,44 @@ final class UpdateChargeItemRequest extends FormRequest
                     }
                 },
             ],
-            'child_prices.*.value' => ['required_if:child_prices.*.pricing,percent,fixed', 'nullable', 'numeric',
+            'child_prices.*.value' => [
+                'bail', 'required_if:child_prices.*.pricing,percent,fixed', 'nullable', 'numeric',
                 function (string $attribute, mixed $value, Closure $fail) use ($property): void {
                     $index = explode('.', $attribute)[1];
                     $pricing = $this->input("child_prices.{$index}.pricing");
 
-                    if ($pricing === AgeBandPricing::Percent->value && (! is_numeric($value) || $value <= 0 || $value > 100 || preg_match('/^\d+(?:\.\d{1,2})?$/', (string) $value) !== 1)) {
-                        $fail(__('Enter a percentage from 1 to 100 with at most 2 decimals.'));
+                    if (! in_array($pricing, [AgeBandPricing::Percent->value, AgeBandPricing::Fixed->value], true)) {
+                        return;
                     }
 
-                    if ($pricing === AgeBandPricing::Fixed->value && (! is_numeric($value) || $value < 0 || $value > 9999999999.99)) {
-                        $fail(__('Enter an amount of 0 or more.'));
+                    $percent = $pricing === AgeBandPricing::Percent->value;
+                    $decimals = $percent ? 2 : CatalogueRules::currencyDecimals($property);
+
+                    if (! CatalogueRules::hasAtMostDecimals($value, $decimals)) {
+                        $fail(CatalogueRules::decimalsMessage($decimals));
+
+                        return;
                     }
 
-                    if ($pricing === AgeBandPricing::Fixed->value) {
-                        $decimals = CatalogueRules::currencyDecimals($property);
-                        $pattern = $decimals === 0 ? '/^\d+$/' : '/^\d+(?:\.\d{1,'.$decimals.'})?$/';
-                        if (preg_match($pattern, (string) $value) !== 1) {
-                            $fail(__('Use at most :count decimals.', ['count' => $decimals]));
-                        }
+                    $number = BigDecimal::of((string) $value);
+
+                    if ($percent && ($number->isZero() || $number->isGreaterThan(100))) {
+                        $fail(__('Enter a percentage above 0, up to 100.'));
+                    } elseif ($number->isGreaterThan('9999999999.99')) {
+                        $fail(__('Enter at most :max.', ['max' => '9999999999.99']));
                     }
                 },
             ],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'child_prices.*.property_age_group_id.in' => __('Choose age groups from this property.'),
         ];
     }
 

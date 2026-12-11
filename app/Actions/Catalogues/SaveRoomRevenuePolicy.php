@@ -31,6 +31,9 @@ final class SaveRoomRevenuePolicy
     public function __invoke(Property $property, User $actor, SystemTransactionCode $code, array $attributes): RoomRevenuePolicy
     {
         return DB::transaction(function () use ($property, $actor, $code, $attributes): RoomRevenuePolicy {
+            // The Taxes tab locks the property too, so a policy never links a selection that just changed.
+            Property::query()->whereKey($property->id)->lockForUpdate()->firstOrFail();
+
             $policy = $property->roomRevenuePolicies()
                 ->where('code', $code->value)
                 ->lockForUpdate()

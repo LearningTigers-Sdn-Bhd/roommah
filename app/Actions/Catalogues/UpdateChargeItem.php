@@ -6,6 +6,7 @@ namespace App\Actions\Catalogues;
 
 use App\Models\Catalogues\ChargeItem;
 use App\Models\Catalogues\TransactionCode;
+use App\Models\Property\Property;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -44,6 +45,8 @@ final class UpdateChargeItem
      */
     private function save(User $actor, ChargeItem $chargeItem, array $attributes): bool
     {
+        // Saving age groups locks the property too, so a new group never misses its child price.
+        Property::query()->whereKey($chargeItem->property_id)->lockForUpdate()->firstOrFail();
         $chargeItem = ChargeItem::query()->lockForUpdate()->findOrFail($chargeItem->id);
         $transactionCode = TransactionCode::query()->lockForUpdate()->findOrFail($chargeItem->transaction_code_id);
 

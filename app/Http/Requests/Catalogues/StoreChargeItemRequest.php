@@ -20,7 +20,7 @@ final class StoreChargeItemRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'name' => trim((string) $this->input('name')),
+            'name' => CatalogueRules::text($this->input('name')),
             'code' => CatalogueRules::normalizeCode($this->input('code')),
         ]);
     }

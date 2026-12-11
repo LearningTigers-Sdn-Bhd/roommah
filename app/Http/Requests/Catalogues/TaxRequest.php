@@ -24,14 +24,13 @@ final class TaxRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $registrationNumber = filled($this->input('registration_number'))
-            ? Str::of((string) $this->input('registration_number'))->trim()->upper()->replaceMatches('/\s+/', ' ')->toString()
-            : null;
+        $registrationNumber = Str::of(CatalogueRules::text($this->input('registration_number')))
+            ->upper()->replaceMatches('/\s+/', ' ')->toString();
 
         $this->merge([
-            'name' => trim((string) $this->input('name')),
+            'name' => CatalogueRules::text($this->input('name')),
             'code' => CatalogueRules::normalizeCode($this->input('code')),
-            'registration_number' => $registrationNumber,
+            'registration_number' => $registrationNumber === '' ? null : $registrationNumber,
         ]);
     }
 
@@ -47,8 +46,8 @@ final class TaxRequest extends FormRequest
             'code' => (string) $attributes['code'],
             'rate_type' => (string) $attributes['rate_type'],
             'rate' => (string) $attributes['rate'],
-            'bed_rate' => $this->input('rate_type') === TaxRateType::Flat->value && filled($this->input('bed_rate'))
-                ? (string) $this->input('bed_rate')
+            'bed_rate' => $attributes['rate_type'] === TaxRateType::Flat->value && filled($attributes['bed_rate'] ?? null)
+                ? (string) $attributes['bed_rate']
                 : null,
             'is_inclusive' => (bool) $attributes['is_inclusive'],
             'foreign_guests_only' => (bool) $attributes['foreign_guests_only'],

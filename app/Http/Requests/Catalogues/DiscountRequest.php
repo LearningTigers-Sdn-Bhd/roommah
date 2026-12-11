@@ -28,7 +28,7 @@ final class DiscountRequest extends FormRequest
         $codeIds = $this->input('transaction_code_ids', []);
 
         $this->merge([
-            'name' => trim((string) $this->input('name')),
+            'name' => CatalogueRules::text($this->input('name')),
             'code' => CatalogueRules::normalizeCode($this->input('code')),
             'value' => filled($this->input('value')) ? $this->input('value') : null,
             'transaction_code_ids' => is_array($codeIds)
@@ -66,7 +66,7 @@ final class DiscountRequest extends FormRequest
             'type' => ['required', Rule::enum(DiscountType::class)],
             'value' => match ($this->input('type')) {
                 DiscountType::Percent->value => ['required', 'numeric', 'decimal:0,2', 'min:1', 'max:100'],
-                DiscountType::Fixed->value => ['required', 'numeric', 'min:0.01', 'max:9999999999.99', $this->moneyRule($property)],
+                DiscountType::Fixed->value => ['required', ...CatalogueRules::money($property), 'min:0.01', 'max:9999999999.99'],
                 default => ['nullable'],
             },
             'allow_override' => ['required', 'boolean'],
@@ -91,19 +91,6 @@ final class DiscountRequest extends FormRequest
             ],
             'transaction_code_ids.*' => ['integer'],
         ];
-    }
-
-    private function moneyRule(Property $property): Closure
-    {
-        return function (string $attribute, mixed $value, Closure $fail) use ($property): void {
-            $decimals = CatalogueRules::currencyDecimals($property);
-            $pattern = $decimals === 0 ? '/^\d+$/' : '/^\d+(?:\.\d{1,'.$decimals.'})?$/';
-            if (preg_match($pattern, (string) $value) !== 1) {
-                $fail($decimals === 0
-                    ? __('Use a whole amount. This property currency has no decimals.')
-                    : __('Use at most :count decimals.', ['count' => $decimals]));
-            }
-        };
     }
 
     /**

@@ -14,9 +14,17 @@ use Illuminate\Support\Str;
 
 final class CatalogueRules
 {
+    /**
+     * Typed text, trimmed. Anything that is not text becomes empty, so `required` answers instead of an error page.
+     */
+    public static function text(mixed $value): string
+    {
+        return is_scalar($value) ? trim((string) $value) : '';
+    }
+
     public static function normalizeCode(mixed $code): string
     {
-        return Str::of((string) $code)->trim()->upper()->replaceMatches('/[^A-Z0-9]+/', '_')->trim('_')->toString();
+        return Str::of(self::text($code))->upper()->replaceMatches('/[^A-Z0-9]+/', '_')->trim('_')->toString();
     }
 
     /**
@@ -68,26 +76,7 @@ final class CatalogueRules
      */
     public static function money(Property $property): array
     {
-        $decimals = self::currencyDecimals($property);
-
-        return [
-            'numeric',
-            function (string $attribute, mixed $value, Closure $fail) use ($decimals): void {
-                if ($value === null || $value === '') {
-                    return;
-                }
-
-                $pattern = $decimals === 0
-                    ? '/^\d+$/'
-                    : '/^\d+(?:\.\d{1,'.$decimals.'})?$/';
-
-                if (preg_match($pattern, (string) $value) !== 1) {
-                    $fail($decimals === 0
-                        ? __('Use a whole amount. This property currency has no decimals.')
-                        : __('Use at most :count decimals.', ['count' => $decimals]));
-                }
-            },
-        ];
+        return ['bail', 'numeric', self::atMostDecimals(self::currencyDecimals($property))];
     }
 
     /**
@@ -95,14 +84,30 @@ final class CatalogueRules
      */
     public static function percent(): array
     {
-        return [
-            'numeric',
-            function (string $attribute, mixed $value, Closure $fail): void {
-                if (preg_match('/^\d+(?:\.\d{1,2})?$/', (string) $value) !== 1) {
-                    $fail(__('Use at most 2 decimals.'));
-                }
-            },
-        ];
+        return ['bail', 'numeric', self::atMostDecimals(2)];
+    }
+
+    public static function hasAtMostDecimals(mixed $value, int $decimals): bool
+    {
+        $pattern = $decimals === 0 ? '/^\d+$/' : '/^\d+(?:\.\d{1,'.$decimals.'})?$/';
+
+        return is_scalar($value) && preg_match($pattern, (string) $value) === 1;
+    }
+
+    public static function decimalsMessage(int $decimals): string
+    {
+        return $decimals === 0
+            ? __('Use a whole amount. This property currency has no decimals.')
+            : __('Use at most :count decimals.', ['count' => $decimals]);
+    }
+
+    private static function atMostDecimals(int $decimals): Closure
+    {
+        return static function (string $attribute, mixed $value, Closure $fail) use ($decimals): void {
+            if (! self::hasAtMostDecimals($value, $decimals)) {
+                $fail(self::decimalsMessage($decimals));
+            }
+        };
     }
 
     public static function currencyDecimals(Property $property): int

@@ -54,6 +54,11 @@ final class SyncChargeItemChildPrices
     private function addMissing(ChargeItem $chargeItem, $existing, array $groupIds): bool
     {
         $hasDefault = $chargeItem->default_amount !== null;
+
+        if (! $hasDefault && $existing->contains('pricing', AgeBandPricing::Percent)) {
+            throw $this->needsDefaultAmount();
+        }
+
         $changed = false;
 
         foreach ($groupIds as $groupId) {
@@ -94,10 +99,7 @@ final class SyncChargeItemChildPrices
             $pricing = AgeBandPricing::from((string) $price['pricing']);
 
             if ($pricing === AgeBandPricing::Percent && $chargeItem->default_amount === null) {
-                throw ActionRefused::because(
-                    __('A percentage needs a default amount. Choose Free or a fixed amount.'),
-                    'child_price_needs_default_amount',
-                );
+                throw $this->needsDefaultAmount();
             }
 
             $value = $pricing === AgeBandPricing::Free
@@ -125,5 +127,13 @@ final class SyncChargeItemChildPrices
         }
 
         return $changed;
+    }
+
+    private function needsDefaultAmount(): ActionRefused
+    {
+        return ActionRefused::because(
+            __('A percentage needs a default amount. Choose Free or a fixed amount.'),
+            'child_price_needs_default_amount',
+        );
     }
 }

@@ -24,14 +24,14 @@ final class PaymentMethodRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $surchargeType = (string) $this->input('surcharge_type');
+        $surchargeType = CatalogueRules::text($this->input('surcharge_type'));
 
         $this->merge([
-            'name' => trim((string) $this->input('name')),
+            'name' => CatalogueRules::text($this->input('name')),
             'code' => CatalogueRules::normalizeCode($this->input('code')),
             'surcharge_value' => $surchargeType === SurchargeType::None->value || ! filled($this->input('surcharge_value'))
                 ? null
-                : trim((string) $this->input('surcharge_value')),
+                : CatalogueRules::text($this->input('surcharge_value')),
             'surcharge_charge_item_id' => $surchargeType === SurchargeType::None->value || ! filled($this->input('surcharge_charge_item_id'))
                 ? null
                 : $this->integer('surcharge_charge_item_id'),
@@ -48,6 +48,8 @@ final class PaymentMethodRequest extends FormRequest
         if (! $paymentMethod instanceof PaymentMethod) {
             $paymentMethod = null;
         }
+
+        $percent = $this->input('surcharge_type') === SurchargeType::Percent->value;
 
         return [
             'name' => [
@@ -71,24 +73,9 @@ final class PaymentMethodRequest extends FormRequest
             'surcharge_value' => [
                 'nullable',
                 'required_unless:surcharge_type,'.SurchargeType::None->value,
-                'numeric', 'min:0.01', 'max:9999999999.99',
-                function (string $attribute, mixed $value, Closure $fail) use ($property): void {
-                    if ($value === null || $value === '') {
-                        return;
-                    }
-                    $percent = $this->input('surcharge_type') === SurchargeType::Percent->value;
-                    $pattern = $percent ? '/^\d+(?:\.\d{1,2})?$/' : ($this->moneyPattern($property));
-                    if (preg_match($pattern, (string) $value) !== 1) {
-                        $fail($percent
-                            ? __('Use at most 2 decimals.')
-                            : __('Use at most :count decimals.', ['count' => CatalogueRules::currencyDecimals($property)]));
-
-                        return;
-                    }
-                    if ($percent && (float) $value > 100) {
-                        $fail(__('Enter a percentage from 0.01 to 100.'));
-                    }
-                },
+                ...($percent ? CatalogueRules::percent() : CatalogueRules::money($property)),
+                'min:0.01',
+                $percent ? 'max:100' : 'max:9999999999.99',
             ],
             'surcharge_charge_item_id' => [
                 'nullable',
@@ -116,13 +103,6 @@ final class PaymentMethodRequest extends FormRequest
             'requires_reference' => ['required', 'boolean'],
             'active' => ['required', 'boolean'],
         ];
-    }
-
-    private function moneyPattern(Property $property): string
-    {
-        $decimals = CatalogueRules::currencyDecimals($property);
-
-        return $decimals === 0 ? '/^\d+$/' : '/^\d+(?:\.\d{1,'.$decimals.'})?$/';
     }
 
     private function property(): Property

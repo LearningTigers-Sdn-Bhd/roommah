@@ -12,9 +12,6 @@ use App\Enums\Catalogues\SystemTransactionCode;
 use App\Models\Catalogues\RoomRevenuePolicy;
 use App\Models\Catalogues\RoomRevenuePolicyStep;
 use App\Models\Property\Property;
-use Brick\Math\BigDecimal;
-use Brick\Math\Exception\MathException;
-use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Arr;
@@ -31,8 +28,8 @@ final class RoomRevenuePolicyRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $merge = [
-            'text_en' => trim((string) $this->input('text_en', '')),
-            'text_ms' => trim((string) $this->input('text_ms', '')),
+            'text_en' => CatalogueRules::text($this->input('text_en')),
+            'text_ms' => CatalogueRules::text($this->input('text_ms')),
         ];
 
         $allowed = PolicyScope::allowedFor($this->code());
@@ -58,18 +55,18 @@ final class RoomRevenuePolicyRequest extends FormRequest
             'charge_mode' => ['required', Rule::enum(PolicyChargeMode::class)],
             'amount' => $isCancellation
                 ? ['exclude']
-                : [$fixed, 'required', ...CatalogueRules::money($property), $this->decimalRange('0.01', '99999999.99')],
+                : [$fixed, 'required', ...CatalogueRules::money($property), 'min:0.01', 'max:99999999.99'],
             'percent' => $isCancellation
                 ? ['exclude']
-                : [$percentage, 'required', ...CatalogueRules::percent(), $this->decimalRange('0.01', '100')],
+                : [$percentage, 'required', ...CatalogueRules::percent(), 'min:0.01', 'max:100'],
             'percent_basis' => [$percentage, 'required', Rule::enum(PolicyRateBasis::class)],
             'applies_to' => ['required', Rule::enum(PolicyScope::class)->only(PolicyScope::allowedFor($this->code()))],
             'steps' => $isCancellation
                 ? ['exclude_if:charge_mode,'.PolicyChargeMode::Free->value, 'required', 'array', 'min:1', 'max:20']
                 : ['exclude'],
             'steps.*.days_before' => ['required', 'integer', 'min:0', 'max:365', 'distinct'],
-            'steps.*.amount' => [$fixed, 'required', ...CatalogueRules::money($property), $this->decimalRange('0', '99999999.99')],
-            'steps.*.percent' => [$percentage, 'required', ...CatalogueRules::percent(), $this->decimalRange('0', '100')],
+            'steps.*.amount' => [$fixed, 'required', ...CatalogueRules::money($property), 'min:0', 'max:99999999.99'],
+            'steps.*.percent' => [$percentage, 'required', ...CatalogueRules::percent(), 'min:0', 'max:100'],
             'own_taxes' => ['required', 'boolean'],
             'tax_ids' => ['exclude_unless:own_taxes,true', 'present', 'array'],
             'tax_ids.*' => ['integer', 'distinct', Rule::exists('taxes', 'id')->where('property_id', $property->id)],
@@ -152,27 +149,6 @@ final class RoomRevenuePolicyRequest extends FormRequest
         }
 
         return $tab->code();
-    }
-
-    private function decimalRange(string $min, string $max): Closure
-    {
-        return static function (string $attribute, mixed $value, Closure $fail) use ($min, $max): void {
-            if ($value === null || $value === '') {
-                return;
-            }
-
-            try {
-                $decimal = BigDecimal::of((string) $value);
-            } catch (MathException) {
-                return;
-            }
-
-            if ($decimal->isLessThan(BigDecimal::of($min))) {
-                $fail(__('Enter at least :min.', ['min' => $min]));
-            } elseif ($decimal->isGreaterThan(BigDecimal::of($max))) {
-                $fail(__('Enter at most :max.', ['max' => $max]));
-            }
-        };
     }
 
     private function property(): Property
