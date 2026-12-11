@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Integrations\MillionSend\MillionSendTransport;
 use App\Models\BusinessDates\BusinessDate;
 use App\Models\BusinessDates\DocumentSequence;
 use App\Models\Platform\PlatformSetting;
@@ -23,9 +24,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Mail\Markdown;
 use Illuminate\Notifications\Channels\DatabaseChannel;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -42,8 +46,48 @@ final class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configureGates();
+        $this->configureMailers();
+        $this->configureLocalMailbox();
         $this->configurePennant();
         $this->configureRoutePatterns();
+    }
+
+    private function configureLocalMailbox(): void
+    {
+        if (! $this->app->isLocal() || ! config('mailbox.enabled') || config('mailbox.store.driver') !== 'sqlite') {
+            return;
+        }
+
+        $migrationsPath = base_path('vendor/redberry/mailbox-for-laravel/database/migrations');
+
+        if (! is_dir($migrationsPath)) {
+            return;
+        }
+
+        $dbPath = (string) config('database.connections.mailbox.database', storage_path('app/mailbox/mailbox.sqlite'));
+
+        if ($dbPath === '' || $dbPath === ':memory:' || file_exists($dbPath)) {
+            return;
+        }
+
+        File::ensureDirectoryExists(dirname($dbPath));
+        File::put($dbPath, '');
+
+        Artisan::call('migrate', [
+            '--path' => $migrationsPath,
+            '--realpath' => true,
+            '--database' => (string) config('mailbox.store.database.connection', 'mailbox'),
+            '--force' => true,
+        ]);
+    }
+
+    private function configureMailers(): void
+    {
+        Mail::extend('millionsend', fn (): MillionSendTransport => new MillionSendTransport(
+            baseUrl: (string) config('services.millionsend.base_url', ''),
+            apiKey: (string) config('services.millionsend.api_key', ''),
+            requireHttps: ! $this->app->environment(['local', 'testing']),
+        ));
     }
 
     /**
