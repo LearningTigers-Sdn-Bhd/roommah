@@ -6,11 +6,10 @@ namespace App\Http\Requests\Rooms;
 
 use App\Enums\Rooms\SellUnit;
 use App\Models\Property\Property;
-use App\Models\Rooms\Room;
 use App\Services\Rooms\BedLabelGenerator;
 use App\Support\Input;
-use Closure;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use LogicException;
 
 final class GenerateBedsRequest extends FormRequest
@@ -30,28 +29,26 @@ final class GenerateBedsRequest extends FormRequest
      */
     public function rules(): array
     {
-        $property = $this->property();
+        $dormRoomIds = $this->property()->rooms()
+            ->active()
+            ->whereHas('roomType', static fn ($query) => $query->where('sell_unit', SellUnit::Bed->value))
+            ->pluck('id')
+            ->all();
 
         return [
             'count' => ['bail', 'required', 'integer', 'min:1', 'max:'.BedLabelGenerator::MAX_BEDS],
             'prefix' => ['nullable', 'string', 'max:10'],
             'room_ids' => ['nullable', 'list', 'max:200'],
-            'room_ids.*' => [
-                'bail', 'integer', 'distinct',
-                function (string $attribute, mixed $value, Closure $fail) use ($property): void {
-                    $usable = Room::query()
-                        ->where('property_id', $property->id)
-                        ->active()
-                        ->whereHas('roomType', static fn ($query) => $query->where('sell_unit', SellUnit::Bed->value))
-                        ->whereKey($value)
-                        ->exists();
-
-                    if (! $usable) {
-                        $fail(__('Choose an active dorm room of this property.'));
-                    }
-                },
-            ],
+            'room_ids.*' => ['bail', 'integer', 'distinct', Rule::in($dormRoomIds)],
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return ['room_ids.*.in' => __('Choose an active dorm room of this property.')];
     }
 
     private function property(): Property

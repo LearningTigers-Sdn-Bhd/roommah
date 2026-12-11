@@ -127,6 +127,15 @@ final class GenerateRoomsRequest extends FormRequest
 
         if ($generator->size(RoomNumberGenerator::MODE_FLOORS, $this->generatorInput()) > RoomNumberGenerator::MAX_ROOMS) {
             $validator->errors()->add('room_to', __('Create at most :max rooms at a time.', ['max' => RoomNumberGenerator::MAX_ROOMS]));
+
+            return;
+        }
+
+        // Floor 1 room 11 and floor 11 room 1 are both "111" without zero padding.
+        $numbers = array_column($generator->generate(RoomNumberGenerator::MODE_FLOORS, $this->generatorInput()), 'number');
+
+        if ($numbers !== array_unique($numbers)) {
+            $validator->errors()->add('room_to', __('Some numbers would repeat. Write the first room with a leading zero, like 01.'));
         }
     }
 

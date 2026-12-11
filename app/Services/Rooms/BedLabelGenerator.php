@@ -15,7 +15,8 @@ final class BedLabelGenerator
 
     /**
      * The next number to use for a prefix: one above the highest number among the labels that are
-     * the prefix followed by digits ("A4" with prefix "A" gives 5). Other labels are ignored.
+     * the prefix followed by digits ("A4" with prefix "A" gives 5). Other labels are
+     * ignored, and so are numbers too long to count on from.
      *
      * @param  iterable<string>  $existingLabels
      */
@@ -25,7 +26,7 @@ final class BedLabelGenerator
         $highest = 0;
 
         foreach ($existingLabels as $label) {
-            if (preg_match('/^'.$letter.'(\d+)$/i', $label, $match)) {
+            if (preg_match('/^'.$letter.'(\d{1,9})$/iu', $label, $match)) {
                 $highest = max($highest, (int) $match[1]);
             }
         }

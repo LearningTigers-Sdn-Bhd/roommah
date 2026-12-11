@@ -11,6 +11,7 @@ use App\Models\Rooms\Bed;
 use App\Models\Rooms\Room;
 use App\Models\User;
 use App\Services\Rooms\BedLabelGenerator;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
@@ -75,15 +76,15 @@ final class GenerateBeds
             $letters[$room->id] = $this->labels->letter($index);
         }
 
-        $created = 0;
+        $existing = Bed::query()->whereIn('room_id', $targetIds)->get()->groupBy('room_id');
+        $now = now();
+        $rows = [];
 
         foreach ($dormRooms->whereIn('id', $targetIds) as $room) {
+            $beds = $existing->get($room->id) ?? new Collection;
             $roomPrefix = $prefix ?? $letters[$room->id];
-            $start = $this->labels->nextNumber(
-                $roomPrefix,
-                Bed::query()->where('room_id', $room->id)->active()->pluck('label'),
-            );
-            $position = (int) Bed::query()->where('room_id', $room->id)->max('position');
+            $start = $this->labels->nextNumber($roomPrefix, $beds->whereNull('archived_at')->pluck('label'));
+            $position = (int) $beds->max('position');
 
             foreach ($this->labels->labels($roomPrefix, $count, $start) as $label) {
                 if (mb_strlen($label) > 30) {
@@ -93,12 +94,22 @@ final class GenerateBeds
                     );
                 }
 
-                $bed = new Bed(['label' => $label, 'position' => ++$position]);
-                $bed->room_id = $room->id;
-                $bed->save();
-                $created++;
+                $rows[] = [
+                    'room_id' => $room->id,
+                    'label' => $label,
+                    'position' => ++$position,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
             }
         }
+
+        // A run can add thousands of beds while the property is locked, so insert in batches.
+        foreach (array_chunk($rows, 1000) as $chunk) {
+            Bed::query()->insert($chunk);
+        }
+
+        $created = count($rows);
 
         activity()
             ->performedOn($property)
