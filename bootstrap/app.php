@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Exceptions\ActionRefused;
+use App\Http\Middleware\EnsurePropertyAccess;
+use App\Http\Middleware\EnsurePropertyIsLive;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\LogoutDeactivatedUsers;
@@ -18,6 +20,7 @@ use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\View;
 use Illuminate\Validation\ValidationException;
 use Inertia\ExceptionResponse;
@@ -38,7 +41,13 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'admin.2fa' => RequireAdminTwoFactor::class,
+            'property.access' => EnsurePropertyAccess::class,
+            'property.live' => EnsurePropertyIsLive::class,
         ]);
+
+        // Enforce order: auth -> bindings -> property access (404) -> live check -> permission (403).
+        $middleware->appendToPriorityList(SubstituteBindings::class, EnsurePropertyAccess::class);
+        $middleware->appendToPriorityList(EnsurePropertyAccess::class, EnsurePropertyIsLive::class);
 
         $middleware->web(append: [
             LogoutDeactivatedUsers::class,

@@ -6,6 +6,8 @@ namespace App\Models\Property;
 
 use App\Enums\Property\PropertyStatus;
 use App\Enums\Property\PropertyType;
+use App\Models\Staff\PropertyMembership;
+use App\Models\Staff\Role;
 use Carbon\CarbonImmutable;
 use Database\Factories\Property\PropertyFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -126,6 +128,22 @@ final class Property extends Model implements HasMedia
     public function licences(): HasMany
     {
         return $this->hasMany(PropertyLicence::class)->orderBy('position');
+    }
+
+    /**
+     * @return HasMany<PropertyMembership, $this>
+     */
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(PropertyMembership::class);
+    }
+
+    /**
+     * @return HasMany<Role, $this>
+     */
+    public function roles(): HasMany
+    {
+        return $this->hasMany(Role::class);
     }
 
     /**

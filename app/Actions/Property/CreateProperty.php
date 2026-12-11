@@ -6,6 +6,7 @@ namespace App\Actions\Property;
 
 use App\Enums\Property\PropertyStatus;
 use App\Enums\Property\PropertyType;
+use App\Events\Property\PropertyCreated;
 use App\Models\Platform\Activity;
 use App\Models\Property\Property;
 use App\Models\User;
@@ -40,6 +41,7 @@ final class CreateProperty
             $property->save();
 
             ($this->seedPropertyDefaults)($property);
+            PropertyCreated::dispatch($property);
 
             activity()
                 ->performedOn($property)

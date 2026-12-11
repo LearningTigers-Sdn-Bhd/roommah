@@ -5,12 +5,23 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Data\Accounts\AuthUserData;
+use App\Data\Property\CurrentPropertyData;
+use App\Data\Property\PropertySummaryData;
+use App\Data\Staff\PropertyPermissionsData;
+use App\Models\Property\Property;
 use App\Models\User;
+use App\Services\Staff\RoleGuard;
+use App\Services\Staff\StaffProperties;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
+    public function __construct(
+        private readonly StaffProperties $staffProperties,
+        private readonly RoleGuard $roleGuard,
+    ) {}
+
     /**
      * The root template that's loaded on the first page visit.
      *
@@ -40,6 +51,19 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user();
+        $property = $request->route('property');
+        $currentProperty = $property instanceof Property && $user instanceof User
+            ? CurrentPropertyData::fromProperty($property)
+            : null;
+        $propertyPermissions = $property instanceof Property && $user instanceof User
+            ? new PropertyPermissionsData($this->roleGuard->actorPermissions($property, $user))
+            : null;
+        $accessibleProperties = $user instanceof User
+            ? $this->staffProperties->accessibleProperties($user)
+                ->map(static fn (Property $item): PropertySummaryData => PropertySummaryData::fromProperty($item))
+                ->values()
+                ->all()
+            : [];
 
         return [
             ...parent::share($request),
@@ -47,6 +71,9 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $user instanceof User ? AuthUserData::fromUser($user) : null,
             ],
+            'currentProperty' => $currentProperty,
+            'propertyPermissions' => $propertyPermissions,
+            'accessibleProperties' => $accessibleProperties,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

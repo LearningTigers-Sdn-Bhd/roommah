@@ -9,6 +9,8 @@ use App\Models\Property\Property;
 use App\Models\Property\PropertyAgeGroup;
 use App\Models\Property\PropertyLicence;
 use App\Models\Property\PropertySetting;
+use App\Models\Staff\PropertyMembership;
+use App\Models\Staff\Role;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\Response;
@@ -19,6 +21,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Pennant\Feature;
 
 final class AppServiceProvider extends ServiceProvider
 {
@@ -26,6 +29,16 @@ final class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configureGates();
+        $this->configurePennant();
+    }
+
+    private function configurePennant(): void
+    {
+        Feature::resolveScopeUsing(static function (): ?Property {
+            $property = request()->route('property');
+
+            return $property instanceof Property ? $property : null;
+        });
     }
 
     private function configureGates(): void
@@ -56,6 +69,8 @@ final class AppServiceProvider extends ServiceProvider
             'property_setting' => PropertySetting::class,
             'property_age_group' => PropertyAgeGroup::class,
             'property_licence' => PropertyLicence::class,
+            'property_membership' => PropertyMembership::class,
+            'role' => Role::class,
         ]);
 
         DB::prohibitDestructiveCommands(

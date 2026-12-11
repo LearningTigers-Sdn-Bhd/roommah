@@ -62,6 +62,11 @@ declare namespace App {
                 country_code: string | null;
                 created_at: string;
             };
+            export type CurrentPropertyData = {
+                code: string;
+                name: string;
+                status: App.Enums.Property.PropertyStatus;
+            };
             export type PropertyAgeGroupData = {
                 id: number;
                 label: string;
@@ -94,6 +99,28 @@ declare namespace App {
                 weekend_nights: App.Enums.Property.WeekendNights;
                 allow_support_access: boolean;
             };
+            export type PropertySummaryData = {
+                code: string;
+                name: string;
+                status: App.Enums.Property.PropertyStatus;
+            };
+        }
+        namespace Staff {
+            export type PermissionData = {
+                value: string;
+                label: string;
+                group: string;
+            };
+            export type PropertyPermissionsData = {
+                permissions: string[];
+            };
+            export type RoleData = {
+                id: number;
+                name: string;
+                default_role: App.Enums.Staff.DefaultRoleEnum | null;
+                is_owner: boolean;
+                permissions: string[];
+            };
         }
     }
     namespace Enums {
@@ -117,6 +144,19 @@ declare namespace App {
                 | 'serviced_apartment'
                 | 'homestay';
             export type WeekendNights = 'fri_sat' | 'sat_sun';
+        }
+        namespace Staff {
+            export type DefaultRoleEnum =
+                | 'owner'
+                | 'manager'
+                | 'front_desk'
+                | 'housekeeping'
+                | 'finance';
+            export type PermissionEnum =
+                | 'settings.manage'
+                | 'staff.view'
+                | 'staff.manage'
+                | 'roles.manage';
         }
     }
 }

@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Enums\Staff;
+
+use Spatie\TypeScriptTransformer\Attributes\TypeScript;
+
+#[TypeScript]
+enum DefaultRoleEnum: string
+{
+    case Owner = 'owner';
+    case Manager = 'manager';
+    case FrontDesk = 'front_desk';
+    case Housekeeping = 'housekeeping';
+    case Finance = 'finance';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::Owner => __('Owner'),
+            self::Manager => __('Manager'),
+            self::FrontDesk => __('Front desk'),
+            self::Housekeeping => __('Housekeeping'),
+            self::Finance => __('Finance'),
+        };
+    }
+
+    /**
+     * @return list<PermissionEnum>
+     */
+    public function permissions(): array
+    {
+        return match ($this) {
+            self::Owner => PermissionEnum::cases(),
+            self::Manager => [
+                PermissionEnum::SettingsManage,
+                PermissionEnum::StaffView,
+                PermissionEnum::StaffManage,
+            ],
+            self::FrontDesk,
+            self::Housekeeping,
+            self::Finance => [],
+        };
+    }
+}
