@@ -9,6 +9,8 @@ use App\Enums\Property\PropertyType;
 use App\Models\BusinessDates\BusinessDate;
 use App\Models\BusinessDates\DocumentSequence;
 use App\Models\BusinessDates\PropertyDocumentPrefixHistory;
+use App\Models\Catalogues\ChargeItem;
+use App\Models\Catalogues\TransactionCode;
 use App\Models\Notifications\PropertyNotificationSetting;
 use App\Models\Staff\PropertyMembership;
 use App\Models\Staff\Role;
@@ -144,6 +146,22 @@ final class Property extends Model implements HasMedia
     public function ageGroups(): HasMany
     {
         return $this->hasMany(PropertyAgeGroup::class)->orderBy('min_age');
+    }
+
+    /**
+     * @return HasMany<TransactionCode, $this>
+     */
+    public function transactionCodes(): HasMany
+    {
+        return $this->hasMany(TransactionCode::class);
+    }
+
+    /**
+     * @return HasMany<ChargeItem, $this>
+     */
+    public function chargeItems(): HasMany
+    {
+        return $this->hasMany(ChargeItem::class);
     }
 
     /**

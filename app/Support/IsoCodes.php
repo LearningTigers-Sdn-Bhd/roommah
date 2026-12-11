@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use Brick\Money\CurrencyType;
+use Brick\Money\Exception\UnknownCurrencyException;
+use Brick\Money\IsoCurrencyProvider;
 use DateTimeZone;
-use NumberFormatter;
-use ResourceBundle;
 
 final class IsoCodes
 {
@@ -16,10 +17,8 @@ final class IsoCodes
     }
 
     /**
-     * A currency with at most 2 decimals, because money columns store 2.
+     * A currency in use today with at most 2 decimals, because money columns store 2.
      * Codes that start with X are metals and test codes, except the regional currencies.
-     *
-     * shortcut: the PHP intl list includes retired currencies, use brick/money's list once phase 04 installs it.
      */
     public static function isCurrency(string $code): bool
     {
@@ -29,15 +28,13 @@ final class IsoCodes
             return false;
         }
 
-        $currencies = ResourceBundle::create('en', 'ICUDATA-curr')?->get('Currencies');
-
-        if (! $currencies instanceof ResourceBundle || $currencies->get($code) === null) {
+        try {
+            $currency = IsoCurrencyProvider::getInstance()->getCurrency($code);
+        } catch (UnknownCurrencyException) {
             return false;
         }
 
-        $decimals = (new NumberFormatter("en@currency={$code}", NumberFormatter::CURRENCY))
-            ->getAttribute(NumberFormatter::FRACTION_DIGITS);
-
-        return $decimals <= 2;
+        return $currency->getCurrencyType() === CurrencyType::IsoCurrent
+            && $currency->getDefaultFractionDigits() <= 2;
     }
 }

@@ -7,6 +7,9 @@ namespace App\Providers;
 use App\Integrations\MillionSend\MillionSendTransport;
 use App\Models\BusinessDates\BusinessDate;
 use App\Models\BusinessDates\DocumentSequence;
+use App\Models\Catalogues\ChargeItem;
+use App\Models\Catalogues\TransactionCode;
+use App\Models\Catalogues\TransactionCodeVersion;
 use App\Models\Platform\PlatformSetting;
 use App\Models\Property\Property;
 use App\Models\Property\PropertyAgeGroup;
@@ -125,7 +128,7 @@ final class AppServiceProvider extends ServiceProvider
     private function configureRoutePatterns(): void
     {
         Route::patterns([
-            ...array_fill_keys(['mailEvent', 'media', 'propertyGroup', 'staffInvitation', 'user'], '[0-9]{1,18}'),
+            ...array_fill_keys(['chargeItem', 'mailEvent', 'media', 'propertyGroup', 'staffInvitation', 'transactionCode', 'user'], '[0-9]{1,18}'),
             'notification' => '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}',
         ]);
     }
@@ -174,6 +177,9 @@ final class AppServiceProvider extends ServiceProvider
             'staff_invitation' => StaffInvitation::class,
             'business_date' => BusinessDate::class,
             'document_sequence' => DocumentSequence::class,
+            'charge_item' => ChargeItem::class,
+            'transaction_code' => TransactionCode::class,
+            'transaction_code_version' => TransactionCodeVersion::class,
         ]);
 
         DB::prohibitDestructiveCommands(

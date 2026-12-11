@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Property;
 
+use App\Events\Property\AgeGroupsSaved;
 use App\Exceptions\ActionRefused;
 use App\Models\Platform\Activity;
 use App\Models\Property\Property;
@@ -103,6 +104,8 @@ final class SaveAgeGroups
                     $activity->property_id = $locked->id;
                 })
                 ->log('Age groups updated');
+
+            AgeGroupsSaved::dispatch($locked);
         });
     }
 }
