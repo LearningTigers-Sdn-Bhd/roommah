@@ -28,16 +28,32 @@ final class UploadRoomTypePhotos
      */
     public function __invoke(User $actor, RoomType $roomType, array $files): void
     {
-        $validated = [];
+        $photos = [];
 
-        foreach ($files as $file) {
-            $validated[] = [
-                'file' => $file,
-                'extension' => $this->validator->validatePhoto($file),
-            ];
+        try {
+            // Re-encoding is slow, so it happens before any row is locked.
+            foreach ($files as $file) {
+                $extension = $this->validator->validatePhoto($file);
+                $photos[] = [
+                    'path' => $this->sanitizer->sanitize((string) $file->getRealPath(), $extension),
+                    'extension' => $extension,
+                ];
+            }
+
+            $this->store($actor, $roomType, $photos);
+        } finally {
+            foreach ($photos as $photo) {
+                @unlink($photo['path']);
+            }
         }
+    }
 
-        DB::transaction(function () use ($actor, $roomType, $validated): void {
+    /**
+     * @param  list<array{path: string, extension: string}>  $photos
+     */
+    private function store(User $actor, RoomType $roomType, array $photos): void
+    {
+        DB::transaction(function () use ($actor, $roomType, $photos): void {
             $locked = RoomType::query()->lockForUpdate()->findOrFail($roomType->id);
 
             if ($locked->archived_at !== null) {
@@ -47,30 +63,24 @@ final class UploadRoomTypePhotos
                 );
             }
 
-            if ($locked->getMedia(RoomType::PHOTOS)->count() + count($validated) > RoomType::PHOTO_LIMIT) {
+            if ($locked->getMedia(RoomType::PHOTOS)->count() + count($photos) > RoomType::PHOTO_LIMIT) {
                 throw ActionRefused::because(
                     __('A room type can have at most :limit photos. Remove a photo before uploading more.', ['limit' => RoomType::PHOTO_LIMIT]),
                     'photo_limit_exceeded',
                 );
             }
 
-            foreach ($validated as $item) {
-                $clean = $this->sanitizer->sanitize((string) $item['file']->getRealPath(), $item['extension']);
-
-                try {
-                    $locked->addMedia($clean)
-                        ->usingFileName(Str::uuid().'.'.$item['extension'])
-                        ->toMediaCollection(RoomType::PHOTOS);
-                } finally {
-                    @unlink($clean);
-                }
+            foreach ($photos as $photo) {
+                $locked->addMedia($photo['path'])
+                    ->usingFileName(Str::uuid().'.'.$photo['extension'])
+                    ->toMediaCollection(RoomType::PHOTOS);
             }
 
             activity()
                 ->performedOn($locked)
                 ->causedBy($actor)
                 ->event('room_type.updated')
-                ->withProperties(['property_id' => $locked->property_id, 'changed' => ['photos'], 'added' => count($validated)])
+                ->withProperties(['property_id' => $locked->property_id, 'changed' => ['photos'], 'added' => count($photos)])
                 ->tap(fn ($activity) => $activity->property_id = $locked->property_id)
                 ->log('Room type photos uploaded');
         });

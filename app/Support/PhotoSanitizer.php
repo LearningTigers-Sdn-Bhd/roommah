@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Exceptions\ActionRefused;
+use RuntimeException;
+use Spatie\Image\Exceptions\CouldNotLoadImage;
 use Spatie\Image\Image;
 
 /**
@@ -21,15 +24,22 @@ final class PhotoSanitizer
         $target = tempnam(sys_get_temp_dir(), 'rm-photo-');
 
         if ($target === false) {
-            throw new \RuntimeException('Could not create a temporary file for the image.');
+            throw new RuntimeException('Could not create a temporary file for the image.');
         }
 
         @unlink($target);
         $target .= '.'.$extension;
 
-        Image::load($sourcePath)
-            ->quality(85)
-            ->save($target);
+        try {
+            Image::load($sourcePath)
+                ->quality(85)
+                ->save($target);
+        } catch (CouldNotLoadImage) {
+            throw ActionRefused::because(
+                __('The photo is damaged and could not be opened. Choose another file.'),
+                'invalid_image_content',
+            );
+        }
 
         // The GD driver writes no metadata at all; Imagick keeps embedded profiles.
         if (class_exists(\Imagick::class)) {

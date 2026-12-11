@@ -19,7 +19,7 @@ final class ReorderPaymentMethodsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'payment_method_ids' => ['present', 'array', 'min:0'],
+            'payment_method_ids' => ['present', 'list'],
             'payment_method_ids.*' => ['integer', 'distinct'],
         ];
     }

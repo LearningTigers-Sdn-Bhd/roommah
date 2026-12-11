@@ -19,7 +19,7 @@ final class ReorderChargeItemsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'charge_item_ids' => ['present', 'array', 'min:0'],
+            'charge_item_ids' => ['present', 'list'],
             'charge_item_ids.*' => ['integer', 'distinct'],
         ];
     }

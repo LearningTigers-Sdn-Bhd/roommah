@@ -14,4 +14,19 @@ final class Input
     {
         return is_scalar($value) ? trim((string) $value) : '';
     }
+
+    /**
+     * Optional text, with blank as null. A list stays a list, so the `string` rule refuses
+     * it instead of silently clearing what was saved.
+     */
+    public static function optionalText(mixed $value): mixed
+    {
+        if (is_array($value)) {
+            return $value;
+        }
+
+        $text = self::text($value);
+
+        return $text === '' ? null : $text;
+    }
 }

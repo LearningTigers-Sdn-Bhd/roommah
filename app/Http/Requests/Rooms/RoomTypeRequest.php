@@ -25,14 +25,14 @@ final class RoomTypeRequest extends FormRequest
     {
         $this->merge([
             'name' => Input::text($this->input('name')),
-            'description' => Input::text($this->input('description')) ?: null,
+            'description' => Input::optionalText($this->input('description')),
             'max_children' => $this->input('max_children') ?? 0,
         ]);
 
         if ($this->has('print_label')) {
-            $printLabel = mb_strtoupper(Input::text($this->input('print_label')));
+            $printLabel = Input::optionalText($this->input('print_label'));
 
-            $this->merge(['print_label' => $printLabel === '' ? null : $printLabel]);
+            $this->merge(['print_label' => is_string($printLabel) ? mb_strtoupper($printLabel) : $printLabel]);
         }
     }
 
@@ -64,7 +64,7 @@ final class RoomTypeRequest extends FormRequest
             'print_label' => ['sometimes', 'nullable', 'string', 'max:12'],
             'description' => ['nullable', 'string', 'max:2000'],
             'sell_unit' => [
-                'required', Rule::enum(SellUnit::class),
+                'bail', 'required', 'string', Rule::enum(SellUnit::class),
                 function (string $attribute, mixed $value, Closure $fail) use ($property, $current): void {
                     $unit = SellUnit::tryFrom((string) $value);
                     $kept = $current instanceof RoomType && $current->sell_unit === $unit;

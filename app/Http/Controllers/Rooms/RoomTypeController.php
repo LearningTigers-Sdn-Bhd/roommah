@@ -99,7 +99,7 @@ final class RoomTypeController extends Controller
 
         $updateRoomType($actor, $roomType, $request->validated());
 
-        Toast::success(__(':name saved.', ['name' => $roomType->name]));
+        Toast::success(__(':name saved.', ['name' => $roomType->refresh()->name]));
 
         return to_route('rooms.room-types.edit', ['property' => $property->code, 'roomType' => $roomType->id]);
     }

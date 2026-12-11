@@ -21,7 +21,7 @@ final class DeleteAmenityCategory
 
             if ($locked->amenities()->exists()) {
                 throw ActionRefused::because(
-                    __(':name still has amenities. Move or delete them first.', ['name' => $locked->name]),
+                    __(':name still has amenities. Move them to another category first.', ['name' => $locked->name]),
                     'amenity_category_not_empty',
                 );
             }

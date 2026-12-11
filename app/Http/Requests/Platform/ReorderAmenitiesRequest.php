@@ -19,7 +19,7 @@ final class ReorderAmenitiesRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'order' => ['present', 'array', 'min:0'],
+            'order' => ['present', 'list'],
             'order.*' => ['integer', 'distinct'],
         ];
     }

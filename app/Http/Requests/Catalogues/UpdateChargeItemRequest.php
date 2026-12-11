@@ -25,12 +25,10 @@ final class UpdateChargeItemRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $description = Input::text($this->input('description'));
-
         $this->merge([
             'name' => Input::text($this->input('name')),
             'code' => CatalogueRules::normalizeCode($this->input('code')),
-            'description' => $description === '' ? null : $description,
+            'description' => Input::optionalText($this->input('description')),
             'default_amount' => filled($this->input('default_amount')) ? $this->input('default_amount') : null,
         ]);
     }

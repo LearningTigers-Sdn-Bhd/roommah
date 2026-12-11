@@ -19,7 +19,7 @@ final class ReorderBankAccountsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'bank_account_ids' => ['present', 'array', 'min:0'],
+            'bank_account_ids' => ['present', 'list'],
             'bank_account_ids.*' => ['integer', 'distinct'],
         ];
     }

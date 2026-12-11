@@ -19,7 +19,7 @@ final class ReorderDiscountsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'discount_ids' => ['present', 'array', 'min:0'],
+            'discount_ids' => ['present', 'list'],
             'discount_ids.*' => ['integer', 'distinct'],
         ];
     }

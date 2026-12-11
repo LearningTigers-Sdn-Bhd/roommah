@@ -19,7 +19,7 @@ final class ReorderPropertyPhotosRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'order' => ['required', 'array', 'min:1'],
+            'order' => ['required', 'list', 'min:1'],
             'order.*' => ['required', 'integer'],
         ];
     }
