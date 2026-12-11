@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\BusinessDates\AdminPropertyGoLiveController;
 use App\Http\Controllers\Platform\AdminDashboardController;
 use App\Http\Controllers\Platform\PlatformAdminController;
 use App\Http\Controllers\Platform\PlatformSettingsController;
@@ -41,6 +42,9 @@ Route::prefix('admin')
         Route::post('/properties/{property}/reactivate', [AdminPropertyController::class, 'reactivate'])
             ->middleware('admin.2fa')
             ->name('properties.reactivate');
+        Route::post('/properties/{property}/go-live', AdminPropertyGoLiveController::class)
+            ->middleware('admin.2fa')
+            ->name('properties.go-live');
         Route::get('/properties/{property}/logo', [AdminPropertyMediaController::class, 'logo'])
             ->name('properties.logo');
         Route::get('/properties/{property}/photos/{media}', [AdminPropertyMediaController::class, 'photo'])

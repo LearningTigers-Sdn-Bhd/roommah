@@ -6,6 +6,9 @@ namespace App\Models\Property;
 
 use App\Enums\Property\PropertyStatus;
 use App\Enums\Property\PropertyType;
+use App\Models\BusinessDates\BusinessDate;
+use App\Models\BusinessDates\DocumentSequence;
+use App\Models\BusinessDates\PropertyDocumentPrefixHistory;
 use App\Models\Staff\PropertyMembership;
 use App\Models\Staff\Role;
 use App\Models\Staff\StaffInvitation;
@@ -25,6 +28,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  * @property int $id
  * @property string $code
  * @property int|null $property_group_id
+ * @property string|null $document_prefix
  * @property string $name
  * @property PropertyType|null $type
  * @property PropertyStatus $status
@@ -163,6 +167,30 @@ final class Property extends Model implements HasMedia
     public function staffInvitations(): HasMany
     {
         return $this->hasMany(StaffInvitation::class);
+    }
+
+    /**
+     * @return HasMany<BusinessDate, $this>
+     */
+    public function businessDates(): HasMany
+    {
+        return $this->hasMany(BusinessDate::class);
+    }
+
+    /**
+     * @return HasMany<DocumentSequence, $this>
+     */
+    public function documentSequences(): HasMany
+    {
+        return $this->hasMany(DocumentSequence::class);
+    }
+
+    /**
+     * @return HasMany<PropertyDocumentPrefixHistory, $this>
+     */
+    public function documentPrefixHistories(): HasMany
+    {
+        return $this->hasMany(PropertyDocumentPrefixHistory::class);
     }
 
     /**

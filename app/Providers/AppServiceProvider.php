@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Models\BusinessDates\BusinessDate;
+use App\Models\BusinessDates\DocumentSequence;
 use App\Models\Platform\PlatformSetting;
 use App\Models\Property\Property;
 use App\Models\Property\PropertyAgeGroup;
@@ -75,6 +77,8 @@ final class AppServiceProvider extends ServiceProvider
             'property_membership' => PropertyMembership::class,
             'role' => Role::class,
             'staff_invitation' => StaffInvitation::class,
+            'business_date' => BusinessDate::class,
+            'document_sequence' => DocumentSequence::class,
         ]);
 
         DB::prohibitDestructiveCommands(

@@ -13,6 +13,13 @@ declare namespace App {
                 resendInSeconds: number;
             };
         }
+        namespace BusinessDates {
+            export type BusinessDateData = {
+                date: string;
+                status: App.Enums.BusinessDates.BusinessDateStatus;
+                system_date: string;
+            };
+        }
         namespace Platform {
             export type PlatformAdminData = {
                 id: number;
@@ -154,6 +161,16 @@ declare namespace App {
                 | 'failed'
                 | 'two_factor_failed'
                 | 'locked_out';
+        }
+        namespace BusinessDates {
+            export type BusinessDateStatus = 'open' | 'auditing' | 'closed';
+            export type DocumentType =
+                | 'reservation'
+                | 'registration_card'
+                | 'folio'
+                | 'receipt'
+                | 'invoice'
+                | 'credit_note';
         }
         namespace Platform {
             export type MediaDisk = 'local' | 'r2';

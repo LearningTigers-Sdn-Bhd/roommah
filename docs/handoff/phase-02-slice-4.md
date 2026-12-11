@@ -10,13 +10,13 @@
 
 ## Ported from estatell
 
-| estatell file | Roommah file | Change |
-| ------------- | ------------ | ------ |
-| `app/Actions/Platform/CreatePropertyGroup.php` | `app/Actions/Property/CreatePropertyGroup.php` | Moved to `Property` (Platform is L1); added case-insensitive unique check and `ActionRefused`. |
-| `app/Actions/Platform/RenamePropertyGroup.php` | `app/Actions/Property/RenamePropertyGroup.php` | Moved to `Property`; added row lock, case-insensitive unique check, and `ActionRefused`. |
-| `app/Actions/Platform/AddPropertyToGroup.php` | `app/Actions/Property/AddPropertyToGroup.php` | Moved to `Property`; throws `ActionRefused`; sets `activity_log.property_id`. |
-| `app/Actions/Platform/RemovePropertyFromGroup.php` | `app/Actions/Staff/RemovePropertyFromGroup.php` | Moved to `Staff`; checks shared active memberships across the group without `users.property_id`; throws `ActionRefused`. |
-| `app/Actions/Staff/GrantPropertyAccess.php` | `app/Actions/Staff/GrantPropertyAccess.php` | Uses `property_memberships` (no `users.property_id`); enforces `RoleGuard::canAssignRole` on server; throws `ActionRefused`. |
+| estatell file                                      | Roommah file                                    | Change                                                                                                                       |
+| -------------------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `app/Actions/Platform/CreatePropertyGroup.php`     | `app/Actions/Property/CreatePropertyGroup.php`  | Moved to `Property` (Platform is L1); added case-insensitive unique check and `ActionRefused`.                               |
+| `app/Actions/Platform/RenamePropertyGroup.php`     | `app/Actions/Property/RenamePropertyGroup.php`  | Moved to `Property`; added row lock, case-insensitive unique check, and `ActionRefused`.                                     |
+| `app/Actions/Platform/AddPropertyToGroup.php`      | `app/Actions/Property/AddPropertyToGroup.php`   | Moved to `Property`; throws `ActionRefused`; sets `activity_log.property_id`.                                                |
+| `app/Actions/Platform/RemovePropertyFromGroup.php` | `app/Actions/Staff/RemovePropertyFromGroup.php` | Moved to `Staff`; checks shared active memberships across the group without `users.property_id`; throws `ActionRefused`.     |
+| `app/Actions/Staff/GrantPropertyAccess.php`        | `app/Actions/Staff/GrantPropertyAccess.php`     | Uses `property_memberships` (no `users.property_id`); enforces `RoleGuard::canAssignRole` on server; throws `ActionRefused`. |
 
 ## Left out
 
@@ -25,9 +25,9 @@
 
 ## Fixed while porting
 
-| ID or new | Problem | Fix | Test |
-| --------- | ------- | --- | ---- |
-| New | `GrantPropertyAccess` in estatell only checked `AssignableRoles` in the Form Request and did not check missing permissions on the actor | Enforced `RoleGuard::canAssignRole` inside `GrantPropertyAccess` on the server | `tests/Feature/Staff/PropertyGroupAccessTest.php` (`granting group access enforces 404, 403, and role escalation guards`) |
+| ID or new | Problem                                                                                                                                 | Fix                                                                            | Test                                                                                                                      |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| New       | `GrantPropertyAccess` in estatell only checked `AssignableRoles` in the Form Request and did not check missing permissions on the actor | Enforced `RoleGuard::canAssignRole` inside `GrantPropertyAccess` on the server | `tests/Feature/Staff/PropertyGroupAccessTest.php` (`granting group access enforces 404, 403, and role escalation guards`) |
 
 ## Behavior changes
 
@@ -35,16 +35,16 @@
 
 ## Frontend contract
 
-| Method and URL | Route name | Page component | Props (Data class) | Permission |
-| -------------- | ---------- | -------------- | ------------------ | ---------- |
+| Method and URL               | Route name                    | Page component                | Props (Data class)               | Permission          |
+| ---------------------------- | ----------------------------- | ----------------------------- | -------------------------------- | ------------------- |
 | `GET /admin/property-groups` | `admin.property-groups.index` | `admin/property-groups/index` | `groups` (`PropertyGroupData[]`) | `auth`, `can:admin` |
 
-| Form route | Fields and rules | On success | On refusal |
-| ---------- | ---------------- | ---------- | ---------- |
-| `POST /admin/property-groups` (`admin.property-groups.store`) | `name` (req, max 150) | Redirect `admin.property-groups.index` | 422 / `ActionRefused` (`property_group_name_taken`) / `admin.2fa` |
-| `PUT /admin/property-groups/{propertyGroup}` (`admin.property-groups.update`) | `name` (req, max 150) | Redirect `admin.property-groups.index` | 422 / `ActionRefused` / `admin.2fa` |
-| `POST /admin/property-groups/{propertyGroup}/properties/{property}` | none | Redirect `admin.property-groups.index` | 422 (`property_already_in_group`) / `admin.2fa` |
-| `DELETE /admin/property-groups/{propertyGroup}/properties/{property}` | none | Redirect `admin.property-groups.index` | 404 / 422 (`group_has_shared_staff`) / `admin.2fa` |
+| Form route                                                                      | Fields and rules                           | On success                               | On refusal                                                                                    |
+| ------------------------------------------------------------------------------- | ------------------------------------------ | ---------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `POST /admin/property-groups` (`admin.property-groups.store`)                   | `name` (req, max 150)                      | Redirect `admin.property-groups.index`   | 422 / `ActionRefused` (`property_group_name_taken`) / `admin.2fa`                             |
+| `PUT /admin/property-groups/{propertyGroup}` (`admin.property-groups.update`)   | `name` (req, max 150)                      | Redirect `admin.property-groups.index`   | 422 / `ActionRefused` / `admin.2fa`                                                           |
+| `POST /admin/property-groups/{propertyGroup}/properties/{property}`             | none                                       | Redirect `admin.property-groups.index`   | 422 (`property_already_in_group`) / `admin.2fa`                                               |
+| `DELETE /admin/property-groups/{propertyGroup}/properties/{property}`           | none                                       | Redirect `admin.property-groups.index`   | 404 / 422 (`group_has_shared_staff`) / `admin.2fa`                                            |
 | `POST /p/{code}/settings/staff/access` (`property.settings.staff.access.store`) | `user_id` (req, int), `role_id` (req, int) | Redirect `property.settings.staff.index` | 404 / 403 (`role_assignment_refused`) / 422 (`staff_not_in_group`, `already_property_member`) |
 
 ## Results
