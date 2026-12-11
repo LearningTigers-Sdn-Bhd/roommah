@@ -21,16 +21,16 @@ Paths are under `../estatell/estatell/app`. Take only what the slices need.
 
 One slice is one piece of work, one handoff report and one audit.
 
-| #   | Slice            | Build                                                                                                                                              |
-| --- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | In-app and email | Notification type enum, recipients by permission, queued sending, read and unread.                                                                 |
-| 2   | Preferences      | Property switch, then user choice. Mandatory types cannot be turned off.                                                                           |
-| 3   | Mail log         | Record sent, delivered and bounced. Prune on schedule. Provider webhook with a checked signature, only if the owner picks a provider that has one. |
+| #   | Slice             | Build                                                                                                                                                                   |
+| --- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | In-app and email  | Notification type enum, recipients by permission, queued sending, read and unread.                                                                                      |
+| 2   | Preferences       | Property switch, then user choice. Mandatory types cannot be turned off.                                                                                                |
+| 3   | Mail and mail log | MillionSend transport, local mailbox. Record sent, failed, suppressed, delivered, bounced and complained. Prune on schedule. Delivery webhook with a checked signature. |
 
 ## Watch out
 
 - Port a notification type only in the phase that sends it.
-- Do not port the MillionSend transport. See the open question in `decisions.md`.
+- MillionSend is the mail provider (D-019). The local mailbox runs only in the local environment (D-020).
 - Searchable email in the log uses an HMAC column, not CipherSweet.
 - Property-written text in emails is escaped.
 

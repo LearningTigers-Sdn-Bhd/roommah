@@ -20,6 +20,7 @@ Install a package in the phase that first needs it, not before. Run `composer au
 | `spatie/laravel-activitylog`                     | No       | 02        | Audit trail. No official package                                   | 5.1.7, 2026-12            |
 | `spatie/laravel-medialibrary`                    | No       | 02        | Photos, documents, conversions                                     | 11.23.17, 2026-12         |
 | `brick/money`, `brick/math`                      | No       | 04        | Exact money. PHP has no money type                                 | 0.15.2 and 1.0.0, 2026-09 |
+| `redberry/mailbox-for-laravel` (dev only)        | No       | 03        | Local mailbox page for outgoing mail                               | 3.0.0, 2026-10            |
 | `propaganistas/laravel-phone`                    | No       | 07        | Phone validation to E.164                                          | 6.1.1, 2026-12            |
 | `barryvdh/laravel-dompdf`                        | No       | 09        | PDF with no headless browser on the server                         | 3.1.2, 2026-02            |
 | `spatie/simple-excel`                            | No       | 14        | Streams CSV and Excel with low memory                              | 3.11.2, 2026-11           |
@@ -32,7 +33,6 @@ Install a package in the phase that first needs it, not before. Run `composer au
 | `spatie/laravel-ciphersweet`   | Laravel's `encrypted` cast, plus an HMAC-SHA256 column for exact search. Four models use it |
 | `spatie/period`                | `CarbonImmutable` and a date comparison. Two files use it                                   |
 | `spatie/laravel-query-builder` | `when()` and an allowlist of sorts. Eleven files use it                                     |
-| `redberry/mailbox-for-laravel` | `MAIL_MAILER=log`                                                                           |
 | `pestphp/pest-plugin-browser`  | Frontend testing belongs to the owner                                                       |
 
 ## Asking for a new package
