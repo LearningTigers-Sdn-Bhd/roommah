@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Actions\Rooms;
 
+use App\Enums\Rooms\HousekeepingStatus;
 use App\Enums\Rooms\SellUnit;
 use App\Exceptions\ActionRefused;
 use App\Models\Property\Property;
 use App\Models\Rooms\Bed;
+use App\Models\Rooms\BedStatus;
 use App\Models\Rooms\Room;
 use App\Models\User;
 use App\Services\Rooms\BedLabelGenerator;
@@ -58,7 +60,8 @@ final class GenerateBeds
             ->ordered()
             ->get();
 
-        $targetIds = $dormRooms->whereIn('id', $roomIds)->pluck('id')->all();
+        /** @var list<int> $targetIds */
+        $targetIds = array_values($dormRooms->whereIn('id', $roomIds)->pluck('id')->map(intval(...))->all());
 
         if ($targetIds === []) {
             return 0;
@@ -109,6 +112,8 @@ final class GenerateBeds
             Bed::query()->insert($chunk);
         }
 
+        $this->createStatuses($targetIds);
+
         $created = count($rows);
 
         activity()
@@ -126,5 +131,35 @@ final class GenerateBeds
             ->log('Beds added');
 
         return $created;
+    }
+
+    /**
+     * Give each new bed its Clean status row. The beds were just inserted, so the rows without
+     * a status in these rooms are exactly the new ones. One query, then batched inserts.
+     *
+     * @param  list<int>  $roomIds
+     */
+    private function createStatuses(array $roomIds): void
+    {
+        $ids = Bed::query()
+            ->whereIn('room_id', $roomIds)
+            ->whereDoesntHave('status')
+            ->pluck('id');
+
+        if ($ids->isEmpty()) {
+            return;
+        }
+
+        $now = now();
+        $rows = $ids->map(static fn (int $id): array => [
+            'bed_id' => $id,
+            'status' => HousekeepingStatus::Clean->value,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ])->all();
+
+        foreach (array_chunk($rows, 1000) as $chunk) {
+            BedStatus::query()->insert($chunk);
+        }
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Rooms;
 
+use App\Enums\Rooms\HousekeepingStatus;
 use App\Exceptions\ActionRefused;
 use App\Models\Property\Property;
 use App\Models\Rooms\Bed;
@@ -37,6 +38,8 @@ final class CreateBed
                 $bed->room_id = $locked->id;
                 $bed->position = ((int) Bed::query()->where('room_id', $locked->id)->max('position')) + 1;
                 $bed->save();
+
+                $bed->status()->create(['status' => HousekeepingStatus::Clean]);
 
                 activity()
                     ->performedOn($bed)

@@ -6,6 +6,7 @@ namespace Database\Factories\Rooms;
 
 use App\Models\Property\Property;
 use App\Models\Rooms\Room;
+use App\Models\Rooms\RoomStatus;
 use App\Models\Rooms\RoomType;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -31,6 +32,18 @@ final class RoomFactory extends Factory
             'print_label' => null,
             'position' => 0,
         ];
+    }
+
+    /**
+     * Give every room its housekeeping status row, as CreateRoom and GenerateRooms do.
+     */
+    public function configure(): static
+    {
+        return $this->afterCreating(function (Room $room): void {
+            if (! RoomStatus::query()->where('room_id', $room->id)->exists()) {
+                RoomStatus::factory()->for($room)->create();
+            }
+        });
     }
 
     public function archived(): static

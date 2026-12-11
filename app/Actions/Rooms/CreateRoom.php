@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Rooms;
 
+use App\Enums\Rooms\HousekeepingStatus;
 use App\Exceptions\ActionRefused;
 use App\Models\Property\Property;
 use App\Models\Rooms\Room;
@@ -39,6 +40,8 @@ final class CreateRoom
                 $room->property_id = $property->id;
                 $room->position = $position;
                 $room->save();
+
+                $room->status()->create(['status' => HousekeepingStatus::Clean]);
 
                 activity()
                     ->performedOn($room)

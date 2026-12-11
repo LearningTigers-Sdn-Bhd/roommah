@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * A physical room. `number` is its label and is stored only here.
@@ -56,6 +57,14 @@ final class Room extends Model
     public function roomGroup(): BelongsTo
     {
         return $this->belongsTo(RoomGroup::class);
+    }
+
+    /**
+     * @return HasOne<RoomStatus, $this>
+     */
+    public function status(): HasOne
+    {
+        return $this->hasOne(RoomStatus::class);
     }
 
     /**

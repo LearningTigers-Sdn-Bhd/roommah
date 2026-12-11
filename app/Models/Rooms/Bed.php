@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * One sellable bed in a dorm room. It reaches its property through its room, so property_id
@@ -36,6 +37,14 @@ final class Bed extends Model
     public function room(): BelongsTo
     {
         return $this->belongsTo(Room::class);
+    }
+
+    /**
+     * @return HasOne<BedStatus, $this>
+     */
+    public function status(): HasOne
+    {
+        return $this->hasOne(BedStatus::class);
     }
 
     /**

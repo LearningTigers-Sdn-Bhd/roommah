@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Actions\Rooms;
 
+use App\Enums\Rooms\HousekeepingStatus;
 use App\Exceptions\ActionRefused;
 use App\Models\Property\Property;
 use App\Models\Rooms\Room;
 use App\Models\Rooms\RoomGroup;
+use App\Models\Rooms\RoomStatus;
 use App\Models\Rooms\RoomType;
 use App\Models\User;
 use App\Services\Rooms\RoomNumberAvailability;
@@ -80,6 +82,8 @@ final class GenerateRooms
 
         $groupIds = $this->groupIdsByName($property, $this->groupNames($plan));
         $position = (int) Room::query()->where('property_id', $property->id)->max('position');
+        $now = now();
+        $statusRows = [];
 
         foreach ($plan as $entry) {
             $room = new Room([
@@ -90,7 +94,16 @@ final class GenerateRooms
             ]);
             $room->property_id = $property->id;
             $room->save();
+
+            $statusRows[] = [
+                'room_id' => $room->id,
+                'status' => HousekeepingStatus::Clean->value,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
         }
+
+        RoomStatus::query()->insert($statusRows);
 
         activity()
             ->performedOn($type)

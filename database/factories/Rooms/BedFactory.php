@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Factories\Rooms;
 
 use App\Models\Rooms\Bed;
+use App\Models\Rooms\BedStatus;
 use App\Models\Rooms\Room;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -27,6 +28,18 @@ final class BedFactory extends Factory
             'label' => (string) fake()->unique()->numberBetween(100000, 999999),
             'position' => 0,
         ];
+    }
+
+    /**
+     * Give every bed its housekeeping status row, as CreateBed and GenerateBeds do.
+     */
+    public function configure(): static
+    {
+        return $this->afterCreating(function (Bed $bed): void {
+            if (! BedStatus::query()->where('bed_id', $bed->id)->exists()) {
+                BedStatus::factory()->for($bed)->create();
+            }
+        });
     }
 
     public function archived(): static
