@@ -38,13 +38,20 @@ final class EndRoomBlock
             $block = RoomBlock::query()
                 ->where('property_id', $property->id)
                 ->lockForUpdate()
-                ->findOrFail($block->id);
+                ->find($block->id);
+
+            if ($block === null) {
+                throw ActionRefused::because(
+                    __('This block was removed. Refresh the block list and choose another block.'),
+                    'room_block_removed',
+                );
+            }
 
             $today = $this->businessDate->date($property);
 
             if ($block->completed_at !== null) {
                 throw ActionRefused::because(
-                    __('This block has already ended.'),
+                    __('This block has already ended. Refresh the block list.'),
                     'room_block_ended',
                 );
             }
@@ -58,7 +65,7 @@ final class EndRoomBlock
 
             if ($block->ends_on->lessThan($today)) {
                 throw ActionRefused::because(
-                    __('This block is already over. Nothing is left to end.'),
+                    __('This block is already over. Choose a block in progress.'),
                     'room_block_past',
                 );
             }

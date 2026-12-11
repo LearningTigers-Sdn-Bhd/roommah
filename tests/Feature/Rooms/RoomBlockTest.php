@@ -150,7 +150,7 @@ test('a whole-room block clashes with a bed block and two beds may overlap each 
     expect(RoomBlock::query()->count())->toBe(2);
 });
 
-test('an archived room or bed is a field error, and another property room answers 404', function () {
+test('an archived room or bed is refused and saves nothing, and another property room answers 404', function () {
     [$property, $owner, $type] = blockProperty();
     $archivedRoom = Room::factory()->for($property)->archived()->create(['room_type_id' => $type->id]);
     $room = Room::factory()->for($property)->create(['room_type_id' => $type->id]);
@@ -411,13 +411,20 @@ test('the page runs the same queries with 2 blocks and with 20', function () {
     expect($twenty)->toBe($two);
 });
 
-test('only a user with rooms.block reaches the page, and rooms.view is not needed', function () {
-    [$property, $owner] = blockProperty();
+test('only a user with rooms.block reaches a block route, and rooms.view is not needed', function () {
+    [$property, $owner, $type] = blockProperty();
+    $room = Room::factory()->for($property)->create(['room_type_id' => $type->id]);
+    $block = RoomBlock::factory()->for($property)->for($room)->create(['created_by' => $owner->id]);
     $viewer = RoomTestHelper::viewer($property);
     $frontDesk = RoomTestHelper::frontDesk($property);
 
     $this->actingAs($viewer)->get(roomBlockUrl($property, 'index'))->assertForbidden();
     $this->actingAs($viewer)->post(roomBlockUrl($property, 'store'), [])->assertForbidden();
+    $this->actingAs($viewer)->put(roomBlockUrl($property, 'update', $block), [])->assertForbidden();
+    $this->actingAs($viewer)->post(roomBlockUrl($property, 'end', $block), [])->assertForbidden();
+    $this->actingAs($viewer)->post(roomBlockUrl($property, 'cancel', $block), [])->assertForbidden();
+    $this->actingAs($viewer)->post(roomBlockUrl($property, 'bulk-end'), [])->assertForbidden();
+    $this->actingAs($viewer)->post(roomBlockUrl($property, 'bulk-cancel'), [])->assertForbidden();
     $this->actingAs($frontDesk)->get(roomBlockUrl($property, 'index'))->assertOk();
     $this->actingAs($owner)->get(roomBlockUrl($property, 'index'))->assertOk();
 });

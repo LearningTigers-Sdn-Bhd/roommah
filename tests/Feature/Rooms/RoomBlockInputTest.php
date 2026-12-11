@@ -79,7 +79,7 @@ test('no bad value in any block field crashes', function (string $method, string
         ? ['status' => 'clean']
         : ($route === 'update' ? array_diff_key(blockInputBase($room), array_flip(['room_ids', 'bed_id'])) : blockInputBase($room));
 
-    $bad = [null, ['x'], [['x']], ['x' => 'y'], true, 1.5, '1e99999999', '99999999999999999999', PHP_INT_MAX, -1, "a\nb", "a\0b", str_repeat('é', 40), '1-999999', '0'];
+    $bad = [null, 99999999999999999999, ['x'], [['x']], ['x' => 'y'], true, 1.5, '1e99999999', '99999999999999999999', PHP_INT_MAX, -1, "a\nb", "a\0b", str_repeat('é', 40), '1-999999', '0'];
     $this->actingAs($owner);
 
     foreach ($bad as $value) {
@@ -120,13 +120,16 @@ test('a bed of another room or property is refused in the body', function () {
     [$property, $owner, $room] = blockInputState();
     $otherRoom = Room::factory()->for($property)->create(['room_type_id' => $room->room_type_id]);
     $otherBed = Bed::factory()->for($otherRoom)->create();
+    $foreignBed = Bed::factory()->for(Room::factory()->create())->create();
 
-    $this->actingAs($owner)
-        ->postJson(route('rooms.room-blocks.store', ['property' => $property->code]), [
-            ...blockInputBase($room),
-            'bed_id' => $otherBed->id,
-        ])
-        ->assertJsonValidationErrors('bed_id');
+    foreach ([$otherBed, $foreignBed] as $bed) {
+        $this->actingAs($owner)
+            ->postJson(route('rooms.room-blocks.store', ['property' => $property->code]), [
+                ...blockInputBase($room),
+                'bed_id' => $bed->id,
+            ])
+            ->assertJsonValidationErrors('bed_id');
+    }
 
     expect(RoomBlock::query()->count())->toBe(1);
 });

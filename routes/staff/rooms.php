@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Rooms\BedController;
 use App\Http\Controllers\Rooms\RoomArchiveController;
+use App\Http\Controllers\Rooms\RoomBlockBulkController;
 use App\Http\Controllers\Rooms\RoomBlockController;
 use App\Http\Controllers\Rooms\RoomBlockPageController;
 use App\Http\Controllers\Rooms\RoomBulkController;
@@ -87,6 +88,8 @@ Route::prefix('p/{property:code}/front-desk/room-blocks')
     ->group(function (): void {
         Route::get('/', RoomBlockPageController::class)->name('index');
         Route::post('/', [RoomBlockController::class, 'store'])->name('store');
+        Route::post('bulk-end', [RoomBlockBulkController::class, 'end'])->name('bulk-end');
+        Route::post('bulk-cancel', [RoomBlockBulkController::class, 'cancel'])->name('bulk-cancel');
         Route::put('{roomBlock}', [RoomBlockController::class, 'update'])->name('update');
         Route::post('{roomBlock}/end', [RoomBlockController::class, 'end'])->name('end');
         Route::post('{roomBlock}/cancel', [RoomBlockController::class, 'cancel'])->name('cancel');

@@ -13,14 +13,20 @@ use App\Services\BusinessDates\PropertyBusinessDate;
 use App\Services\Rooms\RoomBlockNights;
 use App\Support\Input;
 use Carbon\CarbonImmutable;
-use Closure;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 use LogicException;
 
 final class RoomBlockRequest extends FormRequest
 {
-    private ?Room $resolvedRoom = null;
+    public const int MAX_ROOMS = 200;
+
+    /** @var Collection<int, Room> */
+    private Collection $resolvedRooms;
+
+    private ?Bed $resolvedBed = null;
 
     public function authorize(): bool
     {
@@ -66,9 +72,9 @@ final class RoomBlockRequest extends FormRequest
 
         return [
             ...($current instanceof RoomBlock ? [] : [
-                'room_ids' => ['bail', 'required', 'list', 'size:1', $this->roomsRule($property)],
-                'room_ids.*' => ['bail', 'integer', 'distinct'],
-                'bed_id' => ['nullable', 'integer', $this->bedRule($property)],
+                'room_ids' => ['bail', 'required', 'list', 'min:1', 'max:'.self::MAX_ROOMS],
+                'room_ids.*' => ['bail', 'integer', 'regex:/\A[1-9][0-9]{0,17}\z/', 'distinct'],
+                'bed_id' => ['bail', 'nullable', 'integer', 'regex:/\A[1-9][0-9]{0,17}\z/'],
             ]),
             'reason' => ['bail', 'required', 'string', Rule::enum(RoomBlockReason::class)],
             'starts_on' => $startsOnRules,
@@ -91,38 +97,27 @@ final class RoomBlockRequest extends FormRequest
             'ends_on.after_or_equal' => __('The last night must be today or later, and not before the first night.'),
             'ends_on.before_or_equal' => __('A block can cover at most :count nights. Pick a shorter range.', ['count' => RoomBlockNights::MAX_NIGHTS]),
             'notes.required' => __('Add a note when the reason is Other.'),
-            'room_ids.required' => __('Choose a room.'),
-            'room_ids.size' => __('Choose one room to block a bed.'),
+            'room_ids.required' => __('Choose at least one room.'),
+            'room_ids.max' => __('Block at most :count rooms at a time.', ['count' => self::MAX_ROOMS]),
             'reason.required' => __('Choose a reason for the block.'),
         ];
     }
 
-    /**
-     * The single room chosen on create.
-     */
-    public function room(): Room
+    /** @return list<callable(Validator): void> */
+    public function after(): array
     {
-        if ($this->resolvedRoom instanceof Room) {
-            return $this->resolvedRoom;
-        }
+        return $this->route('roomBlock') instanceof RoomBlock ? [] : [$this->validateUnits(...)];
+    }
 
-        /** @var list<int> $ids */
-        $ids = array_values(array_map(intval(...), (array) $this->validated('room_ids')));
-
-        return $this->resolvedRoom = $this->property()->rooms()->findOrFail($ids[0] ?? 0);
+    /** @return Collection<int, Room> */
+    public function rooms(): Collection
+    {
+        return $this->resolvedRooms;
     }
 
     public function bed(): ?Bed
     {
-        $bedId = $this->validated('bed_id');
-
-        if ($bedId === null) {
-            return null;
-        }
-
-        return Bed::query()
-            ->where('room_id', $this->room()->id)
-            ->findOrFail((int) $bedId);
+        return $this->resolvedBed;
     }
 
     /**
@@ -138,97 +133,44 @@ final class RoomBlockRequest extends FormRequest
         ];
     }
 
-    /**
-     * All chosen rooms must be active rooms of this property. An id from another property is a
-     * tampered request, so it answers 404; an archived room is a field error.
-     */
-    private function roomsRule(Property $property): Closure
+    private function validateUnits(Validator $validator): void
     {
-        return function (string $attribute, mixed $value, Closure $fail) use ($property): void {
-            $ids = $this->integerIds((array) $value);
-
-            if ($ids === null) {
-                // The per-item rule reports the bad entry.
-                return;
-            }
-
-            $rooms = Room::query()
-                ->whereIn('id', $ids)
-                ->where('property_id', $property->id)
-                ->get(['id', 'archived_at']);
-
-            if ($rooms->count() !== count($ids)) {
-                abort(404);
-            }
-
-            if ($rooms->contains(static fn (Room $room): bool => $room->archived_at !== null)) {
-                $fail(__('Choose active rooms. Restore an archived room before blocking it.'));
-            }
-        };
-    }
-
-    /**
-     * A bed may be chosen only with one room, and it must be an active bed of that room.
-     */
-    private function bedRule(Property $property): Closure
-    {
-        return function (string $attribute, mixed $value, Closure $fail) use ($property): void {
-            $roomIds = $this->integerIds((array) $this->input('room_ids'));
-
-            if ($roomIds === null || $roomIds === []) {
-                return;
-            }
-
-            if (count($roomIds) !== 1) {
-                $fail(__('Choose one room to block a bed. With several rooms, each is blocked as a whole.'));
-
-                return;
-            }
-
-            $bedId = $this->integerIds([$value]);
-
-            if ($bedId === null || $bedId === []) {
-                return;
-            }
-
-            $exists = Bed::query()
-                ->whereKey($bedId[0])
-                ->where('room_id', $roomIds[0])
-                ->whereNull('archived_at')
-                ->whereHas('room', static fn ($query) => $query->where('property_id', $property->id))
-                ->exists();
-
-            if (! $exists) {
-                $fail(__('Choose an active bed in the chosen room.'));
-            }
-        };
-    }
-
-    /**
-     * @param  array<mixed>  $values
-     * @return list<int>|null Null when one entry is not a small non-negative integer.
-     */
-    private function integerIds(array $values): ?array
-    {
-        $ids = [];
-
-        foreach ($values as $value) {
-            if (is_int($value)) {
-                $ids[] = $value;
-
-                continue;
-            }
-
-            if (is_string($value) && preg_match('/^[0-9]{1,18}$/', $value) === 1) {
-                $ids[] = (int) $value;
-
-                continue;
-            }
-
-            return null;
+        if ($validator->errors()->has('room_ids') || $validator->errors()->has('room_ids.*')) {
+            return;
         }
 
-        return $ids;
+        $ids = array_map(intval(...), (array) $validator->getData()['room_ids']);
+        $this->resolvedRooms = $this->property()->rooms()
+            ->whereIn('id', $ids)
+            ->ordered()
+            ->get();
+
+        abort_if($this->resolvedRooms->count() !== count($ids), 404);
+
+        $bedId = $validator->getData()['bed_id'] ?? null;
+
+        if ($this->resolvedRooms->count() === 1) {
+            $room = $this->resolvedRooms->firstOrFail();
+
+            if ($room->archived_at !== null) {
+                $validator->errors()->add('room_ids', __('Choose active rooms. Restore an archived room before blocking it.'));
+            }
+
+            if ($bedId !== null && ! $validator->errors()->has('bed_id')) {
+                $this->validateBed($validator, $room, (int) $bedId);
+            }
+        } elseif ($bedId !== null && ! $validator->errors()->has('bed_id')) {
+            $validator->errors()->add('bed_id', __('Choose one room to block a bed. With several rooms, each is blocked as a whole.'));
+        }
+    }
+
+    private function validateBed(Validator $validator, Room $room, int $bedId): void
+    {
+        $this->resolvedBed = $room->beds()->active()->find($bedId);
+
+        if ($this->resolvedBed === null) {
+            $validator->errors()->add('bed_id', __('Choose an active bed in the chosen room.'));
+        }
     }
 
     private function parsedStart(): ?CarbonImmutable

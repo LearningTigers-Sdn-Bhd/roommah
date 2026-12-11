@@ -12,8 +12,12 @@ use Illuminate\Support\Facades\DB;
 
 final class ArchiveRoom
 {
+    public function __construct(private readonly EndOpenBlocksOnArchive $endOpenBlocks) {}
+
     /**
-     * Hide a room from new work. Its beds are left alone and records keep pointing at it.
+     * Hide a room from new work. Its beds are left alone and records keep pointing at it. Its
+     * current and upcoming open blocks, those on its beds included, end so nothing subtracts
+     * them; the room status stays as it is.
      */
     public function __invoke(Property $property, User $actor, Room $room): void
     {
@@ -27,18 +31,20 @@ final class ArchiveRoom
 
             if ($locked->archived_at !== null) {
                 throw ActionRefused::because(
-                    __('Room :number is already archived.', ['number' => $locked->number]),
+                    __('Room :number is already archived. Refresh the room list.', ['number' => $locked->number]),
                     'room_already_archived',
                 );
             }
 
             $locked->forceFill(['archived_at' => now()])->save();
 
+            $ended = ($this->endOpenBlocks)($property, $locked);
+
             activity()
                 ->performedOn($locked)
                 ->causedBy($actor)
                 ->event('room.archived')
-                ->withProperties(['property_id' => $property->id, 'number' => $locked->number])
+                ->withProperties(['property_id' => $property->id, 'number' => $locked->number, 'ended_blocks' => $ended])
                 ->tap(fn ($activity) => $activity->property_id = $property->id)
                 ->log('Room archived');
         });

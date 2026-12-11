@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Rooms;
 
 use App\Actions\Rooms\CancelRoomBlock;
 use App\Actions\Rooms\CreateRoomBlock;
+use App\Actions\Rooms\CreateRoomBlocks;
 use App\Actions\Rooms\EndRoomBlock;
 use App\Actions\Rooms\UpdateRoomBlock;
 use App\Http\Controllers\Controller;
@@ -19,20 +20,35 @@ use App\Models\User;
 use App\Support\Toast;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 final class RoomBlockController extends Controller
 {
-    public function store(RoomBlockRequest $request, Property $property, CreateRoomBlock $createRoomBlock): RedirectResponse
-    {
+    public function store(
+        RoomBlockRequest $request,
+        Property $property,
+        CreateRoomBlock $createRoomBlock,
+        CreateRoomBlocks $createRoomBlocks,
+    ): RedirectResponse {
         /** @var User $actor */
         $actor = $request->user();
 
-        $room = $request->room();
+        $rooms = $request->rooms();
         $bed = $request->bed();
 
-        $createRoomBlock($property, $actor, $room, $bed, $request->blockAttributes());
+        if ($rooms->count() === 1) {
+            $room = $rooms->firstOrFail();
 
-        Toast::success($this->blockedMessage($room, $bed));
+            $createRoomBlock($property, $actor, $room, $bed, $request->blockAttributes());
+
+            Toast::success($this->blockedMessage($room, $bed));
+
+            return $this->back($property);
+        }
+
+        $result = $createRoomBlocks($property, $actor, $rooms, $request->blockAttributes());
+
+        Inertia::flash('toast', $result->toast('blocked'));
 
         return $this->back($property);
     }

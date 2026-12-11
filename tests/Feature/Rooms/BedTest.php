@@ -194,7 +194,7 @@ test('archiving and restoring a bed, and a restore refused while the label is ta
 
     $this->actingAs($owner)
         ->post(bedUrl($property, 'beds.archive', $room, $bed))
-        ->assertSessionHas('inertia.flash_data.toast', ['type' => 'error', 'message' => 'Bed A1 is already archived.']);
+        ->assertSessionHas('inertia.flash_data.toast', ['type' => 'error', 'message' => 'Bed A1 is already archived. Refresh the bed list.']);
 
     Bed::factory()->for($room)->create(['label' => 'A1']);
 

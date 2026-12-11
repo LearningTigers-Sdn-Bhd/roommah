@@ -159,7 +159,7 @@ test('the ticked rooms are archived and an already archived one is listed', func
     $this->actingAs($owner)
         ->post(bulkUrl($property, 'archive-many'), ['room_ids' => [$first->id, $second->id]])
         ->assertRedirect(bulkUrl($property, 'index'))
-        ->assertSessionHas('inertia.flash_data.toast', ['type' => 'info', 'message' => '1 room archived. Room 102 is already archived.']);
+        ->assertSessionHas('inertia.flash_data.toast', ['type' => 'info', 'message' => '1 room archived. Room 102 is already archived. Refresh the room list.']);
 
     expect($first->refresh()->archived_at)->not->toBeNull()
         ->and(Activity::query()->where('event', 'room.archived')->sole()->property_id)->toBe($property->id);

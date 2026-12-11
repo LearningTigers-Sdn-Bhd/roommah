@@ -285,7 +285,7 @@ test('archiving and restoring a room, and a restore is refused when an active ro
     expect($room->refresh()->archived_at)->not->toBeNull();
 
     $this->actingAs($owner)->post(roomUrl($property, 'archive', $room))
-        ->assertSessionHas('inertia.flash_data.toast', ['type' => 'error', 'message' => 'Room 101 is already archived.']);
+        ->assertSessionHas('inertia.flash_data.toast', ['type' => 'error', 'message' => 'Room 101 is already archived. Refresh the room list.']);
 
     Room::factory()->for($property)->create(['room_type_id' => $type->id, 'number' => '101']);
 

@@ -26,10 +26,12 @@ final class RoomBulkResultData extends Data
      *
      * @return array{type: string, message: string}
      */
-    public function toast(string $verb): array
+    public function toast(string $verb, bool $countBlocks = false): array
     {
         $message = trans_choice(
-            '{0} No rooms :verb.|{1} :count room :verb.|[2,*] :count rooms :verb.',
+            $countBlocks
+                ? '{0} No blocks :verb.|{1} :count block :verb.|[2,*] :count blocks :verb.'
+                : '{0} No rooms :verb.|{1} :count room :verb.|[2,*] :count rooms :verb.',
             $this->done,
             ['count' => $this->done, 'verb' => $verb],
         );
