@@ -58,7 +58,7 @@ test('every transaction category case is accepted by the database', function () 
         ]);
     }
 
-    expect(DB::table('transaction_codes')->where('property_id', $property->id)->count())
+    expect(DB::table('transaction_codes')->where('property_id', $property->id)->where('code', 'like', 'CAT_%')->count())
         ->toBe(count(TransactionCategory::cases()));
 });
 
@@ -130,7 +130,7 @@ test('payment method constraints refuse bad rows', function () {
     $base = [
         'property_id' => $property->id,
         'transaction_code_id' => TransactionCode::factory()->create(['property_id' => $property->id])->id,
-        'name' => 'Card',
+        'name' => 'Custom card',
         'type' => 'card',
         'surcharge_type' => 'none',
         'surcharge_value' => null,
@@ -159,9 +159,9 @@ test('payment method constraints refuse bad rows', function () {
     checkFails('payment_methods', [
         ...$base,
         'transaction_code_id' => TransactionCode::factory()->create(['property_id' => $property->id])->id,
-        'name' => 'CARD',
+        'name' => 'CUSTOM CARD',
     ]);
-    expect(DB::table('payment_methods')->where('name', 'Card')->exists())->toBeTrue();
+    expect(DB::table('payment_methods')->where('name', 'Custom card')->exists())->toBeTrue();
 });
 
 test('discount constraints refuse bad rows', function () {

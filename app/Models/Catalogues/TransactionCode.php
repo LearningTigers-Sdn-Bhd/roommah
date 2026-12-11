@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
@@ -71,6 +72,30 @@ final class TransactionCode extends Model
     public function chargeItem(): HasOne
     {
         return $this->hasOne(ChargeItem::class);
+    }
+
+    /**
+     * @return HasOne<PaymentMethod, $this>
+     */
+    public function paymentMethod(): HasOne
+    {
+        return $this->hasOne(PaymentMethod::class);
+    }
+
+    /**
+     * @return HasOne<Discount, $this>
+     */
+    public function discount(): HasOne
+    {
+        return $this->hasOne(Discount::class);
+    }
+
+    /**
+     * @return BelongsToMany<Tax, $this>
+     */
+    public function applicableTaxes(): BelongsToMany
+    {
+        return $this->belongsToMany(Tax::class, 'tax_transaction_code');
     }
 
     /**

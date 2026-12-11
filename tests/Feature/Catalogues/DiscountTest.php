@@ -43,8 +43,8 @@ test('discount routes need settings permission and scope discounts to the proper
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('catalogues/discounts')
-            ->has('discounts', 0)
-            ->has('charges', 0));
+            ->has('discounts', 1)
+            ->has('charges', 11));
 
     $this->actingAs($housekeeping)
         ->get(route('catalogues.discounts.index', $property))
@@ -164,7 +164,7 @@ test('a selected discount needs at least one non-tax charge code from the proper
         ...$base,
         'transaction_code_ids' => [$charge->id],
     ])->assertRedirect();
-    expect($property->discounts()->firstOrFail()->selectedTransactionCodes()->pluck('transaction_codes.id')->all())->toBe([$charge->id]);
+    expect($property->discounts()->where('name', 'Selected discount')->firstOrFail()->selectedTransactionCodes()->pluck('transaction_codes.id')->all())->toBe([$charge->id]);
 });
 
 test('renaming a discount renames its code, and archive mirrors it', function () {
@@ -213,16 +213,18 @@ test('an unchanged discount save writes no activity log or code version', functi
 test('reorder accepts exactly the active discounts', function () {
     $property = PropertyTestHelper::createProperty();
     $actor = User::factory()->create();
-    $first = Discount::factory()->create(['property_id' => $property->id, 'position' => 1]);
-    $second = Discount::factory()->create(['property_id' => $property->id, 'position' => 2]);
-    $archived = Discount::factory()->create(['property_id' => $property->id, 'position' => 3, 'active' => false]);
+    $seededIds = $property->discounts()->active()->ordered()->pluck('id')->all();
+    $first = Discount::factory()->create(['property_id' => $property->id, 'position' => 10]);
+    $second = Discount::factory()->create(['property_id' => $property->id, 'position' => 11]);
+    $archived = Discount::factory()->create(['property_id' => $property->id, 'position' => 12, 'active' => false]);
     $foreign = Discount::factory()->create();
 
-    app(ReorderDiscounts::class)($property, $actor, [$second->id, $first->id]);
+    $reordered = [$second->id, $first->id, ...$seededIds];
+    app(ReorderDiscounts::class)($property, $actor, $reordered);
     expect($second->refresh()->position)->toBe(1)
         ->and($first->refresh()->position)->toBe(2);
 
-    foreach ([[$second->id], [$second->id, $first->id, $archived->id], [$second->id, $first->id, $foreign->id]] as $ids) {
+    foreach ([[$second->id], [...$reordered, $archived->id], [...$reordered, $foreign->id]] as $ids) {
         expect(fn () => app(ReorderDiscounts::class)($property, $actor, $ids))
             ->toThrow(ActionRefused::class);
     }

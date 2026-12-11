@@ -34,11 +34,7 @@ test('payment method routes need settings permission and scope methods to the pr
     $property = PropertyTestHelper::createProperty();
     $foreign = PropertyTestHelper::createProperty();
     $foreignMethod = PaymentMethod::factory()->create(['property_id' => $foreign->id]);
-    $online = PaymentMethod::factory()->create([
-        'property_id' => $property->id,
-        'type' => PaymentMethodType::Online,
-        'name' => 'Online',
-    ]);
+    $online = $property->paymentMethods()->where('type', PaymentMethodType::Online)->firstOrFail();
     $owner = PropertyTestHelper::addStaff($property);
     $housekeeping = PropertyTestHelper::addStaff($property, DefaultRoleEnum::Housekeeping);
 
@@ -47,7 +43,7 @@ test('payment method routes need settings permission and scope methods to the pr
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('catalogues/payment-methods')
-            ->has('methods', 0));
+            ->has('methods', 6));
 
     $this->actingAs($housekeeping)
         ->get(route('catalogues.payment-methods.index', $property))
@@ -97,7 +93,7 @@ test('a payment method starts with its own payment code at the end of the list',
 test('payment method names and codes are unique within a property', function () {
     $property = PropertyTestHelper::createProperty();
     $owner = PropertyTestHelper::addStaff($property);
-    $existing = PaymentMethod::factory()->create(['property_id' => $property->id, 'name' => 'Cash']);
+    $existing = PaymentMethod::factory()->create(['property_id' => $property->id, 'name' => 'Desk cash']);
     $existing->transactionCode()->update(['code' => 'CASH_DESK']);
     $payload = [
         'name' => 'Counter cash',
@@ -228,21 +224,19 @@ test('an unchanged payment method save writes no activity log or code version', 
 test('reorder accepts exactly the visible active payment methods', function () {
     $property = PropertyTestHelper::createProperty();
     $actor = User::factory()->create();
-    $first = PaymentMethod::factory()->create(['property_id' => $property->id, 'position' => 1]);
-    $second = PaymentMethod::factory()->create(['property_id' => $property->id, 'position' => 2]);
-    $archived = PaymentMethod::factory()->create(['property_id' => $property->id, 'position' => 3, 'active' => false]);
-    $online = PaymentMethod::factory()->create([
-        'property_id' => $property->id,
-        'position' => 4,
-        'type' => PaymentMethodType::Online,
-    ]);
+    $seededIds = $property->paymentMethods()->visible()->active()->ordered()->pluck('id')->all();
+    $first = PaymentMethod::factory()->create(['property_id' => $property->id, 'position' => 20]);
+    $second = PaymentMethod::factory()->create(['property_id' => $property->id, 'position' => 21]);
+    $archived = PaymentMethod::factory()->create(['property_id' => $property->id, 'position' => 22, 'active' => false]);
+    $online = $property->paymentMethods()->where('type', PaymentMethodType::Online)->firstOrFail();
     $foreign = PaymentMethod::factory()->create();
 
-    app(ReorderPaymentMethods::class)($property, $actor, [$second->id, $first->id]);
+    $reordered = [$second->id, $first->id, ...$seededIds];
+    app(ReorderPaymentMethods::class)($property, $actor, $reordered);
     expect($second->refresh()->position)->toBe(1)
         ->and($first->refresh()->position)->toBe(2);
 
-    foreach ([[$second->id], [$second->id, $first->id, $archived->id], [$second->id, $first->id, $online->id], [$second->id, $first->id, $foreign->id]] as $ids) {
+    foreach ([[$second->id], [...$reordered, $archived->id], [...$reordered, $online->id], [...$reordered, $foreign->id]] as $ids) {
         expect(fn () => app(ReorderPaymentMethods::class)($property, $actor, $ids))
             ->toThrow(ActionRefused::class);
     }

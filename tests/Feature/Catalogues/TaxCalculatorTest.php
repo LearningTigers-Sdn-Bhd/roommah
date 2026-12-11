@@ -34,8 +34,8 @@ function taxCalculatorContext(): array
 
 test('exclusive percentage and flat taxes use the shared net basis and quantity', function () {
     [$property, $sourceCode, $calculator] = taxCalculatorContext();
-    calculatorTax($property, $sourceCode, ['name' => 'SST', 'code' => 'SST', 'rate_type' => TaxRateType::Percent, 'rate' => '8.00']);
-    calculatorTax($property, $sourceCode, ['name' => 'Tourism tax', 'code' => 'TTX', 'rate_type' => TaxRateType::Flat, 'rate' => '10.00']);
+    calculatorTax($property, $sourceCode, ['name' => 'Calc SST', 'code' => 'CALC_SST', 'rate_type' => TaxRateType::Percent, 'rate' => '8.00']);
+    calculatorTax($property, $sourceCode, ['name' => 'Calc Tourism tax', 'code' => 'CALC_TTX', 'rate_type' => TaxRateType::Flat, 'rate' => '10.00']);
 
     $result = $calculator->calculate($property, $sourceCode, Money::of('100.00', 'MYR'), '3', 'SG');
 
@@ -86,7 +86,7 @@ test('inclusive rounding is reconciled against the last percentage tax', functio
 
 test('foreign-only taxes refuse unknown nationality skip locals and apply to foreigners', function () {
     [$property, $sourceCode, $calculator] = taxCalculatorContext();
-    calculatorTax($property, $sourceCode, ['name' => 'Tourism tax', 'code' => 'TTX', 'rate_type' => TaxRateType::Flat, 'rate' => '10.00', 'foreign_guests_only' => true]);
+    calculatorTax($property, $sourceCode, ['name' => 'Foreign levy', 'code' => 'FLEVY', 'rate_type' => TaxRateType::Flat, 'rate' => '10.00', 'foreign_guests_only' => true]);
 
     $unknown = $calculator->calculate($property, $sourceCode, Money::of('100.00', 'MYR'), '1', null);
     $local = $calculator->calculate($property, $sourceCode, Money::of('100.00', 'MYR'), '1', 'my');

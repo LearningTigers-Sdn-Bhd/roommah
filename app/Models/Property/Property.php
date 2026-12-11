@@ -13,6 +13,7 @@ use App\Models\Catalogues\ChargeItem;
 use App\Models\Catalogues\Discount;
 use App\Models\Catalogues\PaymentMethod;
 use App\Models\Catalogues\PropertyBankAccount;
+use App\Models\Catalogues\RoomRevenuePolicy;
 use App\Models\Catalogues\Tax;
 use App\Models\Catalogues\TransactionCode;
 use App\Models\Notifications\PropertyNotificationSetting;
@@ -198,6 +199,14 @@ final class Property extends Model implements HasMedia
     public function bankAccounts(): HasMany
     {
         return $this->hasMany(PropertyBankAccount::class);
+    }
+
+    /**
+     * @return HasMany<RoomRevenuePolicy, $this>
+     */
+    public function roomRevenuePolicies(): HasMany
+    {
+        return $this->hasMany(RoomRevenuePolicy::class);
     }
 
     /**

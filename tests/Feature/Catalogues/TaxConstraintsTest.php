@@ -19,8 +19,8 @@ test('tax constraints refuse bad rows', function () {
     $base = [
         'property_id' => $property->id,
         'transaction_code_id' => TransactionCode::factory()->create(['property_id' => $property->id])->id,
-        'name' => 'SST',
-        'code' => 'SST',
+        'name' => 'City tax',
+        'code' => 'CITY_TAX',
         'rate_type' => 'percent',
         'rate' => 8,
         'bed_rate' => null,
@@ -45,17 +45,16 @@ test('tax constraints refuse bad rows', function () {
     taxCheckFails([...$base, 'registration_number' => ' 123 ']);
 
     DB::table('taxes')->insert($base);
-    expect(DB::table('taxes')->where('code', 'SST')->exists())->toBeTrue();
+    expect(DB::table('taxes')->where('code', 'CITY_TAX')->exists())->toBeTrue();
 });
 
 test('tax names and codes are unique within a property ignoring case', function () {
     $property = PropertyTestHelper::createProperty();
-    Tax::factory()->create(['property_id' => $property->id, 'name' => 'SST', 'code' => 'SST']);
 
     $base = [
         'property_id' => $property->id,
         'transaction_code_id' => TransactionCode::factory()->create(['property_id' => $property->id])->id,
-        'name' => 'SST',
+        'name' => 'service tax (sst)',
         'code' => 'GST',
         'rate_type' => 'percent',
         'rate' => 8,

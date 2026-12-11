@@ -41,4 +41,15 @@ enum PolicyTab: string
     {
         return PolicyScope::allowedFor($this->code());
     }
+
+    /**
+     * @return list<array{value: string, label: string}>
+     */
+    public function scopeOptions(): array
+    {
+        return array_map(
+            static fn (PolicyScope $scope): array => ['value' => $scope->value, 'label' => $scope->label()],
+            $this->scopes(),
+        );
+    }
 }

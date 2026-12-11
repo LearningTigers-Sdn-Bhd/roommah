@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
+use App\Actions\Catalogues\SeedCatalogueDefaults;
 use App\Actions\Property\SeedPropertyDefaults;
 use App\Actions\Staff\SeedDefaultRoles;
 use App\Enums\Staff\DefaultRoleEnum;
@@ -21,6 +22,7 @@ final class PropertyTestHelper
 
         app(SeedPropertyDefaults::class)($property);
         app(SeedDefaultRoles::class)($property);
+        app(SeedCatalogueDefaults::class)($property);
 
         return $property->refresh();
     }

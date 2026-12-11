@@ -51,8 +51,8 @@ test('a custom tax owns an active posting code', function () {
     $owner = PropertyTestHelper::addStaff($property);
 
     $this->actingAs($owner)->post(route('catalogues.taxes.store', $property), [
-        'name' => 'SST',
-        'code' => 'sst',
+        'name' => 'City tax',
+        'code' => 'city_tax',
         'rate_type' => TaxRateType::Percent->value,
         'rate' => '8.00',
         'is_inclusive' => false,
@@ -62,10 +62,10 @@ test('a custom tax owns an active posting code', function () {
         'enabled' => true,
     ])->assertRedirect(route('catalogues.taxes.index', $property));
 
-    $tax = $property->taxes()->with('transactionCode')->firstOrFail();
+    $tax = $property->taxes()->where('code', 'CITY_TAX')->with('transactionCode')->firstOrFail();
 
-    expect($tax->code)->toBe('SST')
-        ->and($tax->transactionCode->code)->toBe('TAX_SST')
+    expect($tax->code)->toBe('CITY_TAX')
+        ->and($tax->transactionCode->code)->toBe('TAX_CITY_TAX')
         ->and($tax->transactionCode->kind)->toBe(TransactionKind::Tax)
         ->and($tax->transactionCode->is_system)->toBeFalse()
         ->and($tax->transactionCode->active)->toBeTrue()
@@ -76,8 +76,8 @@ test('a custom tax owns an active posting code', function () {
 test('a custom tax code change moves its posting code, and disabling keeps it active', function () {
     $property = PropertyTestHelper::createProperty();
     $owner = PropertyTestHelper::addStaff($property);
-    $tax = Tax::factory()->create(['property_id' => $property->id, 'name' => 'SST', 'code' => 'SST']);
-    $tax->transactionCode->update(['is_system' => false, 'system_key' => null, 'code' => 'TAX_SST']);
+    $tax = Tax::factory()->create(['property_id' => $property->id, 'name' => 'City tax', 'code' => 'CITY_TAX']);
+    $tax->transactionCode->update(['is_system' => false, 'system_key' => null, 'code' => 'TAX_CITY_TAX']);
 
     $this->actingAs($owner)->put(
         route('catalogues.taxes.update', [$property, $tax]),
@@ -93,7 +93,7 @@ test('a custom tax code change moves its posting code, and disabling keeps it ac
 test('a system tax keeps its posting code', function () {
     $property = PropertyTestHelper::createProperty();
     $owner = PropertyTestHelper::addStaff($property);
-    $tax = Tax::factory()->create(['property_id' => $property->id, 'name' => 'SST', 'code' => 'SST']);
+    $tax = $property->taxes()->where('code', 'SST')->with('transactionCode')->firstOrFail();
     $postingCode = $tax->transactionCode->code;
 
     $this->actingAs($owner)->put(
@@ -138,10 +138,9 @@ test('an unchanged tax save writes no activity log or code version', function ()
 test('tax names, codes and posting codes are unique within the property', function () {
     $property = PropertyTestHelper::createProperty();
     $owner = PropertyTestHelper::addStaff($property);
-    Tax::factory()->create(['property_id' => $property->id, 'name' => 'SST', 'code' => 'SST']);
 
     $payload = [
-        'name' => 'sst',
+        'name' => 'service tax (sst)',
         'code' => 'SST',
         'rate_type' => TaxRateType::Percent->value,
         'rate' => '8.00',
@@ -208,7 +207,7 @@ test('tax money follows the property currency decimals and percentages use two',
 test('the tax list shows what each tax applies to without an N plus one query', function () {
     $property = PropertyTestHelper::createProperty();
     $owner = PropertyTestHelper::addStaff($property);
-    $room = TransactionCode::factory()->system(SystemTransactionCode::RoomRevenue)->create(['property_id' => $property->id]);
+    $room = $property->transactionCodes()->where('system_key', SystemTransactionCode::RoomRevenue->value)->firstOrFail();
 
     $count = function () use ($property, $owner): int {
         DB::flushQueryLog();
@@ -242,9 +241,8 @@ test('the tax list shows what each tax applies to without an N plus one query', 
 test('the tax list names room revenue once and a charge item by its name', function () {
     $property = PropertyTestHelper::createProperty();
     $owner = PropertyTestHelper::addStaff($property);
-    $room = TransactionCode::factory()->system(SystemTransactionCode::RoomRevenue)->create(['property_id' => $property->id]);
-    $itemTax = Tax::factory()->create(['property_id' => $property->id, 'name' => 'SST', 'code' => 'SST']);
-    $itemTax->applicableTransactionCodes()->attach($room);
+    $itemTax = $property->taxes()->where('code', 'SST')->firstOrFail();
+    $itemTax->update(['enabled' => true]);
 
     $item = ChargeItem::factory()->create(['property_id' => $property->id, 'name' => 'Breakfast']);
     $itemTax->applicableTransactionCodes()->attach($item->transactionCode);

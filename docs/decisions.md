@@ -26,6 +26,7 @@ Add a row when you choose something another agent must know. Never edit an old r
 | D-020 | 2026-12-11 | `redberry/mailbox-for-laravel` is the local mailbox, as a dev-only package                                                                  | Owner's decision. `MAIL_MAILER=log` is hard to read                                              |
 | D-021 | 2026-12-11 | Omit `hidden_notification_features` and notification archiving for now                                                                      | With two notification types nothing needs feature filters or archiving yet                       |
 | D-022 | 2026-12-11 | "Tax on tax" is not compounding: every percentage tax uses the same net charge, and inclusive taxes are extracted together.                 | Keeps estatell's order and rounding exact, and one sen is never charged twice                    |
+| D-023 | 2026-12-11 | Changing a property's country or currency after catalogues are seeded is deferred to onboarding (phase 20).                                 | Resetting country-bound taxes, payment methods, charge items and rates belongs to onboarding     |
 
 ## Open questions for the owner
 

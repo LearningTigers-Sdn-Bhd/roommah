@@ -11,7 +11,6 @@ use App\Enums\Staff\DefaultRoleEnum;
 use App\Exceptions\ActionRefused;
 use App\Models\Catalogues\ChargeItem;
 use App\Models\Catalogues\Tax;
-use App\Models\Catalogues\TransactionCode;
 use App\Models\Platform\Activity;
 use App\Models\Property\PropertyAgeGroup;
 use App\Models\User;
@@ -56,13 +55,15 @@ test('a charge item starts priced when charging, per item, and in the active lis
     $property = PropertyTestHelper::createProperty();
     $owner = PropertyTestHelper::addStaff($property);
 
+    $seededCount = $property->chargeItems()->active()->count();
+
     $this->actingAs($owner)->post(route('catalogues.charge-items.store', $property), [
         'name' => 'Airport transfer',
         'code' => 'airport transfer',
         'category' => TransactionCategory::Fee->value,
     ])->assertRedirect(route('catalogues.charge-items.index', $property));
 
-    $item = $property->chargeItems()->with('transactionCode')->firstOrFail();
+    $item = $property->chargeItems()->where('name', 'Airport transfer')->with('transactionCode')->firstOrFail();
     expect($item->name)->toBe('Airport transfer')
         ->and($item->transactionCode->code)->toBe('AIRPORT_TRANSFER')
         ->and($item->transactionCode->is_system)->toBeFalse()
@@ -71,7 +72,7 @@ test('a charge item starts priced when charging, per item, and in the active lis
         ->and($item->auto_add)->toBeFalse()
         ->and($item->auto_add_channels)->toBeFalse()
         ->and($item->active)->toBeTrue()
-        ->and($item->position)->toBe(1);
+        ->and($item->position)->toBe($seededCount + 1);
 
     $this->actingAs($owner)->postJson(route('catalogues.charge-items.store', $property), [
         'name' => 'airport transfer',
@@ -114,13 +115,10 @@ test('money follows the property currency decimals', function () {
 test('a system charge item may change its code but never its category', function () {
     $property = PropertyTestHelper::createProperty();
     $owner = PropertyTestHelper::addStaff($property);
-    $code = TransactionCode::factory()->system(SystemTransactionCode::FoodAndBeverageRevenue)
-        ->create(['property_id' => $property->id]);
-    $item = ChargeItem::factory()->create([
-        'property_id' => $property->id,
-        'transaction_code_id' => $code->id,
-        'name' => 'Food',
-    ]);
+    $item = $property->chargeItems()
+        ->whereHas('transactionCode', fn ($query) => $query->where('system_key', SystemTransactionCode::FoodAndBeverageRevenue->value))
+        ->with('transactionCode')
+        ->firstOrFail();
 
     $this->actingAs($owner)->put(route('catalogues.charge-items.update', [$property, $item]), cataloguePayload($item, [
         'name' => 'Food and drink',
@@ -174,16 +172,18 @@ test('an unchanged save writes no activity log or code version', function () {
 test('reorder accepts exactly the active charge items', function () {
     $property = PropertyTestHelper::createProperty();
     $actor = User::factory()->create();
-    $first = ChargeItem::factory()->create(['property_id' => $property->id, 'position' => 1]);
-    $second = ChargeItem::factory()->create(['property_id' => $property->id, 'position' => 2]);
-    $archived = ChargeItem::factory()->create(['property_id' => $property->id, 'position' => 3, 'active' => false]);
+    $seededIds = $property->chargeItems()->active()->ordered()->pluck('id')->all();
+    $first = ChargeItem::factory()->create(['property_id' => $property->id, 'position' => 10]);
+    $second = ChargeItem::factory()->create(['property_id' => $property->id, 'position' => 11]);
+    $archived = ChargeItem::factory()->create(['property_id' => $property->id, 'position' => 12, 'active' => false]);
     $foreign = ChargeItem::factory()->create();
 
-    app(ReorderChargeItems::class)($property, $actor, [$second->id, $first->id]);
+    $reordered = [$second->id, $first->id, ...$seededIds];
+    app(ReorderChargeItems::class)($property, $actor, $reordered);
     expect($second->refresh()->position)->toBe(1)
         ->and($first->refresh()->position)->toBe(2);
 
-    foreach ([[$second->id], [$second->id, $first->id, $archived->id], [$second->id, $first->id, $foreign->id]] as $ids) {
+    foreach ([[$second->id], [...$reordered, $archived->id], [...$reordered, $foreign->id]] as $ids) {
         expect(fn () => app(ReorderChargeItems::class)($property, $actor, $ids))
             ->toThrow(ActionRefused::class);
     }
