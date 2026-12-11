@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Exceptions\ActionRefused;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\LogoutDeactivatedUsers;
+use App\Http\Middleware\TrackSignInActivity;
 use App\Http\Responses\ApiError;
 use App\Support\Toast;
 use Illuminate\Auth\AuthenticationException;
@@ -34,6 +36,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
         $middleware->web(append: [
+            LogoutDeactivatedUsers::class,
+            TrackSignInActivity::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
