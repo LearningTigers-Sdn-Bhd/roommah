@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Property\AgeGroupController;
+use App\Http\Controllers\Property\PropertyAmenityController;
 use App\Http\Controllers\Property\PropertyBusinessController;
 use App\Http\Controllers\Property\PropertyLogoController;
 use App\Http\Controllers\Property\PropertyPhotoController;
@@ -39,6 +40,9 @@ Route::prefix('p/{property:code}')
 
                 Route::get('/age-groups', [AgeGroupController::class, 'edit'])->name('age-groups');
                 Route::put('/age-groups', [AgeGroupController::class, 'update'])->name('age-groups.update');
+
+                Route::get('/amenities', [PropertyAmenityController::class, 'index'])->name('amenities.index');
+                Route::put('/amenities', [PropertyAmenityController::class, 'update'])->name('amenities.update');
 
                 Route::post('/logo', [PropertyLogoController::class, 'store'])->name('logo.store');
                 Route::delete('/logo', [PropertyLogoController::class, 'destroy'])->name('logo.destroy');

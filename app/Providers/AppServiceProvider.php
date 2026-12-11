@@ -16,6 +16,8 @@ use App\Models\Catalogues\RoomRevenuePolicyStep;
 use App\Models\Catalogues\Tax;
 use App\Models\Catalogues\TransactionCode;
 use App\Models\Catalogues\TransactionCodeVersion;
+use App\Models\Platform\Amenity;
+use App\Models\Platform\AmenityCategory;
 use App\Models\Platform\PlatformSetting;
 use App\Models\Property\Property;
 use App\Models\Property\PropertyAgeGroup;
@@ -173,6 +175,8 @@ final class AppServiceProvider extends ServiceProvider
         // their first polymorphic relation.
         Relation::enforceMorphMap([
             'user' => User::class,
+            'amenity' => Amenity::class,
+            'amenity_category' => AmenityCategory::class,
             'platform_setting' => PlatformSetting::class,
             'property' => Property::class,
             'property_group' => PropertyGroup::class,

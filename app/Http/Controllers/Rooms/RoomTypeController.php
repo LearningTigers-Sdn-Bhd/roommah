@@ -9,8 +9,10 @@ use App\Actions\Rooms\CreateRoomType;
 use App\Actions\Rooms\ReorderRoomTypes;
 use App\Actions\Rooms\RestoreRoomType;
 use App\Actions\Rooms\UpdateRoomType;
+use App\Data\Platform\AmenityPickerData;
 use App\Data\Rooms\RoomTypeData;
 use App\Data\Rooms\RoomTypePhotoData;
+use App\Enums\Platform\AmenityType;
 use App\Enums\Rooms\SellUnit;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Rooms\ReorderRoomTypesRequest;
@@ -77,6 +79,7 @@ final class RoomTypeController extends Controller
         return Inertia::render('rooms/room-types/edit', [
             'roomType' => RoomTypeData::fromRoomType($roomType),
             'photos' => $photos,
+            'amenities' => AmenityPickerData::forType(AmenityType::Room, $roomType->amenities()->get()),
             'photoLimit' => RoomType::PHOTO_LIMIT,
             'photoMaxKb' => RoomType::PHOTO_MAX_KB,
             'sellUnits' => SellUnit::options(),

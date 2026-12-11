@@ -7,8 +7,6 @@ namespace App\Models\Property;
 use App\Enums\Property\PropertyStatus;
 use App\Enums\Property\PropertyType;
 use App\Models\BusinessDates\BusinessDate;
-use App\Models\BusinessDates\DocumentSequence;
-use App\Models\BusinessDates\PropertyDocumentPrefixHistory;
 use App\Models\Catalogues\ChargeItem;
 use App\Models\Catalogues\Discount;
 use App\Models\Catalogues\PaymentMethod;
@@ -17,6 +15,7 @@ use App\Models\Catalogues\RoomRevenuePolicy;
 use App\Models\Catalogues\Tax;
 use App\Models\Catalogues\TransactionCode;
 use App\Models\Notifications\PropertyNotificationSetting;
+use App\Models\Platform\Amenity;
 use App\Models\Rooms\RoomType;
 use App\Models\Staff\PropertyMembership;
 use App\Models\Staff\Role;
@@ -27,6 +26,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
@@ -219,6 +219,14 @@ final class Property extends Model implements HasMedia
     }
 
     /**
+     * @return BelongsToMany<Amenity, $this>
+     */
+    public function amenities(): BelongsToMany
+    {
+        return $this->belongsToMany(Amenity::class, 'property_amenities');
+    }
+
+    /**
      * @return HasMany<RoomType, $this>
      */
     public function roomTypes(): HasMany
@@ -256,22 +264,6 @@ final class Property extends Model implements HasMedia
     public function businessDates(): HasMany
     {
         return $this->hasMany(BusinessDate::class);
-    }
-
-    /**
-     * @return HasMany<DocumentSequence, $this>
-     */
-    public function documentSequences(): HasMany
-    {
-        return $this->hasMany(DocumentSequence::class);
-    }
-
-    /**
-     * @return HasMany<PropertyDocumentPrefixHistory, $this>
-     */
-    public function documentPrefixHistories(): HasMany
-    {
-        return $this->hasMany(PropertyDocumentPrefixHistory::class);
     }
 
     /**

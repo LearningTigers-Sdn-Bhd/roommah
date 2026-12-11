@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Rooms\RoomTypeAmenityController;
 use App\Http\Controllers\Rooms\RoomTypeController;
 use App\Http\Controllers\Rooms\RoomTypePhotoController;
 use Illuminate\Support\Facades\Route;
@@ -30,6 +31,7 @@ Route::prefix('p/{property:code}/settings/room-types')
             Route::post('{roomType}/photos', [RoomTypePhotoController::class, 'store'])->name('photos.store');
             Route::put('{roomType}/photos/order', [RoomTypePhotoController::class, 'reorder'])->name('photos.reorder');
             Route::delete('{roomType}/photos/{photo}', [RoomTypePhotoController::class, 'destroy'])->name('photos.destroy');
+            Route::put('{roomType}/amenities', [RoomTypeAmenityController::class, 'update'])->name('amenities.update');
             Route::post('{roomType}/archive', [RoomTypeController::class, 'archive'])->name('archive');
             Route::post('{roomType}/restore', [RoomTypeController::class, 'restore'])->name('restore');
         });

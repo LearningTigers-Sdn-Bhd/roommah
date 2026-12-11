@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Rooms;
 
 use App\Enums\Rooms\SellUnit;
+use App\Models\Platform\Amenity;
 use App\Models\Property\Property;
 use Carbon\CarbonImmutable;
 use Database\Factories\Rooms\RoomTypeFactory;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 
@@ -73,6 +75,14 @@ final class RoomType extends Model implements HasMedia
     public function property(): BelongsTo
     {
         return $this->belongsTo(Property::class);
+    }
+
+    /**
+     * @return BelongsToMany<Amenity, $this>
+     */
+    public function amenities(): BelongsToMany
+    {
+        return $this->belongsToMany(Amenity::class, 'room_type_amenities');
     }
 
     /**
