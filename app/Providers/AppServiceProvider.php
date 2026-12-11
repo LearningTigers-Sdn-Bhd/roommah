@@ -11,6 +11,7 @@ use App\Models\Property\PropertyLicence;
 use App\Models\Property\PropertySetting;
 use App\Models\Staff\PropertyMembership;
 use App\Models\Staff\Role;
+use App\Models\Staff\StaffInvitation;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\Response;
@@ -71,6 +72,7 @@ final class AppServiceProvider extends ServiceProvider
             'property_licence' => PropertyLicence::class,
             'property_membership' => PropertyMembership::class,
             'role' => Role::class,
+            'staff_invitation' => StaffInvitation::class,
         ]);
 
         DB::prohibitDestructiveCommands(

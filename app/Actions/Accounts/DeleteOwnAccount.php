@@ -22,6 +22,13 @@ final class DeleteOwnAccount
             );
         }
 
+        if ($user->memberships()->exists()) {
+            throw ActionRefused::because(
+                __('Staff accounts with a property membership cannot be deleted from the profile page. Ask a property manager or owner to deactivate your access.'),
+                'staff_cannot_delete_self',
+            );
+        }
+
         Auth::logout();
         $user->delete();
     }

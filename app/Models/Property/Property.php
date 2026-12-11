@@ -8,6 +8,7 @@ use App\Enums\Property\PropertyStatus;
 use App\Enums\Property\PropertyType;
 use App\Models\Staff\PropertyMembership;
 use App\Models\Staff\Role;
+use App\Models\Staff\StaffInvitation;
 use Carbon\CarbonImmutable;
 use Database\Factories\Property\PropertyFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -144,6 +145,14 @@ final class Property extends Model implements HasMedia
     public function roles(): HasMany
     {
         return $this->hasMany(Role::class);
+    }
+
+    /**
+     * @return HasMany<StaffInvitation, $this>
+     */
+    public function staffInvitations(): HasMany
+    {
+        return $this->hasMany(StaffInvitation::class);
     }
 
     /**

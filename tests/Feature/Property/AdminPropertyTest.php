@@ -7,7 +7,10 @@ use App\Enums\Property\PropertyStatus;
 use App\Enums\Property\PropertyType;
 use App\Models\Platform\Activity;
 use App\Models\Property\Property;
+use App\Models\Staff\StaffInvitation;
 use App\Models\User;
+use App\Notifications\Staff\StaffInvitationNotification;
+use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 
 function adminWithTwoFactor(): User
@@ -21,7 +24,11 @@ test('guests are redirected and non-admins receive 404 on admin property routes'
 
     $this->get(route('admin.properties.index'))->assertRedirect(route('login'));
     $this->actingAs($user)->get(route('admin.properties.index'))->assertNotFound();
-    $this->actingAs($user)->post(route('admin.properties.store'), ['name' => 'Test', 'type' => 'hotel'])->assertNotFound();
+    $this->actingAs($user)->post(route('admin.properties.store'), [
+        'name' => 'Test',
+        'type' => 'hotel',
+        'owner_email' => 'owner@example.com',
+    ])->assertNotFound();
     $this->actingAs($user)->get(route('admin.properties.show', $property))->assertNotFound();
     $this->actingAs($user)->post(route('admin.properties.suspend', $property))->assertNotFound();
     $this->actingAs($user)->post(route('admin.properties.reactivate', $property))->assertNotFound();
@@ -33,7 +40,11 @@ test('admin writes require two-factor authentication', function () {
     $property = Property::factory()->create();
 
     $this->actingAs($admin)
-        ->post(route('admin.properties.store'), ['name' => 'Bay Hotel', 'type' => 'hotel'])
+        ->post(route('admin.properties.store'), [
+            'name' => 'Bay Hotel',
+            'type' => 'hotel',
+            'owner_email' => 'owner@bayhotel.test',
+        ])
         ->assertRedirect(route('admin.dashboard'));
 
     $this->actingAs($admin)
@@ -47,13 +58,15 @@ test('admin writes require two-factor authentication', function () {
         ->assertRedirect(route('admin.dashboard'));
 });
 
-test('admin creates properties with sequential RH codes from 1101 and seeds defaults', function () {
+test('admin creates properties with sequential RH codes from 1101, seeds defaults, and invites owner', function () {
+    Notification::fake();
     $admin = adminWithTwoFactor();
 
     $this->actingAs($admin)
         ->post(route('admin.properties.store'), [
             'name' => 'Sandbay Resort',
             'type' => PropertyType::Resort->value,
+            'owner_email' => 'Owner@Sandbay.Test',
         ])
         ->assertRedirect(route('admin.properties.show', ['property' => 'RH1101']));
 
@@ -61,6 +74,7 @@ test('admin creates properties with sequential RH codes from 1101 and seeds defa
         ->post(route('admin.properties.store'), [
             'name' => 'City Lodge',
             'type' => PropertyType::Hotel->value,
+            'owner_email' => 'owner@citylodge.test',
         ])
         ->assertRedirect(route('admin.properties.show', ['property' => 'RH1102']));
 
@@ -71,6 +85,12 @@ test('admin creates properties with sequential RH codes from 1101 and seeds defa
         ->and($first->settings?->currency)->toBe('MYR')
         ->and($first->settings?->time_zone)->toBe('Asia/Kuala_Lumpur')
         ->and($first->ageGroups->pluck('label')->all())->toBe(['Infant', 'Child']);
+
+    $invitation = StaffInvitation::query()->where('property_id', $first->id)->first();
+    expect($invitation)->not->toBeNull()
+        ->and($invitation?->email)->toBe('owner@sandbay.test');
+
+    Notification::assertSentOnDemand(StaffInvitationNotification::class);
 
     $activity = Activity::query()->where('event', 'property.created')->where('property_id', $first->id)->first();
 

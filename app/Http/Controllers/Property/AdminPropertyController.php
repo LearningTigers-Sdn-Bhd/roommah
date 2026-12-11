@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Property;
 
-use App\Actions\Property\CreateProperty;
 use App\Actions\Property\ReactivateProperty;
 use App\Actions\Property\SuspendProperty;
 use App\Data\Property\AdminPropertyDetailData;
@@ -16,7 +15,6 @@ use App\Data\Property\PropertySettingData;
 use App\Enums\Property\PropertyStatus;
 use App\Enums\Property\PropertyType;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Property\StoreAdminPropertyRequest;
 use App\Models\Property\Property;
 use App\Models\Property\PropertyAgeGroup;
 use App\Models\Property\PropertyLicence;
@@ -62,24 +60,6 @@ final class AdminPropertyController extends Controller
                 PropertyType::cases(),
             ),
         ]);
-    }
-
-    public function store(StoreAdminPropertyRequest $request, CreateProperty $createProperty): RedirectResponse
-    {
-        /** @var User $actor */
-        $actor = $request->user();
-        $validated = $request->validated();
-
-        $property = $createProperty(
-            admin: $actor,
-            name: (string) $validated['name'],
-            type: PropertyType::from((string) $validated['type']),
-            countryCode: isset($validated['country_code']) ? (string) $validated['country_code'] : 'MY',
-        );
-
-        Toast::success(__('Property :code created.', ['code' => $property->code]));
-
-        return to_route('admin.properties.show', ['property' => $property->code]);
     }
 
     public function show(Property $property): Response

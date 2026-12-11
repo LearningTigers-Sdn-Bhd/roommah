@@ -121,6 +121,25 @@ declare namespace App {
                 is_owner: boolean;
                 permissions: string[];
             };
+            export type StaffInvitationData = {
+                id: number;
+                email: string;
+                role_id: number;
+                role_name: string;
+                expires_at: string;
+                is_expired: boolean;
+                last_sent_at: string;
+            };
+            export type StaffMemberData = {
+                id: number;
+                name: string;
+                email: string;
+                role_id: number | null;
+                role_name: string | null;
+                is_owner: boolean;
+                deactivated_at: string | null;
+                created_at: string;
+            };
         }
     }
     namespace Enums {

@@ -7,6 +7,7 @@ use App\Http\Controllers\Platform\PlatformAdminController;
 use App\Http\Controllers\Platform\PlatformSettingsController;
 use App\Http\Controllers\Property\AdminPropertyController;
 use App\Http\Controllers\Property\AdminPropertyMediaController;
+use App\Http\Controllers\Staff\AdminPropertyStoreController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')
@@ -29,7 +30,7 @@ Route::prefix('admin')
             ->name('settings.update');
 
         Route::get('/properties', [AdminPropertyController::class, 'index'])->name('properties.index');
-        Route::post('/properties', [AdminPropertyController::class, 'store'])
+        Route::post('/properties', AdminPropertyStoreController::class)
             ->middleware('admin.2fa')
             ->name('properties.store');
         Route::get('/properties/{property}', [AdminPropertyController::class, 'show'])->name('properties.show');
