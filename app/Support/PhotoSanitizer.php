@@ -6,6 +6,7 @@ namespace App\Support;
 
 use App\Exceptions\ActionRefused;
 use RuntimeException;
+use Spatie\Image\Enums\ImageDriver;
 use Spatie\Image\Exceptions\CouldNotLoadImage;
 use Spatie\Image\Image;
 
@@ -31,7 +32,9 @@ final class PhotoSanitizer
         $target .= '.'.$extension;
 
         try {
-            Image::load($sourcePath)
+            // GD writes no metadata. Imagick would keep it, so never let the server choose.
+            Image::useImageDriver(ImageDriver::Gd)
+                ->loadFile($sourcePath)
                 ->quality(85)
                 ->save($target);
         } catch (CouldNotLoadImage) {
@@ -39,14 +42,6 @@ final class PhotoSanitizer
                 __('The photo is damaged and could not be opened. Choose another file.'),
                 'invalid_image_content',
             );
-        }
-
-        // The GD driver writes no metadata at all; Imagick keeps embedded profiles.
-        if (class_exists(\Imagick::class)) {
-            $image = new \Imagick($target);
-            $image->stripImage();
-            $image->writeImage($target);
-            $image->clear();
         }
 
         return $target;

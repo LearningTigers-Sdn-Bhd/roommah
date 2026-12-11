@@ -155,7 +155,7 @@ CI on `main` passed for all four code commits: `feat(rooms): add room types`, `f
 
 - Room photos have no public URL yet. The booking engine will add the public disk; for now only `rooms.view` staff see them through `rooms.room-types.photos.show`.
 - `sell_unit` is not locked once a room type has rooms; the table does not exist until slice 2. Add the rule with rooms.
-- The Imagick branch of `PhotoSanitizer` (strip profiles) is not exercised: this machine and CI use GD. The test proves the GD path has no GPS and the code strips profiles when Imagick is present.
+- `PhotoSanitizer` always uses GD, on every machine. CI has Imagick installed, so letting the library choose gave different results there.
 - Photo conversions (`thumb`, `web`) are not built. The edit page uses the original image; add conversions when the booking engine needs them.
 - The frontend pages are not built. `rooms/room-types/index`, `rooms/room-types/edit`, `property/settings/amenities` and `admin/amenities/index` are the components the backend expects.
 - The owner should run `php artisan migrate` and `php artisan db:seed --class=AmenitySeeder` (or `db:seed`) on a real database. The seeder is idempotent.
