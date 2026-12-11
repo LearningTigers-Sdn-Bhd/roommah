@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Http\Controllers\BusinessDates\AdminPropertyGoLiveController;
 use App\Http\Controllers\Notifications\AdminMailLogController;
+use App\Http\Controllers\Platform\AdminAmenityCategoryController;
+use App\Http\Controllers\Platform\AdminAmenityController;
 use App\Http\Controllers\Platform\AdminDashboardController;
 use App\Http\Controllers\Platform\PlatformAdminController;
 use App\Http\Controllers\Platform\PlatformSettingsController;
@@ -71,6 +73,32 @@ Route::prefix('admin')
         Route::delete('/property-groups/{propertyGroup}/properties/{property}', [AdminPropertyGroupController::class, 'removeProperty'])
             ->middleware('admin.2fa')
             ->name('property-groups.properties.destroy');
+
+        Route::get('/amenities', [AdminAmenityController::class, 'index'])->name('amenities.index');
+        Route::post('/amenities', [AdminAmenityController::class, 'store'])
+            ->middleware('admin.2fa')
+            ->name('amenities.store');
+        Route::put('/amenities/order', [AdminAmenityController::class, 'reorder'])
+            ->middleware('admin.2fa')
+            ->name('amenities.reorder');
+        Route::put('/amenities/{amenity}', [AdminAmenityController::class, 'update'])
+            ->middleware('admin.2fa')
+            ->name('amenities.update');
+        Route::put('/amenities/{amenity}/active', [AdminAmenityController::class, 'active'])
+            ->middleware('admin.2fa')
+            ->name('amenities.active.update');
+        Route::post('/amenities/categories', [AdminAmenityCategoryController::class, 'store'])
+            ->middleware('admin.2fa')
+            ->name('amenities.categories.store');
+        Route::put('/amenities/categories/order', [AdminAmenityCategoryController::class, 'reorder'])
+            ->middleware('admin.2fa')
+            ->name('amenities.categories.reorder');
+        Route::put('/amenities/categories/{amenityCategory}', [AdminAmenityCategoryController::class, 'update'])
+            ->middleware('admin.2fa')
+            ->name('amenities.categories.update');
+        Route::delete('/amenities/categories/{amenityCategory}', [AdminAmenityCategoryController::class, 'destroy'])
+            ->middleware('admin.2fa')
+            ->name('amenities.categories.destroy');
 
         Route::get('/mail-log', [AdminMailLogController::class, 'index'])
             ->name('mail-log.index');
