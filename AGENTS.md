@@ -6,11 +6,11 @@ These rules win over the generic Laravel Boost rules below when the two disagree
 
 ## Roles
 
-| Role     | Who          | Does                                                             |
-| -------- | ------------ | ---------------------------------------------------------------- |
-| Executor | Any AI agent | Builds one phase slice at a time, then writes a handoff report   |
-| Auditor  | Claude       | Checks each slice with `docs/audit.md`, then answers PASS or FIX |
-| Owner    | The user     | Builds the whole frontend, makes product decisions               |
+| Role     | Who                 | Does                                                             |
+| -------- | ------------------- | ---------------------------------------------------------------- |
+| Executor | Any AI agent        | Builds one phase slice at a time, then writes a handoff report   |
+| Auditor  | Any strong AI model | Checks each phase with `docs/audit.md`, then answers PASS or FIX |
+| Owner    | The user            | Builds the whole frontend, makes product decisions               |
 
 ## Read first
 

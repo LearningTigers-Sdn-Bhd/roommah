@@ -2,7 +2,7 @@
 
 # Roommah
 
-**Property management for homestays, serviced apartments, hotels and resorts.**
+**Property management for Airbnb-style stays: homestays, villas and short-term rentals.**
 
 Bookings, billing, channels, owners and guest self check-in in one system. Built for Malaysia first.
 
