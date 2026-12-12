@@ -30,6 +30,7 @@ use App\Models\Rates\RateOccupancyPrice;
 use App\Models\Rates\RatePlan;
 use App\Models\Rates\RatePlanArrivalWeekday;
 use App\Models\Rates\RatePlanChildPrice;
+use App\Models\Rates\RatePlanStayDiscount;
 use App\Models\Rooms\Bed;
 use App\Models\Rooms\Room;
 use App\Models\Rooms\RoomBlock;
@@ -210,6 +211,7 @@ final class AppServiceProvider extends ServiceProvider
             'rate_plan' => RatePlan::class,
             'rate_plan_arrival_weekday' => RatePlanArrivalWeekday::class,
             'rate_plan_child_price' => RatePlanChildPrice::class,
+            'rate_plan_stay_discount' => RatePlanStayDiscount::class,
             'room' => Room::class,
             'room_block' => RoomBlock::class,
             'room_group' => RoomGroup::class,

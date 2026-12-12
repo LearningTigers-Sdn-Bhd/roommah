@@ -37,6 +37,8 @@ final class RateQuoteService
         private PerBedPricing $perBedPricing,
         private DayUsePricing $dayUsePricing,
         private FirstBusinessDate $firstBusinessDate,
+        private DerivedRateResolver $derivedRateResolver,
+        private StayDiscount $stayDiscount,
     ) {}
 
     public function quote(RateQuoteRequest $request): RateQuote
@@ -47,7 +49,10 @@ final class RateQuoteService
             return RateQuote::refused($refused->reason, $refused->date);
         }
 
-        return RateQuote::quoted($priced->nights);
+        $request->ratePlan->loadMissing('stayDiscounts');
+        $nights = $this->stayDiscount->apply($request->ratePlan->stayDiscounts, $priced->nights, $priced->discountUnits);
+
+        return RateQuote::quoted($nights);
     }
 
     public function quoteDayUse(
@@ -101,19 +106,25 @@ final class RateQuoteService
             throw new QuoteRefused(RateQuote::REFUSAL_PLAN_ARCHIVED);
         }
 
+        $pricingPlan = $plan->parent_rate_plan_id === null ? $plan : $plan->loadMissing('parent')->parent;
+
+        if ($pricingPlan === null || $pricingPlan->archived_at !== null) {
+            throw new QuoteRefused(RateQuote::REFUSAL_PLAN_ARCHIVED);
+        }
+
         if ($roomType->property_id !== $plan->property_id || ! $plan->roomTypes()->whereKey($roomType->id)->exists()) {
             throw new QuoteRefused(RateQuote::REFUSAL_ROOM_TYPE_NOT_SOLD);
         }
 
         $currency = $this->currencyFor($plan);
-        $stay = $this->stayContext($request, $plan, $currency);
-        $strategy = $this->strategyFor($plan->pricing_basis);
+        $stay = $this->stayContext($request, $pricingPlan, $currency);
+        $strategy = $this->strategyFor($pricingPlan->pricing_basis);
         $unpriced = [];
 
         try {
             $nights = $strategy->priceStay($stay, $arrival, $departure);
         } catch (QuoteRefused $refused) {
-            $goLive = $this->goLiveFor($plan, $refused);
+            $goLive = $this->goLiveFor($pricingPlan, $refused);
 
             if ($goLive === null) {
                 throw $refused;
@@ -128,13 +139,22 @@ final class RateQuoteService
             $nights = $goLive->lt($departure) ? $strategy->priceStay($stay, $goLive, $departure) : [];
         }
 
+        $units = $strategy->discountUnits($stay);
+
+        if ($nights !== [] && $pricingPlan->id !== $plan->id) {
+            $nights = array_map(
+                fn (NightPrice $night): NightPrice => $this->derivedRateResolver->resolve($night, $plan, $units),
+                $nights,
+            );
+        }
+
         $all = [...$unpriced, ...$nights];
 
         if ($all === []) {
             throw new QuoteRefused(RateQuote::REFUSAL_INVALID_STAY);
         }
 
-        return new PricedNights($all, $strategy->discountUnits($stay));
+        return new PricedNights($all, $units);
     }
 
     /**

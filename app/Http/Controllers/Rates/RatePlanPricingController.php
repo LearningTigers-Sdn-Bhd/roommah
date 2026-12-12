@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Rates;
 use App\Actions\Rates\ExtendRates;
 use App\Actions\Rates\SaveRates;
 use App\Data\Rates\RatePlanData;
+use App\Data\Rates\RatePlanDerivationData;
 use App\Data\Rates\RatePlanSwitchData;
 use App\Data\Rates\RatePricingRoomTypeData;
 use App\Enums\Property\WeekendNights;
@@ -17,6 +18,7 @@ use App\Models\Rates\RatePlan;
 use App\Models\Rooms\RoomType;
 use App\Models\User;
 use App\Services\BusinessDates\PropertyToday;
+use App\Services\Rates\DerivedRatePlans;
 use App\Services\Rates\RatesEndingCheck;
 use App\Support\Toast;
 use Illuminate\Http\RedirectResponse;
@@ -30,6 +32,7 @@ final class RatePlanPricingController extends Controller
         Property $property,
         RatePlan $ratePlan,
         RatesEndingCheck $endingCheck,
+        DerivedRatePlans $derivedRatePlans,
         PropertyToday $propertyToday,
     ): Response {
         $ratePlan->load(['roomTypes', 'parent', 'arrivalWeekdays']);
@@ -53,6 +56,11 @@ final class RatePlanPricingController extends Controller
             'ratePlan' => RatePlanData::fromModel($ratePlan),
             'ratePlanSwitch' => RatePlanSwitchData::forProperty($property),
             'roomTypes' => $roomTypes,
+            'derivation' => RatePlanDerivationData::forPlan(
+                $ratePlan,
+                $derivedRatePlans->eligibleParents($ratePlan),
+                $derivedRatePlans->cannotFollowReason($ratePlan),
+            ),
             'weekendNights' => $settings?->weekend_nights->value ?? WeekendNights::FriSat->value,
             'currency' => $settings->currency ?? 'MYR',
         ]);

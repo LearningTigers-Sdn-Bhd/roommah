@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Rates\RatePlanChildPriceController;
 use App\Http\Controllers\Rates\RatePlanController;
+use App\Http\Controllers\Rates\RatePlanDerivationController;
 use App\Http\Controllers\Rates\RatePlanPricingController;
 use App\Http\Controllers\Rates\RatePlanRoomTypeController;
 use App\Http\Controllers\Rates\RatePlanStatusController;
+use App\Http\Controllers\Rates\RatePlanStayDiscountController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('p/{property:code}/settings/rate-plans')
@@ -26,6 +28,13 @@ Route::prefix('p/{property:code}/settings/rate-plans')
         Route::get('{ratePlan}/pricing', [RatePlanPricingController::class, 'edit'])->name('pricing.edit');
         Route::put('{ratePlan}/pricing', [RatePlanPricingController::class, 'update'])->name('pricing.update');
         Route::post('{ratePlan}/pricing/extend', [RatePlanPricingController::class, 'extend'])->name('pricing.extend');
+        Route::put('{ratePlan}/pricing/derivation', [RatePlanDerivationController::class, 'update'])->name('pricing.derivation.update');
+        Route::post('{ratePlan}/pricing/derivation/preview', [RatePlanDerivationController::class, 'preview'])->name('pricing.derivation.preview');
+        Route::post('{ratePlan}/derived', [RatePlanDerivationController::class, 'storeDerived'])->name('derived.store');
+        Route::post('{ratePlan}/derived/preview', [RatePlanDerivationController::class, 'previewDerived'])->name('derived.preview');
         Route::get('{ratePlan}/child-prices', [RatePlanChildPriceController::class, 'edit'])->name('child-prices.edit');
         Route::put('{ratePlan}/child-prices', [RatePlanChildPriceController::class, 'update'])->name('child-prices.update');
+        Route::get('{ratePlan}/discounts', [RatePlanStayDiscountController::class, 'edit'])->name('discounts.edit');
+        Route::put('{ratePlan}/discounts', [RatePlanStayDiscountController::class, 'update'])->name('discounts.update');
+        Route::post('{ratePlan}/discounts/copy', [RatePlanStayDiscountController::class, 'copy'])->name('discounts.copy');
     });
