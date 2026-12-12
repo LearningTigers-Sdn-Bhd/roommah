@@ -46,6 +46,7 @@ final class PostFolioCharge
         array $taxFolios = [],
         ?string $postingGroup = null,
         ?string $notes = null,
+        ?int $manualBatchId = null,
     ): array {
         if (! $tax->isCalculated() || $tax->netAmount === null) {
             throw new InvalidArgumentException('A refused tax calculation cannot be posted.');
@@ -64,7 +65,7 @@ final class PostFolioCharge
             'amount' => (string) ($lineAmount ?? $tax->netAmount)->getAmount(),
             'source_type' => $source?->getMorphClass(),
             'source_id' => $source?->getKey(),
-        ], $transferGroupId);
+        ], $transferGroupId, $manualBatchId);
 
         $lines = [$charge];
 
@@ -82,7 +83,7 @@ final class PostFolioCharge
                 'unit_amount' => $negated,
                 'amount' => $negated,
                 'parent_line_id' => $charge->id,
-            ], $transferGroupId);
+            ], $transferGroupId, $manualBatchId);
         }
 
         foreach ($tax->taxes as $component) {
@@ -96,7 +97,7 @@ final class PostFolioCharge
                 'unit_amount' => $taxAmount,
                 'amount' => $taxAmount,
                 'parent_line_id' => $charge->id,
-            ], $transferGroupId);
+            ], $transferGroupId, $manualBatchId);
         }
 
         return $lines;
@@ -114,6 +115,7 @@ final class PostFolioCharge
         string $postingGroup,
         array $attributes,
         ?string $transferGroupId,
+        ?int $manualBatchId = null,
     ): FolioLine {
         $line = new FolioLine($attributes);
         $line->property_id = $folio->property_id;
@@ -123,6 +125,7 @@ final class PostFolioCharge
         $line->service_date = CarbonImmutable::parse($serviceDate);
         $line->idempotency_key = $key;
         $line->transfer_group_id = $transferGroupId;
+        $line->manual_batch_id = $manualBatchId;
         $line->user_id = $actor?->id;
         $line->save();
 

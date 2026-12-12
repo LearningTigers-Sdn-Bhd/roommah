@@ -50,6 +50,7 @@ final class RefundPayment
         ?string $reason = null,
         bool $void = false,
         ?string $notes = null,
+        ?int $manualBatchId = null,
     ): PaymentResult {
         if ($actor !== null && ! $this->staffProperties->mayWorkAt($actor, $payment->property_id)) {
             return PaymentResult::refused(PaymentResult::REFUSAL_PAYMENT_NOT_FOUND);
@@ -59,7 +60,7 @@ final class RefundPayment
 
         try {
             return DB::transaction(fn (): PaymentResult => $this->refund(
-                $actor, $payment, $amount, $reference, $key, $serviceDate, $methodId, $reason, $void, $notes,
+                $actor, $payment, $amount, $reference, $key, $serviceDate, $methodId, $reason, $void, $notes, $manualBatchId,
             ));
         } catch (UniqueConstraintViolationException) {
             return $this->replayExisting($payment->property_id, $payment->id, $key)
@@ -78,6 +79,7 @@ final class RefundPayment
         ?string $reason,
         bool $void,
         ?string $notes,
+        ?int $manualBatchId = null,
     ): PaymentResult {
         $propertyId = $payment->property_id;
         $businessDate = $this->openBusinessDate->lockForProperty($propertyId);
@@ -226,6 +228,7 @@ final class RefundPayment
         $line->posting_date = CarbonImmutable::parse($postingDate);
         $line->service_date = CarbonImmutable::parse($resolvedServiceDate);
         $line->idempotency_key = $key;
+        $line->manual_batch_id = $manualBatchId;
         $line->user_id = $actor?->id;
         $line->save();
 

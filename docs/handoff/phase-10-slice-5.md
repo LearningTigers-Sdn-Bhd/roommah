@@ -1,0 +1,65 @@
+# Phase 10 slice 5: Manual folio and opening balance
+
+Starting SHA: `a4b0cef` (Phase baseline: `80d6ca40d34a2df94dd52fe73a6a13a17377a7ed`)
+
+## Built
+
+- Created clean migration `2026_12_12_100001_create_folio_manual_batches_table.php` with append-only trigger (`folio_manual_batches_immutable`), composite `(folio_id, property_id)` FK, property-scoped `(property_id, idempotency_key)` uniqueness, and `folio_lines.manual_batch_id` composite FK.
+- Built `FolioManualBatch` model (registered in morph map), `ManualRowType`, `ManualRowData`, `ManualBatchResult`, and wired optional `manualBatchId` into `PostFolioCharge`, `PostCharge`, `WritePaymentLedger`, and `RefundPayment`.
+- Split estatell's 464-line `ManualFolioPreview` into `ManualFolioPreviewLines` (row-level validation and tax/payment/refund calculation sharing core rules), `ManualFolioPreviewTotals` (before/after balances + SHA-256 staleness fingerprint), and `ManualFolioPreview`.
+- Built `PostManualBatch`: locks open business date and all touched folios in ascending ID order, checks property-scoped replay, verifies optional `expected_fingerprint` (`stale_preview`), posts mixed charges/payments/refunds atomically preserving backdated `service_date` vs `posting_date = open business date`, and rolls back the entire batch on any later row refusal.
+- Built `PostOpeningBalance` and `ChangeOpeningBalance`: signed one-amount opening balance with no tax line (`service_date = go-live`), corrected strictly through append-only reversal + replacement under one shared `posting_group` UUID.
+- Added `ReservationManualFolioController`, Form Requests, and routes in `routes/staff/folio.php`.
+
+## Ported from estatell
+
+| estatell file                                                 | Roommah file                                                                                      | Change                                                                                                                                                                       |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Services/Folio/ManualFolioPreview.php` (464 lines)           | `Services/Reservations/{ManualFolioPreviewLines,ManualFolioPreviewTotals,ManualFolioPreview}.php` | Split by responsibility under 300 lines; added SHA-256 staleness fingerprint.                                                                                                |
+| `Actions/Folio/PostManualBatch.php`                           | `Actions/Reservations/PostManualBatch.php`                                                        | Locks open business date before folios in ascending ID order; property-scoped replay check; stale-preview fingerprint guard; `DB::transaction()` + `ActionRefused` rollback. |
+| `Actions/Folio/{PostOpeningBalance,ChangeOpeningBalance}.php` | `Actions/Reservations/{PostOpeningBalance,ChangeOpeningBalance}.php`                              | Removed Wastays `ReverseMigratedLines` and migration-window dependency (Phase 20); locked open business date and folio; shared `posting_group` UUID.                         |
+
+## Left out
+
+- Old-system copied folio import (`SaveOldFolios`, `OldFolioPage`, `ReverseMigratedLines` — cut list / deferred to Phase 20 migration window).
+- `CloseFolio` integration inside `PostManualBatch` (available once Slice 6 adds `CloseFolio`).
+
+## Fixed while porting
+
+| ID or new | Problem                                                                        | Fix                                                                                                | Test                                                       |
+| --------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| New       | `folio_manual_batches.idempotency_key` was globally unique in estatell         | Scoped unique index to `(property_id, idempotency_key)` and added append-only DB trigger           | `tests/Feature/Folio/ManualFolioAndOpeningBalanceTest.php` |
+| New       | `PostManualBatch` had no stale-preview check against concurrent ledger changes | Added SHA-256 fingerprint from `ManualFolioPreviewTotals` verified under lock in `PostManualBatch` | `tests/Feature/Folio/ManualFolioAndOpeningBalanceTest.php` |
+
+## Behavior changes
+
+- None for manual batch or opening balance math.
+
+## Frontend contract
+
+| Form route                                                                                                                                                           | Fields and rules                                                                           | On success                                                    | On refusal                          |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------- | ----------------------------------- |
+| `POST /p/{property:code}/reservations/{reservation}/folios/{folio}/manual/preview` (`reservations.folios.manual.preview`, `folio.manual`)                            | `rows[]` (`key`, `type`, `folio_id`, `service_date`, `amount`, item/payment/refund fields) | JSON `{ preview: { rows, folios, fingerprint, has_errors } }` | 422 validation errors               |
+| `POST /p/{property:code}/reservations/{reservation}/folios/{folio}/manual` (`reservations.folios.manual.store`, `folio.manual`)                                      | `reason`, `idempotency_key?`, `expected_fingerprint?`, `rows[]`                            | Redirect back with status                                     | Validation error on `manual_batch`  |
+| `POST /p/{property:code}/reservations/{reservation}/units/{unit}/opening-balance` (`reservations.units.opening-balance.store`, `folio.manual`)                       | `amount` (signed decimal), `legacy_number?`                                                | Redirect back with status                                     | Validation errors on matching field |
+| `PUT /p/{property:code}/reservations/{reservation}/folios/{folio}/lines/{line}/opening-balance` (`reservations.folios.lines.opening-balance.update`, `folio.manual`) | `amount` (signed decimal), `reason`                                                        | Redirect back with status                                     | Validation errors on matching field |
+
+## Results
+
+```text
+vendor/bin/pint --dirty --format agent
+{"tool":"pint","result":"passed"}
+
+vendor/bin/phpstan analyse --memory-limit=1G
+[OK] No errors
+
+php artisan test --compact --parallel
+Tests:    861 passed (6402 assertions)
+
+composer audit
+No security vulnerability advisories found.
+```
+
+## Open
+
+- None for this slice. Close, invoice, reopen, and print settings follow in Slice 6.

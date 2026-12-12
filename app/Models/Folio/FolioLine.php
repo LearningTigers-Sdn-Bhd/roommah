@@ -40,6 +40,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  * @property int|null $parent_line_id
  * @property int|null $reversal_of_id
  * @property string|null $transfer_group_id
+ * @property int|null $manual_batch_id
  * @property string $idempotency_key
  * @property int|null $user_id
  * @property CarbonImmutable|null $created_at
@@ -47,7 +48,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 #[Fillable([
     'property_id', 'folio_id', 'transaction_code_id', 'posting_group', 'kind', 'description', 'notes',
     'quantity', 'unit_amount', 'amount', 'posting_date', 'service_date', 'source_type', 'source_id',
-    'parent_line_id', 'reversal_of_id', 'transfer_group_id', 'idempotency_key', 'user_id',
+    'parent_line_id', 'reversal_of_id', 'transfer_group_id', 'manual_batch_id', 'idempotency_key', 'user_id',
 ])]
 final class FolioLine extends Model
 {

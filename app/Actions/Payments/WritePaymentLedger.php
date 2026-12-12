@@ -89,6 +89,7 @@ final class WritePaymentLedger
         $line->posting_date = CarbonImmutable::parse($postingDate);
         $line->service_date = CarbonImmutable::parse($serviceDate);
         $line->idempotency_key = $key;
+        $line->manual_batch_id = $data->manualBatchId;
         $line->user_id = $actor?->id;
         $line->save();
 

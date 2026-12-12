@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\Staff\PermissionEnum;
 use App\Http\Controllers\Reservations\ReservationFolioController;
+use App\Http\Controllers\Reservations\ReservationManualFolioController;
 use App\Http\Controllers\Reservations\ReservationPaymentController;
 use App\Http\Controllers\Reservations\ReservationRoutingController;
 use App\Http\Controllers\Reservations\ReservationTaxController;
@@ -36,6 +37,10 @@ Route::prefix('p/{property:code}/reservations/{reservation}')
         Route::delete('units/{unit}/tax-waivers/{tax}', [ReservationTaxController::class, 'removeUnitTaxWaiver'])
             ->middleware('can:'.PermissionEnum::FolioWaiveTax->value)
             ->name('units.tax-waivers.destroy');
+
+        Route::post('units/{unit}/opening-balance', [ReservationManualFolioController::class, 'storeOpeningBalance'])
+            ->middleware('can:'.PermissionEnum::FolioManual->value)
+            ->name('units.opening-balance.store');
 
         Route::post('routing-rules', [ReservationRoutingController::class, 'storeRule'])
             ->middleware('can:'.PermissionEnum::FolioTransfer->value)
@@ -101,5 +106,15 @@ Route::prefix('p/{property:code}/reservations/{reservation}')
                 Route::post('lines/{line}/undo-credit-move', [ReservationRoutingController::class, 'undoCreditMove'])
                     ->middleware('can:'.PermissionEnum::PaymentRecord->value)
                     ->name('lines.undo-credit-move');
+
+                Route::post('manual/preview', [ReservationManualFolioController::class, 'preview'])
+                    ->middleware('can:'.PermissionEnum::FolioManual->value)
+                    ->name('manual.preview');
+                Route::post('manual', [ReservationManualFolioController::class, 'store'])
+                    ->middleware('can:'.PermissionEnum::FolioManual->value)
+                    ->name('manual.store');
+                Route::put('lines/{line}/opening-balance', [ReservationManualFolioController::class, 'changeOpeningBalance'])
+                    ->middleware('can:'.PermissionEnum::FolioManual->value)
+                    ->name('lines.opening-balance.update');
             });
     });

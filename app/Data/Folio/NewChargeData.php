@@ -25,6 +25,7 @@ final class NewChargeData extends Data
         public ?string $serviceDate = null,
         public ?array $taxIds = null,
         public ?string $notes = null,
+        public ?int $manualBatchId = null,
     ) {}
 
     public function hasValidAmount(): bool

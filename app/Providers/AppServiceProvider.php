@@ -19,6 +19,7 @@ use App\Models\Catalogues\TransactionCodeVersion;
 use App\Models\Companies\Company;
 use App\Models\Folio\Folio;
 use App\Models\Folio\FolioLine;
+use App\Models\Folio\FolioManualBatch;
 use App\Models\Folio\FolioRoutingRule;
 use App\Models\Guests\Guest;
 use App\Models\Guests\GuestIdentityDocument;
@@ -275,6 +276,7 @@ final class AppServiceProvider extends ServiceProvider
             'reservation_unit_tax_waiver' => ReservationUnitTaxWaiver::class,
             'folio' => Folio::class,
             'folio_line' => FolioLine::class,
+            'folio_manual_batch' => FolioManualBatch::class,
             'folio_routing_rule' => FolioRoutingRule::class,
             'payment' => Payment::class,
         ]);
