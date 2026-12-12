@@ -5,7 +5,9 @@ declare(strict_types=1);
 use App\Enums\Staff\PermissionEnum;
 use App\Http\Controllers\Reservations\BookingFormController;
 use App\Http\Controllers\Reservations\BookingQuoteController;
+use App\Http\Controllers\Reservations\GuestEmailSettingsController;
 use App\Http\Controllers\Reservations\ReservationDetailsController;
+use App\Http\Controllers\Reservations\ReservationDocumentController;
 use App\Http\Controllers\Reservations\ReservationExportController;
 use App\Http\Controllers\Reservations\ReservationGroupController;
 use App\Http\Controllers\Reservations\ReservationListController;
@@ -24,6 +26,7 @@ Route::prefix('p/{property:code}/reservations')
         Route::middleware('can:'.PermissionEnum::ReservationsView->value)->group(function (): void {
             Route::get('/', [ReservationListController::class, 'index'])->name('index');
             Route::get('export', [ReservationExportController::class, 'csv'])->name('export');
+            Route::get('export/pdf', [ReservationExportController::class, 'pdf'])->name('export.pdf');
         });
 
         Route::middleware('can:'.PermissionEnum::SettingsManage->value)
@@ -48,11 +51,16 @@ Route::prefix('p/{property:code}/reservations')
         Route::scopeBindings()
             ->prefix('{reservation}')
             ->group(function (): void {
-                Route::get('/', [ReservationPageController::class, 'show'])
-                    ->middleware('can:'.PermissionEnum::ReservationsView->value)
-                    ->name('show');
+                Route::middleware('can:'.PermissionEnum::ReservationsView->value)->group(function (): void {
+                    Route::get('/', [ReservationPageController::class, 'show'])->name('show');
+                    Route::get('confirmation-letter', [ReservationDocumentController::class, 'confirmationLetter'])->name('confirmation-letter.pdf');
+                    Route::get('booking-summary', [ReservationDocumentController::class, 'bookingSummary'])->name('booking-summary.pdf');
+                });
 
                 Route::middleware('can:'.PermissionEnum::ReservationsManage->value)->group(function (): void {
+                    Route::put('confirmation-letter', [ReservationDocumentController::class, 'updateConfirmationLetter'])->name('confirmation-letter.update');
+                    Route::delete('confirmation-letter', [ReservationDocumentController::class, 'resetConfirmationLetter'])->name('confirmation-letter.reset');
+                    Route::post('email', [ReservationDocumentController::class, 'sendEmail'])->name('email.send');
                     Route::put('remarks', [ReservationDetailsController::class, 'updateRemarks'])->name('remarks.update');
                     Route::put('company', [ReservationDetailsController::class, 'updateCompany'])->name('company.update');
                     Route::put('group', [ReservationGroupController::class, 'update'])->name('group.update');
@@ -76,4 +84,13 @@ Route::prefix('p/{property:code}/reservations')
                     Route::put('group/price', [ReservationGroupController::class, 'changePrice'])->name('group.price.update');
                 });
             });
+    });
+
+Route::prefix('p/{property:code}/settings/guest-emails')
+    ->name('settings.guest-emails.')
+    ->middleware(['auth', 'property.access', 'can:'.PermissionEnum::SettingsManage->value])
+    ->group(function (): void {
+        Route::get('/', [GuestEmailSettingsController::class, 'index'])->name('index');
+        Route::put('{email}', [GuestEmailSettingsController::class, 'update'])->name('update');
+        Route::delete('{email}', [GuestEmailSettingsController::class, 'reset'])->name('reset');
     });
