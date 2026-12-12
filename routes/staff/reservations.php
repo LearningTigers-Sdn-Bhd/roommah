@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\Staff\PermissionEnum;
+use App\Http\Controllers\Reservations\ArrivalImportController;
 use App\Http\Controllers\Reservations\BookingFormController;
 use App\Http\Controllers\Reservations\BookingQuoteController;
 use App\Http\Controllers\Reservations\GuestEmailSettingsController;
@@ -46,6 +47,10 @@ Route::prefix('p/{property:code}/reservations')
             Route::post('quote', [BookingQuoteController::class, 'quote'])->name('quote');
             Route::get('free-units', [BookingQuoteController::class, 'freeUnits'])->name('free-units');
             Route::get('day-use-offers', [BookingQuoteController::class, 'dayUseOffers'])->name('day-use-offers');
+            Route::get('import', [ArrivalImportController::class, 'create'])->name('import');
+            Route::post('import/preview', [ArrivalImportController::class, 'preview'])->name('import.preview');
+            Route::post('import', [ArrivalImportController::class, 'store'])->name('import.store');
+            Route::get('import/template', [ArrivalImportController::class, 'template'])->name('import.template');
         });
 
         Route::scopeBindings()
