@@ -23,6 +23,7 @@ enum PermissionEnum: string
     case GuestsManage = 'guests.manage';
     case GuestsBlacklist = 'guests.blacklist';
     case GuestsViewDocuments = 'guests.view-documents';
+    case GuestsMerge = 'guests.merge';
 
     public function label(): string
     {
@@ -41,6 +42,7 @@ enum PermissionEnum: string
             self::GuestsManage => __('Manage guests'),
             self::GuestsBlacklist => __('Blacklist guests'),
             self::GuestsViewDocuments => __('View and manage guest identity documents'),
+            self::GuestsMerge => __('Merge duplicate guests'),
         };
     }
 
@@ -60,7 +62,8 @@ enum PermissionEnum: string
             self::GuestsView,
             self::GuestsManage,
             self::GuestsBlacklist,
-            self::GuestsViewDocuments => __('Guests'),
+            self::GuestsViewDocuments,
+            self::GuestsMerge => __('Guests'),
         };
     }
 }

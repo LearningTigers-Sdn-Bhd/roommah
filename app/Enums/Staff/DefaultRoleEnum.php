@@ -47,6 +47,7 @@ enum DefaultRoleEnum: string
                 PermissionEnum::GuestsManage,
                 PermissionEnum::GuestsBlacklist,
                 PermissionEnum::GuestsViewDocuments,
+                PermissionEnum::GuestsMerge,
             ],
             self::FrontDesk => [
                 PermissionEnum::RoomsBlock,

@@ -8,6 +8,7 @@ use App\Actions\Guests\CreateGuest;
 use App\Actions\Guests\UpdateGuest;
 use App\Data\Guests\GuestData;
 use App\Data\Guests\GuestIdentityDocumentData;
+use App\Data\Guests\GuestMatchData;
 use App\Data\Guests\GuestNoteData;
 use App\Data\Guests\GuestRowData;
 use App\Data\Guests\TagData;
@@ -26,6 +27,7 @@ use App\Models\User;
 use App\Services\BusinessDates\PropertyToday;
 use App\Services\Guests\CountryOptions;
 use App\Services\Guests\GuestDirectory;
+use App\Services\Guests\GuestMatcher;
 use App\Support\Toast;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -86,16 +88,24 @@ final class GuestController extends Controller
         return to_route('guests.show', ['property' => $property, 'guest' => $guest]);
     }
 
-    public function show(Request $request, Property $property, Guest $guest): Response
+    public function show(Request $request, Property $property, Guest $guest, GuestMatcher $guestMatcher): Response
     {
         /** @var User $user */
         $user = $request->user();
         $canEdit = $user->can(PermissionEnum::GuestsManage->value) && $guest->anonymized_at === null;
         $canViewDocuments = $user->can(PermissionEnum::GuestsViewDocuments->value);
 
+        if ($canViewDocuments) {
+            $guest->loadMissing('documents.media');
+        }
+
         return $this->renderTab($user, $property, $guest, 'details', [
             'formOptions' => $canEdit ? $this->formOptions($property) : null,
             ...($canViewDocuments && $guest->anonymized_at === null ? $this->documentProps($user, $property, $guest) : []),
+            'duplicates' => array_map(
+                static fn (array $match): GuestMatchData => GuestMatchData::fromMatch($match),
+                $guestMatcher->forGuest($guest, $canViewDocuments),
+            ),
         ]);
     }
 
@@ -169,6 +179,7 @@ final class GuestController extends Controller
             'canManage' => $user->can(PermissionEnum::GuestsManage->value),
             'canBlacklist' => $user->can(PermissionEnum::GuestsBlacklist->value),
             'canViewDocuments' => $canViewDocuments,
+            'canMerge' => $user->can(PermissionEnum::GuestsMerge->value),
             ...$tabProps,
         ]);
     }

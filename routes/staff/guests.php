@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Enums\Staff\PermissionEnum;
 use App\Http\Controllers\Guests\GuestController;
 use App\Http\Controllers\Guests\GuestIdentityDocumentController;
+use App\Http\Controllers\Guests\GuestMatchController;
+use App\Http\Controllers\Guests\GuestMergeController;
 use App\Http\Controllers\Guests\GuestNoteController;
 use App\Http\Controllers\Guests\GuestStatusController;
 use App\Http\Middleware\EnsureGuestIsNotMerged;
@@ -17,6 +19,10 @@ Route::prefix('p/{property:code}/guests')
         Route::get('/', [GuestController::class, 'index'])
             ->middleware('can:'.PermissionEnum::GuestsView->value)
             ->name('index');
+
+        Route::post('matches', GuestMatchController::class)
+            ->middleware('can:'.PermissionEnum::GuestsView->value)
+            ->name('matches');
 
         Route::post('/', [GuestController::class, 'store'])
             ->middleware('can:'.PermissionEnum::GuestsManage->value)
@@ -54,6 +60,10 @@ Route::prefix('p/{property:code}/guests')
                             Route::delete('{document}', [GuestIdentityDocumentController::class, 'destroy'])->name('destroy');
                         });
                     });
+
+                Route::post('merge', [GuestMergeController::class, 'store'])
+                    ->middleware('can:'.PermissionEnum::GuestsMerge->value)
+                    ->name('merge.store');
 
                 Route::middleware('can:'.PermissionEnum::GuestsBlacklist->value)->group(function (): void {
                     Route::post('blacklist', [GuestStatusController::class, 'blacklist'])->name('blacklist.store');
