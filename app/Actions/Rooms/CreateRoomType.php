@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Rooms;
 
 use App\Enums\Rooms\SellUnit;
+use App\Events\Rooms\RoomTypeRateScopeChanged;
 use App\Exceptions\ActionRefused;
 use App\Models\Property\Property;
 use App\Models\Rooms\RoomType;
@@ -32,7 +33,7 @@ final class CreateRoomType
         }
 
         try {
-            return DB::transaction(function () use ($property, $actor, $attributes): RoomType {
+            $roomType = DB::transaction(function () use ($property, $actor, $attributes): RoomType {
                 $property = Property::query()->lockForUpdate()->findOrFail($property->id);
 
                 $roomType = new RoomType($attributes);
@@ -55,6 +56,10 @@ final class CreateRoomType
         } catch (QueryException $exception) {
             throw $this->duplicateName($exception);
         }
+
+        RoomTypeRateScopeChanged::dispatch($roomType);
+
+        return $roomType;
     }
 
     private function duplicateName(QueryException $exception): QueryException|ValidationException

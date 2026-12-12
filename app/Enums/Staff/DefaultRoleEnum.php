@@ -40,12 +40,18 @@ enum DefaultRoleEnum: string
                 PermissionEnum::RoomsView,
                 PermissionEnum::RoomsManage,
                 PermissionEnum::RoomsBlock,
+                PermissionEnum::RatesView,
+                PermissionEnum::RatesManage,
+                PermissionEnum::RatesOverrideRestrictions,
             ],
             self::FrontDesk => [
                 PermissionEnum::RoomsBlock,
+                PermissionEnum::RatesView,
             ],
             self::Housekeeping,
-            self::Finance => [],
+            self::Finance => [
+                PermissionEnum::RatesView,
+            ],
         };
     }
 }

@@ -16,6 +16,7 @@ use App\Models\Catalogues\Tax;
 use App\Models\Catalogues\TransactionCode;
 use App\Models\Notifications\PropertyNotificationSetting;
 use App\Models\Platform\Amenity;
+use App\Models\Rates\RatePlan;
 use App\Models\Rooms\Room;
 use App\Models\Rooms\RoomBlock;
 use App\Models\Rooms\RoomGroup;
@@ -246,36 +247,34 @@ final class Property extends Model implements HasMedia
         return $this->hasMany(RoomBlock::class);
     }
 
-    /**
-     * @return HasMany<PropertyMembership, $this>
-     */
+    /** @return HasMany<PropertyMembership, $this> */
     public function memberships(): HasMany
     {
         return $this->hasMany(PropertyMembership::class);
     }
 
-    /**
-     * @return HasMany<Role, $this>
-     */
+    /** @return HasMany<Role, $this> */
     public function roles(): HasMany
     {
         return $this->hasMany(Role::class);
     }
 
-    /**
-     * @return HasMany<StaffInvitation, $this>
-     */
+    /** @return HasMany<StaffInvitation, $this> */
     public function staffInvitations(): HasMany
     {
         return $this->hasMany(StaffInvitation::class);
     }
 
-    /**
-     * @return HasMany<BusinessDate, $this>
-     */
+    /** @return HasMany<BusinessDate, $this> */
     public function businessDates(): HasMany
     {
         return $this->hasMany(BusinessDate::class);
+    }
+
+    /** @return HasMany<RatePlan, $this> */
+    public function ratePlans(): HasMany
+    {
+        return $this->hasMany(RatePlan::class);
     }
 
     /**

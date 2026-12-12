@@ -106,7 +106,11 @@ test('nobody can edit the Owner role, edit their own role, or grant a permission
     ]);
     $roleEditor->permissions()->attach(
         Permission::query()
-            ->whereIn('name', [PermissionEnum::RolesManage->value, PermissionEnum::RoomsBlock->value])
+            ->whereIn('name', [
+                PermissionEnum::RolesManage->value,
+                PermissionEnum::RoomsBlock->value,
+                PermissionEnum::RatesView->value,
+            ])
             ->pluck('id'),
     );
 

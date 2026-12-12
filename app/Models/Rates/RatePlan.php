@@ -1,0 +1,173 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models\Rates;
+
+use App\Enums\Rates\EarlyDeparturePolicy;
+use App\Enums\Rates\PricingBasis;
+use App\Enums\Rates\RateDerivation;
+use App\Models\Property\Property;
+use App\Models\Rooms\RoomType;
+use Carbon\CarbonImmutable;
+use Database\Factories\Rates\RatePlanFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * How room types are priced and sold, such as Basic Rate or Breakfast.
+ *
+ * @property int $id
+ * @property int $property_id
+ * @property string $name
+ * @property string|null $description
+ * @property bool $is_complimentary
+ * @property PricingBasis $pricing_basis
+ * @property string $extra_adult_amount
+ * @property string $extra_child_amount
+ * @property string $single_supplement
+ * @property int|null $parent_rate_plan_id
+ * @property RateDerivation|null $derivation
+ * @property string|null $derivation_value
+ * @property int|null $day_use_min_hours
+ * @property int|null $day_use_max_hours
+ * @property string|null $day_use_from
+ * @property string|null $day_use_until
+ * @property EarlyDeparturePolicy $early_departure_policy
+ * @property int|null $min_rooms
+ * @property int|null $max_rooms
+ * @property int|null $group_rate_plan_id
+ * @property bool $needs_child_price_review
+ * @property int $position
+ * @property CarbonImmutable|null $archived_at
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
+ * @property-read Property $property
+ * @property-read RatePlan|null $parent
+ */
+#[Fillable([
+    'name',
+    'description',
+    'is_complimentary',
+    'pricing_basis',
+    'extra_adult_amount',
+    'extra_child_amount',
+    'single_supplement',
+    'parent_rate_plan_id',
+    'derivation',
+    'derivation_value',
+    'day_use_min_hours',
+    'day_use_max_hours',
+    'day_use_from',
+    'day_use_until',
+    'early_departure_policy',
+    'min_rooms',
+    'max_rooms',
+    'group_rate_plan_id',
+    'needs_child_price_review',
+    'position',
+    'archived_at',
+])]
+final class RatePlan extends Model
+{
+    /** @use HasFactory<RatePlanFactory> */
+    use HasFactory;
+
+    /** @return BelongsTo<Property, $this> */
+    public function property(): BelongsTo
+    {
+        return $this->belongsTo(Property::class);
+    }
+
+    /** @return BelongsTo<RatePlan, $this> */
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_rate_plan_id');
+    }
+
+    /** @return HasMany<RatePlan, $this> */
+    public function derivedPlans(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_rate_plan_id');
+    }
+
+    /** @return BelongsTo<RatePlan, $this> */
+    public function groupRatePlan(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'group_rate_plan_id');
+    }
+
+    /** @return BelongsToMany<RoomType, $this> */
+    public function roomTypes(): BelongsToMany
+    {
+        return $this->belongsToMany(RoomType::class, 'rate_plan_room_types')->withTimestamps();
+    }
+
+    /** @return HasMany<RatePlanArrivalWeekday, $this> */
+    public function arrivalWeekdays(): HasMany
+    {
+        return $this->hasMany(RatePlanArrivalWeekday::class);
+    }
+
+    /** @param  Builder<RatePlan>  $query */
+    public function scopeActive(Builder $query): void
+    {
+        $query->whereNull('archived_at');
+    }
+
+    /** @param  Builder<RatePlan>  $query */
+    public function scopeNightly(Builder $query): void
+    {
+        $query->where('pricing_basis', '<>', PricingBasis::DayUse);
+    }
+
+    /** @param  Builder<RatePlan>  $query */
+    public function scopeDayUse(Builder $query): void
+    {
+        $query->where('pricing_basis', PricingBasis::DayUse);
+    }
+
+    /** @param  Builder<RatePlan>  $query */
+    public function scopeUsingChildPrices(Builder $query): void
+    {
+        $query->where('pricing_basis', PricingBasis::PerGuest);
+    }
+
+    /** @param  Builder<RatePlan>  $query */
+    public function scopeOrdered(Builder $query): void
+    {
+        $query->orderBy('position')->orderBy('id');
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'property_id' => 'integer',
+            'is_complimentary' => 'boolean',
+            'pricing_basis' => PricingBasis::class,
+            'extra_adult_amount' => 'decimal:2',
+            'extra_child_amount' => 'decimal:2',
+            'single_supplement' => 'decimal:2',
+            'parent_rate_plan_id' => 'integer',
+            'derivation' => RateDerivation::class,
+            'derivation_value' => 'decimal:2',
+            'day_use_min_hours' => 'integer',
+            'day_use_max_hours' => 'integer',
+            'early_departure_policy' => EarlyDeparturePolicy::class,
+            'min_rooms' => 'integer',
+            'max_rooms' => 'integer',
+            'group_rate_plan_id' => 'integer',
+            'needs_child_price_review' => 'boolean',
+            'position' => 'integer',
+            'archived_at' => 'immutable_datetime',
+        ];
+    }
+}

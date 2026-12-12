@@ -16,6 +16,9 @@ enum PermissionEnum: string
     case RoomsView = 'rooms.view';
     case RoomsManage = 'rooms.manage';
     case RoomsBlock = 'rooms.block';
+    case RatesView = 'rates.view';
+    case RatesManage = 'rates.manage';
+    case RatesOverrideRestrictions = 'rates.override-restrictions';
 
     public function label(): string
     {
@@ -27,6 +30,9 @@ enum PermissionEnum: string
             self::RoomsView => __('View rooms and room types'),
             self::RoomsManage => __('Manage rooms and room types'),
             self::RoomsBlock => __('Block rooms and beds'),
+            self::RatesView => __('View rate calendar'),
+            self::RatesManage => __('Manage daily rates and restrictions'),
+            self::RatesOverrideRestrictions => __('Book past rate restrictions'),
         };
     }
 
@@ -40,6 +46,9 @@ enum PermissionEnum: string
             self::RoomsView,
             self::RoomsManage,
             self::RoomsBlock => __('Setup'),
+            self::RatesView,
+            self::RatesManage,
+            self::RatesOverrideRestrictions => __('Rates'),
         };
     }
 }

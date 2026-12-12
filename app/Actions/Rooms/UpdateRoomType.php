@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Rooms;
 
 use App\Enums\Rooms\SellUnit;
+use App\Events\Rooms\RoomTypeRateScopeChanged;
 use App\Exceptions\ActionRefused;
 use App\Models\Rooms\RoomType;
 use App\Models\User;
@@ -23,8 +24,12 @@ final class UpdateRoomType
      */
     public function __invoke(User $actor, RoomType $roomType, array $attributes): bool
     {
+        $sellUnitChanged = false;
+
         try {
-            return DB::transaction(fn (): bool => $this->save($actor, $roomType, $attributes));
+            $saved = DB::transaction(function () use ($actor, $roomType, $attributes, &$sellUnitChanged): bool {
+                return $this->save($actor, $roomType, $attributes, $sellUnitChanged);
+            });
         } catch (QueryException $exception) {
             if ($exception->getCode() !== '23505') {
                 throw $exception;
@@ -34,12 +39,18 @@ final class UpdateRoomType
                 'name' => __('Another active room type already uses this name. Use a different name.'),
             ]);
         }
+
+        if ($sellUnitChanged) {
+            RoomTypeRateScopeChanged::dispatch($roomType->refresh());
+        }
+
+        return $saved;
     }
 
     /**
      * @param  array<string, mixed>  $attributes
      */
-    private function save(User $actor, RoomType $roomType, array $attributes): bool
+    private function save(User $actor, RoomType $roomType, array $attributes, bool &$sellUnitChanged): bool
     {
         $roomType = RoomType::query()->lockForUpdate()->findOrFail($roomType->id);
         $roomType->loadMissing('property');
@@ -78,6 +89,7 @@ final class UpdateRoomType
             return false;
         }
 
+        $sellUnitChanged = array_key_exists('sell_unit', $changes);
         $roomType->save();
 
         activity()

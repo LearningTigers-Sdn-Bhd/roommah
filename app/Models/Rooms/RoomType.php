@@ -7,6 +7,7 @@ namespace App\Models\Rooms;
 use App\Enums\Rooms\SellUnit;
 use App\Models\Platform\Amenity;
 use App\Models\Property\Property;
+use App\Models\Rates\RatePlan;
 use Carbon\CarbonImmutable;
 use Database\Factories\Rooms\RoomTypeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -92,6 +93,14 @@ final class RoomType extends Model implements HasMedia
     public function amenities(): BelongsToMany
     {
         return $this->belongsToMany(Amenity::class, 'room_type_amenities');
+    }
+
+    /**
+     * @return BelongsToMany<RatePlan, $this>
+     */
+    public function ratePlans(): BelongsToMany
+    {
+        return $this->belongsToMany(RatePlan::class, 'rate_plan_room_types')->withTimestamps();
     }
 
     /**
