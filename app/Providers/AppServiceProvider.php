@@ -184,7 +184,7 @@ final class AppServiceProvider extends ServiceProvider
     private function configureRoutePatterns(): void
     {
         Route::patterns([
-            ...array_fill_keys(['amenity', 'amenityCategory', 'bankAccount', 'bed', 'chargeItem', 'discount', 'document', 'guest', 'mailEvent', 'media', 'paymentMethod', 'propertyGroup', 'photo', 'ratePlan', 'reservation', 'reservationView', 'room', 'roomBlock', 'roomGroup', 'roomType', 'staffInvitation', 'tax', 'transactionCode', 'unit', 'unitAddOn', 'user'], '[0-9]{1,18}'),
+            ...array_fill_keys(['addOn', 'amenity', 'amenityCategory', 'bankAccount', 'bed', 'chargeItem', 'discount', 'document', 'guest', 'guestId', 'mailEvent', 'media', 'paymentMethod', 'propertyGroup', 'photo', 'ratePlan', 'reservation', 'reservationView', 'room', 'roomBlock', 'roomGroup', 'roomType', 'staffInvitation', 'tax', 'transactionCode', 'unit', 'user'], '[0-9]{1,18}'),
             'notification' => '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}',
         ]);
     }

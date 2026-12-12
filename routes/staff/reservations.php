@@ -5,9 +5,14 @@ declare(strict_types=1);
 use App\Enums\Staff\PermissionEnum;
 use App\Http\Controllers\Reservations\BookingFormController;
 use App\Http\Controllers\Reservations\BookingQuoteController;
+use App\Http\Controllers\Reservations\ReservationDetailsController;
 use App\Http\Controllers\Reservations\ReservationExportController;
 use App\Http\Controllers\Reservations\ReservationListController;
 use App\Http\Controllers\Reservations\ReservationPageController;
+use App\Http\Controllers\Reservations\ReservationUnitAddOnController;
+use App\Http\Controllers\Reservations\ReservationUnitController;
+use App\Http\Controllers\Reservations\ReservationUnitGuestController;
+use App\Http\Controllers\Reservations\ReservationUnitPriceController;
 use App\Http\Controllers\Reservations\ReservationViewController;
 use Illuminate\Support\Facades\Route;
 
@@ -45,5 +50,26 @@ Route::prefix('p/{property:code}/reservations')
                 Route::get('/', [ReservationPageController::class, 'show'])
                     ->middleware('can:'.PermissionEnum::ReservationsView->value)
                     ->name('show');
+
+                Route::middleware('can:'.PermissionEnum::ReservationsManage->value)->group(function (): void {
+                    Route::put('remarks', [ReservationDetailsController::class, 'updateRemarks'])->name('remarks.update');
+                    Route::put('company', [ReservationDetailsController::class, 'updateCompany'])->name('company.update');
+
+                    Route::post('units', [ReservationUnitController::class, 'store'])->name('units.store');
+                    Route::delete('units/{unit}', [ReservationUnitController::class, 'destroy'])->name('units.destroy');
+                    Route::post('units/{unit}/party/preview', [ReservationUnitController::class, 'previewParty'])->name('units.party.preview');
+                    Route::put('units/{unit}/party', [ReservationUnitController::class, 'updateParty'])->name('units.party.update');
+
+                    Route::post('units/{unit}/guests', [ReservationUnitGuestController::class, 'attach'])->name('units.guests.attach');
+                    Route::delete('units/{unit}/guests/{guestId}', [ReservationUnitGuestController::class, 'detach'])->name('units.guests.detach');
+
+                    Route::post('units/{unit}/add-ons', [ReservationUnitAddOnController::class, 'store'])->name('units.add-ons.store');
+                    Route::delete('units/{unit}/add-ons/{addOn}', [ReservationUnitAddOnController::class, 'destroy'])->name('units.add-ons.destroy');
+                });
+
+                Route::middleware('can:'.PermissionEnum::ReservationsChangePrice->value)->group(function (): void {
+                    Route::post('units/{unit}/price/preview', [ReservationUnitPriceController::class, 'preview'])->name('units.price.preview');
+                    Route::put('units/{unit}/price', [ReservationUnitPriceController::class, 'update'])->name('units.price.update');
+                });
             });
     });
