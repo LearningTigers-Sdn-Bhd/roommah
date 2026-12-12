@@ -71,6 +71,12 @@ final readonly class PostingResult
 
     public const string REFUSAL_TAX_ALREADY_CURRENT = 'tax_already_current';
 
+    public const string REFUSAL_TAX_INCLUSIVE = 'tax_inclusive';
+
+    public const string REFUSAL_NET_AMOUNT_CHANGED = 'net_amount_changed';
+
+    public const string REFUSAL_TAX_UNCHANGED = 'tax_unchanged';
+
     public const string REFUSAL_NOT_A_TAX = 'not_a_tax';
 
     public const string REFUSAL_NOTHING_CHANGED = 'nothing_changed';

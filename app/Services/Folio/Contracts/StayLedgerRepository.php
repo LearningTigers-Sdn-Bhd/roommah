@@ -17,6 +17,8 @@ interface StayLedgerRepository
 
     public function bookerNationalityCode(int $reservationId): ?string;
 
+    public function nationalityForLineSource(?string $sourceType, ?int $sourceId): ?string;
+
     public function lockAddOnForUnit(int $unitId, int $addOnId): ?BillableAddOn;
 
     public function nationalityForUnit(BillableUnit $unit): ?string;

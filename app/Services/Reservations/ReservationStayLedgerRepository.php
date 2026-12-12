@@ -43,6 +43,28 @@ final class ReservationStayLedgerRepository implements StayLedgerRepository
         return Guest::query()->whereKey((int) $guestId)->value('nationality_code');
     }
 
+    public function nationalityForLineSource(?string $sourceType, ?int $sourceId): ?string
+    {
+        if ($sourceType === null || $sourceId === null) {
+            return null;
+        }
+
+        $unitId = match ($sourceType) {
+            (new ReservationUnit)->getMorphClass() => $sourceId,
+            (new UnitNight)->getMorphClass() => UnitNight::query()->whereKey($sourceId)->value('reservation_unit_id'),
+            (new UnitAddOn)->getMorphClass() => UnitAddOn::query()->whereKey($sourceId)->value('reservation_unit_id'),
+            default => null,
+        };
+
+        if ($unitId === null) {
+            return null;
+        }
+
+        $unit = ReservationUnit::query()->find((int) $unitId);
+
+        return $unit instanceof ReservationUnit ? $this->nationalityForUnit($unit) : null;
+    }
+
     public function lockAddOnForUnit(int $unitId, int $addOnId): ?BillableAddOn
     {
         return UnitAddOn::query()

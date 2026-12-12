@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\Staff\PermissionEnum;
 use App\Http\Controllers\Reservations\ReservationFolioController;
 use App\Http\Controllers\Reservations\ReservationPaymentController;
+use App\Http\Controllers\Reservations\ReservationTaxController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('p/{property:code}/reservations/{reservation}')
@@ -27,6 +28,13 @@ Route::prefix('p/{property:code}/reservations/{reservation}')
         Route::post('units/{unit}/payments', [ReservationPaymentController::class, 'storeForUnit'])
             ->middleware('can:'.PermissionEnum::PaymentRecord->value)
             ->name('units.payments.store');
+
+        Route::post('units/{unit}/tax-waivers', [ReservationTaxController::class, 'waiveUnitTax'])
+            ->middleware('can:'.PermissionEnum::FolioWaiveTax->value)
+            ->name('units.tax-waivers.store');
+        Route::delete('units/{unit}/tax-waivers/{tax}', [ReservationTaxController::class, 'removeUnitTaxWaiver'])
+            ->middleware('can:'.PermissionEnum::FolioWaiveTax->value)
+            ->name('units.tax-waivers.destroy');
 
         Route::prefix('folios/{folio}')
             ->name('folios.')
@@ -59,5 +67,15 @@ Route::prefix('p/{property:code}/reservations/{reservation}')
                 Route::post('refund-credit', [ReservationPaymentController::class, 'refundCredit'])
                     ->middleware('can:'.PermissionEnum::PaymentRefund->value)
                     ->name('refund-credit.store');
+
+                Route::post('lines/{line}/taxes', [ReservationTaxController::class, 'addLineTax'])
+                    ->middleware('can:'.PermissionEnum::FolioManual->value)
+                    ->name('lines.taxes.store');
+                Route::delete('lines/{line}/taxes', [ReservationTaxController::class, 'removeLineTax'])
+                    ->middleware('can:'.PermissionEnum::FolioManual->value)
+                    ->name('lines.taxes.destroy');
+                Route::post('lines/{line}/taxes/recalculate', [ReservationTaxController::class, 'recalculateLineTax'])
+                    ->middleware('can:'.PermissionEnum::FolioManual->value)
+                    ->name('lines.taxes.recalculate');
             });
     });
