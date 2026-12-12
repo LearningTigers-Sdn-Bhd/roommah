@@ -7,7 +7,12 @@ namespace App\Enums\Rates;
 use App\Enums\Rooms\SellUnit;
 use App\Features\BedRoomTypes;
 use App\Models\Property\Property;
+use App\Services\Rates\Pricing\PerBedPricing;
+use App\Services\Rates\Pricing\PerGuestPricing;
+use App\Services\Rates\Pricing\PerRoomPricing;
+use App\Services\Rates\Pricing\StayPricing;
 use Laravel\Pennant\Feature;
+use LogicException;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 /**
@@ -59,6 +64,23 @@ enum PricingBasis: string
     public function usesChildPrices(): bool
     {
         return $this === self::PerGuest;
+    }
+
+    /**
+     * The nightly strategy class for this basis. Day use is priced by DayUsePricing instead.
+     *
+     * @return class-string<StayPricing>
+     *
+     * @throws LogicException
+     */
+    public function strategy(): string
+    {
+        return match ($this) {
+            self::PerRoom => PerRoomPricing::class,
+            self::PerGuest => PerGuestPricing::class,
+            self::PerBed => PerBedPricing::class,
+            self::DayUse => throw new LogicException('A Day use plan is priced by DayUsePricing, not by a nightly strategy.'),
+        };
     }
 
     /**
