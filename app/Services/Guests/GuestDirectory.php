@@ -36,7 +36,6 @@ final class GuestDirectory
 
     public function __construct(
         private CountryOptions $countryOptions,
-        private IdentityNumber $identityNumber,
     ) {}
 
     /**
@@ -69,10 +68,9 @@ final class GuestDirectory
     }
 
     /**
-     * @param  bool  $searchIdNumbers  Allow exact normalized ID number search (only for staff with `guests.view-documents`).
      * @return LengthAwarePaginator<int, Guest>
      */
-    public function paginate(Property $property, Request $request, bool $searchIdNumbers = false): LengthAwarePaginator
+    public function paginate(Property $property, Request $request): LengthAwarePaginator
     {
         $filters = $this->filters($request);
         $sort = $this->resolveSort($request);
@@ -86,7 +84,7 @@ final class GuestDirectory
                 static fn (Builder $q) => $q->whereNotNull('guests.anonymized_at'),
                 static fn (Builder $q) => $q->whereNull('guests.anonymized_at'),
             )
-            ->when($filters['search'] !== '', fn (Builder $q) => $this->applySearch($q, $property, $filters['search'], $searchIdNumbers))
+            ->when($filters['search'] !== '', fn (Builder $q) => $q->matchingText($filters['search']))
             ->when($filters['status'] !== '', fn (Builder $q) => $this->applyStatus($q, $filters['status']))
             ->when($filters['tag'] !== '', fn (Builder $q) => $this->applyTag($q, $property, $filters['tag']))
             ->when($filters['contact'] !== '', fn (Builder $q) => $this->applyContact($q, $filters['contact']));
@@ -99,27 +97,17 @@ final class GuestDirectory
             ->withQueryString();
     }
 
-    /**
-     * @param  Builder<Guest>  $query
-     */
-    private function applySearch(Builder $query, Property $property, string $search, bool $searchIdNumbers): void
+    /** @return LengthAwarePaginator<int, Guest> */
+    public function forDocument(Property $property, string $number, int $page): LengthAwarePaginator
     {
-        $normalizedId = $this->identityNumber->normalize($search);
-
-        $query->where(function (Builder $q) use ($property, $search, $normalizedId, $searchIdNumbers): void {
-            $q->matchingText($search);
-
-            if ($searchIdNumbers && strlen($normalizedId) >= 4) {
-                $hmac = $this->identityNumber->hmac($property->id, $normalizedId);
-                $q->orWhereIn(
-                    'guests.id',
-                    GuestIdentityDocument::query()
-                        ->where('guest_identity_documents.property_id', $property->id)
-                        ->where('guest_identity_documents.number_hmac', $hmac)
-                        ->select('guest_identity_documents.guest_id'),
-                );
-            }
-        });
+        return $property->guests()
+            ->notMerged()
+            ->whereNull('anonymized_at')
+            ->whereIn('id', GuestIdentityDocument::query()->forNumber($property->id, $number)->select('guest_id'))
+            ->with('tags')
+            ->orderBy('full_name')
+            ->orderBy('id')
+            ->paginate(self::PER_PAGE, page: $page);
     }
 
     /**

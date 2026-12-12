@@ -116,11 +116,20 @@ test('one property failing is reported while other properties continue', functio
     $brokenDoc = documentWithScans($broken, '2026-09-01 10:00:00');
     $fineDoc = documentWithScans($fine, '2026-09-01 10:00:00', '900202252345');
 
-    $brokenDoc->getFirstMedia('id_front')->forceFill(['disk' => 'missing_disk'])->save();
+    $brokenMedia = $brokenDoc->getFirstMedia('id_front');
+    $path = $brokenMedia->getPathRelativeToRoot();
+    $brokenMedia->forceFill(['disk' => 'missing_disk'])->save();
 
     expect(fn () => app(PurgeExpiredIdentityScans::class)())->not->toThrow(Throwable::class);
     expect($fineDoc->refresh()->media()->count())->toBe(0);
     expect(Media::query()->where('model_id', $fineDoc->id)->count())->toBe(0);
+    expect($brokenDoc->refresh()->getFirstMedia('id_front'))->toBeNull()
+        ->and(Storage::disk('local')->exists($path))->toBeTrue();
+
+    $brokenMedia->refresh()->forceFill(['disk' => 'local'])->save();
+    app(PurgeExpiredIdentityScans::class)();
+    expect(Storage::disk('local')->exists($path))->toBeFalse()
+        ->and(Media::query()->whereKey($brokenMedia->id)->exists())->toBeFalse();
 });
 
 test('purge command is scheduled nightly at 03:30 on one server', function () {

@@ -80,19 +80,7 @@ final class GuestMatcher
             }
         }
 
-        usort($matches, fn (array $a, array $b): int => [
-            $this->strongCount($b['reasons']),
-            count($b['reasons']),
-            $a['guest']->full_name,
-            $a['guest']->id,
-        ] <=> [
-            $this->strongCount($a['reasons']),
-            count($a['reasons']),
-            $b['guest']->full_name,
-            $b['guest']->id,
-        ]);
-
-        return array_slice($matches, 0, self::LIMIT);
+        return $this->rank($matches);
     }
 
     /**
@@ -186,5 +174,26 @@ final class GuestMatcher
             ->all();
 
         return $ids;
+    }
+
+    /**
+     * @param  list<array{guest: Guest, reasons: list<GuestMatchReason>}>  $matches
+     * @return list<array{guest: Guest, reasons: list<GuestMatchReason>}>
+     */
+    private function rank(array $matches): array
+    {
+        usort($matches, fn (array $a, array $b): int => [
+            $this->strongCount($b['reasons']),
+            count($b['reasons']),
+            $a['guest']->full_name,
+            $a['guest']->id,
+        ] <=> [
+            $this->strongCount($a['reasons']),
+            count($a['reasons']),
+            $b['guest']->full_name,
+            $b['guest']->id,
+        ]);
+
+        return array_slice($matches, 0, self::LIMIT);
     }
 }

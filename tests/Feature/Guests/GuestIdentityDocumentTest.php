@@ -315,13 +315,15 @@ test('directory exact ID search works only for staff with guests.view-documents'
     GuestIdentityDocument::factory()->for($guest)->create(['number' => '900101141234']);
     Guest::factory()->for($property)->create();
 
-    $url = route('guests.index', $property->code).'?filter[search]=900101-14-1234';
-
-    $this->actingAs($owner)->get($url)
-        ->assertInertia(fn (Assert $page) => $page->has('guests.data', 1)->where('guests.data.0.id', $guest->id));
-
-    $this->actingAs($viewerOnly)->get($url)
-        ->assertInertia(fn (Assert $page) => $page->has('guests.data', 0));
+    $url = "/p/{$property->code}/guests/document-search";
+    $foreign = Guest::factory()->create();
+    GuestIdentityDocument::factory()->for($foreign)->create(['number' => '900101141234']);
+    $lookup = ['number' => '900101-14-1234'];
+    $response = $this->actingAs($owner)->postJson($url, $lookup)
+        ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $guest->id);
+    expect($response->getContent())->not->toContain($lookup['number'])->not->toContain('900101141234');
+    $this->postJson($url, ['number' => ['invalid']])->assertUnprocessable()->assertJsonValidationErrors('number');
+    $this->actingAs($viewerOnly)->postJson($url, $lookup)->assertForbidden();
 });
 
 test('profile endpoint supports manual MyKad entry and enforces guests.view-documents for document writes', function () {
@@ -415,4 +417,48 @@ test('document permissions, nested ownership, closed guests, and malformed IDs a
 
     $merged = Guest::factory()->for($property)->create(['merged_into_id' => $guestA->id]);
     $this->post(route('guests.documents.store', [$code, $merged]), documentPayload())->assertNotFound();
+});
+
+test('identity scans always use private storage and an opaque media name', function () {
+    config(['media-library.disk_name' => 'public']);
+    Storage::fake('public');
+    $guest = Guest::factory()->create();
+    $doc = app(AddIdentityDocument::class)(null, $guest, new IdentityDocumentInputData(IdentityDocumentType::Passport, 'SYN12345', null, null), pdfScan('SYN12345.pdf'));
+    $media = $doc->getFirstMedia('id_front');
+    expect($media->disk)->toBe('local')
+        ->and($media->name)->not->toContain('SYN12345')
+        ->and(Storage::disk('public')->allFiles())->toBeEmpty();
+});
+
+test('rolling back a profile transaction also removes its newly uploaded document scans', function () {
+    $guest = Guest::factory()->create();
+    DB::beginTransaction();
+    try {
+        app(AddIdentityDocument::class)(null, $guest, new IdentityDocumentInputData(IdentityDocumentType::Passport, 'SYN12345', null, null), pdfScan('scan.pdf'));
+        expect(Storage::disk('local')->allFiles())->toHaveCount(1);
+    } finally {
+        DB::rollBack();
+    }
+    expect($guest->documents()->count())->toBe(0)
+        ->and(Storage::disk('local')->allFiles())->toBeEmpty();
+});
+
+test('masking a minimum-length document never displays its full number', function () {
+    expect((new IdentityNumber)->mask('X987'))->not->toContain('X987');
+});
+
+test('existing identity media are moved to private storage without changing the scan or other collections', function () {
+    Storage::fake('public');
+    $guest = Guest::factory()->create();
+    $doc = GuestIdentityDocument::factory()->for($guest)->create();
+    $media = $doc->addMedia(pdfScan('SYN12345.pdf'))->usingFileName('opaque.pdf')->toMediaCollection('id_front', 'public');
+    $path = $media->getPathRelativeToRoot();
+    $bytes = Storage::disk('public')->get($path);
+    $migration = require database_path('migrations/2026_12_12_020113_protect_existing_guest_scan_media.php');
+    $migration->up();
+    $migration->up();
+    expect($media->refresh()->disk)->toBe('local')
+        ->and($media->name)->not->toContain('SYN12345')
+        ->and(Storage::disk('public')->exists($path))->toBeFalse()
+        ->and(Storage::disk('local')->get($path))->toBe($bytes);
 });

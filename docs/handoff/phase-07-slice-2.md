@@ -59,6 +59,12 @@
 | `DELETE /p/{property:code}/guests/{guest}/documents/{document}` (`guests.documents.destroy`, `guests.view-documents` + `guests.manage`) | None                                                                                                                                                                                                                                                                              | Redirect back with success toast                                     | Error toast if anonymized; 404 if merged, wrong guest, or foreign                                      |
 | `PUT /p/{property:code}/settings/general` (`property.settings.general.update`, `settings.manage`)                                       | Added `id_document_retention_days` (sometimes, nullable, integer, min 1, max 3650)                                                                                                                                                                                                | Redirect to `property.settings.general` with success toast           | 422 validation errors                                                                                  |
 
+### Audit correction
+
+Exact document searches use `POST /p/{property:code}/guests/document-search` (`guests.document-search`). Send `number` and an optional `page` in the request body. The response contains paginated guest rows in `data`. Submit each page by POST. The route requires both `guests.view` and `guests.view-documents`. Use the ordinary directory GET for names, email addresses and phones.
+
+Scans always use the private local disk. The audit migration moves earlier scans there, verifies each copy and removes the original filename from media metadata. Run migrations on a host with access to both the old media disk and the shared private storage. The nightly purge also retries pending file deletions.
+
 ## Results
 
 ```text

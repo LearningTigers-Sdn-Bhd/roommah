@@ -52,21 +52,7 @@ final class UpdateGuest
             ($this->syncGuestTags)($locked, $tagNames);
 
             if ($identity !== null) {
-                $document = $identityDocumentId !== null
-                    ? $locked->documents()->where('property_id', $locked->property_id)->findOrFail($identityDocumentId)
-                    : $locked->documents()->where('type', $identity->type)->oldest('id')->first();
-
-                if ($document === null) {
-                    ($this->addIdentityDocument)($actor, $locked, $identity, $identityPhoto);
-                } else {
-                    $updatedInput = new IdentityDocumentInputData(
-                        type: $identity->type,
-                        number: $identity->number,
-                        issuingCountryCode: $identity->issuingCountryCode,
-                        expiresOn: $document->expires_on?->toDateString(),
-                    );
-                    ($this->updateIdentityDocument)($actor, $document, $updatedInput, $identityPhoto);
-                }
+                $this->saveDocument($actor, $locked, $identity, $identityPhoto, $identityDocumentId);
             }
 
             activity()
@@ -84,5 +70,24 @@ final class UpdateGuest
 
             return true;
         });
+    }
+
+    private function saveDocument(?User $actor, Guest $locked, IdentityDocumentInputData $identity, ?UploadedFile $identityPhoto, ?int $identityDocumentId): void
+    {
+        $document = $identityDocumentId !== null
+            ? $locked->documents()->where('property_id', $locked->property_id)->findOrFail($identityDocumentId)
+            : $locked->documents()->where('type', $identity->type)->oldest('id')->first();
+
+        if ($document === null) {
+            ($this->addIdentityDocument)($actor, $locked, $identity, $identityPhoto);
+        } else {
+            $updatedInput = new IdentityDocumentInputData(
+                type: $identity->type,
+                number: $identity->number,
+                issuingCountryCode: $identity->issuingCountryCode,
+                expiresOn: $document->expires_on?->toDateString(),
+            );
+            ($this->updateIdentityDocument)($actor, $document, $updatedInput, $identityPhoto);
+        }
     }
 }

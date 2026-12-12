@@ -44,8 +44,9 @@ final class MergeGuests
             return false;
         }
 
-        return DB::transaction(static function () use ($actor, $survivor, $merged): bool {
+        return DB::transaction(function () use ($actor, $survivor, $merged): bool {
             $locked = Guest::query()
+                ->where('property_id', $survivor->property_id)
                 ->whereIn('id', [$survivor->id, $merged->id])
                 ->orderBy('id')
                 ->lockForUpdate()
@@ -55,68 +56,19 @@ final class MergeGuests
             $lockedSurvivor = $locked->get($survivor->id);
             $lockedMerged = $locked->get($merged->id);
 
-            if ($lockedSurvivor === null || $lockedMerged === null || $lockedSurvivor->property_id !== $lockedMerged->property_id) {
+            if ($lockedSurvivor === null || $lockedMerged === null) {
                 return false;
             }
 
-            if ($lockedSurvivor->merged_into_id !== null || $lockedSurvivor->anonymized_at !== null) {
+            if ($this->isClosed($lockedSurvivor) || $this->isClosed($lockedMerged)) {
                 return false;
             }
 
-            if ($lockedMerged->merged_into_id !== null || $lockedMerged->anonymized_at !== null) {
-                return false;
-            }
-
-            $filled = [];
-
-            foreach (self::PERSONAL_FIELDS as $field) {
-                if ($lockedSurvivor->getAttribute($field) === null && $lockedMerged->getAttribute($field) !== null) {
-                    $lockedSurvivor->setAttribute($field, $lockedMerged->getAttribute($field));
-                    $filled[] = $field;
-                }
-            }
-
-            $vipCarried = $lockedMerged->is_vip && ! $lockedSurvivor->is_vip;
-            $blacklistCarried = $lockedMerged->blacklisted_at !== null && $lockedSurvivor->blacklisted_at === null;
-
-            if ($vipCarried) {
-                $lockedSurvivor->is_vip = true;
-            }
-
-            if ($blacklistCarried) {
-                $lockedSurvivor->blacklisted_at = $lockedMerged->blacklisted_at;
-                $lockedSurvivor->blacklist_reason = $lockedMerged->blacklist_reason;
-            }
-
-            $lockedSurvivor->marketing_consent_at ??= $lockedMerged->marketing_consent_at;
-
-            $notesMoved = GuestNote::query()
-                ->where('guest_id', $lockedMerged->id)
-                ->update(['guest_id' => $lockedSurvivor->id]);
-
-            $documentsMoved = GuestIdentityDocument::query()
-                ->where('property_id', $lockedSurvivor->property_id)
-                ->where('guest_id', $lockedMerged->id)
-                ->update(['guest_id' => $lockedSurvivor->id]);
-
-            $tagIds = $lockedMerged->tags()->pluck('tags.id')->all();
-            $tagsAdded = count($lockedSurvivor->tags()->syncWithoutDetaching($tagIds)['attached']);
-            $lockedMerged->tags()->detach();
-
+            $profileChanges = $this->carryProfile($lockedSurvivor, $lockedMerged);
+            $moved = $this->moveReferences($lockedSurvivor, $lockedMerged);
             $lockedSurvivor->save();
 
-            $lockedMerged->forceFill(array_fill_keys(self::PERSONAL_FIELDS, null))->forceFill([
-                'is_vip' => false,
-                'blacklisted_at' => null,
-                'blacklist_reason' => null,
-                'marketing_consent_at' => null,
-                'merged_into_id' => $lockedSurvivor->id,
-            ])->save();
-
-            Guest::query()
-                ->where('property_id', $lockedSurvivor->property_id)
-                ->where('merged_into_id', $lockedMerged->id)
-                ->update(['merged_into_id' => $lockedSurvivor->id]);
+            $this->markMerged($lockedSurvivor, $lockedMerged);
 
             activity()
                 ->performedOn($lockedSurvivor)
@@ -125,12 +77,8 @@ final class MergeGuests
                 ->withProperties([
                     'property_id' => $lockedSurvivor->property_id,
                     'merged_guest_id' => $lockedMerged->id,
-                    'notes_moved' => $notesMoved,
-                    'documents_moved' => $documentsMoved,
-                    'tags_added' => $tagsAdded,
-                    'fields_filled' => $filled,
-                    'vip_carried' => $vipCarried,
-                    'blacklist_carried' => $blacklistCarried,
+                    ...$moved,
+                    ...$profileChanges,
                 ])
                 ->tap(static function (Activity $activity) use ($lockedSurvivor): void {
                     $activity->property_id = $lockedSurvivor->property_id;
@@ -139,5 +87,74 @@ final class MergeGuests
 
             return true;
         });
+    }
+
+    private function isClosed(Guest $guest): bool
+    {
+        return $guest->anonymized_at !== null || $guest->merged_into_id !== null;
+    }
+
+    /** @return array{fields_filled: list<string>, vip_carried: bool, blacklist_carried: bool} */
+    private function carryProfile(Guest $lockedSurvivor, Guest $lockedMerged): array
+    {
+        $filled = [];
+
+        foreach (self::PERSONAL_FIELDS as $field) {
+            if ($lockedSurvivor->getAttribute($field) === null && $lockedMerged->getAttribute($field) !== null) {
+                $lockedSurvivor->setAttribute($field, $lockedMerged->getAttribute($field));
+                $filled[] = $field;
+            }
+        }
+
+        $vipCarried = $lockedMerged->is_vip && ! $lockedSurvivor->is_vip;
+        $blacklistCarried = $lockedMerged->blacklisted_at !== null && $lockedSurvivor->blacklisted_at === null;
+
+        if ($vipCarried) {
+            $lockedSurvivor->is_vip = true;
+        }
+
+        if ($blacklistCarried) {
+            $lockedSurvivor->blacklisted_at = $lockedMerged->blacklisted_at;
+            $lockedSurvivor->blacklist_reason = $lockedMerged->blacklist_reason;
+        }
+
+        $lockedSurvivor->marketing_consent_at ??= $lockedMerged->marketing_consent_at;
+
+        return ['fields_filled' => $filled, 'vip_carried' => $vipCarried, 'blacklist_carried' => $blacklistCarried];
+    }
+
+    /** @return array{notes_moved: int, documents_moved: int, tags_added: int} */
+    private function moveReferences(Guest $lockedSurvivor, Guest $lockedMerged): array
+    {
+        $notesMoved = GuestNote::query()
+            ->where('guest_id', $lockedMerged->id)
+            ->update(['guest_id' => $lockedSurvivor->id]);
+
+        $documentsMoved = GuestIdentityDocument::query()
+            ->where('property_id', $lockedSurvivor->property_id)
+            ->where('guest_id', $lockedMerged->id)
+            ->update(['guest_id' => $lockedSurvivor->id]);
+
+        $tagIds = $lockedMerged->tags()->pluck('tags.id')->all();
+        $tagsAdded = count($lockedSurvivor->tags()->syncWithoutDetaching($tagIds)['attached']);
+        $lockedMerged->tags()->detach();
+
+        return ['notes_moved' => $notesMoved, 'documents_moved' => $documentsMoved, 'tags_added' => $tagsAdded];
+    }
+
+    private function markMerged(Guest $lockedSurvivor, Guest $lockedMerged): void
+    {
+        $lockedMerged->forceFill(array_fill_keys(self::PERSONAL_FIELDS, null))->forceFill([
+            'is_vip' => false,
+            'blacklisted_at' => null,
+            'blacklist_reason' => null,
+            'marketing_consent_at' => null,
+            'merged_into_id' => $lockedSurvivor->id,
+        ])->save();
+
+        Guest::query()
+            ->where('property_id', $lockedSurvivor->property_id)
+            ->where('merged_into_id', $lockedMerged->id)
+            ->update(['merged_into_id' => $lockedSurvivor->id]);
     }
 }

@@ -10,6 +10,7 @@ use App\Services\Guests\IdentityNumber;
 use Carbon\CarbonImmutable;
 use Database\Factories\Guests\GuestIdentityDocumentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -34,6 +35,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  * @property-read Property $property
  * @property-read Guest $guest
  */
+#[Hidden(['number', 'number_hmac'])]
 #[Fillable(['type', 'number', 'issuing_country_code', 'expires_on'])]
 final class GuestIdentityDocument extends Model implements HasMedia
 {
@@ -57,12 +59,10 @@ final class GuestIdentityDocument extends Model implements HasMedia
      */
     public function registerMediaCollections(): void
     {
-        $disk = (string) config('media-library.disk_name', 'local');
-
         foreach ([self::FRONT_SCAN, self::BACK_SCAN] as $collection) {
             $this->addMediaCollection($collection)
                 ->acceptsMimeTypes(self::SCAN_MIME_TYPES)
-                ->useDisk($disk);
+                ->useDisk('local');
         }
     }
 

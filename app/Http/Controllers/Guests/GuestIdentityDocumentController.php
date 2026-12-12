@@ -104,7 +104,7 @@ final class GuestIdentityDocumentController extends Controller
         $user = $request->user();
         $recordAccess($user, $document);
 
-        return response()->json(['number' => $document->formattedNumber()]);
+        return response()->json(['number' => $document->formattedNumber()])->header('Cache-Control', 'private, no-store');
     }
 
     public function scan(

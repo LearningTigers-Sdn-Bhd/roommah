@@ -57,21 +57,7 @@ final class AnonymizeGuest
                 return false;
             }
 
-            $documents = $locked->documents()->with('media')->get();
-            $filesToDeleteAfterCommit = [];
-
-            foreach ($documents as $document) {
-                $filesToDeleteAfterCommit = [
-                    ...$filesToDeleteAfterCommit,
-                    ...$this->scanStorage->detachForDeferredDeletion($document->media),
-                ];
-
-                GuestIdentityDocument::withoutEvents(static function () use ($document): void {
-                    $document->delete();
-                });
-            }
-
-            $documentsRemoved = $documents->count();
+            $documentsRemoved = $this->removeDocuments($locked);
             $notesRemoved = $locked->notes()->delete();
             $locked->tags()->detach();
 
@@ -84,25 +70,7 @@ final class AnonymizeGuest
                 'anonymized_at' => now(),
             ])->save();
 
-            // Scrub display names on merged aliases so personal data does not survive via redirects or DB rows.
-            $aliases = Guest::query()
-                ->where('property_id', $locked->property_id)
-                ->where('merged_into_id', $locked->id)
-                ->orderBy('id')
-                ->lockForUpdate()
-                ->get();
-
-            $subjectIds = [$locked->id];
-
-            foreach ($aliases as $alias) {
-                $aliasPlaceholder = __('Archived User #:id', ['id' => $alias->id]);
-                $alias->forceFill([
-                    'full_name' => $aliasPlaceholder,
-                    'name_key' => $this->guestName->key($aliasPlaceholder),
-                ])->save();
-                $subjectIds[] = $alias->id;
-            }
-
+            $subjectIds = $this->scrubAliases($locked);
             $this->scrubActivityEntries($locked->getMorphClass(), $subjectIds);
 
             activity()
@@ -113,14 +81,12 @@ final class AnonymizeGuest
                     'property_id' => $locked->property_id,
                     'notes_removed' => $notesRemoved,
                     'documents_removed' => $documentsRemoved,
-                    'aliases_scrubbed' => $aliases->count(),
+                    'aliases_scrubbed' => count($subjectIds) - 1,
                 ])
                 ->tap(static function (Activity $activity) use ($locked): void {
                     $activity->property_id = $locked->property_id;
                 })
                 ->log('Guest anonymized');
-
-            $this->scanStorage->deleteFilesAfterCommit($filesToDeleteAfterCommit);
 
             return true;
         });
@@ -143,5 +109,45 @@ final class AnonymizeGuest
                     $activity->save();
                 }
             });
+    }
+
+    /** @return list<int> */
+    private function scrubAliases(Guest $locked): array
+    {
+        // Scrub display names on merged aliases so personal data does not survive via redirects or DB rows.
+        $aliases = Guest::query()
+            ->where('property_id', $locked->property_id)
+            ->where('merged_into_id', $locked->id)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+
+        $subjectIds = [$locked->id];
+
+        foreach ($aliases as $alias) {
+            $aliasPlaceholder = __('Archived User #:id', ['id' => $alias->id]);
+            $alias->forceFill([
+                'full_name' => $aliasPlaceholder,
+                'name_key' => $this->guestName->key($aliasPlaceholder),
+            ])->save();
+            $subjectIds[] = $alias->id;
+        }
+
+        return $subjectIds;
+    }
+
+    private function removeDocuments(Guest $locked): int
+    {
+        $documents = $locked->documents()->with('media')->get();
+
+        foreach ($documents as $document) {
+            $this->scanStorage->retire($document->media);
+
+            GuestIdentityDocument::withoutEvents(static function () use ($document): void {
+                $document->delete();
+            });
+        }
+
+        return $documents->count();
     }
 }

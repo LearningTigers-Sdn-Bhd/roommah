@@ -10,6 +10,7 @@ use App\Models\Guests\GuestNote;
 use App\Models\Guests\Tag;
 use App\Models\Platform\Activity;
 use App\Services\Guests\GuestName;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -210,6 +211,20 @@ test('tags are reused case-insensitively within a property and never shared acro
     expect($guest->tags->pluck('id')->all())->toContain($existingTag->id)->not->toContain($foreignTag->id)
         ->and($guest->tags)->toHaveCount(2)
         ->and(Tag::query()->where('property_id', $property->id)->count())->toBe(2);
+});
+
+test('a tag inserted after the lookup is reused inside the profile transaction', function () {
+    $property = PropertyTestHelper::createProperty();
+    $inserted = false;
+    DB::listen(function (QueryExecuted $query) use ($property, &$inserted): void {
+        if (! $inserted && str_contains($query->sql, 'from "tags"') && in_array('corporate', $query->bindings, true)) {
+            $inserted = true;
+            Tag::factory()->for($property)->create(['name' => 'Corporate']);
+        }
+    });
+
+    $guest = app(CreateGuest::class)(null, $property, ['full_name' => 'Test Guest'], ['corporate']);
+    expect($inserted)->toBeTrue()->and($guest->tags()->pluck('name')->all())->toBe(['Corporate']);
 });
 
 test('database rejects duplicate tag names within a property ignoring case', function () {

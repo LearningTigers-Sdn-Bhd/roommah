@@ -8,18 +8,21 @@ use App\Models\Guests\Guest;
 use App\Models\Guests\GuestIdentityDocument;
 use App\Models\Platform\Activity;
 use App\Models\Property\PropertySetting;
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Throwable;
 
 final class PurgeExpiredIdentityScans
 {
+    public function __construct(private IdentityScanStorage $storage) {}
+
     /**
      * Delete front and back scan files strictly older than each property's `id_document_retention_days`.
      * Keeps the document row and its encrypted number/HMAC. One property failing does not stop others.
      */
     public function __invoke(): int
     {
+        $this->storage->retryPending();
         $deleted = 0;
 
         PropertySetting::query()
@@ -42,52 +45,47 @@ final class PurgeExpiredIdentityScans
 
     private function purgeProperty(int $propertyId, int $retentionDays): int
     {
-        $documentIds = GuestIdentityDocument::query()
+        $deleted = 0;
+        $cutoff = now()->subDays($retentionDays);
+        $expiredGuestIds = GuestIdentityDocument::query()
             ->where('property_id', $propertyId)
-            ->select('id');
+            ->whereHas('media', fn ($query) => $query
+                ->whereIn('collection_name', [GuestIdentityDocument::FRONT_SCAN, GuestIdentityDocument::BACK_SCAN])
+                ->where('created_at', '<', $cutoff))
+            ->select('guest_id');
 
-        /** @var Collection<int, Media> $expired */
-        $expired = Media::query()
-            ->where('model_type', (new GuestIdentityDocument)->getMorphClass())
-            ->whereIn('model_id', $documentIds)
-            ->whereIn('collection_name', [GuestIdentityDocument::FRONT_SCAN, GuestIdentityDocument::BACK_SCAN])
-            ->where('created_at', '<', now()->subDays($retentionDays))
-            ->get();
+        Guest::query()->where('property_id', $propertyId)->whereIn('id', $expiredGuestIds)
+            ->eachById(function (Guest $guest) use ($cutoff, $retentionDays, &$deleted): void {
+                $deleted += DB::transaction(function () use ($guest, $cutoff, $retentionDays): int {
+                    $locked = Guest::query()->where('property_id', $guest->property_id)->lockForUpdate()->findOrFail($guest->id);
+                    $scans = Media::query()
+                        ->where('model_type', (new GuestIdentityDocument)->getMorphClass())
+                        ->whereIn('model_id', $locked->documents()->select('id'))
+                        ->whereIn('collection_name', [GuestIdentityDocument::FRONT_SCAN, GuestIdentityDocument::BACK_SCAN])
+                        ->where('created_at', '<', $cutoff)
+                        ->get();
 
-        if ($expired->isEmpty()) {
-            return 0;
-        }
+                    if ($scans->isEmpty()) {
+                        return 0;
+                    }
 
-        $documents = GuestIdentityDocument::query()
-            ->whereIn('id', $expired->pluck('model_id')->unique())
-            ->get()
-            ->keyBy('id');
+                    $this->storage->retire($scans);
+                    activity()->performedOn($locked)->event('guest.document_scans_purged')
+                        ->withProperties([
+                            'property_id' => $locked->property_id,
+                            'document_ids' => $scans->pluck('model_id')->unique()->values()->all(),
+                            'scans_deleted' => $scans->count(),
+                            'retention_days' => $retentionDays,
+                        ])
+                        ->tap(static function (Activity $activity) use ($locked): void {
+                            $activity->property_id = $locked->property_id;
+                        })
+                        ->log('Expired ID scans retired');
 
-        $grouped = $expired->groupBy(static fn (Media $media): int => (int) $documents[$media->model_id]->guest_id);
+                    return $scans->count();
+                });
+            });
 
-        foreach ($grouped as $guestId => $scans) {
-            /** @var Collection<int, Media> $scans */
-            foreach ($scans as $media) {
-                $media->delete();
-            }
-
-            $guest = Guest::query()->findOrFail($guestId);
-
-            activity()
-                ->performedOn($guest)
-                ->event('guest.document_scans_purged')
-                ->withProperties([
-                    'property_id' => $propertyId,
-                    'document_ids' => $scans->pluck('model_id')->unique()->values()->all(),
-                    'scans_deleted' => $scans->count(),
-                    'retention_days' => $retentionDays,
-                ])
-                ->tap(static function (Activity $activity) use ($propertyId): void {
-                    $activity->property_id = $propertyId;
-                })
-                ->log('Expired ID scans deleted');
-        }
-
-        return $expired->count();
+        return $deleted;
     }
 }

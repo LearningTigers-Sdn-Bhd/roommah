@@ -50,7 +50,7 @@ final class GuestController extends Controller
         $canViewDocuments = $user->can(PermissionEnum::GuestsViewDocuments->value);
 
         return Inertia::render('guests/index', [
-            'guests' => GuestRowData::collect($guestDirectory->paginate($property, $request, $canViewDocuments), PaginatedDataCollection::class),
+            'guests' => GuestRowData::collect($guestDirectory->paginate($property, $request), PaginatedDataCollection::class),
             'filters' => $guestDirectory->filters($request),
             'sort' => $guestDirectory->resolveSort($request),
             'statuses' => [
@@ -66,6 +66,7 @@ final class GuestController extends Controller
             ],
             'countries' => $canManage ? $this->countryOptions->options() : [],
             'canManage' => $canManage,
+            'canViewDocuments' => $canViewDocuments,
             'canBlacklist' => $user->can(PermissionEnum::GuestsBlacklist->value),
             'canAnonymize' => $user->can(PermissionEnum::GuestsAnonymize->value),
         ]);

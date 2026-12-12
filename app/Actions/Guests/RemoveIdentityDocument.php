@@ -33,7 +33,7 @@ final class RemoveIdentityDocument
             $type = $lockedDoc->type->value;
             $documentId = $lockedDoc->id;
 
-            $filesToDeleteAfterCommit = $this->scanStorage->detachForDeferredDeletion($lockedDoc->media()->get());
+            $this->scanStorage->retire($lockedDoc->media()->get());
 
             GuestIdentityDocument::withoutEvents(static function () use ($lockedDoc): void {
                 $lockedDoc->delete();
@@ -52,8 +52,6 @@ final class RemoveIdentityDocument
                     $activity->property_id = $lockedGuest->property_id;
                 })
                 ->log('Guest ID document removed');
-
-            $this->scanStorage->deleteFilesAfterCommit($filesToDeleteAfterCommit);
 
             return true;
         });

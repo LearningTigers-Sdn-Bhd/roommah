@@ -24,7 +24,7 @@ final class IdentityNumber
      */
     public function mask(string $number): string
     {
-        return '•••• '.substr($number, -4);
+        return strlen($number) <= 4 ? '••••' : '•••• '.substr($number, -4);
     }
 
     /**

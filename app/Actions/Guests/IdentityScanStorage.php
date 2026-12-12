@@ -10,6 +10,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use RuntimeException;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Throwable;
 
@@ -20,87 +21,67 @@ use Throwable;
  */
 final class IdentityScanStorage
 {
+    private const string PENDING_DELETION = 'id_scan_pending_deletion';
+
     public function store(GuestIdentityDocument $document, UploadedFile $file, string $collection): Media
     {
         $extension = $file->guessExtension() ?: $file->getClientOriginalExtension() ?: 'bin';
         $safeExtension = preg_replace('/[^a-z0-9]/i', '', $extension) ?: 'bin';
 
-        return $document->addMedia($file)
-            ->usingFileName(Str::uuid()->toString().'.'.strtolower($safeExtension))
+        $name = Str::uuid()->toString();
+        $media = $document->addMedia($file)
+            ->usingName($name)
+            ->usingFileName($name.'.'.strtolower($safeExtension))
             ->toMediaCollection($collection);
+
+        $path = $media->getPathRelativeToRoot();
+        DB::afterRollBack(fn () => $this->deleteFileFromDisk($media->disk, $path, dirname($path)));
+
+        return $media;
     }
 
     /**
-     * Delete the media DB rows without deleting disk files yet.
+     * Remove files from the live collections immediately. Keep a durable deletion marker
+     * until the disk confirms removal, so a crash after commit can be recovered by the nightly purge.
      *
      * @param  Collection<int, Media>  $mediaItems
-     * @return list<array{disk: string, path: string, directory: string}>
      */
-    public function detachForDeferredDeletion(Collection $mediaItems): array
+    public function retire(Collection $mediaItems): void
     {
-        $files = [];
-
         foreach ($mediaItems as $media) {
-            $path = $media->getPathRelativeToRoot();
-            $files[] = [
-                'disk' => $media->disk,
-                'path' => $path,
-                'directory' => dirname($path),
-            ];
-
-            Media::withoutEvents(static function () use ($media): void {
-                $media->delete();
-            });
+            $media->forceFill(['collection_name' => self::PENDING_DELETION])->save();
+            DB::afterCommit(fn () => $this->finishDeletion($media));
         }
-
-        return $files;
     }
 
-    /**
-     * Schedule physical deletion of replaced or removed scan files after commit.
-     *
-     * @param  list<array{disk: string, path: string, directory: string}>  $files
-     */
-    public function deleteFilesAfterCommit(array $files): void
+    public function retryPending(): void
     {
-        if ($files === []) {
-            return;
-        }
-
-        DB::afterCommit(function () use ($files): void {
-            foreach ($files as $file) {
-                $this->deleteFileFromDisk($file['disk'], $file['path'], $file['directory']);
-            }
-        });
+        Media::query()
+            ->where('model_type', (new GuestIdentityDocument)->getMorphClass())
+            ->where('collection_name', self::PENDING_DELETION)
+            ->eachById(fn (Media $media) => $this->finishDeletion($media));
     }
 
-    /**
-     * Clean up newly uploaded files if the enclosing database transaction fails.
-     *
-     * @param  list<Media>  $createdMedia
-     */
-    public function cleanupOnRollback(array $createdMedia): void
+    private function finishDeletion(Media $media): void
     {
-        foreach ($createdMedia as $media) {
+        try {
             $path = $media->getPathRelativeToRoot();
             $this->deleteFileFromDisk($media->disk, $path, dirname($path));
+            $media->deleteQuietly();
+        } catch (Throwable $exception) {
+            report($exception);
         }
     }
 
     private function deleteFileFromDisk(string $disk, string $path, string $directory): void
     {
-        try {
-            $storage = Storage::disk($disk);
+        $storage = Storage::disk($disk);
+        if ($storage->exists($path) && ! $storage->delete($path)) {
+            throw new RuntimeException('Private identity scan deletion failed.');
+        }
 
-            if ($storage->exists($path)) {
-                $storage->delete($path);
-            }
-
-            if ($directory !== '' && $directory !== '.' && $storage->allFiles($directory) === []) {
-                $storage->deleteDirectory($directory);
-            }
-        } catch (Throwable $exception) {
-            report($exception);
+        if ($directory !== '' && $directory !== '.' && $storage->allFiles($directory) === []) {
+            $storage->deleteDirectory($directory);
         }
     }
 }

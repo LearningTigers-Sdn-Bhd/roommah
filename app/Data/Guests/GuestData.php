@@ -57,21 +57,6 @@ final class GuestData extends Data
     ): self {
         $countries ??= new CountryOptions;
 
-        $primaryDoc = ! $canViewDocuments ? null : (
-            $guest->relationLoaded('documents')
-                ? $guest->documents->first(static fn (GuestIdentityDocument $doc): bool => $doc->hasMedia(GuestIdentityDocument::FRONT_SCAN))
-                : $guest->documents()->with('media')->get()->first(static fn (GuestIdentityDocument $doc): bool => $doc->hasMedia(GuestIdentityDocument::FRONT_SCAN))
-        );
-
-        $photoUrl = $primaryDoc !== null
-            ? route('guests.documents.scan', [
-                'property' => $property ?? $guest->property,
-                'guest' => $guest->id,
-                'document' => $primaryDoc->id,
-                'scan' => 'front',
-            ])
-            : null;
-
         return new self(
             id: $guest->id,
             fullName: $guest->full_name,
@@ -102,7 +87,22 @@ final class GuestData extends Data
                     ->all(),
             ),
             createdAt: $guest->created_at?->toDateString() ?? '',
-            photoUrl: $photoUrl,
+            photoUrl: $canViewDocuments ? self::photoUrl($guest, $property) : null,
         );
+    }
+
+    private static function photoUrl(Guest $guest, ?Property $property): ?string
+    {
+        $guest->loadMissing('documents.media');
+        $primaryDoc = $guest->documents->first(static fn (GuestIdentityDocument $doc): bool => $doc->hasMedia(GuestIdentityDocument::FRONT_SCAN));
+
+        return $primaryDoc !== null
+            ? route('guests.documents.scan', [
+                'property' => $property ?? $guest->property,
+                'guest' => $guest->id,
+                'document' => $primaryDoc->id,
+                'scan' => 'front',
+            ])
+            : null;
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\Staff\PermissionEnum;
 use App\Http\Controllers\Guests\GuestAnonymizeController;
 use App\Http\Controllers\Guests\GuestController;
+use App\Http\Controllers\Guests\GuestDocumentSearchController;
 use App\Http\Controllers\Guests\GuestIdentityDocumentController;
 use App\Http\Controllers\Guests\GuestMatchController;
 use App\Http\Controllers\Guests\GuestMergeController;
@@ -20,6 +21,10 @@ Route::prefix('p/{property:code}/guests')
         Route::get('/', [GuestController::class, 'index'])
             ->middleware('can:'.PermissionEnum::GuestsView->value)
             ->name('index');
+
+        Route::post('document-search', GuestDocumentSearchController::class)
+            ->middleware(['can:'.PermissionEnum::GuestsView->value, 'can:'.PermissionEnum::GuestsViewDocuments->value])
+            ->name('document-search');
 
         Route::post('matches', GuestMatchController::class)
             ->middleware('can:'.PermissionEnum::GuestsView->value)

@@ -6,7 +6,7 @@ namespace App\Actions\Guests;
 
 use App\Models\Guests\Guest;
 use App\Models\Guests\Tag;
-use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 
 final class SyncGuestTags
 {
@@ -18,25 +18,19 @@ final class SyncGuestTags
      */
     public function __invoke(Guest $guest, array $names): void
     {
-        $tagIds = [];
-        $seen = [];
-
+        $unique = [];
         foreach ($names as $name) {
             $name = trim($name);
-
-            if ($name === '') {
-                continue;
+            if ($name !== '') {
+                $unique[mb_strtolower($name)] ??= $name;
             }
+        }
 
-            $lower = mb_strtolower($name);
-
-            if (isset($seen[$lower])) {
-                continue;
-            }
-
-            $seen[$lower] = true;
-            $tag = $this->findOrCreate($guest->property_id, $name, $lower);
-            $tagIds[] = $tag->id;
+        // Acquire unique-index entries in the same order when staff save overlapping tag sets.
+        ksort($unique, SORT_STRING);
+        $tagIds = [];
+        foreach ($unique as $name) {
+            $tagIds[] = $this->findOrCreate($guest->property_id, $name, mb_strtolower($name))->id;
         }
 
         $guest->tags()->sync($tagIds);
@@ -53,21 +47,13 @@ final class SyncGuestTags
             return $existing;
         }
 
-        try {
-            $tag = new Tag(['name' => $name]);
-            $tag->property_id = $propertyId;
-            $tag->save();
+        DB::table('tags')->insertOrIgnore([
+            'property_id' => $propertyId,
+            'name' => $name,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
 
-            return $tag;
-        } catch (QueryException $exception) {
-            if ($exception->getCode() !== '23505') {
-                throw $exception;
-            }
-
-            return Tag::query()
-                ->where('property_id', $propertyId)
-                ->whereRaw('lower(name) = ?', [$lower])
-                ->firstOrFail();
-        }
+        return Tag::query()->where('property_id', $propertyId)->whereRaw('lower(name) = ?', [$lower])->firstOrFail();
     }
 }

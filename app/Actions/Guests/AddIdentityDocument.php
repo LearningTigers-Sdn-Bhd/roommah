@@ -12,8 +12,6 @@ use App\Models\User;
 use App\Services\Guests\IdentityNumber;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Spatie\MediaLibrary\MediaCollections\Models\Media;
-use Throwable;
 
 final class AddIdentityDocument
 {
@@ -32,58 +30,54 @@ final class AddIdentityDocument
         ?UploadedFile $frontScan = null,
         ?UploadedFile $backScan = null,
     ): ?GuestIdentityDocument {
-        /** @var list<Media> $createdMedia */
-        $createdMedia = [];
+        return DB::transaction(function () use ($actor, $guest, $data, $frontScan, $backScan): ?GuestIdentityDocument {
+            $locked = Guest::query()->lockForUpdate()->findOrFail($guest->id);
 
-        try {
-            return DB::transaction(function () use ($actor, $guest, $data, $frontScan, $backScan, &$createdMedia): ?GuestIdentityDocument {
-                $locked = Guest::query()->lockForUpdate()->findOrFail($guest->id);
+            if ($locked->merged_into_id !== null || $locked->anonymized_at !== null) {
+                return null;
+            }
 
-                if ($locked->merged_into_id !== null || $locked->anonymized_at !== null) {
-                    return null;
-                }
+            $normalized = $this->identityNumber->normalize($data->number);
 
-                $normalized = $this->identityNumber->normalize($data->number);
+            $document = new GuestIdentityDocument([
+                'type' => $data->type,
+                'number' => $normalized,
+                'issuing_country_code' => $data->issuingCountryCode ?? $data->type->defaultIssuingCountry(),
+                'expires_on' => $data->expiresOn,
+            ]);
+            $document->property_id = $locked->property_id;
+            $document->guest_id = $locked->id;
+            $document->number_hmac = $this->identityNumber->hmac($locked->property_id, $normalized);
+            $document->save();
 
-                $document = new GuestIdentityDocument([
-                    'type' => $data->type,
-                    'number' => $normalized,
-                    'issuing_country_code' => $data->issuingCountryCode ?? $data->type->defaultIssuingCountry(),
-                    'expires_on' => $data->expiresOn,
-                ]);
-                $document->property_id = $locked->property_id;
-                $document->guest_id = $locked->id;
-                $document->number_hmac = $this->identityNumber->hmac($locked->property_id, $normalized);
-                $document->save();
+            if ($frontScan !== null) {
+                $this->scanStorage->store($document, $frontScan, GuestIdentityDocument::FRONT_SCAN);
+            }
 
-                if ($frontScan !== null) {
-                    $createdMedia[] = $this->scanStorage->store($document, $frontScan, GuestIdentityDocument::FRONT_SCAN);
-                }
+            if ($backScan !== null) {
+                $this->scanStorage->store($document, $backScan, GuestIdentityDocument::BACK_SCAN);
+            }
 
-                if ($backScan !== null) {
-                    $createdMedia[] = $this->scanStorage->store($document, $backScan, GuestIdentityDocument::BACK_SCAN);
-                }
+            $this->logChange($actor, $locked, $document);
 
-                activity()
-                    ->performedOn($locked)
-                    ->causedBy($actor)
-                    ->event('guest.document_added')
-                    ->withProperties([
-                        'property_id' => $locked->property_id,
-                        'document_id' => $document->id,
-                        'type' => $document->type->value,
-                    ])
-                    ->tap(static function (Activity $activity) use ($locked): void {
-                        $activity->property_id = $locked->property_id;
-                    })
-                    ->log('Guest ID document added');
+            return $document;
+        });
+    }
 
-                return $document;
-            });
-        } catch (Throwable $exception) {
-            $this->scanStorage->cleanupOnRollback($createdMedia);
-
-            throw $exception;
-        }
+    private function logChange(?User $actor, Guest $locked, GuestIdentityDocument $document): void
+    {
+        activity()
+            ->performedOn($locked)
+            ->causedBy($actor)
+            ->event('guest.document_added')
+            ->withProperties([
+                'property_id' => $locked->property_id,
+                'document_id' => $document->id,
+                'type' => $document->type->value,
+            ])
+            ->tap(static function (Activity $activity) use ($locked): void {
+                $activity->property_id = $locked->property_id;
+            })
+            ->log('Guest ID document added');
     }
 }
