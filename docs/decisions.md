@@ -30,6 +30,7 @@ Add a row when you choose something another agent must know. Never edit an old r
 
 ## Open questions for the owner
 
-| Question                                                                                                 | Needed by | Used until answered              |
-| -------------------------------------------------------------------------------------------------------- | --------- | -------------------------------- |
-| May one person own or work at two properties with one email? Today an existing account cannot be invited | Phase 20  | No: each owner needs a new email |
+| Question                                                                                                                                          | Needed by | Used until answered                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------- |
+| May one person own or work at two properties with one email? Today an existing account cannot be invited                                          | Phase 20  | No: each owner needs a new email                                                            |
+| Is a single `reservation_views` table with scalar filter columns enough, or should we port estatell's 6 newer multi-value saved-view join tables? | Phase 09  | Single `reservation_views` table with scalar filters; list, counts, and export work cleanly |

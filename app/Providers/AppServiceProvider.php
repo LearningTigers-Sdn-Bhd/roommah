@@ -43,9 +43,11 @@ use App\Models\Rates\RatePlanStayDiscount;
 use App\Models\Reservations\BookingSource;
 use App\Models\Reservations\MarketSegment;
 use App\Models\Reservations\Reservation;
+use App\Models\Reservations\ReservationRemark;
 use App\Models\Reservations\ReservationUnit;
 use App\Models\Reservations\ReservationUnitChild;
 use App\Models\Reservations\ReservationUnitTaxWaiver;
+use App\Models\Reservations\ReservationView;
 use App\Models\Reservations\UnitAddOn;
 use App\Models\Reservations\UnitDayUse;
 use App\Models\Reservations\UnitGuest;
@@ -262,6 +264,8 @@ final class AppServiceProvider extends ServiceProvider
             'booking_source' => BookingSource::class,
             'market_segment' => MarketSegment::class,
             'reservation' => Reservation::class,
+            'reservation_remark' => ReservationRemark::class,
+            'reservation_view' => ReservationView::class,
             'reservation_unit' => ReservationUnit::class,
             'reservation_unit_child' => ReservationUnitChild::class,
             'unit_night' => UnitNight::class,

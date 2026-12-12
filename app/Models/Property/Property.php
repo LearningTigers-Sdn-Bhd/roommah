@@ -19,6 +19,8 @@ use App\Models\Guests\Tag;
 use App\Models\Notifications\PropertyNotificationSetting;
 use App\Models\Platform\Amenity;
 use App\Models\Rates\RatePlan;
+use App\Models\Reservations\Reservation;
+use App\Models\Reservations\ReservationView;
 use App\Models\Rooms\Room;
 use App\Models\Rooms\RoomBlock;
 use App\Models\Rooms\RoomGroup;
@@ -257,6 +259,18 @@ final class Property extends Model implements HasMedia
     public function guests(): HasMany
     {
         return $this->hasMany(Guest::class);
+    }
+
+    /** @return HasMany<Reservation, $this> */
+    public function reservations(): HasMany
+    {
+        return $this->hasMany(Reservation::class);
+    }
+
+    /** @return HasMany<ReservationView, $this> */
+    public function reservationViews(): HasMany
+    {
+        return $this->hasMany(ReservationView::class);
     }
 
     /** @return HasMany<Tag, $this> */

@@ -156,6 +156,14 @@ final class Reservation extends Model implements BillableReservation
         return $this->hasMany(Folio::class);
     }
 
+    /**
+     * @return HasMany<ReservationRemark, $this>
+     */
+    public function remarks(): HasMany
+    {
+        return $this->hasMany(ReservationRemark::class);
+    }
+
     public function reservationId(): int
     {
         return $this->id;
