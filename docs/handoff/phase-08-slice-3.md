@@ -24,7 +24,7 @@
 ## Left out
 
 - `TransferLines`, `CloseFolio`, `ReopenFolio`, `CloseSettledUnitFolio`, `MoveFolioCredit`, `ApplyDiscount`/`RemoveDiscount`, `PostManualBatch`, `SplitLine`, `EditLine`, `FolioStatement`, and folio HTTP routes/pages (Phase 10).
-- Payment recording/refunds/surcharges (Phase 11), city ledger/AR invoices (Phase 19), e-invoice locks (Phase 21), and POS guards (cut list).
+- Payment recording/refunds/surcharges (Phase 10), city ledger/AR invoices (Phase 19), e-invoice locks (Phase 21), and POS guards (cut list).
 
 ## `09-folio-test-cases.md` coverage
 
@@ -34,11 +34,11 @@
 | C12                           | Covered in `LedgerEngineTest.php`                              | Payment-owned lines refused by `ReverseLine` (`payment_line`)                                                                                |
 | D1, D2, D3, D5                | Covered in `LedgerEngineTest.php`                              | Collected tourism tax split onto unit folio vs company folio, SST stays with room, reversing room reverses child tax on unit folio to `0.00` |
 | F1, F6, F7                    | Covered in `LedgerEngineTest.php` + `StayLedgerSchemaTest.php` | Post + reverse + second-reverse refusal, DB trigger blocks UPDATE/DELETE, same-key replay + concurrent two-connection same-key posting       |
-| A1, A2, A6, A8–A14, F2–F5, F8 | Deferred to Phase 09/10/12                                     | Depend on `TransferLines`, `CloseFolio`, `ReopenFolio`, `MoveCharges`, `ApplyDiscount`, `PostManualBatch`, folio pages, or FrontDesk         |
+| A1, A2, A6, A8–A14, F2–F5, F8 | Deferred to Phases 09/10/11                                     | Depend on `TransferLines`, `CloseFolio`, `ReopenFolio`, `MoveCharges`, `ApplyDiscount`, `PostManualBatch`, folio pages, or FrontDesk         |
 | B1–B13                        | Deferred to Phase 19                                           | City ledger, AR invoices, credit notes, company credit control                                                                               |
-| C1–C11                        | Deferred to Phase 11                                           | Payment recording, split payments, refunds, voids, card surcharges, OTA payments                                                             |
+| C1–C11                        | Deferred to Phase 10                                           | Payment recording, split payments, refunds, voids, card surcharges, OTA payments                                                             |
 | D4, D6–D9                     | Deferred to Phases 11/12/15/19                                 | Agent payment schedules, check-in collection, payment proofs, OTA jetty fee                                                                  |
-| E1–E9                         | E7/E8 covered in Slice 4; E1–E6, E9 deferred to Phases 09/12   | FrontDesk check-in/out/cancel/no-show/date changes                                                                                           |
+| E1–E9                         | E7 and the replay part of E8 covered in Slice 4   | The remaining stay changes and checkout workflow belong to Phases 09 and 11                                                                                           |
 
 ## Fixed while porting
 

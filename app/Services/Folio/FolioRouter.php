@@ -23,6 +23,7 @@ final class FolioRouter
     {
         $rule = FolioRoutingRule::query()
             ->where('reservation_id', $unit->unitReservationId())
+            ->whereHas('reservation', static fn ($query) => $query->where('property_id', $unit->unitPropertyId()))
             ->where(static fn ($query) => $query->whereNull('reservation_unit_id')->orWhere('reservation_unit_id', $unit->unitId()))
             ->where(static fn ($query) => $query->whereNull('transaction_code_id')->orWhere('transaction_code_id', $code->id))
             ->where(static fn ($query) => $query->whereNull('category')->orWhere('category', $code->category->value))

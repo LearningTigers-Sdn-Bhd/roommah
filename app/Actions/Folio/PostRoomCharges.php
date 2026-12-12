@@ -6,6 +6,7 @@ namespace App\Actions\Folio;
 
 use App\Enums\Catalogues\SystemTransactionCode;
 use App\Enums\Folio\FolioStatus;
+use App\Exceptions\ActionRefused;
 use App\Models\Catalogues\TransactionCode;
 use App\Models\Folio\Folio;
 use App\Models\Folio\FolioLine;
@@ -41,6 +42,8 @@ final class PostRoomCharges
     {
         try {
             return DB::transaction(fn (): PostingResult => $this->post($actor, $unit, $date));
+        } catch (ActionRefused $refused) {
+            return PostingResult::refused($refused->errorCode, $refused->getMessage());
         } catch (UniqueConstraintViolationException) {
             $night = $this->stays->findNightForUnit($unit->unitId(), $date);
 

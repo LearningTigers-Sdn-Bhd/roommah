@@ -9,6 +9,7 @@ use App\Enums\Reservations\UnitStatus;
 use App\Enums\Rooms\SellUnit;
 use App\Models\Reservations\UnitDayUse;
 use App\Models\Reservations\UnitNight;
+use App\Models\Rooms\Bed;
 use App\Models\Rooms\RoomType;
 use App\Services\Availability\Contracts\OccupancySource;
 use Carbon\CarbonImmutable;
@@ -26,15 +27,28 @@ final class ReservationOccupancySource implements OccupancySource
         CarbonImmutable $lastNight,
     ): array {
         $booked = [];
+        $bedsPerRoom = Bed::query()->whereNull('beds.archived_at')
+            ->join('rooms', 'rooms.id', '=', 'beds.room_id')
+            ->where('rooms.property_id', $propertyId)
+            ->whereIn('rooms.room_type_id', $roomTypeIds)
+            ->groupBy('beds.room_id')
+            ->selectRaw('beds.room_id, count(*) as capacity');
 
         $rows = UnitNight::query()
             ->join('reservation_units', 'reservation_units.id', '=', 'unit_nights.reservation_unit_id')
+            ->join('room_types', 'room_types.id', '=', 'reservation_units.room_type_id')
+            ->leftJoinSub($bedsPerRoom, 'room_bed_capacity', 'room_bed_capacity.room_id', '=', 'unit_nights.room_id')
             ->where('reservation_units.property_id', $propertyId)
             ->whereIn('reservation_units.room_type_id', $roomTypeIds)
             ->whereIn('reservation_units.status', $this->holdingStatuses())
             ->whereBetween('unit_nights.date', [$firstNight->toDateString(), $lastNight->toDateString()])
             ->groupBy('reservation_units.room_type_id', 'unit_nights.date')
-            ->selectRaw('reservation_units.room_type_id as room_type_id, unit_nights.date as night, count(*) as booked')
+            ->selectRaw(
+                'reservation_units.room_type_id as room_type_id, unit_nights.date as night,
+                 sum(CASE WHEN room_types.sell_unit = ? AND unit_nights.room_id IS NOT NULL
+                     THEN coalesce(room_bed_capacity.capacity, 0) ELSE 1 END) as booked',
+                [SellUnit::Bed->value],
+            )
             ->toBase()
             ->get();
 

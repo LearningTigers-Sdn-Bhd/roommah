@@ -24,18 +24,11 @@ use App\Services\Folio\FolioRouter;
 use App\Services\Folio\OpenBusinessDate;
 use App\Services\Folio\ServiceDateRange;
 use App\Services\Staff\StaffProperties;
-use Brick\Math\BigDecimal;
 use Brick\Money\Money;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use InvalidArgumentException;
 
-/**
- * Posts a charge (and its tax child lines) to a unit's routed or specified folio inside one transaction.
- * Locks the unit and the property's open business date row, enforces property-scoped idempotency,
- * and writes nothing on any refusal.
- */
 final class PostCharge
 {
     public function __construct(
@@ -55,10 +48,17 @@ final class PostCharge
             ? ($data->idempotencyKey ?? 'manual:'.Str::uuid())
             : 'addon:'.$data->unitAddOnId;
 
+        if ($actor !== null && ! $this->staffProperties->mayWorkAt($actor, $unit->unitPropertyId())) {
+            return PostingResult::refused(PostingResult::REFUSAL_UNIT_NOT_POSTABLE);
+        }
+
+        if (! $data->hasValidIdempotencyKey()) {
+            return PostingResult::refused(PostingResult::REFUSAL_IDEMPOTENCY_KEY_INVALID);
+        }
+
         try {
             return DB::transaction(fn (): PostingResult => $this->post($actor, $unit, $data, $key));
         } catch (UniqueConstraintViolationException) {
-            // Concurrent same-key write on another unit in the same property raced past the pre-check.
             return $this->replayExisting($unit->unitPropertyId(), $unit->unitReservationId(), $key)
                 ?? PostingResult::refused(PostingResult::REFUSAL_CHARGE_NOT_FOUND);
         }
@@ -68,6 +68,10 @@ final class PostCharge
     {
         $locked = $this->stays->lockUnit($unit->unitId());
         $propertyId = $locked->unitPropertyId();
+
+        if ($propertyId !== $unit->unitPropertyId()) {
+            return PostingResult::refused(PostingResult::REFUSAL_UNIT_NOT_POSTABLE);
+        }
 
         $replayed = $this->replayExisting($propertyId, $locked->unitReservationId(), $key);
 
@@ -81,14 +85,13 @@ final class PostCharge
             return PostingResult::refused(PostingResult::REFUSAL_NO_BUSINESS_DATE);
         }
 
-        if (($actor !== null && ! $this->staffProperties->mayWorkAt($actor, $propertyId))
-            || (! $locked->unitIsCheckedIn() && ! $locked->unitIsCheckedOut())) {
+        if (! $locked->unitIsCheckedIn() && ! $locked->unitIsCheckedOut()) {
             return PostingResult::refused(PostingResult::REFUSAL_UNIT_NOT_POSTABLE);
         }
 
         [$item, $code] = $this->resolveCharge($propertyId, $data);
 
-        if ($code === null || $code->kind !== TransactionKind::Charge || ($data->chargeItemId !== null && $item === null)) {
+        if ($code === null || $code->kind !== TransactionKind::Charge) {
             return PostingResult::refused(PostingResult::REFUSAL_CHARGE_NOT_FOUND);
         }
 
@@ -96,15 +99,15 @@ final class PostCharge
             return PostingResult::refused(PostingResult::REFUSAL_QUANTITY_INVALID);
         }
 
-        if (preg_match('/^\d+(\.\d{1,2})?$/', $data->unitAmount) !== 1 || ! BigDecimal::of($data->unitAmount)->isPositive()) {
+        if (! $data->hasValidAmount()) {
             return PostingResult::refused(PostingResult::REFUSAL_AMOUNT_INVALID);
         }
 
         $property = $locked->unitProperty();
-        $currency = $property->settings !== null ? $property->settings->currency : null;
+        $currency = $property->settings?->currency;
 
         if ($currency === null) {
-            throw new InvalidArgumentException('The property needs settings with a currency to post a charge.');
+            return PostingResult::refused(PostingResult::REFUSAL_MISSING_PRICING_CONFIG, 'Configure the property currency before posting charges.');
         }
         $unitAmount = Money::of($data->unitAmount, $currency);
 
@@ -136,6 +139,11 @@ final class PostCharge
 
         if (! $tax->isCalculated()) {
             return PostingResult::refused((string) $tax->refusalReason);
+        }
+
+        if ($entered->getAmount()->isGreaterThan('9999999999.99')
+            || array_any($tax->taxes, static fn ($tax): bool => $tax->amount->getAmount()->isGreaterThan('9999999999.99'))) {
+            return PostingResult::refused(PostingResult::REFUSAL_AMOUNT_INVALID);
         }
 
         $addOn = $data->unitAddOnId === null ? null : $this->stays->lockAddOnForUnit($locked->unitId(), $data->unitAddOnId);

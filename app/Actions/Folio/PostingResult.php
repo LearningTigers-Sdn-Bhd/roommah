@@ -21,6 +21,8 @@ final readonly class PostingResult
 
     public const string REFUSAL_AMOUNT_INVALID = 'amount_invalid';
 
+    public const string REFUSAL_IDEMPOTENCY_KEY_INVALID = 'idempotency_key_invalid';
+
     public const string REFUSAL_AMOUNT_OVERRIDE_NOT_ALLOWED = 'amount_override_not_allowed';
 
     public const string REFUSAL_UNIT_NOT_ON_FOLIO = 'unit_not_on_folio';

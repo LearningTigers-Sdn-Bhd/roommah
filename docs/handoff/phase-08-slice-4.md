@@ -61,3 +61,13 @@ No security vulnerability advisories found.
 
 - Packages/inclusions (`InclusionAllocator`) will plug into `NightChargeQuote` in Phase 23.
 - City ledger `folio_settled_to_city_ledger` refusal code will plug into `PostCharge`, `PostRoomCharges`, and `PostScheduledAddOns` in Phase 19.
+
+## Audit corrections
+
+- A whole-room booking of a dorm consumes all its active beds in the overnight availability count. The availability regression checks the count against the individually free beds.
+- Concurrent whole-room and bed assignments now lock the same room before checking for conflicts. A two-connection PostgreSQL test covers direct writes as well as the existing last-room claim.
+- Room posting checks that the guest folio is open before writing split taxes. The test verifies both balances stay at zero after refusal and the same posting succeeds after reopening.
+- Reversals lock the open business date before the affected folios, matching posting order. Manual posting verifies staff property access before returning a replay, and reversal checks access before writing. Both refusals have regression assertions.
+- Manual charge keys accept letters, digits, dots, underscores, and hyphens, with an optional `manual:` prefix. Other prefixes and tax-child suffixes are reserved for posting internals. Out-of-range charge amounts return a refusal before inserting ledger rows.
+
+The room assignment lock is installed by a forward migration. Staff routes added in later phases must enforce their own permissions.

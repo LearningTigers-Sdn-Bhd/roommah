@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Actions\Folio;
 
+use App\Enums\Folio\FolioStatus;
+use App\Exceptions\ActionRefused;
 use App\Models\Folio\Folio;
 use App\Models\Folio\FolioLine;
 use App\Models\User;
@@ -49,8 +51,15 @@ final class PostNightLines
             $folio = $targets[$charge->key] ?? $unitFolio ??= ($this->createFolio)($unit->unitReservation(), $unit);
             $taxFolios = [];
 
-            foreach ($index === 0 ? $this->collectedTaxPayer->guestTaxIds($unit, $folio) : [] as $taxId) {
-                $taxFolios[$taxId] = $unitFolio ??= ($this->folioRouter->unitFolio($unit) ?? ($this->createFolio)($unit->unitReservation(), $unit));
+            if ($index === 0) {
+                $guestTaxIds = $this->collectedTaxPayer->guestTaxIds($unit, $folio);
+                $chargedTaxIds = array_map(static fn ($tax): int => $tax->taxId, $charge->tax->taxes);
+                $splitTaxIds = array_intersect($chargedTaxIds, $guestTaxIds);
+
+                if ($splitTaxIds !== []) {
+                    $unitFolio = $this->lockGuestFolio($unit);
+                    $taxFolios = array_fill_keys($splitTaxIds, $unitFolio);
+                }
             }
 
             $discounts = array_map(
@@ -85,5 +94,25 @@ final class PostNightLines
         }
 
         return $result;
+    }
+
+    private function lockGuestFolio(BillableUnit $unit): Folio
+    {
+        $folio = $this->folioRouter->unitFolio($unit);
+
+        if ($folio === null) {
+            return ($this->createFolio)($unit->unitReservation(), $unit);
+        }
+
+        $locked = Folio::query()->where('property_id', $unit->unitPropertyId())->lockForUpdate()->findOrFail($folio->id);
+
+        if ($locked->status !== FolioStatus::Open) {
+            throw ActionRefused::because(
+                'The guest folio is closed. Reopen it before posting room charges.',
+                PostingResult::REFUSAL_FOLIO_NOT_OPEN,
+            );
+        }
+
+        return $locked;
     }
 }

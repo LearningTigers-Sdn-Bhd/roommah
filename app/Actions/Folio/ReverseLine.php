@@ -10,6 +10,7 @@ use App\Models\Folio\FolioLine;
 use App\Models\Platform\Activity;
 use App\Models\User;
 use App\Services\Folio\OpenBusinessDate;
+use App\Services\Staff\StaffProperties;
 use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -23,12 +24,24 @@ final class ReverseLine
 {
     public function __construct(
         private OpenBusinessDate $openBusinessDate,
+        private StaffProperties $staffProperties,
     ) {}
 
     public function __invoke(?User $actor, FolioLine $line): PostingResult
     {
         return DB::transaction(function () use ($actor, $line): PostingResult {
-            $current = FolioLine::query()->findOrFail($line->id);
+            $current = FolioLine::query()->where('property_id', $line->property_id)->findOrFail($line->id);
+
+            if ($actor !== null && ! $this->staffProperties->mayWorkAt($actor, $current->property_id)) {
+                return PostingResult::refused(PostingResult::REFUSAL_FOLIO_NOT_OPEN);
+            }
+
+            $businessDate = $this->openBusinessDate->lockForProperty($current->property_id);
+
+            if ($businessDate === null) {
+                return PostingResult::refused(PostingResult::REFUSAL_NO_BUSINESS_DATE);
+            }
+
             $folioIds = $this->collectAffectedFolioIds($current);
 
             $folios = Folio::query()
@@ -43,12 +56,6 @@ final class ReverseLine
 
             if (! $folio instanceof Folio) {
                 return PostingResult::refused(PostingResult::REFUSAL_FOLIO_NOT_OPEN);
-            }
-
-            $businessDate = $this->openBusinessDate->lockForProperty($folio->property_id);
-
-            if ($businessDate === null) {
-                return PostingResult::refused(PostingResult::REFUSAL_NO_BUSINESS_DATE);
             }
 
             if ($current->parent_line_id !== null) {
@@ -102,7 +109,7 @@ final class ReverseLine
      *
      * @return non-empty-list<FolioLine>
      */
-    public function post(?User $actor, FolioLine $line, string $postingDate, ?string $transferGroupId = null): array
+    private function post(?User $actor, FolioLine $line, string $postingDate, ?string $transferGroupId = null): array
     {
         $group = (string) Str::uuid();
         $reversal = $this->writeReversal($actor, $line, $postingDate, $group, $transferGroupId, null);

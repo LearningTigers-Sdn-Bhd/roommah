@@ -154,7 +154,8 @@ test('bed room types count active beds, whole-room and bed blocks, and whole-roo
     // Whole-room assignment on D2 on 11-05 marks all its beds taken in FreeUnits.
     createOvernightStay($dormType, '2026-11-05', '2026-11-06', UnitStatus::Confirmed, room: $dormB);
     $freeOn05 = $freeUnits->forStay($dormType, Date::parse('2026-11-05'), Date::parse('2026-11-06'));
-    expect(count($freeOn05))->toBe(4);
+    expect($freeOn05)->toHaveCount(4)
+        ->and($availability->availableForStay($dormType, Date::parse('2026-11-05'), Date::parse('2026-11-06')))->toBe(4);
 });
 
 test('day use availability enforces time boundaries, overnight overlaps, blocks, and early vacate', function (): void {

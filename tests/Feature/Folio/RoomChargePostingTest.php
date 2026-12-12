@@ -14,6 +14,7 @@ use App\Enums\Catalogues\SystemTransactionCode;
 use App\Enums\Catalogues\TaxRateType;
 use App\Enums\Catalogues\TransactionCategory;
 use App\Enums\Catalogues\TransactionKind;
+use App\Enums\Folio\FolioStatus;
 use App\Enums\Folio\RoutingRuleSource;
 use App\Models\BusinessDates\BusinessDate;
 use App\Models\Catalogues\ChargeItem;
@@ -208,6 +209,14 @@ test('factory-made stay can be charged, discounted, taxed, routed, replayed, rev
     $balance = app(FolioBalance::class);
     $date = CarbonImmutable::parse('2026-12-12');
 
+    $guestFolio = app(CreateFolio::class)($reservation, $unit);
+    $guestFolio->update(['status' => FolioStatus::Closed]);
+
+    expect($postRoom(null, $unit, $date)->refusal)->toBe(PostingResult::REFUSAL_FOLIO_NOT_OPEN)
+        ->and($balance->forFolio($master))->toBe('0.00')
+        ->and($balance->forFolio($guestFolio))->toBe('0.00');
+
+    $guestFolio->update(['status' => FolioStatus::Open]);
     $posted = $postRoom(null, $unit, $date);
     expect($posted->isRefused())->toBeFalse()
         ->and($posted->replayed)->toBeFalse()

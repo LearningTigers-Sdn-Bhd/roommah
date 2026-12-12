@@ -28,6 +28,7 @@ use App\Models\Property\Property;
 use App\Models\Property\PropertySetting;
 use App\Models\Reservations\Reservation;
 use App\Models\Reservations\ReservationUnit;
+use App\Models\User;
 use App\Services\Catalogues\TaxCalculator;
 use App\Services\Folio\CollectedTaxPayer;
 use App\Services\Folio\FolioBalance;
@@ -224,6 +225,19 @@ test('same idempotency key succeeds across different properties and is refused a
         'property_id' => $ctxA['property']->id,
         'reservation_id' => $otherResA->id,
     ]);
+    $outsider = User::factory()->create();
+    $unauthorizedReplay = $postCharge($outsider, $ctxA['unit'], new NewChargeData(
+        chargeItemId: $ctxA['fnbItem']->id,
+        transactionCodeId: null,
+        description: null,
+        quantity: 1,
+        unitAmount: '35.50',
+        idempotencyKey: 'manual:shared-across-properties',
+    ));
+    expect($unauthorizedReplay->refusal)->toBe(PostingResult::REFUSAL_UNIT_NOT_POSTABLE)
+        ->and($unauthorizedReplay->lines)->toBeEmpty()
+        ->and(app(ReverseLine::class)($outsider, $first->lines[0])->isRefused())->toBeTrue();
+
     $leaked = $postCharge(null, $otherUnitA, new NewChargeData(
         chargeItemId: $ctxA['fnbItem']->id,
         transactionCodeId: null,
@@ -233,6 +247,31 @@ test('same idempotency key succeeds across different properties and is refused a
         idempotencyKey: 'manual:shared-across-properties',
     ));
     expect($leaked->refusal)->toBe(PostingResult::REFUSAL_CHARGE_NOT_FOUND);
+});
+
+test('manual charges refuse invalid request keys and amounts outside the ledger range', function (): void {
+    $ctx = ledgerSetup();
+    $postCharge = app(PostCharge::class);
+
+    foreach ([
+        ['night:1', '10.00', 1, PostingResult::REFUSAL_IDEMPOTENCY_KEY_INVALID],
+        ['manual:charge:tax:1', '10.00', 1, PostingResult::REFUSAL_IDEMPOTENCY_KEY_INVALID],
+        ['manual:charge', '1e99999999', 1, PostingResult::REFUSAL_AMOUNT_INVALID],
+        ['manual:charge', '9999999999.99', 2, PostingResult::REFUSAL_AMOUNT_INVALID],
+    ] as [$key, $amount, $quantity, $refusal]) {
+        $result = $postCharge(null, $ctx['unit'], new NewChargeData(
+            chargeItemId: $ctx['fnbItem']->id,
+            transactionCodeId: null,
+            description: null,
+            quantity: $quantity,
+            unitAmount: $amount,
+            idempotencyKey: $key,
+        ));
+
+        expect($result->refusal)->toBe($refusal);
+    }
+
+    expect(FolioLine::query()->where('property_id', $ctx['property']->id)->exists())->toBeFalse();
 });
 
 test('closed business date refuses posting and reversal, and payment lines cannot be reversed (C12)', function (): void {
@@ -287,9 +326,11 @@ test('routing precedence selects code > category > all, unit-specific over all-u
     $createFolio = app(CreateFolio::class);
     $router = app(FolioRouter::class);
 
+    $unitFolio = $createFolio($ctx['reservation'], $ctx['unit']);
+    expect($router->targetFor($ctx['unit'], $ctx['roomCode'])?->id)->toBe($unitFolio->id);
+
     $master = $createFolio($ctx['reservation'], null);
     $thirdParty = $createFolio->thirdParty($ctx['reservation'], null, $company->id);
-    $unitFolio = $createFolio($ctx['reservation'], $ctx['unit']);
 
     // All-charges rule for all units -> Master.
     FolioRoutingRule::factory()->create([
@@ -344,6 +385,8 @@ test('routing precedence selects code > category > all, unit-specific over all-u
 
     $collected = app(CollectedTaxPayer::class);
     expect($collected->guestTaxIds($ctx['unit'], $master))->toBe([$ttx->id]);
+    $company->update(['pays_collected_taxes' => true]);
+    expect($collected->guestTaxIds($ctx['unit'], $master->refresh()))->toBe([]);
 
     // Post room charge on Master with tourism tax routed to Unit folio, then reverse it: both folios return to 0.00 (D5).
     $taxResult = app(TaxCalculator::class)->calculate($ctx['property'], $ctx['roomCode'], Money::of('200.00', 'MYR'), '1', 'US');
