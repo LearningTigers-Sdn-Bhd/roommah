@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Enums\Catalogues\SystemTransactionCode;
 use App\Enums\Reservations\GuestEmailKey;
 use App\Enums\Staff\DefaultRoleEnum;
 use App\Models\BusinessDates\BusinessDate;
+use App\Models\Catalogues\PropertyBankAccount;
+use App\Models\Catalogues\RoomRevenuePolicy;
 use App\Models\Guests\Guest;
 use App\Models\Platform\Activity;
 use App\Models\Rates\RatePlan;
@@ -13,13 +16,16 @@ use App\Models\Reservations\Reservation;
 use App\Models\Reservations\ReservationUnit;
 use App\Models\Reservations\UnitNight;
 use App\Models\Rooms\RoomType;
+use App\Models\Staff\Role;
 use App\Notifications\Reservations\ReservationGuestNotification;
 use App\Services\Reservations\BookingSummaryBuilder;
 use App\Services\Reservations\ConfirmationLetterBuilder;
 use App\Support\SafePdfFactory;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\QueryException;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Tests\Support\PropertyTestHelper;
 
@@ -68,7 +74,8 @@ test('SafePdfFactory enforces SEC-16 options and strips raw HTML/scripts from Ma
 
     expect($options->isRemoteEnabled())->toBeFalse()
         ->and($options->isPhpEnabled())->toBeFalse()
-        ->and($options->isJavascriptEnabled())->toBeFalse();
+        ->and($options->isJavascriptEnabled())->toBeFalse()
+        ->and(array_keys($options->getAllowedProtocols()))->toBe(['file://', 'data://']);
 
     // Markdown raw HTML & remote img/script tags are stripped
     $sanitized = $factory->renderMarkdown('Hello <script>evil()</script><img src="https://evil.example/x.png"> **bold**');
@@ -95,6 +102,18 @@ test('confirmation letter, booking summary, and list export PDFs enforce permiss
     $this->actingAs($frontDesk)
         ->get(route('reservations.confirmation-letter.pdf', ['property' => $otherProperty, 'reservation' => $s['reservation']]))
         ->assertNotFound();
+
+    $role = Role::query()->create(['property_id' => $s['property']->id, 'name' => 'Reservation details only', 'guard_name' => 'web']);
+    setPermissionsTeamId($s['property']->id);
+    $role->givePermissionTo('reservations.view', 'reservations.manage');
+    $limited = PropertyTestHelper::addStaff($s['property'], $role);
+    $params = ['property' => $s['property'], 'reservation' => $s['reservation']];
+    $this->actingAs($limited)->get(route('reservations.confirmation-letter.pdf', $params))->assertForbidden();
+    $this->get(route('reservations.booking-summary.pdf', $params))->assertForbidden();
+    $this->post(route('reservations.email.send', $params), [
+        'email_key' => GuestEmailKey::BookingSummary->value,
+        'recipient_email' => 'guest@example.com',
+    ])->assertForbidden();
 
     $letterRes = $this->actingAs($frontDesk)
         ->get(route('reservations.confirmation-letter.pdf', ['property' => $s['property'], 'reservation' => $s['reservation']]))
@@ -188,4 +207,56 @@ test('sending reservation guest email dispatches after commit with PDF attachmen
     );
 
     expect(Activity::query()->where('property_id', $s['property']->id)->where('event', 'reservation.email_sent')->exists())->toBeTrue();
+});
+
+test('documents label posted balances and honor cancellation policy and payment detail switches', function (): void {
+    $s = createDocReservation();
+    $manager = PropertyTestHelper::addStaff($s['property'], DefaultRoleEnum::Manager);
+    RoomRevenuePolicy::query()->where('property_id', $s['property']->id)
+        ->where('code', SystemTransactionCode::CancellationRevenue->value)
+        ->update(['text_en' => 'Cancellation terms for this property.']);
+    PropertyBankAccount::factory()->for($s['property'])->create([
+        'bank_name' => 'Example Bank', 'active' => true,
+    ]);
+
+    $summary = app(BookingSummaryBuilder::class);
+    $html = view('pdf.booking-summary', $summary->build($s['property'], $s['reservation']))->render();
+    expect($html)->toContain('Posted balance', 'Scheduled charges may still be due', 'Cancellation terms for this property.', 'Example Bank')
+        ->and(view('pdf.booking-summary', $summary->build($s['property'], $s['reservation'], withoutPrices: true))->render())
+        ->not->toContain('Posted balance', 'Example Bank');
+
+    $this->actingAs($manager)->put(route('reservations.confirmation-letter.update', [
+        'property' => $s['property'], 'reservation' => $s['reservation'],
+    ]), [
+        'body' => 'Thank you for your booking.',
+        'show_cancellation_policy' => false,
+        'show_payment_details' => true,
+    ])->assertSessionHasNoErrors();
+
+    $letter = app(ConfirmationLetterBuilder::class)->build($s['property'], $s['reservation']);
+    expect(view('pdf.confirmation-letter', $letter)->render())->toContain('Example Bank')
+        ->not->toContain('Cancellation terms for this property.');
+});
+
+test('cancellation snapshots and their steps are bound to the same property', function (): void {
+    $s = createDocReservation();
+    $other = PropertyTestHelper::createProperty(live: true);
+    $term = [
+        'reservation_id' => $s['reservation']->id,
+        'charge_mode' => 'percentage',
+        'percent_basis' => 'booked_rate',
+        'applies_to' => 'first_night',
+        'text_en' => 'Example cancellation terms.',
+        'text_ms' => 'Contoh syarat pembatalan.',
+    ];
+
+    expect(fn () => DB::transaction(fn () => DB::table('reservation_cancellation_terms')->insert($term + ['property_id' => $other->id])))
+        ->toThrow(QueryException::class, 'cancellation_terms_reservation_property_fk');
+
+    $termId = DB::table('reservation_cancellation_terms')->insertGetId($term + ['property_id' => $s['property']->id]);
+    $step = ['reservation_cancellation_term_id' => $termId, 'days_before' => 2, 'percent' => '10.00'];
+
+    expect(fn () => DB::transaction(fn () => DB::table('reservation_cancellation_term_steps')->insert($step + ['property_id' => $other->id])))
+        ->toThrow(QueryException::class, 'cancellation_steps_term_property_fk')
+        ->and(DB::table('reservation_cancellation_term_steps')->insert($step + ['property_id' => $s['property']->id]))->toBeTrue();
 });

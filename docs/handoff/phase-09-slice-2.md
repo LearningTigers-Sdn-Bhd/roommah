@@ -69,3 +69,7 @@ No security vulnerability advisories found.
 ## Open
 
 - **Owner decision needed:** Is the simpler single-table `reservation_views` schema (scalar filter columns) enough, or should we port estatell's 6 newer multi-value filter/column join tables? Recorded in `docs/decisions.md`.
+
+## Audit corrections
+
+- CSV and PDF exports require both date boundaries. They return a refusal if the selection exceeds 5,000 rows, so a partial file cannot be mistaken for a complete export.

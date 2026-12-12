@@ -18,6 +18,7 @@ final class BookingSummaryBuilder
     public function __construct(
         private ReservationOverview $overview,
         private PropertyToday $propertyToday,
+        private ReservationDocumentDetails $details,
     ) {}
 
     /**
@@ -41,6 +42,8 @@ final class BookingSummaryBuilder
             'externalReference' => $reservation->external_reference,
             'currency' => (string) ($property->settings->currency ?? 'MYR'),
             'withoutPrices' => $withoutPrices,
+            'cancellationPolicies' => ($setting->show_cancellation_policy ?? true) ? $this->details->cancellationPolicies($property, 'en') : [],
+            'paymentDetails' => ! $withoutPrices && ($setting->show_payment_details ?? true) ? $this->details->paymentDetails($property) : [],
             'staySummary' => $built['staySummary'],
             'money' => $built['money'],
             'units' => $built['units'],

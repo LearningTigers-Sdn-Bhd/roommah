@@ -6,6 +6,7 @@ namespace App\Services\Reservations;
 
 use App\Exceptions\ActionRefused;
 use App\Support\SpreadsheetCell;
+use Brick\Math\BigDecimal;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 
@@ -28,7 +29,7 @@ final class ArrivalImportReader
     ];
 
     /** @var list<string> */
-    private const array REQUIRED_HEADERS = ['res_no', 'guest', 'arrival', 'departure', 'total'];
+    private const array REQUIRED_HEADERS = ['res_no', 'guest', 'arrival', 'departure', 'adults', 'total'];
 
     /** @var array<string, string> */
     private const array EZEE_HEADER_MAP = [
@@ -43,10 +44,17 @@ final class ArrivalImportReader
         'pax' => 'pax',
         'total' => 'total',
         'deposit' => 'deposit',
+        'deposit(rm)' => 'deposit',
+        'rate(rm)' => 'nightly_rate',
+        'nights' => 'nights',
         'company' => 'company',
         'source' => 'source',
+        'business source' => 'source',
         'status' => 'status',
+        'res.type' => 'status',
+        'res. type' => 'status',
         'remarks' => 'notes',
+        'reservation remarks' => 'notes',
         'notes' => 'notes',
     ];
 
@@ -176,8 +184,8 @@ final class ArrivalImportReader
             $ezeeMap = [];
 
             foreach ($normalized as $col => $header) {
-                if (isset(self::EZEE_HEADER_MAP[$header])) {
-                    $ezeeMap[$col] = self::EZEE_HEADER_MAP[$header];
+                if (isset(self::EZEE_HEADER_MAP[$header]) || str_ends_with($header, ' remarks')) {
+                    $ezeeMap[$col] = self::EZEE_HEADER_MAP[$header] ?? $header;
                 }
             }
 
@@ -187,7 +195,7 @@ final class ArrivalImportReader
         }
 
         throw ActionRefused::because(
-            'Could not find required arrival columns (res_no, guest, arrival, departure, total). Download the CSV template and try again.',
+            'Could not find required arrival columns (res_no, guest, arrival, departure, adults, total). Download the CSV template and try again.',
             'missing_headers',
         );
     }
@@ -237,15 +245,39 @@ final class ArrivalImportReader
 
         if (isset($row['ezee_room']) && is_string($row['ezee_room']) && $row['ezee_room'] !== '') {
             if (str_contains($row['ezee_room'], ' - ')) {
-                [$type, $room] = explode(' - ', $row['ezee_room'], 2);
-                $row['room_type'] = trim($type);
+                [$room, $type] = explode(' - ', $row['ezee_room'], 2);
                 $row['room'] = trim($room);
+                $row['room_type'] = trim($type);
             } else {
                 $row['room_type'] = trim($row['ezee_room']);
             }
         }
 
+        $rate = str_replace(',', '', (string) ($row['nightly_rate'] ?? ''));
+        $nights = (string) ($row['nights'] ?? '');
+
+        if (! isset($row['total']) && preg_match('/\A\d{1,10}(\.\d{1,2})?\z/', $rate) === 1
+            && preg_match('/\A[1-9]\d{0,2}\z/', $nights) === 1) {
+            $row['total'] = (string) BigDecimal::of($rate)->multipliedBy((int) $nights)->toScale(2);
+        }
+
+        foreach ($row as $key => $value) {
+            if ($key === 'notes' || str_ends_with($key, ' remarks')) {
+                $this->extractTransport($row, (string) $value);
+            }
+        }
+
         return $row;
+    }
+
+    /** @param array<string, string|int> $row */
+    private function extractTransport(array &$row, string $remarks): void
+    {
+        foreach (['in', 'out'] as $direction) {
+            if (preg_match('/BOAT\s*'.$direction.'(?:\s*TIME)?\s*:\s*(OWN\s*BOAT|\d{1,2}[:.]?\d{2})/i', $remarks, $match) === 1) {
+                $row['boat_'.$direction] = $match[1];
+            }
+        }
     }
 
     /**

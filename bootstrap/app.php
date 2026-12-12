@@ -65,7 +65,7 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->dontReport([ActionRefused::class]);
-        $exceptions->dontFlash(['current_password', 'password', 'password_confirmation', 'number', 'identity_number', 'id_numbers']);
+        $exceptions->dontFlash(['current_password', 'password', 'password_confirmation', 'number', 'identity_number', 'id_numbers', 'guests']);
 
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request): bool => $request->is('api/*') || $request->expectsJson(),

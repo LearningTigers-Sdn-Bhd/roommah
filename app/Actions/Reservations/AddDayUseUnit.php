@@ -104,7 +104,7 @@ final class AddDayUseUnit
             return $refuse(ReservationResult::REFUSAL_AMOUNT_REQUIRED);
         }
 
-        if (! $enteredPrice && $data->overrideTotal !== null) {
+        if ($data->overrideTotal !== null) {
             if (! $this->pricer->hasPermission($actor, $reservation->property_id, PermissionEnum::ReservationsChangePrice)) {
                 return $refuse(ReservationResult::REFUSAL_PRICE_OVERRIDE_NOT_ALLOWED);
             }

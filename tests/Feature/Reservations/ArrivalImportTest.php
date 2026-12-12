@@ -87,15 +87,18 @@ test('arrival import enforces permissions and property isolation', function (): 
         ->assertOk()
         ->assertHeader('content-type', 'text/csv; charset=UTF-8');
 
-    // User with reservations.manage but without reservations.change-price is refused on confirm.
+    // Import creates guest records as well as reservations.
     $frontDesk = PropertyTestHelper::addStaff($s['property'], DefaultRoleEnum::Housekeeping);
     setPermissionsTeamId($s['property']->id);
     $frontDesk->givePermissionTo(PermissionEnum::ReservationsManage->value);
 
-    $this->actingAs($frontDesk)
-        ->postJson(route('reservations.import.store', ['property' => $s['property']]), [
-            'file' => makeCsvUpload($csv),
-        ])
+    $confirm = route('reservations.import.store', ['property' => $s['property']]);
+    $this->actingAs($frontDesk)->postJson($confirm, ['file' => makeCsvUpload($csv)])->assertForbidden();
+
+    setPermissionsTeamId($s['property']->id);
+    $frontDesk->givePermissionTo(PermissionEnum::GuestsManage->value);
+    $this->actingAs($frontDesk->fresh())
+        ->postJson($confirm, ['file' => makeCsvUpload($csv)])
         ->assertStatus(422)
         ->assertJsonPath('error_code', 'price_override_not_allowed');
 
@@ -122,7 +125,7 @@ test('arrival import rejects malformed, unsupported, empty, and oversized files'
 
     $this->actingAs($manager)
         ->postJson(route('reservations.import.preview', ['property' => $s['property']]), [
-            'file' => makeCsvUpload("res_no,guest,arrival,departure,total\n"),
+            'file' => makeCsvUpload("res_no,guest,arrival,departure,adults,total\n"),
         ])
         ->assertStatus(422)
         ->assertJsonPath('error_code', 'empty_file');
@@ -196,8 +199,8 @@ test('arrival import groups related references, skips already-imported rows on r
     expect(Reservation::query()->where('property_id', $s['property']->id)->count())->toBe(1);
 
     // eZee CSV format preview works on a free date.
-    $ezee = "Res. No.,Guest,Room,Arrival,Departure,Pax,Total,Source,Status\n"
-        ."EZ200,Ms. Farah Lee,Deluxe - 101,12/06/2026,13/06/2026,2/1,260.00,Phone,confirmed\n";
+    $ezee = "Res. No.,Guest,Room,Arrival,Departure,Pax,Rate(RM),Nights,Deposit(RM),Business Source,Res.Type\n"
+        ."200,Ms. Farah Lee,101 - Deluxe Room,12/06/2026 03:00:00 PM,14/06/2026 12:00:00 PM,2/1,130.00,2,0.00,Phone,Confirm Booking\n";
 
     $this->actingAs($manager)
         ->postJson(route('reservations.import.preview', ['property' => $s['property']]), [
@@ -209,7 +212,15 @@ test('arrival import groups related references, skips already-imported rows on r
         ->assertJsonPath('preview.rows.0.guest', 'Farah Lee')
         ->assertJsonPath('preview.rows.0.room', '101')
         ->assertJsonPath('preview.rows.0.adults', 2)
-        ->assertJsonPath('preview.rows.0.children', 1);
+        ->assertJsonPath('preview.rows.0.children', 1)
+        ->assertJsonPath('preview.rows.0.arrival_time', '15:00')
+        ->assertJsonPath('preview.rows.0.total', '260.00');
+
+    $this->postJson(route('reservations.import.store', ['property' => $s['property']]), [
+        'file' => makeCsvUpload($ezee),
+    ])->assertCreated();
+
+    expect(Reservation::query()->where('property_id', $s['property']->id)->where('external_reference', '200')->exists())->toBeTrue();
 });
 
 test('arrival import flags duplicate references and explicitly blocks deferred or out-of-scope dependencies', function (): void {
@@ -311,4 +322,19 @@ test('arrival import catches stale previews, sold-out inventory, and rolls back 
 
     expect(Reservation::query()->where('property_id', $s['property']->id)->count())->toBe(1)
         ->and(Guest::query()->where('property_id', $s['property']->id)->count())->toBe($guestsBefore);
+});
+
+test('arrival import reports impossible dates and malformed people and money values before booking', function (): void {
+    $s = setupImportProperty();
+    $manager = PropertyTestHelper::addStaff($s['property'], DefaultRoleEnum::Manager);
+    $csv = "res_no,guest,room_type,arrival,departure,adults,total,source\n"
+        ."BADDATE,Guest A,Deluxe,2026-06-31,2026-07-03,1,200.00,Phone\n"
+        ."BADPAX,Guest B,Deluxe,2026-06-10,2026-06-11,1abc,200.00,Phone\n"
+        ."BADMONEY,Guest C,Deluxe,2026-06-10,2026-06-11,1,99999999999.00,Phone\n";
+
+    $this->actingAs($manager)
+        ->postJson(route('reservations.import.preview', ['property' => $s['property']]), ['file' => makeCsvUpload($csv)])
+        ->assertOk()
+        ->assertJsonPath('preview.can_import', false)
+        ->assertJsonPath('preview.problem_count', 3);
 });

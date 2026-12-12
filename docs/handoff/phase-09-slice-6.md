@@ -67,3 +67,9 @@ No security vulnerability advisories found.
 ## Open
 
 - None for this slice.
+
+## Audit corrections
+
+- Identifying reservation PDFs and the send-email action also require `guests.view`. Company booking summaries sent to guests omit prices and payment instructions.
+- PDFs respect the cancellation and payment detail switches. The booking summary labels the posted ledger balance. With the owner’s approval, projected totals including scheduled charges and taxes move to Phase 10.
+- The audit added the property-scoped cancellation term and step tables. Online confirmation will populate those snapshots when booking-engine support is built.

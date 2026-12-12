@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Changes nightly prices on an open unit (Confirmed or CheckedIn).
- * Uses the audited ledger lock order (open business date -> unit -> folios in ascending ID order)
+ * Uses the audited ledger lock order (unit -> open business date -> folios in ascending ID order)
  * and performs atomic reversal + replacement with fresh idempotency keys on posted nights.
  */
 final class ChangeNightPrice
@@ -54,12 +54,11 @@ final class ChangeNightPrice
 
         try {
             return DB::transaction(function () use ($actor, $unit, $nightIds, $price, $reason, $expectedDifference): NightPriceResult {
-                // Lock open business date FIRST to match audited ReverseLine / PostRoomCharges lock order.
-                $lockedBusinessDate = $this->openBusinessDate->lockForProperty($unit->property_id)?->toDateString();
                 $locked = ReservationUnit::query()->where('property_id', $unit->property_id)->lockForUpdate()->findOrFail($unit->id);
+                $lockedBusinessDate = $this->openBusinessDate->lockForProperty($locked->property_id)?->toDateString();
                 Folio::query()->where('property_id', $locked->property_id)->where('reservation_id', $locked->reservation_id)->orderBy('id')->lockForUpdate()->get();
 
-                $plan = $this->preview->plan($locked, $nightIds, $price, $lockedBusinessDate);
+                $plan = $this->preview->plan($locked, $nightIds, $price, $lockedBusinessDate, forPosting: true);
 
                 if ($plan->isRefused()) {
                     return NightPriceResult::refused((string) $plan->refusal);

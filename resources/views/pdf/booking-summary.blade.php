@@ -54,8 +54,21 @@
             <tr><td><strong>Charged</strong></td><td class="right">{{ $currency }} {{ $money['charged'] }}</td></tr>
             <tr><td><strong>Paid</strong></td><td class="right">{{ $currency }} {{ $money['paid'] }}</td></tr>
             <tr><td><strong>Billed</strong></td><td class="right">{{ $currency }} {{ $money['billed'] }}</td></tr>
-            <tr><td><strong>Balance due</strong></td><td class="right"><strong>{{ $currency }} {{ $money['balance'] }}</strong></td></tr>
+            <tr><td><strong>Posted balance</strong></td><td class="right"><strong>{{ $currency }} {{ $money['balance'] }}</strong></td></tr>
         </table>
+        <p class="meta">The posted balance reflects ledger entries recorded so far. Scheduled charges may still be due.</p>
+    @endif
+    @if($cancellationPolicies !== [])
+        <p><strong>Cancellation policy</strong></p>
+        @foreach($cancellationPolicies as $line)
+            <p>{{ $line }}</p>
+        @endforeach
+    @endif
+    @if($paymentDetails !== [])
+        <p><strong>Payment details</strong></p>
+        @foreach($paymentDetails as $line)
+            <p>{{ $line }}</p>
+        @endforeach
     @endif
 </body>
 </html>

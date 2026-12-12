@@ -20,6 +20,7 @@ use App\Models\Rooms\Room;
 use App\Models\Rooms\RoomType;
 use App\Services\BusinessDates\CurrentBusinessDate;
 use App\Services\BusinessDates\PropertyToday;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -77,7 +78,7 @@ final class ArrivalImportPlanner
             ? []
             : Reservation::query()
                 ->where('property_id', $property->id)
-                ->whereIn('external_reference', $groupNos)
+                ->whereIn(DB::raw('upper(external_reference)'), $groupNos)
                 ->pluck('external_reference')
                 ->map(static fn (string $ref): string => Str::upper($ref))
                 ->all();
@@ -104,14 +105,14 @@ final class ArrivalImportPlanner
         $guest = $this->parser->cleanGuestName($value('guest'));
         $status = Str::lower(Str::squish($value('status')));
 
-        if ($resNo === '') {
-            $problems[] = 'Missing res_no.';
+        if ($groupNo === '' || Str::length($resNo) > 100) {
+            $problems[] = 'Enter a reservation reference with at most 100 characters.';
         } elseif (($context['counts'][$resNo] ?? 0) > 1) {
             $problems[] = sprintf('Duplicate res_no %s in file.', $resNo);
         }
 
-        if ($guest === '') {
-            $problems[] = 'Missing guest.';
+        if ($guest === '' || Str::length($guest) > 150) {
+            $problems[] = 'Enter a guest name with at most 150 characters.';
         }
 
         [$arrival, $arrivalTime] = $this->parser->parseDateTime($value('arrival'));
@@ -121,17 +122,14 @@ final class ArrivalImportPlanner
             $problems[] = 'Missing or unreadable arrival date.';
         }
 
-        if ($departure === null) {
-            $problems[] = 'Missing or unreadable departure date.';
-        } elseif ($arrival !== null && $departure->lte($arrival)) {
-            $problems[] = 'Departure must be after arrival.';
+        if ($departure === null || ($arrival !== null && ($departure->lte($arrival) || $arrival->diffInDays($departure) > 365))) {
+            $problems[] = 'Enter a valid departure within 365 nights after arrival.';
         }
 
-        $adults = $value('adults') === '' ? 1 : (int) $value('adults');
-        $children = max(0, (int) $value('children'));
-
-        if ($adults < 1) {
-            $problems[] = 'At least 1 adult is required.';
+        $adults = (int) $value('adults');
+        $children = (int) $value('children');
+        if (preg_match('/\A[1-9]\d?\z/', $value('adults')) !== 1 || preg_match('/\A\d{0,2}\z/', $value('children')) !== 1) {
+            $problems[] = 'Enter whole-number guest counts with at least one adult.';
         }
 
         $total = $this->parser->parseMoney($value('total'));

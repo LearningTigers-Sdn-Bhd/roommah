@@ -288,6 +288,18 @@ test('group add-on and group price writes are all-or-nothing when one unit is te
     $chargeItem = ChargeItem::query()->where('property_id', $s['property']->id)->active()->firstOrFail();
     $chargeItem->update(['default_amount' => '30.00']);
 
+    $selection = ['unit_ids' => [$units[0]->id, $units[1]->id + 1000]];
+    $this->actingAs($manager)
+        ->post(route('reservations.group.add-ons.store', ['property' => $s['property'], 'reservation' => $reservation]), $selection + [
+            'charge_item_id' => $chargeItem->id,
+        ])->assertNotFound();
+    $this->put(route('reservations.group.price.update', ['property' => $s['property'], 'reservation' => $reservation]), $selection + [
+        'price' => '150.00',
+        'reason' => 'Group rate',
+    ])->assertNotFound();
+    expect($units[0]->addOns()->count())->toBe(0)
+        ->and($units[0]->nights()->firstOrFail()->amount)->toBe('200.00');
+
     // Group add-on fails on unit 2 -> rolls back unit 1 too!
     $this->actingAs($manager)
         ->post(route('reservations.group.add-ons.store', ['property' => $s['property'], 'reservation' => $reservation]), [
@@ -308,4 +320,36 @@ test('group add-on and group price writes are all-or-nothing when one unit is te
         ->assertSessionHasErrors('form');
 
     expect($units[0]->nights()->firstOrFail()->amount)->toBe('200.00');
+});
+
+test('entered day-use prices require the same permission and reason as overrides', function (): void {
+    $s = setupGroupBedDayUse();
+    $manager = PropertyTestHelper::addStaff($s['property'], DefaultRoleEnum::Manager);
+    $frontDesk = PropertyTestHelper::addStaff($s['property'], DefaultRoleEnum::FrontDesk);
+    $booker = Guest::factory()->for($s['property'])->create(['nationality_code' => 'MY']);
+    $payload = [
+        'booking_source_id' => $s['source']->id,
+        'stay_type' => StayType::DayUse->value,
+        'arrival_date' => '2026-12-20',
+        'start_time' => '10:00',
+        'guests' => [['guest_id' => $booker->id, 'stays_in' => 0]],
+        'lines' => [[
+            'room_type_id' => $s['roomType']->id,
+            'rate_plan_id' => $s['roomPlan']->id,
+            'adults' => 2,
+            'hours' => 4,
+            'room_id' => $s['room1']->id,
+            'override_total' => '80.00',
+        ]],
+    ];
+    $store = route('reservations.store', ['property' => $s['property']]);
+
+    $this->actingAs($frontDesk)->post($store, $payload)->assertSessionHasErrors();
+    $this->actingAs($manager)->post($store, $payload)->assertSessionHasErrors();
+    expect(Reservation::query()->where('property_id', $s['property']->id)->count())->toBe(0);
+
+    $payload['lines'][0]['override_reason'] = 'Agreed day-use rate';
+    $this->post($store, $payload)->assertSessionHasNoErrors();
+    $reservation = Reservation::query()->where('property_id', $s['property']->id)->firstOrFail();
+    expect($reservation->units()->firstOrFail()->dayUse()->firstOrFail()->amount)->toBe('80.00');
 });

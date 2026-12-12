@@ -9,6 +9,8 @@ use App\Exceptions\ActionRefused;
 use App\Models\Folio\FolioLine;
 use App\Models\Platform\Activity;
 use App\Models\Reservations\ReservationUnit;
+use App\Models\Reservations\UnitAddOn;
+use App\Models\Reservations\UnitNight;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -48,7 +50,14 @@ final class RemoveUnit
 
             $hasPostedLines = FolioLine::query()
                 ->where('property_id', $locked->property_id)
-                ->whereIn('folio_id', $locked->folios()->select('id'))
+                ->where(static function ($query) use ($locked): void {
+                    $query->whereIn('folio_id', $locked->folios()->select('id'))
+                        ->orWhereMorphedTo('source', $locked)
+                        ->orWhere(static fn ($line) => $line->where('source_type', (new UnitNight)->getMorphClass())
+                            ->whereIn('source_id', $locked->nights()->select('id')))
+                        ->orWhere(static fn ($line) => $line->where('source_type', (new UnitAddOn)->getMorphClass())
+                            ->whereIn('source_id', $locked->addOns()->select('id')));
+                })
                 ->exists();
 
             if ($hasPostedLines) {

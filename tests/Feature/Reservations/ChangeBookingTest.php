@@ -2,8 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Actions\Folio\CreateFolio;
 use App\Actions\Folio\PostRoomCharges;
 use App\Actions\Reservations\ChangeNightPrice;
+use App\Enums\BusinessDates\BusinessDateStatus;
+use App\Enums\Catalogues\SystemTransactionCode;
 use App\Enums\Companies\CompanyStatus;
 use App\Enums\Folio\FolioStatus;
 use App\Enums\Rates\PricingBasis;
@@ -14,6 +17,7 @@ use App\Enums\Reservations\UnitStatus;
 use App\Enums\Staff\DefaultRoleEnum;
 use App\Models\BusinessDates\BusinessDate;
 use App\Models\Catalogues\ChargeItem;
+use App\Models\Catalogues\TransactionCode;
 use App\Models\Companies\Company;
 use App\Models\Folio\Folio;
 use App\Models\Folio\FolioLine;
@@ -31,6 +35,7 @@ use App\Models\Rooms\RoomType;
 use App\Services\Folio\FolioBalance;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\PropertyTestHelper;
 
 function setupEditableReservation(UnitStatus $unitStatus = UnitStatus::Confirmed): array
@@ -226,6 +231,8 @@ test('posted night price correction atomically reverses and replaces with fresh 
         ->assertJsonPath('difference', '-50.00')
         ->assertJsonPath('charged_nights.0', '2026-12-20');
 
+    // Posting and repricing must take the unit lock before the business-date lock.
+    DB::enableQueryLog();
     // Apply correction with matching preview
     $this->actingAs($manager)
         ->put(route('reservations.units.price.update', ['property' => $s['property'], 'reservation' => $s['reservation'], 'unit' => $s['unit']]), [
@@ -235,6 +242,11 @@ test('posted night price correction atomically reverses and replaces with fresh 
             'expected_difference' => '-50.00',
         ])
         ->assertRedirect(route('reservations.show', ['property' => $s['property'], 'reservation' => $s['reservation']]));
+
+    $locks = collect(DB::getQueryLog())->pluck('query')->filter(static fn (string $query): bool => str_contains($query, 'for update') && (str_contains($query, '"reservation_units"') || str_contains($query, '"business_dates"')))->values();
+    DB::disableQueryLog();
+    DB::flushQueryLog();
+    expect($locks[0])->toContain('"reservation_units"')->and($locks[1])->toContain('"business_dates"');
 
     // Verify replacement line uses fresh key, preserves service_date 2026-12-20, posts on open business_date 2026-12-21
     $fixLine = FolioLine::query()
@@ -262,6 +274,11 @@ test('posted night price correction atomically reverses and replaces with fresh 
     expect($refusedClosedDate->isRefused())->toBeTrue()
         ->and($s['night1']->refresh()->amount)->toBe('250.00')
         ->and(app(FolioBalance::class)->forFolio($folio))->toBe('250.00');
+
+    $bd2->update(['status' => BusinessDateStatus::Auditing, 'closed_at' => null]);
+    $refusedAuditing = app(ChangeNightPrice::class)($manager, $s['unit'], [$s['night1']->id], '200.00', 'Another discount');
+    expect($refusedAuditing->refusal)->toBe('no_business_date')
+        ->and($s['night1']->refresh()->amount)->toBe('250.00');
 
     // Reopen business date, close folio -> refuses without partial writes
     $bd2->update(['status' => 'open', 'closed_at' => null]);
@@ -318,4 +335,26 @@ test('party limits, stale party preview, add/remove unit, remarks, and company r
 
     expect($s['reservation']->refresh()->company_id)->toBe($company->id)
         ->and($s['reservation']->routingRules()->count())->toBe(1);
+});
+
+test('a confirmed unit with a charge routed to the master folio cannot be removed', function (): void {
+    $s = setupEditableReservation(UnitStatus::Confirmed);
+    $manager = PropertyTestHelper::addStaff($s['property'], DefaultRoleEnum::Manager);
+    ReservationUnit::factory()->for($s['property'])->for($s['reservation'])->create();
+    $master = app(CreateFolio::class)($s['reservation'], null);
+    $code = TransactionCode::query()->where('property_id', $s['property']->id)
+        ->where('system_key', SystemTransactionCode::RoomRevenue->value)->firstOrFail();
+    FolioLine::factory()->for($master)->create([
+        'property_id' => $s['property']->id,
+        'transaction_code_id' => $code->id,
+        'source_type' => $s['night1']->getMorphClass(),
+        'source_id' => $s['night1']->id,
+    ]);
+
+    $this->actingAs($manager)->delete(route('reservations.units.destroy', [
+        'property' => $s['property'], 'reservation' => $s['reservation'], 'unit' => $s['unit'],
+    ]))->assertSessionHasErrors('form');
+
+    expect($s['unit']->fresh())->not->toBeNull()
+        ->and($s['night1']->fresh())->not->toBeNull();
 });

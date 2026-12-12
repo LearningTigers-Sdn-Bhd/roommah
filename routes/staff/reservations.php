@@ -49,7 +49,7 @@ Route::prefix('p/{property:code}/reservations')
             Route::get('day-use-offers', [BookingQuoteController::class, 'dayUseOffers'])->name('day-use-offers');
             Route::get('import', [ArrivalImportController::class, 'create'])->name('import');
             Route::post('import/preview', [ArrivalImportController::class, 'preview'])->name('import.preview');
-            Route::post('import', [ArrivalImportController::class, 'store'])->name('import.store');
+            Route::post('import', [ArrivalImportController::class, 'store'])->middleware('can:'.PermissionEnum::GuestsManage->value)->name('import.store');
             Route::get('import/template', [ArrivalImportController::class, 'template'])->name('import.template');
         });
 
@@ -58,14 +58,14 @@ Route::prefix('p/{property:code}/reservations')
             ->group(function (): void {
                 Route::middleware('can:'.PermissionEnum::ReservationsView->value)->group(function (): void {
                     Route::get('/', [ReservationPageController::class, 'show'])->name('show');
-                    Route::get('confirmation-letter', [ReservationDocumentController::class, 'confirmationLetter'])->name('confirmation-letter.pdf');
-                    Route::get('booking-summary', [ReservationDocumentController::class, 'bookingSummary'])->name('booking-summary.pdf');
+                    Route::get('confirmation-letter', [ReservationDocumentController::class, 'confirmationLetter'])->middleware('can:'.PermissionEnum::GuestsView->value)->name('confirmation-letter.pdf');
+                    Route::get('booking-summary', [ReservationDocumentController::class, 'bookingSummary'])->middleware('can:'.PermissionEnum::GuestsView->value)->name('booking-summary.pdf');
                 });
 
                 Route::middleware('can:'.PermissionEnum::ReservationsManage->value)->group(function (): void {
                     Route::put('confirmation-letter', [ReservationDocumentController::class, 'updateConfirmationLetter'])->name('confirmation-letter.update');
                     Route::delete('confirmation-letter', [ReservationDocumentController::class, 'resetConfirmationLetter'])->name('confirmation-letter.reset');
-                    Route::post('email', [ReservationDocumentController::class, 'sendEmail'])->name('email.send');
+                    Route::post('email', [ReservationDocumentController::class, 'sendEmail'])->middleware('can:'.PermissionEnum::GuestsView->value)->name('email.send');
                     Route::put('remarks', [ReservationDetailsController::class, 'updateRemarks'])->name('remarks.update');
                     Route::put('company', [ReservationDetailsController::class, 'updateCompany'])->name('company.update');
                     Route::put('group', [ReservationGroupController::class, 'update'])->name('group.update');

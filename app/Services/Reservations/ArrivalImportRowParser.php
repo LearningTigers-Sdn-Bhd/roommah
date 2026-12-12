@@ -51,12 +51,12 @@ final class ArrivalImportRowParser
             return [null, null];
         }
 
-        foreach (['Y-m-d H:i:s', 'Y-m-d H:i', 'd/m/Y H:i', 'Y-m-d', 'd/m/Y', 'd-m-Y'] as $format) {
+        foreach (['Y-m-d H:i:s', 'Y-m-d H:i', 'd/m/Y h:i:s A', 'd/m/Y H:i:s', 'd/m/Y H:i', 'Y-m-d', 'd/m/Y', 'd-m-Y'] as $format) {
             try {
-                $parsed = CarbonImmutable::createFromFormat($format, $raw);
+                $parsed = CarbonImmutable::createFromFormat('!'.$format, $raw);
 
-                if ($parsed !== null) {
-                    $hasTime = str_contains($format, 'H:i');
+                if ($parsed !== null && $parsed->format($format) === $raw) {
+                    $hasTime = str_contains($format, ':i');
 
                     return [$parsed->startOfDay(), $hasTime ? $parsed->format('H:i') : null];
                 }
@@ -75,7 +75,7 @@ final class ArrivalImportRowParser
 
         $clean = str_replace([',', ' '], '', $raw);
 
-        if (preg_match('/^\d+(\.\d{1,2})?$/', $clean) !== 1) {
+        if (preg_match('/\A\d{1,10}(\.\d{1,2})?\z/', $clean) !== 1) {
             return null;
         }
 
@@ -87,9 +87,11 @@ final class ArrivalImportRowParser
      */
     public function matchRoomType(Collection $roomTypes, string $given): ?RoomType
     {
-        $needle = Str::lower(Str::squish($given));
+        $normalize = static fn (string $name): string => Str::squish((string) preg_replace('/[()]|\broom\b/i', ' ', Str::lower($name)));
+        $needle = $normalize($given);
+        $matches = $roomTypes->filter(static fn (RoomType $type): bool => $normalize($type->name) === $needle);
 
-        return $roomTypes->first(static fn (RoomType $type): bool => Str::lower(Str::squish($type->name)) === $needle);
+        return $matches->count() === 1 ? $matches->first() : null;
     }
 
     /**
@@ -138,7 +140,7 @@ final class ArrivalImportRowParser
         array &$dependencies,
         array &$problems,
     ): ArrivalImportOutcome {
-        if (in_array($status, ['cancelled', 'canceled', 'no_show', 'no-show', 'void'], true)) {
+        if (in_array($status, ['cancelled', 'canceled', 'no_show', 'no-show', 'no show', 'void', 'released'], true)) {
             return ArrivalImportOutcome::Skipped;
         }
 
@@ -146,7 +148,7 @@ final class ArrivalImportRowParser
             return ArrivalImportOutcome::AlreadyImported;
         }
 
-        if (in_array($status, ['in_house', 'in-house', 'checked_in', 'checked-in', 'checked_out', 'checked-out', 'departed', 'completed'], true)
+        if (in_array($status, ['in_house', 'in-house', 'checked_in', 'checked-in', 'checked in', 'checked_out', 'checked-out', 'checked out', 'departed', 'completed'], true)
             || ($arrival !== null && $arrival->lt($businessDate))) {
             $dependencies[] = 'legacy_stay_ingestion';
             $problems[] = 'Past or in-house stay requires legacy-stay ingestion (Phase 11) and cannot be imported yet.';
@@ -154,11 +156,15 @@ final class ArrivalImportRowParser
             return ArrivalImportOutcome::BlockedDependency;
         }
 
-        if (in_array($status, ['hold', 'tentative', 'unconfirmed'], true)) {
+        if (in_array($status, ['hold', 'hold confirm booking', 'tentative', 'unconfirmed'], true)) {
             $dependencies[] = 'hold_creation';
-            $problems[] = 'Tentative/hold bookings require the holds workflow (Phase 14) and cannot be imported yet.';
+            $problems[] = 'Tentative/hold bookings require the holds workflow (Phase 16) and cannot be imported yet.';
 
             return ArrivalImportOutcome::BlockedDependency;
+        }
+
+        if (! in_array($status, ['', 'confirmed', 'confirm booking'], true)) {
+            $problems[] = 'Unrecognized reservation status.';
         }
 
         return ArrivalImportOutcome::Booking;

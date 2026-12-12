@@ -32,7 +32,7 @@ enum GuestEmailKey: string
     {
         return match ($this) {
             self::BookingConfirmation => "Dear {guest_name},\n\nThank you for booking with {hotel_name}. Your reservation {reference} for {stay_dates} is confirmed.\n\nWe look forward to welcoming you.",
-            self::BookingSummary => "Dear {guest_name},\n\nPlease find attached your booking summary for reservation {reference} ({stay_dates}) at {hotel_name}.\n\nCurrent balance: {balance}.",
+            self::BookingSummary => "Dear {guest_name},\n\nPlease find attached your booking summary for reservation {reference} ({stay_dates}) at {hotel_name}.\n\nPosted balance: {balance}.",
         };
     }
 

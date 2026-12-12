@@ -46,7 +46,7 @@ Rows that depend on deferred phases or out-of-scope integrations are never silen
 
 - `legacy_stay_ingestion` (Phase 11): rows arriving before the open business date or with `in_house` / `checked_in` / `checked_out` / `departed` / `completed` status.
 - `deposit_posting` (Phase 10): rows with a non-zero `deposit`.
-- `hold_creation` (Phase 14): rows with `hold` / `tentative` / `unconfirmed` status.
+- `hold_creation` (Phase 16): rows with `hold` / `tentative` / `unconfirmed` status.
 - `transportation_boats` (Phase 23): rows with `boat_in` or `boat_out` values.
 - `out_of_scope_integration`: rows referencing cut-list integrations (`bukku`, `loyverse`, `wastays`, `qne`, `pos`).
 - `.xlsx` spreadsheet uploads are deferred until `spatie/simple-excel` is added in Phase 14; CSV uploads (Roommah template and eZee CSV) are supported now.
@@ -57,3 +57,9 @@ Rows that depend on deferred phases or out-of-scope integrations are never silen
 - `vendor/bin/phpstan analyse --memory-limit=1G` — `[OK] No errors`.
 - `php artisan test --compact --parallel` — `837 passed (6145 assertions)`.
 - `composer audit` — `No security vulnerability advisories found.`
+
+## Audit corrections
+
+- Confirmation also requires `guests.manage` because the import creates guest profiles. Concurrent imports of the same property serialize without locking the property row. Room-type locks are taken in ID order across the file.
+- eZee CSV accepts the original nightly rate, nights, deposit, source, and status headers. It reads room-first labels and timed dates and flags boat transport in remarks. Invalid dates, amounts, and occupant counts surface as row errors. All rows of a group must agree on company and booking source.
+- Saved views in Phase 09 use the documented single-table default. Multiple selections in a single saved filter remain an owner decision.

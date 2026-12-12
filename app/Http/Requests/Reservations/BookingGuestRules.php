@@ -33,7 +33,7 @@ final class BookingGuestRules
         }
 
         return [
-            'guests' => ['required', 'array', 'min:1', 'max:20'],
+            'guests' => ['required', 'array', 'list', 'min:1', 'max:20'],
             'guests.*.guest_id' => ['nullable', 'integer', 'min:1'],
             'guests.*.update_profile' => ['nullable', 'boolean'],
             'guests.*.stays_in' => ['nullable', 'integer', 'min:0', 'max:999'],
@@ -81,11 +81,10 @@ final class BookingGuestRules
      */
     private function checkIdentity(Validator $validator, int|string $index, array $tab, bool $canViewDocs): void
     {
-        if (blank($tab['identity_number'] ?? null) || ! empty($tab['guest_id'])) {
+        $key = "guests.{$index}.identity_number";
+        if ($validator->errors()->has($key) || blank($tab['identity_number'] ?? null) || ! empty($tab['guest_id'])) {
             return;
         }
-
-        $key = "guests.{$index}.identity_number";
 
         if (! $canViewDocs) {
             $validator->errors()->add($key, __('You may not add an ID.'));

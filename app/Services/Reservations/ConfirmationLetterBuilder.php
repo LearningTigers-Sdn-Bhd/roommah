@@ -23,6 +23,7 @@ final class ConfirmationLetterBuilder
         private ReservationOverview $overview,
         private PropertyToday $propertyToday,
         private SafePdfFactory $pdfFactory,
+        private ReservationDocumentDetails $details,
     ) {}
 
     /**
@@ -64,6 +65,8 @@ final class ConfirmationLetterBuilder
             'recipientName' => $reservation->booker->full_name,
             'showRecipient' => $custom === null || $custom->show_recipient,
             'showPrices' => ! $hidePrices,
+            'cancellationPolicies' => ($custom->show_cancellation_policy ?? true) ? $this->details->cancellationPolicies($property, $locale) : [],
+            'paymentDetails' => ! $hidePrices && ($custom->show_payment_details ?? false) ? $this->details->paymentDetails($property) : [],
             'bodyHtml' => $bodyHtml,
             'currency' => (string) ($property->settings->currency ?? 'MYR'),
             'staySummary' => $built['staySummary'],

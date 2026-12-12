@@ -37,6 +37,7 @@ One slice is one piece of work, one handoff report and one audit.
 - A refund can never be more than what is left of the payment. Lock the payment row.
 - `FolioStatement`, `MoveChargesPreview` and `ManualFolioPreview` are god files.
 - Preview and the real action must share one calculation, or they will disagree.
+- Build the projected booking-summary total and balance from the folio statement’s posted and scheduled charges, including taxes. Phase 09 documents label the current posted balance separately.
 - Invoice numbers have no gaps and are never reused.
 - `FolioLock` contract lives here. E-invoice uses it in phase 21.
 

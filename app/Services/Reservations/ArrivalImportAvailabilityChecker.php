@@ -31,10 +31,11 @@ final class ArrivalImportAvailabilityChecker
         $demandByTypeAndDate = [];
         $claimedRoomsByDate = [];
         $availabilityCache = [];
+        $groupPayersAndSources = [];
         $updated = [];
 
         foreach ($rows as $row) {
-            if (! $row->outcome->imports() || $row->roomTypeId === null || $row->arrival === null || $row->departure === null) {
+            if (! $row->outcome->imports() || $row->problems !== [] || $row->roomTypeId === null || $row->arrival === null || $row->departure === null) {
                 $updated[] = $row;
 
                 continue;
@@ -58,6 +59,12 @@ final class ArrivalImportAvailabilityChecker
             }
 
             $extraProblems = [];
+            $payerAndSource = [$row->companyId, $row->bookingSourceId];
+            $groupPayersAndSources[$row->groupNo] ??= $payerAndSource;
+            if ($groupPayersAndSources[$row->groupNo] !== $payerAndSource) {
+                $extraProblems[] = 'Rows in the same reservation must use the same company and booking source.';
+            }
+
             $cacheKey = $roomType->id.':'.$arrival->toDateString().':'.$departure->toDateString();
 
             if (! isset($availabilityCache[$cacheKey])) {

@@ -60,3 +60,7 @@ No security vulnerability advisories found.
 ## Open
 
 - None for this slice.
+
+## Audit corrections
+
+- Day-use prices entered without a day-use plan require the same price permission and reason as overrides of an existing day-use quote.

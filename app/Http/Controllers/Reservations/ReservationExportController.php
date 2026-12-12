@@ -13,7 +13,6 @@ use App\Models\Reservations\Reservation;
 use App\Models\User;
 use App\Services\Reservations\ReservationCsvExporter;
 use App\Services\Reservations\ReservationListFilters;
-use App\Services\Reservations\ReservationListQuery;
 use App\Support\SafePdfFactory;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -48,7 +47,6 @@ final class ReservationExportController extends Controller
         Property $property,
         ReservationListFilters $filterParser,
         ReservationCsvExporter $exporter,
-        ReservationListQuery $listQuery,
         SafePdfFactory $pdfFactory,
     ): Response {
         /** @var User $user */
@@ -57,7 +55,7 @@ final class ReservationExportController extends Controller
         $filters = $filterParser->fromRequest($property, $request);
 
         try {
-            $exporter->validateRange($filters);
+            $rows = $exporter->rows($property, $filters, $canViewGuests);
         } catch (ActionRefused $refused) {
             return response()->json([
                 'message' => $refused->getMessage(),
@@ -65,7 +63,7 @@ final class ReservationExportController extends Controller
             ], $refused->status);
         }
 
-        $items = array_values($listQuery->all($property, $filters, $canViewGuests)
+        $items = array_values($rows
             ->map(static fn (Reservation $r): ReservationListItemData => ReservationListItemData::fromModel($r, $canViewGuests))
             ->all());
 

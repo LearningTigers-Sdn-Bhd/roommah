@@ -8,7 +8,6 @@ use App\Exceptions\ActionRefused;
 use App\Models\Reservations\Reservation;
 use App\Models\Reservations\ReservationUnit;
 use App\Models\User;
-use App\Services\Folio\OpenBusinessDate;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -16,10 +15,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class ChangeGroupNightPrice
 {
-    public function __construct(
-        private OpenBusinessDate $openBusinessDate,
-        private ChangeNightPrice $changeNightPrice,
-    ) {}
+    public function __construct(private ChangeNightPrice $changeNightPrice) {}
 
     /**
      * @param  list<int>  $unitIds
@@ -33,8 +29,6 @@ final class ChangeGroupNightPrice
         string $reason,
     ): array {
         return DB::transaction(function () use ($actor, $reservation, $unitIds, $price, $reason): array {
-            $this->openBusinessDate->lockForProperty($reservation->property_id);
-
             $units = $reservation->units()
                 ->where('property_id', $reservation->property_id)
                 ->whereIn('id', $unitIds)
@@ -44,6 +38,10 @@ final class ChangeGroupNightPrice
 
             if ($units->isEmpty()) {
                 throw ActionRefused::because('Select at least one unit of this reservation.', 'no_units_selected');
+            }
+
+            if ($units->count() !== count(array_unique($unitIds))) {
+                throw ActionRefused::because('One or more selected units could not be found for this reservation.', 'unit_not_found', 404);
             }
 
             $changed = 0;

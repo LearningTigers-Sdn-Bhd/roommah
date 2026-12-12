@@ -46,17 +46,18 @@ final class SendReservationGuestEmail
         $departure = (string) ($built['staySummary']['last_departure'] ?? '');
         $currency = (string) ($property->settings->currency ?? 'MYR');
 
+        $withoutPrices = $reservation->company_id !== null;
         $rendered = $this->templates->render($property, $key, [
             'guest_name' => $reservation->booker->full_name,
             'hotel_name' => $property->name,
             'reference' => $reservation->reference,
             'stay_dates' => trim($arrival.' – '.$departure, ' –'),
-            'balance' => $currency.' '.$built['money']['balance'],
+            'balance' => $withoutPrices ? '—' : $currency.' '.$built['money']['balance'],
         ]);
 
         $pdfBytes = $key === GuestEmailKey::BookingConfirmation
             ? $this->pdfFactory->fromView('pdf.confirmation-letter', $this->letterBuilder->build($property, $reservation, $locale))->output()
-            : $this->pdfFactory->fromView('pdf.booking-summary', $this->summaryBuilder->build($property, $reservation))->output();
+            : $this->pdfFactory->fromView('pdf.booking-summary', $this->summaryBuilder->build($property, $reservation, withoutPrices: $withoutPrices))->output();
 
         $filename = sprintf('%s-%s.pdf', $key->value, strtolower($reservation->reference));
         $notification = new ReservationGuestNotification(

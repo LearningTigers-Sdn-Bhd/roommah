@@ -35,6 +35,10 @@ final class AddGroupAddOn
                 throw ActionRefused::because('Select at least one unit of this reservation.', 'no_units_selected');
             }
 
+            if ($units->count() !== count(array_unique($unitIds))) {
+                throw ActionRefused::because('One or more selected units could not be found for this reservation.', 'unit_not_found', 404);
+            }
+
             $count = 0;
 
             foreach ($units as $unit) {

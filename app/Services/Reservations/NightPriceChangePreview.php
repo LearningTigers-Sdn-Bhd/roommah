@@ -6,6 +6,7 @@ namespace App\Services\Reservations;
 
 use App\Actions\Folio\PostingResult;
 use App\Actions\Reservations\NightPriceResult;
+use App\Enums\BusinessDates\BusinessDateStatus;
 use App\Enums\Catalogues\SystemTransactionCode;
 use App\Enums\Catalogues\TransactionKind;
 use App\Enums\Folio\FolioStatus;
@@ -47,7 +48,7 @@ final class NightPriceChangePreview
     /**
      * @param  list<int>  $nightIds
      */
-    public function plan(ReservationUnit $unit, array $nightIds, string $price, ?string $lockedBusinessDate = null): NightPricePlan
+    public function plan(ReservationUnit $unit, array $nightIds, string $price, ?string $lockedBusinessDate = null, bool $forPosting = false): NightPricePlan
     {
         if (! in_array($unit->status, [UnitStatus::Confirmed, UnitStatus::CheckedIn], true)) {
             return NightPricePlan::refused(NightPriceResult::REFUSAL_UNIT_NOT_OPEN);
@@ -92,7 +93,10 @@ final class NightPriceChangePreview
         $businessDate = $lockedBusinessDate;
 
         if ($chargedKeys->isNotEmpty()) {
-            $businessDate ??= $this->currentBusinessDate->date($property)?->toDateString();
+            if (! $forPosting) {
+                $current = $this->currentBusinessDate->get($property);
+                $businessDate = $current?->status === BusinessDateStatus::Open ? $current->date->toDateString() : null;
+            }
 
             if ($businessDate === null) {
                 return NightPricePlan::refused(PostingResult::REFUSAL_NO_BUSINESS_DATE);

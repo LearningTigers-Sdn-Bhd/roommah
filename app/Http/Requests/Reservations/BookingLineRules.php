@@ -21,7 +21,7 @@ final class BookingLineRules
     public function rules(): array
     {
         return [
-            'lines' => ['required', 'array', 'min:1', 'max:20'],
+            'lines' => ['required', 'array', 'list', 'min:1', 'max:20'],
             'lines.*.room_type_id' => ['required', 'integer', 'min:1'],
             'lines.*.rate_plan_id' => ['required', 'integer', 'min:1'],
             'lines.*.adults' => ['required', 'integer', 'min:1', 'max:99'],

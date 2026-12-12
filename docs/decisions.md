@@ -28,6 +28,8 @@ Add a row when you choose something another agent must know. Never edit an old r
 | D-022 | 2026-12-11 | "Tax on tax" is not compounding: every percentage tax uses the same net charge, and inclusive taxes are extracted together.                 | Keeps estatell's order and rounding exact, and one sen is never charged twice                    |
 | D-023 | 2026-12-11 | Changing a property's country or currency after catalogues are seeded is deferred to onboarding (phase 20).                                 | Resetting country-bound taxes, payment methods, charge items and rates belongs to onboarding     |
 
+| D-024 | 2026-12-12 | Phase 09 booking summaries label the posted ledger balance. Phase 10 adds projected balances including scheduled charges and taxes | Owner’s decision during the Reservations audit |
+
 ## Open questions for the owner
 
 | Question                                                                                                                                          | Needed by | Used until answered                                                                         |

@@ -14,6 +14,7 @@ use App\Exceptions\ActionRefused;
 use App\Models\Platform\Activity;
 use App\Models\Property\Property;
 use App\Models\Reservations\BookingSource;
+use App\Models\Rooms\RoomType;
 use App\Models\User;
 use App\Services\Reservations\ArrivalImportPlanner;
 use App\Services\Reservations\ArrivalImportReader;
@@ -42,8 +43,8 @@ final class ImportArrivals
         $read = $this->reader->read($file);
 
         return DB::transaction(function () use ($actor, $property, $read, $restrictionOverrideReason): ArrivalImportResultData {
-            // Lock property row first so concurrent retries of the same file serialize cleanly and never duplicate reservations.
-            Property::query()->whereKey($property->id)->lockForUpdate()->firstOrFail();
+            // Serialize retries without blocking property foreign keys taken by ordinary bookings.
+            DB::selectOne('select pg_advisory_xact_lock(hashtextextended(?, 0))', ['arrival-import:'.$property->id]);
 
             $preview = $this->planner->plan($property, $read['rows'], $read['format']);
 
@@ -76,6 +77,9 @@ final class ImportArrivals
             }
 
             $grouped = $this->groupImportableRows($preview->rows);
+            $roomTypeIds = array_unique(array_column(array_merge(...array_values($grouped)), 'roomTypeId'));
+            RoomType::query()->where('property_id', $property->id)->whereIn('id', $roomTypeIds)
+                ->orderBy('id')->lockForUpdate()->get(['id']);
             $sourceIds = array_values(array_unique(array_filter(array_map(
                 static fn (ArrivalImportRowData $row): ?int => $row->bookingSourceId,
                 $preview->rows,
@@ -97,7 +101,7 @@ final class ImportArrivals
                     throw ActionRefused::because(sprintf('Booking source missing for group %s.', $groupNo), 'booking_source_not_available');
                 }
 
-                $bookingData = $this->buildBookingData($groupNo, $rows, $source, $restrictionOverrideReason);
+                $bookingData = $this->buildBookingData((string) $groupNo, $rows, $source, $restrictionOverrideReason);
                 $result = ($this->createBooking)($actor, $property, $bookingData);
 
                 if ($result->isRefused() || $result->reservation === null) {
@@ -207,7 +211,7 @@ final class ImportArrivals
             guests: $guests,
             picks: $picks,
             externalReference: $groupNo,
-            groupName: count($rows) > 1 ? sprintf('%s (%s)', $first->guest, $groupNo) : null,
+            groupName: count($rows) > 1 ? mb_substr(sprintf('%s (%s)', $first->guest, $groupNo), 0, 150) : null,
             companyId: $first->companyId,
             notes: $notes !== '' ? $notes : null,
         );

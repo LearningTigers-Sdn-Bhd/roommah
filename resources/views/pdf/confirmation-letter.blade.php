@@ -35,9 +35,21 @@
             @if($showPrices)
                 <tr><td>Room total</td><td>{{ $currency }} {{ $money['room_total'] }}</td></tr>
                 <tr><td>Paid</td><td>{{ $currency }} {{ $money['paid'] }}</td></tr>
-                <tr><td>Balance</td><td>{{ $currency }} {{ $money['balance'] }}</td></tr>
+                <tr><td>Posted balance</td><td>{{ $currency }} {{ $money['balance'] }}</td></tr>
             @endif
         </table>
     </div>
+    @if($cancellationPolicies !== [])
+        <p><strong>Cancellation policy</strong></p>
+        @foreach($cancellationPolicies as $line)
+            <p>{{ $line }}</p>
+        @endforeach
+    @endif
+    @if($paymentDetails !== [])
+        <p><strong>Payment details</strong></p>
+        @foreach($paymentDetails as $line)
+            <p>{{ $line }}</p>
+        @endforeach
+    @endif
 </body>
 </html>

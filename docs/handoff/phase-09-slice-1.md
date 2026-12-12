@@ -75,3 +75,7 @@ No security vulnerability advisories found.
 ## Open
 
 - None for this slice.
+
+## Audit corrections
+
+- Booking validation keeps guest tabs out of flashed session input because they can contain identity numbers. The form can retain the entered rows on the client.

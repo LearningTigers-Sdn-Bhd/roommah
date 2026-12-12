@@ -228,6 +228,11 @@ test('export shares filter parity, refuses all-dates or >366 days, and neutraliz
         ->get(route('reservations.export', ['property' => $property, 'filter' => ['stay' => '2026-01-01_2027-06-01']]))
         ->assertUnprocessable();
 
+    foreach (['reservations.export', 'reservations.export.pdf'] as $route) {
+        $this->getJson(route($route, ['property' => $property, 'filter' => ['stay' => '2026-01-01_']]))
+            ->assertUnprocessable()->assertJsonPath('code', 'export_all_dates_refused');
+    }
+
     // Valid range exports exact matching row with formula neutralized
     $response = $this->actingAs($frontDesk)
         ->get(route('reservations.export', ['property' => $property, 'filter' => ['tab' => 'arrivals']]))

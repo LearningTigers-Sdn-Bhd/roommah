@@ -403,3 +403,21 @@ test('malformed ids, wrong field types, and invalid amounts return validation er
         ])
         ->assertUnprocessable();
 });
+
+test('failed booking validation keeps nested identity numbers out of flashed input', function (): void {
+    $property = seedBookingSetup()['property'];
+    $manager = PropertyTestHelper::addStaff($property, DefaultRoleEnum::Manager);
+
+    $this->actingAs($manager)
+        ->post(route('reservations.store', ['property' => $property]), [
+            'arrival_date' => '2026-12-20',
+            'guests' => [['full_name' => 'Sample Guest', 'identity_type' => 'mykad', 'identity_number' => '123456789012']],
+        ])
+        ->assertSessionHasErrors('booking_source_id')
+        ->assertSessionMissing('_old_input.guests')
+        ->assertSessionHas('_old_input.arrival_date', '2026-12-20');
+
+    $this->postJson(route('reservations.store', ['property' => $property]), [
+        'guests' => [['identity_type' => 'mykad', 'identity_number' => ['invalid']]],
+    ])->assertUnprocessable()->assertJsonValidationErrors('guests.0.identity_number');
+});

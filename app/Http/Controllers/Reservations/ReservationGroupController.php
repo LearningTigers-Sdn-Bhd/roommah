@@ -86,6 +86,8 @@ final class ReservationGroupController extends Controller
                 ),
             );
         } catch (ActionRefused $refused) {
+            abort_if($refused->status === 404, 404);
+
             return back()->withErrors(['form' => $refused->getMessage()]);
         }
 
@@ -117,6 +119,8 @@ final class ReservationGroupController extends Controller
                 (string) $validated['reason'],
             );
         } catch (ActionRefused $refused) {
+            abort_if($refused->status === 404, 404);
+
             return back()->withErrors(['form' => $refused->getMessage()]);
         }
 
