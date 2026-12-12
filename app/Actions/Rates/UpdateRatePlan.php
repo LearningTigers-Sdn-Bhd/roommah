@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Rates;
 
 use App\Enums\Rates\Weekday;
+use App\Events\Rates\RatesChanged;
 use App\Exceptions\ActionRefused;
 use App\Models\Platform\Activity;
 use App\Models\Property\Property;
@@ -79,6 +80,14 @@ final class UpdateRatePlan
                         $activity->property_id = $locked->property_id;
                     })
                     ->log('Rate plan updated');
+
+                RatesChanged::dispatch(
+                    $locked->property_id,
+                    now()->toDateString(),
+                    now()->addDays(RatesChanged::PLAN_WINDOW_DAYS)->toDateString(),
+                    null,
+                    $locked->id,
+                );
 
                 return true;
             });

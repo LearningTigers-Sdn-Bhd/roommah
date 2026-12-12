@@ -114,6 +114,18 @@ final class RatePlan extends Model
         return $this->hasMany(RatePlanArrivalWeekday::class);
     }
 
+    /** @return HasMany<RatePlanChildPrice, $this> */
+    public function childPrices(): HasMany
+    {
+        return $this->hasMany(RatePlanChildPrice::class);
+    }
+
+    /** @return HasMany<Rate, $this> */
+    public function rates(): HasMany
+    {
+        return $this->hasMany(Rate::class);
+    }
+
     /** @param  Builder<RatePlan>  $query */
     public function scopeActive(Builder $query): void
     {

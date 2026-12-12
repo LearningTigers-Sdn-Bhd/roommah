@@ -24,8 +24,12 @@ use App\Models\Property\PropertyAgeGroup;
 use App\Models\Property\PropertyGroup;
 use App\Models\Property\PropertyLicence;
 use App\Models\Property\PropertySetting;
+use App\Models\Rates\Rate;
+use App\Models\Rates\RateHourPrice;
+use App\Models\Rates\RateOccupancyPrice;
 use App\Models\Rates\RatePlan;
 use App\Models\Rates\RatePlanArrivalWeekday;
+use App\Models\Rates\RatePlanChildPrice;
 use App\Models\Rooms\Bed;
 use App\Models\Rooms\Room;
 use App\Models\Rooms\RoomBlock;
@@ -200,8 +204,12 @@ final class AppServiceProvider extends ServiceProvider
             'property_bank_account' => PropertyBankAccount::class,
             'room_revenue_policy' => RoomRevenuePolicy::class,
             'bed' => Bed::class,
+            'rate' => Rate::class,
+            'rate_hour_price' => RateHourPrice::class,
+            'rate_occupancy_price' => RateOccupancyPrice::class,
             'rate_plan' => RatePlan::class,
             'rate_plan_arrival_weekday' => RatePlanArrivalWeekday::class,
+            'rate_plan_child_price' => RatePlanChildPrice::class,
             'room' => Room::class,
             'room_block' => RoomBlock::class,
             'room_group' => RoomGroup::class,
