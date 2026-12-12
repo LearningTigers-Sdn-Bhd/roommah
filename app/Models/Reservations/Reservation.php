@@ -1,0 +1,157 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models\Reservations;
+
+use App\Enums\Reservations\BillingMode;
+use App\Enums\Reservations\CollectedTaxesPayer;
+use App\Enums\Reservations\ReservationStatus;
+use App\Models\Companies\Company;
+use App\Models\Folio\Folio;
+use App\Models\Folio\FolioRoutingRule;
+use App\Models\Guests\Guest;
+use App\Models\Property\Property;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Database\Factories\Reservations\ReservationFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * One booking of a property containing one or more reservation units (a room or a bed each).
+ *
+ * @property int $id
+ * @property int $property_id
+ * @property string $reference
+ * @property string $short_code
+ * @property ReservationStatus $status
+ * @property int $booker_guest_id
+ * @property int|null $company_id
+ * @property string|null $group_name
+ * @property BillingMode $billing_mode
+ * @property CollectedTaxesPayer|null $collected_taxes_payer
+ * @property int $booking_source_id
+ * @property int|null $sales_person_id
+ * @property int|null $market_segment_id
+ * @property string|null $external_reference
+ * @property string|null $notes
+ * @property int|null $created_by
+ * @property CarbonImmutable|null $cancellation_requested_at
+ * @property int|null $cancellation_requested_by
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
+ */
+#[Fillable([
+    'booker_guest_id', 'company_id', 'group_name', 'billing_mode', 'collected_taxes_payer',
+    'booking_source_id', 'sales_person_id', 'market_segment_id', 'external_reference', 'notes',
+])]
+final class Reservation extends Model
+{
+    /** @use HasFactory<ReservationFactory> */
+    use HasFactory;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'status' => ReservationStatus::class,
+            'billing_mode' => BillingMode::class,
+            'collected_taxes_payer' => CollectedTaxesPayer::class,
+            'cancellation_requested_at' => 'datetime',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<Property, $this>
+     */
+    public function property(): BelongsTo
+    {
+        return $this->belongsTo(Property::class);
+    }
+
+    /**
+     * @return BelongsTo<BookingSource, $this>
+     */
+    public function bookingSource(): BelongsTo
+    {
+        return $this->belongsTo(BookingSource::class)->withTrashed();
+    }
+
+    /**
+     * @return BelongsTo<Guest, $this>
+     */
+    public function booker(): BelongsTo
+    {
+        return $this->belongsTo(Guest::class, 'booker_guest_id');
+    }
+
+    /**
+     * @return BelongsTo<Company, $this>
+     */
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function salesPerson(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'sales_person_id');
+    }
+
+    /**
+     * @return BelongsTo<MarketSegment, $this>
+     */
+    public function marketSegment(): BelongsTo
+    {
+        return $this->belongsTo(MarketSegment::class)->withTrashed();
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function cancellationRequester(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cancellation_requested_by');
+    }
+
+    /**
+     * @return HasMany<ReservationUnit, $this>
+     */
+    public function units(): HasMany
+    {
+        return $this->hasMany(ReservationUnit::class);
+    }
+
+    /**
+     * @return HasMany<FolioRoutingRule, $this>
+     */
+    public function routingRules(): HasMany
+    {
+        return $this->hasMany(FolioRoutingRule::class);
+    }
+
+    /**
+     * @return HasMany<Folio, $this>
+     */
+    public function folios(): HasMany
+    {
+        return $this->hasMany(Folio::class);
+    }
+}

@@ -16,10 +16,15 @@ use App\Models\Catalogues\RoomRevenuePolicyStep;
 use App\Models\Catalogues\Tax;
 use App\Models\Catalogues\TransactionCode;
 use App\Models\Catalogues\TransactionCodeVersion;
+use App\Models\Companies\Company;
+use App\Models\Folio\Folio;
+use App\Models\Folio\FolioLine;
+use App\Models\Folio\FolioRoutingRule;
 use App\Models\Guests\Guest;
 use App\Models\Guests\GuestIdentityDocument;
 use App\Models\Guests\GuestNote;
 use App\Models\Guests\Tag;
+use App\Models\Payments\Payment;
 use App\Models\Platform\Amenity;
 use App\Models\Platform\AmenityCategory;
 use App\Models\Platform\PlatformSetting;
@@ -35,6 +40,16 @@ use App\Models\Rates\RatePlan;
 use App\Models\Rates\RatePlanArrivalWeekday;
 use App\Models\Rates\RatePlanChildPrice;
 use App\Models\Rates\RatePlanStayDiscount;
+use App\Models\Reservations\BookingSource;
+use App\Models\Reservations\MarketSegment;
+use App\Models\Reservations\Reservation;
+use App\Models\Reservations\ReservationUnit;
+use App\Models\Reservations\ReservationUnitChild;
+use App\Models\Reservations\ReservationUnitTaxWaiver;
+use App\Models\Reservations\UnitAddOn;
+use App\Models\Reservations\UnitDayUse;
+use App\Models\Reservations\UnitGuest;
+use App\Models\Reservations\UnitNight;
 use App\Models\Rooms\Bed;
 use App\Models\Rooms\Room;
 use App\Models\Rooms\RoomBlock;
@@ -228,6 +243,21 @@ final class AppServiceProvider extends ServiceProvider
             'guest_identity_document' => GuestIdentityDocument::class,
             'guest_note' => GuestNote::class,
             'tag' => Tag::class,
+            'company' => Company::class,
+            'booking_source' => BookingSource::class,
+            'market_segment' => MarketSegment::class,
+            'reservation' => Reservation::class,
+            'reservation_unit' => ReservationUnit::class,
+            'reservation_unit_child' => ReservationUnitChild::class,
+            'unit_night' => UnitNight::class,
+            'unit_guest' => UnitGuest::class,
+            'unit_add_on' => UnitAddOn::class,
+            'unit_day_use' => UnitDayUse::class,
+            'reservation_unit_tax_waiver' => ReservationUnitTaxWaiver::class,
+            'folio' => Folio::class,
+            'folio_line' => FolioLine::class,
+            'folio_routing_rule' => FolioRoutingRule::class,
+            'payment' => Payment::class,
         ]);
 
         DB::prohibitDestructiveCommands(
