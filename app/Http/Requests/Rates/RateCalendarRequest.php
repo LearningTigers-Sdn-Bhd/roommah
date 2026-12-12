@@ -30,7 +30,7 @@ final class RateCalendarRequest extends FormRequest
         return [
             'from' => ['nullable', 'required_with:to', 'string', 'date_format:Y-m-d'],
             'to' => [
-                'nullable', 'string', 'date_format:Y-m-d',
+                'bail', 'nullable', 'string', 'date_format:Y-m-d',
                 function (string $attribute, mixed $value, Closure $fail): void {
                     $from = $this->input('from');
 

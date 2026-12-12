@@ -69,6 +69,7 @@ final class RestrictionCheck
         }
 
         $allowedDays = RatePlanArrivalWeekday::query()
+            ->whereRelation('ratePlan', 'property_id', $propertyId)
             ->where('rate_plan_id', $ratePlanId)
             ->get()
             ->map(static fn (RatePlanArrivalWeekday $row): Weekday => $row->weekday)

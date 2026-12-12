@@ -57,7 +57,7 @@ final class SaveRateCalendarChangesRequest extends FormRequest
                 $prefix.'.amount' => [($isDayUse || $isDerived) ? 'prohibited' : 'nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
                 $prefix.'.occupancy' => [($isDayUse || $isDerived) ? 'prohibited' : 'nullable', 'array'],
                 $prefix.'.occupancy.*.adults' => [
-                    'required', 'integer', 'min:1', 'max:50',
+                    'required', 'integer', 'min:1', 'max:50', 'distinct',
                     function (string $attribute, mixed $value, Closure $fail) use ($maxAdults, $roomTypeId): void {
                         $limit = $roomTypeId !== null ? (int) ($maxAdults[$roomTypeId] ?? 0) : 0;
 

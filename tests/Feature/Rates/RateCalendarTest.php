@@ -116,6 +116,29 @@ test('calendar range defaults to 14 days, caps at 62 days, and rejects invalid r
         ->assertSessionHasErrors('to');
 });
 
+test('both calendar pages validate an unreadable end date', function () {
+    [$owner, $property, $plan] = calendarFixture();
+    $range = ['from' => '2026-10-01', 'to' => 'abc'];
+    $this->actingAs($owner);
+    foreach ([
+        route('rates.calendar', [$property->code, ...$range]),
+        route('settings.rate-plans.saved-prices.show', [$property->code, $plan, ...$range]),
+    ] as $url) {
+        $this->getJson($url)->assertUnprocessable()->assertJsonValidationErrors('to');
+    }
+});
+
+test('calendar validates duplicate adult counts within each cell before writing the batch', function () {
+    [$owner, $property, $plan, $room] = calendarFixture();
+    $cell = ['room_type_id' => $room->id, 'rate_plan_id' => $plan->id, 'amount' => '100', 'occupancy' => [['adults' => 2, 'amount' => '120']]];
+    $changes = [['date' => '2026-10-05', ...$cell], ['date' => '2026-10-06', ...$cell]];
+    $changes[1]['occupancy'][] = ['adults' => 2, 'amount' => '130'];
+    $this->actingAs($owner)->putJson(route('rates.calendar.changes', $property->code), ['changes' => $changes])
+        ->assertUnprocessable()->assertJsonValidationErrors('changes.1.occupancy.1.adults')
+        ->assertJsonMissingValidationErrors('changes.0.occupancy.0.adults');
+    expect($plan->rates()->count())->toBe(0);
+});
+
 test('calendar changes distinguish omitted, explicit clear, and explicit zero, refuse derived price writes, and roll back atomically without emitting RatesChanged', function () {
     [$owner, $property, $parent, $roomType] = calendarFixture();
     $derived = RatePlan::factory()->for($property)->derivedFrom($parent, RateDerivation::Percent, '-10.00')->create(['name' => 'Member']);

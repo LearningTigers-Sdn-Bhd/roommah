@@ -9,11 +9,14 @@ use App\Models\Platform\Activity;
 use App\Models\Property\Property;
 use App\Models\Rates\RatePlan;
 use App\Models\User;
+use App\Services\Rates\DerivedRatePlans;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 final class RestoreRatePlan
 {
+    public function __construct(private DerivedRatePlans $derivedPlans) {}
+
     /**
      * Bring an archived plan back at the end of the active list.
      */
@@ -32,12 +35,19 @@ final class RestoreRatePlan
                 }
 
                 if ($locked->parent_rate_plan_id !== null) {
-                    $parent = RatePlan::query()->find($locked->parent_rate_plan_id);
+                    $parent = RatePlan::query()->where('property_id', $locked->property_id)->find($locked->parent_rate_plan_id);
 
                     if ($parent === null || $parent->archived_at !== null) {
                         throw ActionRefused::because(
                             __(':name follows an archived plan. Restore its parent plan first.', ['name' => $locked->name]),
                             'parent_rate_plan_archived',
+                        );
+                    }
+
+                    if (! $this->derivedPlans->eligibleParents($locked)->contains('id', $parent->id)) {
+                        throw ActionRefused::because(
+                            __('Restore the parent’s independent pricing and room-type coverage before restoring this plan.'),
+                            'parent_ineligible',
                         );
                     }
                 }

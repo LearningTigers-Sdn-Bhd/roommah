@@ -330,6 +330,7 @@ test('room type creation, sell unit change, and restore reconcile rate plan link
     RatePlan::factory()->for($property)->dayUse()->create(['position' => 2]);
     $perBed = RatePlan::factory()->for($property)->perBed()->create(['position' => 3]);
     $perRoom = RatePlan::factory()->for($property)->create(['position' => 4]);
+    RatePlan::factory()->for($property)->derivedFrom($perRoom, RateDerivation::Percent, '-10')->create(['position' => 0]);
 
     $this->actingAs($owner)
         ->post(route('rooms.room-types.store', $property->code), [

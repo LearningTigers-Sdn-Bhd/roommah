@@ -40,6 +40,7 @@ final class ReconcileRoomTypeRatePlans
                 ->where('property_id', $locked->property_id)
                 ->active()
                 ->nightly()
+                ->whereNull('parent_rate_plan_id')
                 ->ordered()
                 ->get()
                 ->first(static fn (RatePlan $ratePlan): bool => $ratePlan->pricing_basis->fits($locked->sell_unit));

@@ -236,6 +236,9 @@ test('restrictions check exact dates including checkout-only stop-sell off-by-on
     ])
         ->and($check->violations($property->id, $plan->id, $roomType->id, Date::parse('2026-10-05'), Date::parse('2026-10-12')))->toContain('Max stay 5 nights.');
 
+    [$otherProperty, , $otherRoom] = quoteFixture();
+    expect($check->violations($otherProperty->id, $plan->id, $otherRoom->id, Date::parse('2026-10-05'), Date::parse('2026-10-07')))->toBe([]);
+
     // Checkout-only stop-sell fixture: stop_sell on checkout date (2026-10-22) must NOT block a 2026-10-20..2026-10-22 stay!
     $plan->arrivalWeekdays()->delete();
     addNightRate($plan, $roomType, '2026-10-20', '150.00');

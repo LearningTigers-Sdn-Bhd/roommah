@@ -49,6 +49,23 @@ function derivedFixture(array $parentAttributes = [], bool $bed = false): array
     return [$owner, $property, $parent, $roomType];
 }
 
+test('restoring a follower rechecks the parent and its room coverage', function (bool $changeParent) {
+    [$owner, $property, $parent, $room] = derivedFixture();
+    $root = RatePlan::factory()->for($property)->create();
+    $root->roomTypes()->attach($room);
+    $follower = app(CreateDerivedRatePlan::class)($owner, $parent, 'Member', RateDerivation::Percent, '-10', [$room->id]);
+    app(ArchiveRatePlan::class)($owner, $follower);
+
+    if ($changeParent) {
+        app(SaveRatePlanDerivation::class)($owner, $parent, $root->id, RateDerivation::Percent, '-5');
+    } else {
+        $parent->roomTypes()->detach($room);
+    }
+
+    $this->actingAs($owner)->postJson(route('settings.rate-plans.restore', [$property->code, $follower->id]))->assertUnprocessable();
+    expect($follower->refresh()->archived_at)->not->toBeNull();
+})->with([true, false]);
+
 function derivedQuoteTotal(RatePlan $plan, RoomType $roomType, int $adults = 2, array $childAges = [], int $beds = 1, string $arrival = '2026-11-02', string $departure = '2026-11-03'): string
 {
     $quote = app(RateQuoteService::class)->quote(new RateQuoteRequest(
