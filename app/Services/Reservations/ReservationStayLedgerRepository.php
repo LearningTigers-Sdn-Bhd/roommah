@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Reservations;
 
 use App\Enums\Reservations\UnitStatus;
+use App\Models\Guests\Guest;
+use App\Models\Reservations\Reservation;
 use App\Models\Reservations\ReservationUnit;
 use App\Models\Reservations\ReservationUnitTaxWaiver;
 use App\Models\Reservations\UnitAddOn;
@@ -21,6 +23,24 @@ final class ReservationStayLedgerRepository implements StayLedgerRepository
     public function lockUnit(int $unitId): BillableUnit
     {
         return ReservationUnit::query()->lockForUpdate()->findOrFail($unitId);
+    }
+
+    public function findUnitForReservation(int $reservationId, int $unitId): ?BillableUnit
+    {
+        return ReservationUnit::query()
+            ->where('reservation_id', $reservationId)
+            ->find($unitId);
+    }
+
+    public function bookerNationalityCode(int $reservationId): ?string
+    {
+        $guestId = Reservation::query()->whereKey($reservationId)->value('booker_guest_id');
+
+        if ($guestId === null) {
+            return null;
+        }
+
+        return Guest::query()->whereKey((int) $guestId)->value('nationality_code');
     }
 
     public function lockAddOnForUnit(int $unitId, int $addOnId): ?BillableAddOn

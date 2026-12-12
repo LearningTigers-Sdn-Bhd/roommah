@@ -13,6 +13,10 @@ interface StayLedgerRepository
 {
     public function lockUnit(int $unitId): BillableUnit;
 
+    public function findUnitForReservation(int $reservationId, int $unitId): ?BillableUnit;
+
+    public function bookerNationalityCode(int $reservationId): ?string;
+
     public function lockAddOnForUnit(int $unitId, int $addOnId): ?BillableAddOn;
 
     public function nationalityForUnit(BillableUnit $unit): ?string;

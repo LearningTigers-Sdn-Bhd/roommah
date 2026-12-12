@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\Staff\PermissionEnum;
 use App\Http\Controllers\Reservations\ReservationFolioController;
+use App\Http\Controllers\Reservations\ReservationPaymentController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('p/{property:code}/reservations/{reservation}')
@@ -18,6 +19,14 @@ Route::prefix('p/{property:code}/reservations/{reservation}')
         Route::post('units/{unit}/charges', [ReservationFolioController::class, 'storeUnitCharge'])
             ->middleware('can:'.PermissionEnum::FolioPostCharge->value)
             ->name('units.charges.store');
+
+        Route::post('payments/quote', [ReservationPaymentController::class, 'quote'])
+            ->middleware('can:'.PermissionEnum::PaymentRecord->value)
+            ->name('payments.quote');
+
+        Route::post('units/{unit}/payments', [ReservationPaymentController::class, 'storeForUnit'])
+            ->middleware('can:'.PermissionEnum::PaymentRecord->value)
+            ->name('units.payments.store');
 
         Route::prefix('folios/{folio}')
             ->name('folios.')
@@ -37,5 +46,18 @@ Route::prefix('p/{property:code}/reservations/{reservation}')
                 Route::delete('lines/{line}/discount', [ReservationFolioController::class, 'destroyDiscount'])
                     ->middleware('can:'.PermissionEnum::FolioDiscount->value)
                     ->name('discounts.destroy');
+
+                Route::post('payments', [ReservationPaymentController::class, 'storeForFolio'])
+                    ->middleware('can:'.PermissionEnum::PaymentRecord->value)
+                    ->name('payments.store');
+                Route::post('payments/{payment}/refunds', [ReservationPaymentController::class, 'refund'])
+                    ->middleware('can:'.PermissionEnum::PaymentRefund->value)
+                    ->name('payments.refunds.store');
+                Route::post('payments/{payment}/void', [ReservationPaymentController::class, 'void'])
+                    ->middleware('can:'.PermissionEnum::PaymentRefund->value)
+                    ->name('payments.void');
+                Route::post('refund-credit', [ReservationPaymentController::class, 'refundCredit'])
+                    ->middleware('can:'.PermissionEnum::PaymentRefund->value)
+                    ->name('refund-credit.store');
             });
     });

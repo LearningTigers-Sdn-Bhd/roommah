@@ -13,14 +13,14 @@ Starting SHA: `80d6ca40d34a2df94dd52fe73a6a13a17377a7ed`
 
 ## Ported from estatell
 
-| estatell file | Roommah file | Change |
-| --- | --- | --- |
-| `Services/Folio/FolioStatement.php` (829 lines) | `Services/Reservations/FolioStatement{Lines,Rows,Totals,}.php` | Split by responsibility under 300 lines; placed in `Reservations` (L6) to keep `Folio` (L5) acyclic; omitted POS, e-invoice, city-ledger, and old-system branches. |
-| `Services/Folio/ScheduledFolioRows.php` | `Services/Reservations/ScheduledFolioRows.php` + `ScheduledRowBuilder.php` + `ScheduledProjection.php` | Batch-loaded waivers/routing/taxes; property-scoped idempotency + source deduplication; surfaces `incomplete` and `problems` instead of silently dropping refused quotes/taxes. |
-| `Services/Folio/DayUseChargeQuote.php` | `Services/Folio/DayUseChargeQuote.php` | Omitted Phase 23 `InclusionAllocator`; reused unit tax waivers and bed tax rate rules. |
-| `Services/Folio/DiscountQuote.php`, `Actions/Folio/{ApplyDiscount,RemoveDiscount}.php` | Same paths | Scoped used-discount key check by `property_id`; locked open business date before folios; assigned shared `posting_group` UUID; enforced `StaffProperties` access. |
-| `Services/Folio/FolioPaymentRows.php`, `CollectedTaxRows.php`, `LineSourceUnits.php` | `Services/Reservations/{FolioPaymentRows,CollectedTaxRows,LineSourceUnits}.php` | Property-scoped queries; omitted AR invoice and old-system branches until their phases. |
-| `Services/Folio/LineTaxes.php`, `FolioRefusals.php` | `Services/Folio/{LineTaxes,FolioRefusals}.php` | Removed POS guard; added actionable refusal messages. |
+| estatell file                                                                          | Roommah file                                                                                           | Change                                                                                                                                                                          |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Services/Folio/FolioStatement.php` (829 lines)                                        | `Services/Reservations/FolioStatement{Lines,Rows,Totals,}.php`                                         | Split by responsibility under 300 lines; placed in `Reservations` (L6) to keep `Folio` (L5) acyclic; omitted POS, e-invoice, city-ledger, and old-system branches.              |
+| `Services/Folio/ScheduledFolioRows.php`                                                | `Services/Reservations/ScheduledFolioRows.php` + `ScheduledRowBuilder.php` + `ScheduledProjection.php` | Batch-loaded waivers/routing/taxes; property-scoped idempotency + source deduplication; surfaces `incomplete` and `problems` instead of silently dropping refused quotes/taxes. |
+| `Services/Folio/DayUseChargeQuote.php`                                                 | `Services/Folio/DayUseChargeQuote.php`                                                                 | Omitted Phase 23 `InclusionAllocator`; reused unit tax waivers and bed tax rate rules.                                                                                          |
+| `Services/Folio/DiscountQuote.php`, `Actions/Folio/{ApplyDiscount,RemoveDiscount}.php` | Same paths                                                                                             | Scoped used-discount key check by `property_id`; locked open business date before folios; assigned shared `posting_group` UUID; enforced `StaffProperties` access.              |
+| `Services/Folio/FolioPaymentRows.php`, `CollectedTaxRows.php`, `LineSourceUnits.php`   | `Services/Reservations/{FolioPaymentRows,CollectedTaxRows,LineSourceUnits}.php`                        | Property-scoped queries; omitted AR invoice and old-system branches until their phases.                                                                                         |
+| `Services/Folio/LineTaxes.php`, `FolioRefusals.php`                                    | `Services/Folio/{LineTaxes,FolioRefusals}.php`                                                         | Removed POS guard; added actionable refusal messages.                                                                                                                           |
 
 ## Left out
 
@@ -29,11 +29,11 @@ Starting SHA: `80d6ca40d34a2df94dd52fe73a6a13a17377a7ed`
 
 ## Fixed while porting
 
-| ID or new | Problem | Fix | Test |
-| --- | --- | --- | --- |
-| New | estatell `ScheduledFolioRows` silently returned empty or dropped taxes when pricing/tax data was missing or refused | Added `ScheduledProjection::$incomplete` and `$problems` surfaced across statement, overview, and booking summary | `tests/Feature/Folio/FolioStatementAndOperationsTest.php` |
-| New | `DiscountQuote` checked used `discount:{id}:{line}` keys without `property_id` filter | Scoped `used` subquery by `used.property_id = folio_lines.property_id` | `tests/Feature/Folio/FolioStatementAndOperationsTest.php` |
-| New | `ApplyDiscount` and `RemoveDiscount` did not lock the open `business_dates` row | Used `OpenBusinessDate::lockForProperty()` before locking affected folios in ascending ID order | `tests/Feature/Folio/FolioStatementAndOperationsTest.php` |
+| ID or new | Problem                                                                                                             | Fix                                                                                                               | Test                                                      |
+| --------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| New       | estatell `ScheduledFolioRows` silently returned empty or dropped taxes when pricing/tax data was missing or refused | Added `ScheduledProjection::$incomplete` and `$problems` surfaced across statement, overview, and booking summary | `tests/Feature/Folio/FolioStatementAndOperationsTest.php` |
+| New       | `DiscountQuote` checked used `discount:{id}:{line}` keys without `property_id` filter                               | Scoped `used` subquery by `used.property_id = folio_lines.property_id`                                            | `tests/Feature/Folio/FolioStatementAndOperationsTest.php` |
+| New       | `ApplyDiscount` and `RemoveDiscount` did not lock the open `business_dates` row                                     | Used `OpenBusinessDate::lockForProperty()` before locking affected folios in ascending ID order                   | `tests/Feature/Folio/FolioStatementAndOperationsTest.php` |
 
 ## Behavior changes
 
@@ -41,18 +41,18 @@ Starting SHA: `80d6ca40d34a2df94dd52fe73a6a13a17377a7ed`
 
 ## Frontend contract
 
-| Method and URL | Route name | Page component | Props (Data class) | Permission |
-| --- | --- | --- | --- | --- |
-| `GET /p/{property:code}/reservations/{reservation}/folio` | `reservations.folio` | `reservations/folio` | `FolioTabData` | `reservations.view` |
+| Method and URL                                            | Route name           | Page component       | Props (Data class) | Permission          |
+| --------------------------------------------------------- | -------------------- | -------------------- | ------------------ | ------------------- |
+| `GET /p/{property:code}/reservations/{reservation}/folio` | `reservations.folio` | `reservations/folio` | `FolioTabData`     | `reservations.view` |
 
-| Form route | Fields and rules | On success | On refusal |
-| --- | --- | --- | --- |
-| `POST /p/{property:code}/reservations/{reservation}/folios/{folio}/charges` (`reservations.folios.charges.store`) | `charge_item_id`, `reservation_unit_id`, `target_folio_id?`, `quantity` (1..999), `amount`, `description?`, `notes?`, `service_date?`, `idempotency_key?` | Redirect back with status | Validation errors on matching field |
-| `POST /p/{property:code}/reservations/{reservation}/units/{unit}/charges` (`reservations.units.charges.store`) | Same as above (creates unit folio on first charge) | Redirect back with status | Validation errors on matching field |
-| `POST /p/{property:code}/reservations/{reservation}/folios/{folio}/lines/{line}/reversal` (`reservations.folios.lines.reverse`) | None | Redirect back with status | Validation error on `folio` |
-| `POST /p/{property:code}/reservations/{reservation}/folios/{folio}/discounts/quote` (`reservations.folios.discounts.quote`) | `discount_id`, `amount?` (requires `folio.discount-open` for Open or overridden Fixed) | JSON `{ quote: DiscountQuoteData }` | 403 / 422 JSON |
-| `POST /p/{property:code}/reservations/{reservation}/folios/{folio}/discounts` (`reservations.folios.discounts.store`) | `discount_id`, `amount?`, `fingerprint` (64-char SHA-256) | Redirect back with status | Validation errors (e.g. `fingerprint` on stale quote) |
-| `DELETE /p/{property:code}/reservations/{reservation}/folios/{folio}/lines/{line}/discount` (`reservations.folios.discounts.destroy`) | None | Redirect back with status | Validation error on `folio` |
+| Form route                                                                                                                            | Fields and rules                                                                                                                                          | On success                          | On refusal                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ----------------------------------------------------- |
+| `POST /p/{property:code}/reservations/{reservation}/folios/{folio}/charges` (`reservations.folios.charges.store`)                     | `charge_item_id`, `reservation_unit_id`, `target_folio_id?`, `quantity` (1..999), `amount`, `description?`, `notes?`, `service_date?`, `idempotency_key?` | Redirect back with status           | Validation errors on matching field                   |
+| `POST /p/{property:code}/reservations/{reservation}/units/{unit}/charges` (`reservations.units.charges.store`)                        | Same as above (creates unit folio on first charge)                                                                                                        | Redirect back with status           | Validation errors on matching field                   |
+| `POST /p/{property:code}/reservations/{reservation}/folios/{folio}/lines/{line}/reversal` (`reservations.folios.lines.reverse`)       | None                                                                                                                                                      | Redirect back with status           | Validation error on `folio`                           |
+| `POST /p/{property:code}/reservations/{reservation}/folios/{folio}/discounts/quote` (`reservations.folios.discounts.quote`)           | `discount_id`, `amount?` (requires `folio.discount-open` for Open or overridden Fixed)                                                                    | JSON `{ quote: DiscountQuoteData }` | 403 / 422 JSON                                        |
+| `POST /p/{property:code}/reservations/{reservation}/folios/{folio}/discounts` (`reservations.folios.discounts.store`)                 | `discount_id`, `amount?`, `fingerprint` (64-char SHA-256)                                                                                                 | Redirect back with status           | Validation errors (e.g. `fingerprint` on stale quote) |
+| `DELETE /p/{property:code}/reservations/{reservation}/folios/{folio}/lines/{line}/discount` (`reservations.folios.discounts.destroy`) | None                                                                                                                                                      | Redirect back with status           | Validation error on `folio`                           |
 
 ## Results
 
