@@ -119,7 +119,7 @@ final class ReservationFolioLifecycleController extends Controller
             FolioStatusResult::REFUSAL_NOT_CLOSED => __('Only a closed folio can be reopened.'),
             FolioStatusResult::REFUSAL_BALANCE_NOT_ZERO => __('Settle the folio to a zero balance before closing it.'),
             FolioStatusResult::REFUSAL_UNITS_IN_HOUSE => __('Check out all in-house rooms linked to this folio before closing it.'),
-            FolioStatusResult::REFUSAL_RECEIVES_SCHEDULED => __('Update routing rules or post incoming scheduled charges before closing this folio.'),
+            FolioStatusResult::REFUSAL_RECEIVES_SCHEDULED => __('Resolve incomplete projections or incoming charges before closing this folio.'),
             FolioStatusResult::REFUSAL_FOLIO_LOCKED => $result->reason ?? __('This folio is locked by a fiscal document and cannot be reopened.'),
             FolioStatusResult::REFUSAL_FOLIO_HAS_LINES => __('Only an empty folio with no posted lines can be voided.'),
             default => __('This folio action cannot be completed in its current state.'),

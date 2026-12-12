@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Folio;
 
+use App\Enums\Catalogues\TransactionKind;
 use App\Enums\Folio\FolioStatus;
 use App\Models\Folio\Folio;
 use App\Models\Folio\FolioLine;
@@ -70,7 +71,7 @@ final class ReverseLine
                 return PostingResult::refused(PostingResult::REFUSAL_LINE_IS_REVERSAL);
             }
 
-            if ($current->payment()->exists()) {
+            if ($current->kind === TransactionKind::Payment || $current->payment()->exists()) {
                 return PostingResult::refused(PostingResult::REFUSAL_PAYMENT_LINE);
             }
 

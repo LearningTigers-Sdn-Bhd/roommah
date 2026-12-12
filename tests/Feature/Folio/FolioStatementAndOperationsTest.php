@@ -17,6 +17,7 @@ use App\Enums\Folio\RoutingRuleSource;
 use App\Enums\Payments\PaymentPurpose;
 use App\Enums\Payments\PaymentStatus;
 use App\Enums\Staff\PermissionEnum;
+use App\Http\Middleware\ReadFolioSnapshot;
 use App\Models\BusinessDates\BusinessDate;
 use App\Models\Catalogues\ChargeItem;
 use App\Models\Catalogues\Discount;
@@ -45,8 +46,10 @@ use App\Services\Reservations\BookingSummaryBuilder;
 use App\Services\Reservations\FolioStatement;
 use App\Services\Reservations\ReservationFolioProjection;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia;
 
 function slice1Staff(Property $property, array $permissions): User
 {
@@ -429,4 +432,35 @@ test('scheduled projection query count stays bounded regardless of night count',
 
     expect($queriesForSix)->toBeLessThanOrEqual($queriesForOne)
         ->and($queriesForSix)->toBeLessThanOrEqual(22);
+});
+
+test('folio read transactions keep one read-only PostgreSQL snapshot', function (): void {
+    $default = DB::getDefaultConnection();
+    config(['database.connections.folio_snapshot_test' => config('database.connections.pgsql')]);
+    DB::setDefaultConnection('folio_snapshot_test');
+
+    try {
+        $response = app(ReadFolioSnapshot::class)->handle(Request::create('/'), static function () {
+            expect(DB::scalar('SHOW transaction_isolation'))->toBe('repeatable read')
+                ->and(DB::scalar('SHOW transaction_read_only'))->toBe('on');
+
+            return response('snapshot read');
+        });
+        expect($response->getContent())->toBe('snapshot read');
+    } finally {
+        DB::setDefaultConnection($default);
+        DB::purge('folio_snapshot_test');
+    }
+});
+
+test('folio statement hides the guest payer name without guests.view', function (): void {
+    $ctx = slice1Setup();
+    $viewer = slice1Staff($ctx['property'], [PermissionEnum::ReservationsView]);
+    $folio = app(CreateFolio::class)($ctx['reservation'], $ctx['unit']);
+
+    $this->actingAs($viewer)->get(route('reservations.folio', [$ctx['property'], $ctx['reservation']]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('reservations/folio')
+            ->where('folios.0.key', (string) $folio->id)
+            ->where('folios.0.subtitle', null)->etc());
 });

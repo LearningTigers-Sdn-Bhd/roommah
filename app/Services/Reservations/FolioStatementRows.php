@@ -35,7 +35,7 @@ final class FolioStatementRows
      * @param  list<string>  $allowedChargeActions
      * @param  array<int, string>  $unitLabels
      * @param  list<int>  $priceUnitIds
-     * @param  array{canRemoveDiscount: bool, canRefund: bool, canDownloadReceipt: bool, canPrintVoucher: bool, businessDate: string|null}  $options
+     * @param  array{canRemoveDiscount: bool, canEdit: bool, canRefund: bool, canDownloadReceipt: bool, canPrintVoucher: bool, businessDate: string|null}  $options
      * @return list<FolioRowData>
      */
     public function posted(
@@ -86,6 +86,15 @@ final class FolioStatementRows
 
             if ($correctsNight) {
                 $actions[] = 'correct_price';
+            }
+
+            if ($options['canEdit'] && $level === 0 && $live && $line->kind === TransactionKind::Charge
+                && $line->source_type !== $nightMorph && ! str_starts_with($line->idempotency_key, 'night:')
+                && ! str_starts_with($line->idempotency_key, 'payment:')
+                && ! $children->get($line->id, collect())->contains(
+                    static fn (FolioLine $child): bool => $child->kind === TransactionKind::Adjustment && ! $reversed->has($child->id),
+                )) {
+                $actions[] = 'edit';
             }
 
             /** @var Payment|null $payment */

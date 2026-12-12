@@ -6,6 +6,7 @@ namespace App\Services\Reservations;
 
 use App\Data\Folio\FolioRowData;
 use App\Enums\Catalogues\SystemTransactionCode;
+use App\Enums\Catalogues\TransactionKind;
 use App\Enums\Folio\FolioStatus;
 use App\Enums\Folio\FolioType;
 use App\Enums\Reservations\StayType;
@@ -79,6 +80,7 @@ final class ScheduledFolioRows
 
         $codes = TransactionCode::query()
             ->where('property_id', $property->id)
+            ->where('active', true)
             ->whereIn('system_key', [SystemTransactionCode::RoomRevenue->value, SystemTransactionCode::DayUseRevenue->value])
             ->get()
             ->keyBy('system_key');
@@ -109,8 +111,10 @@ final class ScheduledFolioRows
             $nationality = $unit->guests->first()?->guest->nationality_code ?? $reservation->booker->nationality_code;
             $waivedIds = array_values(array_map(intval(...), $unit->taxWaivers->pluck('tax_id')->all()));
 
-            if ($unit->stay_type === StayType::DayUse && $unit->dayUse !== null && ! isset($postedKeys['dayuse:'.$unit->id])) {
-                if ($dayUseCode === null) {
+            if ($unit->stay_type === StayType::DayUse && ! isset($postedKeys['dayuse:'.$unit->id])) {
+                if ($unit->dayUse === null) {
+                    $problems[] = ['code' => 'missing_pricing_config', 'message' => __('The day-use unit is missing its booked block.'), 'unit_id' => $unit->id, 'source_key' => 'dayuse:'.$unit->id];
+                } elseif ($dayUseCode === null) {
                     $problems[] = ['code' => 'missing_transaction_code', 'message' => __('Configure the Day use transaction code to project day-use charges.'), 'unit_id' => $unit->id, 'source_key' => 'dayuse:'.$unit->id];
                 } else {
                     $quote = $this->dayUseChargeQuote->quote($property, $propertyTaxes, $unit, (string) $unit->dayUse->amount, $unit->dayUse->starts_at, $unit->dayUse->ends_at, $dayUseCode, $nationality, $waivedIds);
@@ -204,6 +208,12 @@ final class ScheduledFolioRows
                 }
 
                 $code = $addOn->chargeItem->transactionCode;
+                if ($code->kind !== TransactionKind::Charge) {
+                    $problems[] = ['code' => 'missing_transaction_code', 'message' => __('Configure a charge transaction code for the scheduled add-on.'), 'unit_id' => $unit->id, 'source_key' => $addOnKey];
+
+                    continue;
+                }
+
                 $date = ($addOn->service_date ?? $unit->arrival_date)->toDateString();
                 $built = $this->rowBuilder->addOnRows($property, $propertyTaxes, $addOn, $code, $date, $currency, $nationality, $label);
 

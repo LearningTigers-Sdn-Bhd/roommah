@@ -26,13 +26,10 @@ use App\Models\User;
 use App\Services\Folio\OpenBusinessDate;
 use App\Services\Reservations\ManualFolioPreview;
 use App\Services\Staff\StaffProperties;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Posts a mixed manual folio batch (charges, payments, refunds) atomically under one folio_manual_batches row.
- * Any later-row refusal throws ActionRefused and rolls back all earlier writes and receipt numbers.
- */
 final class PostManualBatch
 {
     public function __construct(
@@ -76,6 +73,10 @@ final class PostManualBatch
             return ManualBatchResult::refused(ManualBatchResult::REFUSAL_TOO_MANY_ROWS);
         }
 
+        if (count(array_unique(array_column($rows, 'key'))) !== count($rows)) {
+            return ManualBatchResult::refused('duplicate_row_key', message: 'Each draft row must have a different key.');
+        }
+
         try {
             return DB::transaction(fn (): ManualBatchResult => $this->postBatch($actor, $reservation, $folio, $reason, $rows, $idempotencyKey, $expectedFingerprint));
         } catch (ActionRefused $refused) {
@@ -103,13 +104,7 @@ final class PostManualBatch
         ?string $expectedFingerprint,
     ): ManualBatchResult {
         $propertyId = $reservation->property_id;
-        $businessDate = $this->openBusinessDate->lockForProperty($propertyId);
-
-        if ($businessDate === null) {
-            return ManualBatchResult::refused(PostingResult::REFUSAL_NO_BUSINESS_DATE);
-        }
-
-        $folios = $this->lockFolios($reservation, $folio, $rows);
+        [$folios, $businessDate] = $this->lockPostingScope($reservation, $folio, $rows);
 
         $existing = FolioManualBatch::query()
             ->where('property_id', $propertyId)
@@ -117,7 +112,7 @@ final class PostManualBatch
             ->first();
 
         if ($existing !== null) {
-            return $folios->has($existing->folio_id)
+            return $existing->folio_id === $folio->id
                 ? ManualBatchResult::replayed($existing)
                 : ManualBatchResult::refused(PostingResult::REFUSAL_DIFFERENT_RESERVATION);
         }
@@ -165,11 +160,25 @@ final class PostManualBatch
 
     /**
      * @param  list<ManualRowData>  $rows
-     * @return Collection<int, Folio>
+     * @return array{Collection<int, Folio>, CarbonImmutable}
      */
-    private function lockFolios(Reservation $reservation, Folio $folio, array $rows): Collection
+    private function lockPostingScope(Reservation $reservation, Folio $folio, array $rows): array
     {
         $propertyId = $reservation->property_id;
+        $charges = collect($rows)->where('type', ManualRowType::Charge);
+        $unitIds = Folio::query()->where('property_id', $propertyId)->where('reservation_id', $reservation->id)
+            ->where('type', FolioType::Unit)->whereIn('id', $charges->pluck('folioId'))
+            ->pluck('reservation_unit_id')->merge($charges->pluck('unitId'))->filter()->unique();
+
+        ReservationUnit::query()->where('property_id', $propertyId)->where('reservation_id', $reservation->id)
+            ->whereIn('id', $unitIds)->orderBy('id')->lockForUpdate()->get(['id']);
+
+        $date = $this->openBusinessDate->lockForProperty($propertyId);
+
+        if ($date === null) {
+            throw ActionRefused::because('', PostingResult::REFUSAL_NO_BUSINESS_DATE);
+        }
+
         $paymentIds = array_values(array_filter(array_map(
             static fn (ManualRowData $r): ?int => $r->type === ManualRowType::Refund ? $r->paymentId : null,
             $rows,
@@ -177,12 +186,9 @@ final class PostManualBatch
         $paymentFolioIds = $paymentIds === [] ? [] : Payment::query()
             ->where('property_id', $propertyId)
             ->whereIn('id', $paymentIds)
-            ->pluck('folio_id')
-            ->map(static fn (mixed $id): int => (int) $id)
-            ->all();
+            ->pluck('folio_id')->all();
 
-        $ids = array_values(array_unique([$folio->id, ...array_map(static fn (ManualRowData $r): int => $r->folioId, $rows), ...$paymentFolioIds]));
-        sort($ids);
+        $ids = array_unique([$folio->id, ...array_column($rows, 'folioId'), ...$paymentFolioIds]);
 
         $locked = Folio::query()
             ->where('property_id', $propertyId)
@@ -197,7 +203,7 @@ final class PostManualBatch
             throw ActionRefused::because('Every folio must belong to the reservation.', PostingResult::REFUSAL_DIFFERENT_RESERVATION);
         }
 
-        return $locked;
+        return [$locked, $date];
     }
 
     /**
@@ -205,7 +211,7 @@ final class PostManualBatch
      */
     private function postRow(User $actor, Reservation $reservation, Collection $folios, FolioManualBatch $batch, ManualRowData $row): void
     {
-        $key = $batch->idempotency_key.'-'.$row->key;
+        $key = 'batch.'.$batch->id.'.'.hash('sha256', $row->key);
         /** @var Folio $target */
         $target = $folios->get($row->folioId);
 
@@ -270,7 +276,7 @@ final class PostManualBatch
             ->where('property_id', $reservation->property_id)
             ->find($row->paymentId);
 
-        if ($payment === null || ! $folios->has($payment->folio_id)) {
+        if ($payment === null || $payment->folio_id !== $target->id) {
             throw ActionRefused::because('', 'not_refundable|'.$row->key.'|'.$row->type->value);
         }
 

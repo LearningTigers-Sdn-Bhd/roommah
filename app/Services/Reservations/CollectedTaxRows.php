@@ -41,7 +41,7 @@ final class CollectedTaxRows
         return FolioLine::query()
             ->where('property_id', $propertyId)
             ->whereIn('id', $parentIds)
-            ->with(['folio.payerCompany:id,name', 'folio.payerGuest:id,full_name'])
+            ->with('folio.payerCompany:id,name')
             ->get()
             ->keyBy('id');
     }
@@ -135,7 +135,7 @@ final class CollectedTaxRows
     {
         return match ($folio->type) {
             FolioType::Master => __('Master'),
-            FolioType::ThirdParty => $folio->payerCompany->name ?? $folio->payerGuest->full_name ?? __('Third party'),
+            FolioType::ThirdParty => $folio->payerCompany->name ?? __('Third party'),
             FolioType::Unit => __('Unit folio'),
         };
     }

@@ -35,7 +35,7 @@ final class FolioStatement
 
     /**
      * @param  list<ReservationUnitDetailData>  $units
-     * @param  array{postCharge?: bool, reverse?: bool, transfer?: bool, discount?: bool, close?: bool, reopen?: bool, recordPayment?: bool, refund?: bool, printVoucher?: bool, changePrice?: bool, manual?: bool}  $can
+     * @param  array{postCharge?: bool, reverse?: bool, transfer?: bool, discount?: bool, close?: bool, reopen?: bool, recordPayment?: bool, refund?: bool, printVoucher?: bool, changePrice?: bool, manual?: bool, viewGuests?: bool}  $can
      * @return array{folios: list<FolioRailItemData>, folio: FolioData|null, projection: ScheduledProjection}
      */
     public function build(
@@ -70,7 +70,7 @@ final class FolioStatement
                     key: (string) $folio->id,
                     kind: $folio->type->value,
                     name: $this->name($folio, $unitLabels),
-                    subtitle: $folio->payerGuest->full_name ?? $folio->payerCompany?->name,
+                    subtitle: (($can['viewGuests'] ?? false) ? $folio->payerGuest?->full_name : null) ?? $folio->payerCompany?->name,
                     status: $folio->status->value,
                     statusLabel: $folio->status->label(),
                     balance: $balances[$folio->id] ?? '0.00',
@@ -125,20 +125,12 @@ final class FolioStatement
     }
 
     /**
-     * @param  array<int, string>  $unitLabels
-     */
-    public function optionLabel(Folio $folio, array $unitLabels): string
-    {
-        return trim($this->name($folio, $unitLabels).' · '.($folio->payerGuest->full_name ?? $folio->payerCompany?->name), ' ·');
-    }
-
-    /**
      * @param  array{key: string, folio: Folio|null, unit: int|null, item: FolioRailItemData}  $entry
      * @param  Collection<int, array{key: string, folio: Folio|null, unit: int|null, item: FolioRailItemData}>  $entries
      * @param  Collection<int, Folio>  $foliosById
      * @param  list<ReservationUnitDetailData>  $units
      * @param  array<int, string>  $balances
-     * @param  array{postCharge?: bool, reverse?: bool, transfer?: bool, discount?: bool, close?: bool, reopen?: bool, recordPayment?: bool, refund?: bool, printVoucher?: bool, changePrice?: bool, manual?: bool}  $can
+     * @param  array{postCharge?: bool, reverse?: bool, transfer?: bool, discount?: bool, close?: bool, reopen?: bool, recordPayment?: bool, refund?: bool, printVoucher?: bool, changePrice?: bool, manual?: bool, viewGuests?: bool}  $can
      * @param  array<int, string>  $unitLabels
      */
     private function buildOpen(
@@ -200,6 +192,7 @@ final class FolioStatement
                 $unitLabels,
                 $priceUnitIds,
                 [
+                    'canEdit' => $isOpen && ($can['manual'] ?? false),
                     'canRemoveDiscount' => $isOpen && ($can['discount'] ?? false),
                     'canRefund' => $isOpen && ($can['refund'] ?? false),
                     'canDownloadReceipt' => $can['recordPayment'] ?? false,

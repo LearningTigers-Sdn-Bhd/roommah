@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Reservations;
 
 use App\Data\Reservations\ManualRowData;
+use App\Enums\BusinessDates\BusinessDateStatus;
 use App\Models\Folio\Folio;
 use App\Models\Property\Property;
 use App\Models\Reservations\Reservation;
@@ -40,7 +41,11 @@ final class ManualFolioPreview
         ?CarbonImmutable $businessDate = null,
     ): array {
         $property->loadMissing('settings');
-        $date = $businessDate ?? $this->currentBusinessDate->date($property);
+        $date = $businessDate;
+        if ($date === null) {
+            $current = $this->currentBusinessDate->get($property);
+            $date = $current?->status === BusinessDateStatus::Open ? $current->date : null;
+        }
 
         if ($date === null) {
             return ['rows' => [], 'folios' => [], 'fingerprint' => '', 'has_errors' => true];

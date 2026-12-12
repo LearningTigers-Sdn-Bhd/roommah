@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Reservations;
 
+use App\Actions\Folio\EditLine;
 use App\Actions\Reservations\ChangeOpeningBalance;
 use App\Actions\Reservations\PostManualBatch;
 use App\Actions\Reservations\PostOpeningBalance;
@@ -12,6 +13,7 @@ use App\Enums\Folio\ManualRowType;
 use App\Enums\Payments\PaymentPurpose;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Folio\ChangeOpeningBalanceRequest;
+use App\Http\Requests\Folio\EditLineRequest;
 use App\Http\Requests\Reservations\ManualFolioBatchRequest;
 use App\Http\Requests\Reservations\StoreOpeningBalanceRequest;
 use App\Models\Folio\Folio;
@@ -20,6 +22,7 @@ use App\Models\Property\Property;
 use App\Models\Reservations\Reservation;
 use App\Models\Reservations\ReservationUnit;
 use App\Models\User;
+use App\Services\Folio\EditLinePreview;
 use App\Services\Folio\FolioRefusals;
 use App\Services\Reservations\ManualFolioPreview;
 use Illuminate\Http\JsonResponse;
@@ -71,6 +74,47 @@ final class ReservationManualFolioController extends Controller
         }
 
         return back()->with('status', __('Manual folio batch posted.'));
+    }
+
+    public function showLineEdit(
+        Property $property,
+        Reservation $reservation,
+        Folio $folio,
+        FolioLine $line,
+        EditLinePreview $preview,
+    ): JsonResponse {
+        return response()->json(['line' => $preview->fields($folio, $line)]);
+    }
+
+    public function previewLineEdit(
+        EditLineRequest $request,
+        Property $property,
+        Reservation $reservation,
+        Folio $folio,
+        FolioLine $line,
+        EditLinePreview $preview,
+    ): JsonResponse {
+        return response()->json(['preview' => $preview->preview($folio, $line, $request->edit())]);
+    }
+
+    public function editLine(
+        EditLineRequest $request,
+        Property $property,
+        Reservation $reservation,
+        Folio $folio,
+        FolioLine $line,
+        EditLine $edit,
+        FolioRefusals $refusals,
+    ): RedirectResponse {
+        /** @var User $user */
+        $user = $request->user();
+        $result = $edit($user, $line, $request->edit(), (string) $request->validated('reason'), (string) $request->validated('idempotency_key'));
+
+        if ($result->isRefused()) {
+            return back()->withErrors($refusals->errors((string) $result->refusal, $result->message));
+        }
+
+        return back()->with('status', __('Charge corrected.'));
     }
 
     public function storeOpeningBalance(

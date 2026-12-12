@@ -59,27 +59,19 @@ final class CreateRoutingRule
             return RoutingRuleResult::refused(RoutingRuleResult::REFUSAL_INVALID_SELECTOR);
         }
 
-        $exists = FolioRoutingRule::query()
-            ->where('reservation_id', $reservation->id)
-            ->where('reservation_unit_id', $reservationUnitId)
-            ->where('category', $category?->value)
-            ->where('transaction_code_id', $transactionCodeId)
-            ->exists();
-
-        if ($exists) {
-            return RoutingRuleResult::refused(RoutingRuleResult::REFUSAL_RULE_EXISTS);
-        }
-
-        $rule = FolioRoutingRule::query()->create([
+        $rule = FolioRoutingRule::query()->firstOrCreate([
             'reservation_id' => $reservation->id,
             'reservation_unit_id' => $reservationUnitId,
-            'category' => $category,
+            'category' => $category?->value,
             'transaction_code_id' => $transactionCodeId,
+        ], [
             'target_folio_id' => $targetFolio->id,
             'source' => $source,
         ]);
 
-        return RoutingRuleResult::created($rule);
+        return $rule->wasRecentlyCreated
+            ? RoutingRuleResult::created($rule)
+            : RoutingRuleResult::refused(RoutingRuleResult::REFUSAL_RULE_EXISTS);
     }
 
     public function manual(

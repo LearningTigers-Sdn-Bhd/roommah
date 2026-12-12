@@ -59,7 +59,7 @@ final class SplitLine
             }
 
             $source = FolioLine::query()->where('property_id', $propertyId)->with('transactionCode')->findOrFail($line->id);
-            $folioIds = array_values(array_unique([$source->folio_id, ...array_map(static fn (SplitPartData $p): int => $p->folioId, $parts)]));
+            $folioIds = array_values(array_unique([...$this->reverseLine->collectAffectedFolioIds($source), ...array_map(static fn (SplitPartData $p): int => $p->folioId, $parts)]));
             sort($folioIds);
 
             $folios = Folio::query()
@@ -118,7 +118,8 @@ final class SplitLine
                 return PostingResult::refused(PostingResult::REFUSAL_SPLIT_TOTAL_MISMATCH);
             }
 
-            $taxes = $this->lineTaxes->liveTaxLines($source)
+            $originalTaxes = $this->lineTaxes->liveTaxLines($source);
+            $taxes = $originalTaxes
                 ->map(fn (FolioLine $tl): ?Tax => $this->lineTaxes->taxOf($tl, $propertyId))
                 ->filter()
                 ->values();
@@ -140,7 +141,14 @@ final class SplitLine
                     return PostingResult::refused((string) ($calculation->refusalReason ?? PostingResult::REFUSAL_TAX_NOT_AVAILABLE));
                 }
 
-                $calculations[$index] = $calculation;
+                $calculations[] = $calculation;
+            }
+
+            if (! $this->preservesAmounts($source, $originalTaxes, $calculations)) {
+                return PostingResult::refused(
+                    PostingResult::REFUSAL_SPLIT_TOTAL_MISMATCH,
+                    'These parts would change the posted charge or a tax total. Adjust the split amounts or correct the tax first.',
+                );
             }
 
             $transferGroup = (string) Str::uuid();
@@ -192,5 +200,35 @@ final class SplitLine
 
             return PostingResult::posted($written);
         });
+    }
+
+    /**
+     * @param  iterable<FolioLine>  $originalTaxes
+     * @param  list<TaxCalculationResult>  $parts
+     */
+    private function preservesAmounts(FolioLine $source, iterable $originalTaxes, array $parts): bool
+    {
+        $net = BigDecimal::zero();
+        $remaining = [];
+
+        foreach ($originalTaxes as $tax) {
+            $code = $tax->transaction_code_id;
+            $remaining[$code] = ($remaining[$code] ?? BigDecimal::zero())->plus($tax->amount);
+        }
+
+        foreach ($parts as $part) {
+            if ($part->netAmount === null) {
+                return false;
+            }
+
+            $net = $net->plus($part->netAmount->getAmount());
+
+            foreach ($part->taxes as $tax) {
+                $code = $tax->transactionCodeId;
+                $remaining[$code] = ($remaining[$code] ?? BigDecimal::zero())->minus($tax->amount->getAmount());
+            }
+        }
+
+        return $net->isEqualTo($source->amount) && array_all($remaining, static fn (BigDecimal $amount): bool => $amount->isZero());
     }
 }

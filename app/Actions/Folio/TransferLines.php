@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Folio;
 
 use App\Enums\Catalogues\SystemTransactionCode;
+use App\Enums\Catalogues\TransactionKind;
 use App\Enums\Folio\FolioStatus;
 use App\Models\Folio\Folio;
 use App\Models\Folio\FolioLine;
@@ -113,7 +114,8 @@ final class TransferLines
                 }
             }
 
-            if (FolioLine::query()->where('property_id', $propertyId)->whereIn('id', $ids)->whereHas('payment')->exists()) {
+            if ($sources->contains(static fn (FolioLine $line): bool => $line->kind === TransactionKind::Payment)
+                || FolioLine::query()->where('property_id', $propertyId)->whereIn('id', $ids)->whereHas('payment')->exists()) {
                 return PostingResult::refused(PostingResult::REFUSAL_PAYMENT_LINE);
             }
 

@@ -22,7 +22,7 @@ Starting SHA: `a4b0cef` (Phase baseline: `80d6ca40d34a2df94dd52fe73a6a13a17377a7
 ## Left out
 
 - Old-system copied folio import (`SaveOldFolios`, `OldFolioPage`, `ReverseMigratedLines` — cut list / deferred to Phase 20 migration window).
-- `CloseFolio` integration inside `PostManualBatch` (available once Slice 6 adds `CloseFolio`).
+- Closing is a separate action with its own permission and checks. Posting a manual batch or correcting a charge keeps the folio open.
 
 ## Fixed while porting
 
@@ -31,9 +31,15 @@ Starting SHA: `a4b0cef` (Phase baseline: `80d6ca40d34a2df94dd52fe73a6a13a17377a7
 | New       | `folio_manual_batches.idempotency_key` was globally unique in estatell         | Scoped unique index to `(property_id, idempotency_key)` and added append-only DB trigger           | `tests/Feature/Folio/ManualFolioAndOpeningBalanceTest.php` |
 | New       | `PostManualBatch` had no stale-preview check against concurrent ledger changes | Added SHA-256 fingerprint from `ManualFolioPreviewTotals` verified under lock in `PostManualBatch` | `tests/Feature/Folio/ManualFolioAndOpeningBalanceTest.php` |
 
+## Audit changes
+
+- Manual batches lock affected reservation units before the open business date, then lock all affected folios in ID order. The action rejects duplicate row keys, replays only for the original folio, and refuses a refund against a different folio. The preview requires an open date as well.
+- Folio line notes support the 500 characters already accepted by the posting form.
+- Staff can correct an existing charge through a reversal and replacement on the business date. The replacement keeps the original service date and notes. A room night still uses Change price. The correction preserves existing tax destinations for tax codes that carry over.
+
 ## Behavior changes
 
-- None for manual batch or opening balance math.
+- An edit writes an immutable manual batch and records the reason in the activity log. The folio stays open until staff use Close.
 
 ## Frontend contract
 
@@ -43,6 +49,14 @@ Starting SHA: `a4b0cef` (Phase baseline: `80d6ca40d34a2df94dd52fe73a6a13a17377a7
 | `POST /p/{property:code}/reservations/{reservation}/folios/{folio}/manual` (`reservations.folios.manual.store`, `folio.manual`)                                      | `reason`, `idempotency_key?`, `expected_fingerprint?`, `rows[]`                            | Redirect back with status                                     | Validation error on `manual_batch`  |
 | `POST /p/{property:code}/reservations/{reservation}/units/{unit}/opening-balance` (`reservations.units.opening-balance.store`, `folio.manual`)                       | `amount` (signed decimal), `legacy_number?`                                                | Redirect back with status                                     | Validation errors on matching field |
 | `PUT /p/{property:code}/reservations/{reservation}/folios/{folio}/lines/{line}/opening-balance` (`reservations.folios.lines.opening-balance.update`, `folio.manual`) | `amount` (signed decimal), `reason`                                                        | Redirect back with status                                     | Validation errors on matching field |
+
+Live eligible charge rows advertise `edit` in `actions`. All three edit routes require `folio.manual` and are scoped to the property, reservation, folio and line.
+
+| Method and path suffix            | Route name                               | Contract                                                                                                                                        |
+| --------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /lines/{line}/edit`          | `reservations.folios.lines.edit.show`    | JSON `line` with `description`, `unitAmount`, `quantity` and `taxIds`                                                                           |
+| `POST /lines/{line}/edit/preview` | `reservations.folios.lines.edit.preview` | Accepts `description`, `amount`, `quantity`, `tax_ids`. Returns JSON `preview` with before and after totals and a refusal code when applicable. |
+| `POST /lines/{line}/edit`         | `reservations.folios.lines.edit`         | Same fields plus `reason` and UUID `idempotency_key`. Redirects back with status or field errors.                                               |
 
 ## Results
 

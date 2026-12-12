@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Payments;
 
+use App\Actions\Payments\PaymentResult;
 use App\Services\Catalogues\TaxCalculationResult;
 use Brick\Money\Money;
 
@@ -24,7 +25,11 @@ final readonly class PaymentQuoteResult
     {
         $surchargeGross = $tax !== null && $tax->grossAmount !== null ? $tax->grossAmount : $surcharge;
 
-        return new self($amount, $surcharge, $tax, $amount->plus($surchargeGross), null);
+        $total = $amount->plus($surchargeGross);
+
+        return $total->getAmount()->isGreaterThan('9999999999.99')
+            ? self::refused(PaymentResult::REFUSAL_AMOUNT_INVALID)
+            : new self($amount, $surcharge, $tax, $total, null);
     }
 
     public static function refused(string $refusal): self

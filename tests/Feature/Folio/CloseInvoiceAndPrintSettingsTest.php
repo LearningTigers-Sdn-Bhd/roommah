@@ -37,6 +37,7 @@ use App\Models\Catalogues\Tax;
 use App\Models\Catalogues\TransactionCode;
 use App\Models\Folio\Folio;
 use App\Models\Folio\FolioInvoiceIssue;
+use App\Models\Folio\FolioRoutingRule;
 use App\Models\Guests\Guest;
 use App\Models\Property\PrintSetting;
 use App\Models\Property\Property;
@@ -51,6 +52,7 @@ use App\Services\Folio\Contracts\FolioLock;
 use App\Services\Folio\FolioBalance;
 use App\Services\Payments\PaymentReceiptBuilder;
 use App\Services\Reservations\FolioInvoiceBuilder;
+use App\Services\Reservations\FolioVoucher;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -181,6 +183,10 @@ test('close refuses nonzero balance, in-house units, and incoming scheduled char
     $rScheduled = app(CloseFolio::class)($staff, $ctx['property'], $ctx['reservation'], $folio);
     expect($rScheduled->refusal)->toBe(FolioStatusResult::REFUSAL_RECEIVES_SCHEDULED);
 
+    $ctx['roomCode']->update(['active' => false]);
+    $rIncomplete = app(CloseFolio::class)($staff, $ctx['property'], $ctx['reservation'], $folio);
+    expect($rIncomplete->refusal)->toBe(FolioStatusResult::REFUSAL_RECEIVES_SCHEDULED);
+
     // Remove the unposted night and mark unit checked out, then post an unpaid charge -> refused as balance_not_zero.
     UnitNight::query()->where('reservation_unit_id', $ctx['unit']->id)->delete();
     $ctx['unit']->forceFill(['status' => UnitStatus::CheckedOut, 'checked_in_at' => now()->subDays(2), 'checked_out_at' => now()->subHour()])->save();
@@ -264,6 +270,13 @@ test('FolioLock contract refuses reopen and VoidFolio refuses folios with lines'
 
     // Void empty open folio succeeds; void folio with lines refuses.
     $emptyFolio = app(CreateFolio::class)->thirdParty($ctx['reservation'], $ctx['guest'], null);
+    $rule = FolioRoutingRule::factory()->create([
+        'reservation_id' => $ctx['reservation']->id,
+        'target_folio_id' => $emptyFolio->id,
+    ]);
+    expect(app(VoidFolio::class)($staff, $emptyFolio)->refusal)->toBe(FolioStatusResult::REFUSAL_RECEIVES_SCHEDULED);
+    $rule->delete();
+
     expect(app(VoidFolio::class)($staff, $emptyFolio)->isOk())->toBeTrue()
         ->and($emptyFolio->fresh()->status)->toBe(FolioStatus::Voided);
 
@@ -388,6 +401,63 @@ test('invoice and receipt PDFs match exact ledger amounts, enforce permissions, 
     $this->actingAs($otherStaff)
         ->get(route('reservations.folios.invoice', [$otherProp, $ctx['reservation'], $folio]))
         ->assertNotFound();
+});
+
+test('vouchers print only selected statement rows and enforce property, folio, and print access', function (): void {
+    $ctx = closeSetup();
+    $property = $ctx['property'];
+    $reservation = $ctx['reservation'];
+    $staff = closeStaff($property, [PermissionEnum::FolioPrintVoucher]);
+    $noPrintStaff = closeStaff($property, [PermissionEnum::ReservationsView]);
+    $folio = app(CreateFolio::class)($reservation, $ctx['unit']);
+    $posted = app(PostCharge::class)($staff, $ctx['unit'], new NewChargeData(
+        chargeItemId: $ctx['chargeItem']->id,
+        transactionCodeId: null,
+        description: 'Minibar Water',
+        quantity: 1,
+        unitAmount: '100.00',
+        idempotencyKey: 'voucher-charge',
+        folioId: $folio->id,
+        serviceDate: '2026-12-12',
+    ))->lines;
+    $lineIds = array_map(static fn ($line): int => $line->id, $posted);
+    $document = app(FolioVoucher::class)->build($property, $reservation, (string) $folio->id, $lineIds, []);
+    expect($document['total'])->toBe('108.00')->and($document['rows'])->toHaveCount(2);
+
+    $parameters = [$property, $reservation, $folio, 'lines' => $lineIds];
+    $url = route('reservations.folios.voucher', $parameters);
+    $response = $this->actingAs($staff)->get($url)->assertOk();
+    expect(str_starts_with((string) $response->getContent(), '%PDF-'))->toBeTrue();
+    $this->actingAs($noPrintStaff)->get($url)->assertForbidden();
+
+    $other = Property::factory()->create();
+    $otherStaff = closeStaff($other, [PermissionEnum::FolioPrintVoucher]);
+    $this->actingAs($otherStaff)
+        ->get(route('reservations.folios.voucher', [$other, $reservation, $folio, 'lines' => $lineIds]))
+        ->assertNotFound();
+
+    $anotherFolio = app(CreateFolio::class)->thirdParty($reservation, $ctx['guest'], null);
+    $this->actingAs($staff)
+        ->get(route('reservations.folios.voucher', [$property, $reservation, $anotherFolio, 'lines' => $lineIds]))
+        ->assertNotFound();
+    app(ReverseLine::class)($staff, $posted[0], 'Wrong charge');
+    $this->get($url)->assertUnprocessable();
+
+    $unit = ReservationUnit::factory()->create([
+        'property_id' => $property->id,
+        'reservation_id' => $reservation->id,
+        'status' => UnitStatus::Confirmed,
+        'arrival_date' => '2026-12-12',
+        'departure_date' => '2026-12-13',
+    ]);
+    $night = UnitNight::factory()->create([
+        'reservation_unit_id' => $unit->id,
+        'date' => '2026-12-12',
+        'base_amount' => '200.00',
+        'amount' => '200.00',
+    ]);
+    $this->get(route('reservations.units.voucher', [$property, $reservation, $unit, 'scheduled' => ['night:'.$night->id]]))
+        ->assertOk();
 });
 
 test('print settings page, update, property-scoped tax numbers, and permissions', function (): void {

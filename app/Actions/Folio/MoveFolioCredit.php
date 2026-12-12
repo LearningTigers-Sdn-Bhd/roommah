@@ -46,6 +46,10 @@ final class MoveFolioCredit
             return PostingResult::refused(PostingResult::REFUSAL_CREDIT_MOVE_EMPTY);
         }
 
+        if (preg_match('/\A[A-Za-z0-9_.-]{1,200}\z/', $key) !== 1) {
+            return PostingResult::refused(PostingResult::REFUSAL_IDEMPOTENCY_KEY_INVALID);
+        }
+
         return DB::transaction(function () use ($actor, $source, $moves, $note, $key): PostingResult {
             $propertyId = $source->property_id;
             $businessDate = $this->openBusinessDate->lockForProperty($propertyId);
@@ -55,7 +59,11 @@ final class MoveFolioCredit
             }
 
             $targetIds = array_map(static fn (array $m): int => $m['folio_id'], $moves);
-            $allIds = array_values(array_unique([$source->id, ...$targetIds]));
+            if (in_array($source->id, $targetIds, true) || count(array_unique($targetIds)) !== count($targetIds)) {
+                return PostingResult::refused(PostingResult::REFUSAL_TRANSFER_INVALID);
+            }
+
+            $allIds = [$source->id, ...$targetIds];
             sort($allIds);
 
             $folios = Folio::query()
@@ -66,49 +74,12 @@ final class MoveFolioCredit
                 ->get()
                 ->keyBy('id');
 
-            // SEC-14: property-scoped replay lookup using exact candidate keys and group ownership check.
-            $candidateKeys = [];
-
-            foreach ($targetIds as $targetId) {
-                $candidateKeys[] = self::KEY_PREFIX.$key.':'.$targetId.':out';
-                $candidateKeys[] = self::KEY_PREFIX.$key.':'.$targetId.':in';
-            }
-
-            $existing = FolioLine::query()
-                ->where('property_id', $propertyId)
-                ->whereIn('idempotency_key', $candidateKeys)
-                ->orderBy('id')
-                ->get();
-
-            if ($existing->isNotEmpty()) {
-                $group = $existing->first()->posting_group;
-                $groupLines = FolioLine::query()
-                    ->where('property_id', $propertyId)
-                    ->where('posting_group', $group)
-                    ->orderBy('id')
-                    ->get();
-
-                $ownedByScope = $groupLines->every(static fn (FolioLine $l): bool => in_array($l->folio_id, $allIds, true));
-
-                return $ownedByScope
-                    ? PostingResult::replayed(array_values($groupLines->all()))
-                    : PostingResult::refused(PostingResult::REFUSAL_TRANSFER_INVALID);
-            }
-
-            if (in_array($source->id, $targetIds, true) || count(array_unique($targetIds)) !== count($targetIds)) {
-                return PostingResult::refused(PostingResult::REFUSAL_TRANSFER_INVALID);
-            }
-
             $locked = $folios->get($source->id);
 
             if (! $locked instanceof Folio
                 || $folios->count() !== count($targetIds) + 1
                 || $folios->contains(static fn (Folio $f): bool => $f->reservation_id !== $locked->reservation_id)) {
                 return PostingResult::refused(PostingResult::REFUSAL_DIFFERENT_RESERVATION);
-            }
-
-            if ($folios->contains(static fn (Folio $f): bool => $f->status !== FolioStatus::Open)) {
-                return PostingResult::refused(PostingResult::REFUSAL_FOLIO_NOT_OPEN);
             }
 
             $amounts = [];
@@ -121,6 +92,34 @@ final class MoveFolioCredit
                 }
 
                 $amounts[$move['folio_id']] = BigDecimal::of($clean)->toScale(2);
+            }
+
+            $prefix = self::KEY_PREFIX.$key.':';
+            $existing = FolioLine::query()->where('property_id', $propertyId)
+                ->whereRaw('starts_with(idempotency_key, ?)', [$prefix])->orderBy('id')->first();
+
+            if ($existing !== null) {
+                $group = FolioLine::query()->where('property_id', $propertyId)
+                    ->where('posting_group', $existing->posting_group)->orderBy('id')->get()->keyBy('idempotency_key');
+
+                foreach ($amounts as $folioId => $amount) {
+                    $out = $group->get($prefix.$folioId.':out');
+                    $in = $group->get($prefix.$folioId.':in');
+
+                    if ($out?->folio_id !== $source->id || $in?->folio_id !== $folioId
+                        || ! BigDecimal::of($out->amount)->isEqualTo($amount)
+                        || ! BigDecimal::of($in->amount)->isEqualTo($amount->negated())) {
+                        return PostingResult::refused(PostingResult::REFUSAL_TRANSFER_INVALID);
+                    }
+                }
+
+                return $group->count() === count($amounts) * 2
+                    ? PostingResult::replayed(array_values($group->all()))
+                    : PostingResult::refused(PostingResult::REFUSAL_TRANSFER_INVALID);
+            }
+
+            if ($folios->contains(static fn (Folio $f): bool => $f->status !== FolioStatus::Open)) {
+                return PostingResult::refused(PostingResult::REFUSAL_FOLIO_NOT_OPEN);
             }
 
             $balances = FolioLine::query()

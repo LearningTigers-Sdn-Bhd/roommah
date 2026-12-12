@@ -6,6 +6,7 @@ use App\Actions\Folio\CreateFolio;
 use App\Actions\Folio\MoveFolioCredit;
 use App\Actions\Folio\PostCharge;
 use App\Actions\Folio\PostingResult;
+use App\Actions\Folio\ReverseLine;
 use App\Actions\Folio\RoutingRuleResult;
 use App\Actions\Folio\SplitLine;
 use App\Actions\Folio\TransferLines;
@@ -235,9 +236,35 @@ test('credit move, undo, and SEC-14 cross-property key isolation work cleanly', 
         ->and($res2->lines[0]->property_id)->toBe($ctx2['property']->id)
         ->and(app(FolioBalance::class)->forFolio($ctx2['folio1']))->toBe('0.00');
 
+    // A generic reversal cannot tear apart the transfer.
+    expect(app(ReverseLine::class)($owner1, $res1->lines[0])->refusal)->toBe(PostingResult::REFUSAL_PAYMENT_LINE)
+        ->and(app(FolioBalance::class)->forFolio($ctx1['master']))->toBe('-92.00');
+
+    $modified = $move($owner1, $ctx1['master'], [['folio_id' => $ctx1['folio1']->id, 'amount' => '50.00']], 'Different request', 'shared-credit-key');
+    expect($modified->refusal)->toBe(PostingResult::REFUSAL_TRANSFER_INVALID);
+
     // Undo credit move restores balances on property 1.
     $undo = app(UndoCreditMove::class)($owner1, $res1->lines[0]);
     expect($undo->isRefused())->toBeFalse()
         ->and(app(FolioBalance::class)->forFolio($ctx1['master']))->toBe('-200.00')
         ->and(app(FolioBalance::class)->forFolio($ctx1['folio1']))->toBe('108.00');
+});
+
+test('splitting cannot change a posted tax total through rounding', function (): void {
+    $ctx = routeSetup();
+    $owner = routeStaff($ctx['property'], PermissionEnum::cases());
+    $line = app(PostCharge::class)($owner, $ctx['unit1'], new NewChargeData(
+        $ctx['fnbItem']->id, null, 'Small charge', 1, '0.12', 'manual:split-rounding', folioId: $ctx['folio1']->id,
+    ))->line();
+
+    expect(app(FolioBalance::class)->forFolio($ctx['folio1']))->toBe('0.13');
+    $split = app(SplitLine::class)($owner, $line, [
+        new SplitPartData($ctx['folio1']->id, '0.06'),
+        new SplitPartData($ctx['folio2']->id, '0.06'),
+    ], 'Split into equal parts');
+
+    expect($split->refusal)->toBe(PostingResult::REFUSAL_SPLIT_TOTAL_MISMATCH)
+        ->and($line->reversal()->exists())->toBeFalse()
+        ->and(app(FolioBalance::class)->forFolio($ctx['folio1']))->toBe('0.13')
+        ->and(app(FolioBalance::class)->forFolio($ctx['folio2']))->toBe('0.00');
 });

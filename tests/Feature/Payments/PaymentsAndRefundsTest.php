@@ -155,6 +155,11 @@ test('surcharge, surcharge tax, payment line, receipt allocation, replay, and ne
         ->assertJsonPath('quote.surcharge_tax', '0.40')
         ->assertJsonPath('quote.total', '205.40');
 
+    $this->postJson(route('reservations.payments.quote', [$ctx['property'], $ctx['reservation']]), [
+        'payment_method_id' => $ctx['cardMethod']->id,
+        'amount' => '9999999999.99',
+    ])->assertUnprocessable()->assertJsonPath('refusal', PaymentResult::REFUSAL_AMOUNT_INVALID);
+
     // Recording on a unit with no folio creates the unit folio atomically!
     $record = app(RecordPayment::class);
     $res = $record($owner, $ctx['reservation'], null, $ctx['unit'], new NewPaymentData(
@@ -190,6 +195,17 @@ test('surcharge, surcharge tax, payment line, receipt allocation, replay, and ne
     ));
     expect($replay->replayed)->toBeTrue()
         ->and($replay->payment?->id)->toBe($res->payment->id);
+
+    $master = app(CreateFolio::class)($ctx['reservation'], null);
+    $wrongFolio = $record($owner, $ctx['reservation'], $master, null, new NewPaymentData(
+        paymentMethodId: $ctx['cardMethod']->id,
+        purpose: PaymentPurpose::Settlement,
+        amount: '200.00',
+        reference: 'AUTH-991',
+        idempotencyKey: 'pay-card-1',
+    ));
+    expect($wrongFolio->refusal)->toBe(PaymentResult::REFUSAL_PAYMENT_NOT_FOUND)
+        ->and($wrongFolio->payment)->toBeNull();
 
     // Same key on ANOTHER reservation in the same property is REFUSED (ownership scope!).
     $otherRes = Reservation::factory()->create(['property_id' => $ctx['property']->id, 'booker_guest_id' => $ctx['guest']->id]);

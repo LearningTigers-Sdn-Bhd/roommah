@@ -18,6 +18,7 @@ use App\Http\Controllers\Reservations\ReservationUnitController;
 use App\Http\Controllers\Reservations\ReservationUnitGuestController;
 use App\Http\Controllers\Reservations\ReservationUnitPriceController;
 use App\Http\Controllers\Reservations\ReservationViewController;
+use App\Http\Middleware\ReadFolioSnapshot;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('p/{property:code}/reservations')
@@ -57,9 +58,9 @@ Route::prefix('p/{property:code}/reservations')
             ->prefix('{reservation}')
             ->group(function (): void {
                 Route::middleware('can:'.PermissionEnum::ReservationsView->value)->group(function (): void {
-                    Route::get('/', [ReservationPageController::class, 'show'])->name('show');
-                    Route::get('confirmation-letter', [ReservationDocumentController::class, 'confirmationLetter'])->middleware('can:'.PermissionEnum::GuestsView->value)->name('confirmation-letter.pdf');
-                    Route::get('booking-summary', [ReservationDocumentController::class, 'bookingSummary'])->middleware('can:'.PermissionEnum::GuestsView->value)->name('booking-summary.pdf');
+                    Route::get('/', [ReservationPageController::class, 'show'])->middleware(ReadFolioSnapshot::class)->name('show');
+                    Route::get('confirmation-letter', [ReservationDocumentController::class, 'confirmationLetter'])->middleware('can:'.PermissionEnum::GuestsView->value)->middleware(ReadFolioSnapshot::class)->name('confirmation-letter.pdf');
+                    Route::get('booking-summary', [ReservationDocumentController::class, 'bookingSummary'])->middleware('can:'.PermissionEnum::GuestsView->value)->middleware(ReadFolioSnapshot::class)->name('booking-summary.pdf');
                 });
 
                 Route::middleware('can:'.PermissionEnum::ReservationsManage->value)->group(function (): void {

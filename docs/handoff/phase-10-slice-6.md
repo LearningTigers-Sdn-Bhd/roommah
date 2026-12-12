@@ -2,7 +2,7 @@
 
 - **Baseline SHA:** `2d1a217` (Phase 10 starting SHA: `80d6ca40d34a2df94dd52fe73a6a13a17377a7ed`)
 - **Branch:** `main`
-- **Commit:** pending commit for Slice 6
+- **Commit:** `a0b8366`
 
 ## What was built
 
@@ -38,6 +38,8 @@ All routes live under `routes/staff/folio.php` (`auth`, `property.access`, `scop
 | `GET /p/{property:code}/settings/printing`                                                        | `property.settings.printing`           | `settings.manage`     | Inertia `settings/printing/edit` with `settings`, `taxes`, `options` (`fonts`, `font_sizes`, `table_styles`); read-only (does not insert defaults on GET) |
 | `PUT /p/{property:code}/settings/printing`                                                        | `property.settings.printing.update`    | `settings.manage`     | Validates `UpdatePrintSettingsRequest` (including property-scoped `tax_ids.*`) and redirects back with `status`                                           |
 
+Selected rows can be printed with `GET /p/{property:code}/reservations/{reservation}/folios/{folio}/voucher` (`reservations.folios.voucher`) or `GET /p/{property:code}/reservations/{reservation}/units/{unit}/voucher` (`reservations.units.voucher`). Both require `folio.print-voucher`. Send `lines[]` with live posted row IDs and `scheduled[]` with statement row keys, up to 100 combined. The unit route accepts scheduled rows only. Both stream a PDF with a guest and a hotel copy.
+
 ## Behavior changes vs estatell
 
 - **New invoice number on reclose (Phase 10 spec override):** Unlike estatell (which reused a folio's original invoice number after reopen), Roommah always issues a fresh `DocumentType::Invoice` number when closing a reopened folio and preserves every prior issue record in the immutable `folio_invoice_issues` table.
@@ -45,11 +47,11 @@ All routes live under `routes/staff/folio.php` (`auth`, `property.access`, `scop
 
 ## `09-folio-test-cases.md` coverage summary
 
-- **Covered in Phase 10 (Slices 1–6):** A1–A7, A10, A14, C1–C6, C8–C10, C12, D1–D3, D5, F1–F8 (statement, projected totals, discounts, reversals, payments, surcharges, refunds, voids, concurrency races, tax waivers/corrections, routing/moves/splits, SEC-14 closure, manual batches, opening balances, close/reopen/void, invoice/receipt PDFs, print settings).
+- **Covered in Phase 10 (Slices 1–6):** A1–A7, A10, A14, C1–C6, C8–C10, C12, D1–D3, D5, F1–F8 (statement, projected totals, discounts, reversals, payments, surcharges, refunds, voids, concurrency races, tax waivers/corrections, routing/moves/splits, the credit-move portion of SEC-14, manual batches, charge edits, opening balances, close/reopen/void, invoice/receipt/voucher PDFs, print settings).
 - **Deferred to designated later phases:**
     - **Phase 11 (Front desk & checkout):** A8, A9, A11–A13 (checkout flows, group checkout SEC-14 follow-up, room move, undo checkout, early checkout/extend, cancellation/no-show fees E1–E6, E8, D6).
     - **Phase 15–17 (Booking engine, Curlec, OTA channels):** A8a, C11, D8, D9.
-    - **Phase 19 (City ledger / AR & legacy folios):** B1–B13, C7 (master billing mode with AR), D4, D7, Old system payment/migration-window arrival-import deposit rule.
+    - **Phase 19 (City ledger / AR):** B1–B13 and C7 (master billing mode with AR), D4 and D7.
     - **Phase 21 (E-Invoicing):** Real `FolioLock` implementation for LHDN-locked folios.
 
 ## Verification
@@ -59,6 +61,16 @@ All routes live under `routes/staff/folio.php` (`auth`, `property.access`, `scop
 - `php artisan test --compact --parallel`: `867 passed (6456 assertions)` (22.8s), including `tests/Feature/Folio/CloseInvoiceAndPrintSettingsTest.php` (6 tests, 63 assertions, including the two-connection PostgreSQL concurrent close race test)
 - `composer audit`: `No security vulnerability advisories found.`
 - `npm run check:fix` & `composer ci:check`: verified before push (see final delivery report)
+
+## Audit changes
+
+- The folio statement, booking summary and emailed PDF attachment use one ledger snapshot during generation. Exact-money tests check that posting a scheduled night moves it into the posted total without counting it twice. Incomplete projections are reported and prevent folio close.
+- Credit moves verify both sides of a replay against the original property, source, targets and amounts. Generic reversal and transfer refuse payment-kind lines. Splits that would change the posted net or a tax total are refused.
+- Payment retries must name their original folio or unit. Payment quotes reject a surcharge-inclusive amount that exceeds the ledger column limit.
+- Guest payer names require `guests.view`. A folio with an active routing rule cannot be voided.
+- Added tests for voucher selection, permissions and property scope, charge corrections, lock order, retry boundaries, and tax-rounding conservation.
+
+Audit verification passed. `composer ci:check` reported zero PHPStan errors and 872 passing tests with 6,524 assertions. `composer audit` reported no security vulnerability advisories.
 
 ## Open work
 

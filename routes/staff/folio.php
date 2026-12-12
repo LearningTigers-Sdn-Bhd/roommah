@@ -5,10 +5,12 @@ declare(strict_types=1);
 use App\Enums\Staff\PermissionEnum;
 use App\Http\Controllers\Reservations\ReservationFolioController;
 use App\Http\Controllers\Reservations\ReservationFolioLifecycleController;
+use App\Http\Controllers\Reservations\ReservationFolioVoucherController;
 use App\Http\Controllers\Reservations\ReservationManualFolioController;
 use App\Http\Controllers\Reservations\ReservationPaymentController;
 use App\Http\Controllers\Reservations\ReservationRoutingController;
 use App\Http\Controllers\Reservations\ReservationTaxController;
+use App\Http\Middleware\ReadFolioSnapshot;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('p/{property:code}/reservations/{reservation}')
@@ -18,7 +20,11 @@ Route::prefix('p/{property:code}/reservations/{reservation}')
     ->group(function (): void {
         Route::get('folio', [ReservationFolioController::class, 'show'])
             ->middleware('can:'.PermissionEnum::ReservationsView->value)
-            ->name('folio');
+            ->middleware(ReadFolioSnapshot::class)->name('folio');
+
+        Route::get('units/{unit}/voucher', [ReservationFolioVoucherController::class, 'forUnit'])
+            ->middleware(['can:'.PermissionEnum::FolioPrintVoucher->value, ReadFolioSnapshot::class])
+            ->name('units.voucher');
 
         Route::post('units/{unit}/charges', [ReservationFolioController::class, 'storeUnitCharge'])
             ->middleware('can:'.PermissionEnum::FolioPostCharge->value)
@@ -108,15 +114,14 @@ Route::prefix('p/{property:code}/reservations/{reservation}')
                     ->middleware('can:'.PermissionEnum::PaymentRecord->value)
                     ->name('lines.undo-credit-move');
 
-                Route::post('manual/preview', [ReservationManualFolioController::class, 'preview'])
-                    ->middleware('can:'.PermissionEnum::FolioManual->value)
-                    ->name('manual.preview');
-                Route::post('manual', [ReservationManualFolioController::class, 'store'])
-                    ->middleware('can:'.PermissionEnum::FolioManual->value)
-                    ->name('manual.store');
-                Route::put('lines/{line}/opening-balance', [ReservationManualFolioController::class, 'changeOpeningBalance'])
-                    ->middleware('can:'.PermissionEnum::FolioManual->value)
-                    ->name('lines.opening-balance.update');
+                Route::middleware('can:'.PermissionEnum::FolioManual->value)->group(function (): void {
+                    Route::post('manual/preview', [ReservationManualFolioController::class, 'preview'])->name('manual.preview');
+                    Route::post('manual', [ReservationManualFolioController::class, 'store'])->name('manual.store');
+                    Route::put('lines/{line}/opening-balance', [ReservationManualFolioController::class, 'changeOpeningBalance'])->name('lines.opening-balance.update');
+                    Route::get('lines/{line}/edit', [ReservationManualFolioController::class, 'showLineEdit'])->middleware(ReadFolioSnapshot::class)->name('lines.edit.show');
+                    Route::post('lines/{line}/edit/preview', [ReservationManualFolioController::class, 'previewLineEdit'])->name('lines.edit.preview');
+                    Route::post('lines/{line}/edit', [ReservationManualFolioController::class, 'editLine'])->name('lines.edit');
+                });
 
                 Route::post('close', [ReservationFolioLifecycleController::class, 'close'])
                     ->middleware('can:'.PermissionEnum::FolioClose->value)
@@ -127,11 +132,14 @@ Route::prefix('p/{property:code}/reservations/{reservation}')
                 Route::post('void', [ReservationFolioLifecycleController::class, 'void'])
                     ->middleware('can:'.PermissionEnum::FolioClose->value)
                     ->name('void');
+                Route::get('voucher', [ReservationFolioVoucherController::class, 'forFolio'])
+                    ->middleware(['can:'.PermissionEnum::FolioPrintVoucher->value, ReadFolioSnapshot::class])
+                    ->name('voucher');
                 Route::get('invoice.pdf', [ReservationFolioLifecycleController::class, 'invoice'])
                     ->middleware('can:'.PermissionEnum::FolioPrintVoucher->value)
-                    ->name('invoice');
+                    ->middleware(ReadFolioSnapshot::class)->name('invoice');
                 Route::get('payments/{payment}/receipt.pdf', [ReservationFolioLifecycleController::class, 'receipt'])
                     ->middleware('can:'.PermissionEnum::PaymentRecord->value)
-                    ->name('payments.receipt');
+                    ->middleware(ReadFolioSnapshot::class)->name('payments.receipt');
             });
     });

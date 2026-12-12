@@ -19,7 +19,6 @@ use App\Services\Folio\Contracts\StayLedgerRepository;
 use App\Services\Folio\FolioRouter;
 use App\Services\Folio\OpenBusinessDate;
 use App\Services\Folio\ServiceDateRange;
-use App\Services\Payments\AvailablePaymentMethod;
 use App\Services\Payments\PaymentQuote;
 use App\Services\Staff\StaffProperties;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -39,7 +38,6 @@ final class RecordPayment
         private WritePaymentLedger $writeLedger,
         private FolioRouter $folioRouter,
         private ServiceDateRange $serviceDateRange,
-        private AvailablePaymentMethod $availablePaymentMethod,
         private StayLedgerRepository $stays,
         private StaffProperties $staffProperties,
     ) {}
@@ -66,7 +64,7 @@ final class RecordPayment
         try {
             return DB::transaction(fn (): PaymentResult => $this->record($actor, $reservation, $folio, $unit, $data, $key));
         } catch (UniqueConstraintViolationException) {
-            return $this->replayExisting($propertyId, $reservation->reservationId(), $key)
+            return $this->replayExisting($propertyId, $reservation->reservationId(), $key, $folio?->id, $unit?->unitId())
                 ?? PaymentResult::refused(PaymentResult::REFUSAL_PAYMENT_NOT_FOUND);
         }
     }
@@ -114,7 +112,7 @@ final class RecordPayment
                 ->first();
         }
 
-        $replayed = $this->replayExisting($propertyId, $reservation->reservationId(), $key);
+        $replayed = $this->replayExisting($propertyId, $reservation->reservationId(), $key, $target?->id, $lockedUnit?->unitId());
 
         if ($replayed !== null) {
             return $replayed;
@@ -140,14 +138,12 @@ final class RecordPayment
         }
 
         $property = $reservation->reservationProperty();
-        $method = $this->availablePaymentMethod->findFor($property, $data->paymentMethodId, $data->allowOtaCollected, $data->allowOnline);
+        $nationality = $this->stays->bookerNationalityCode($reservation->reservationId());
+        [$method, $quote] = $this->paymentQuote->forRecording($property, $nationality, $data);
 
         if ($method === null) {
             return PaymentResult::refused(PaymentResult::REFUSAL_METHOD_NOT_AVAILABLE);
         }
-
-        $nationality = $this->stays->bookerNationalityCode($reservation->reservationId());
-        $quote = $this->paymentQuote->quoteFor($property, $nationality, $method, $data->amount);
 
         if ($quote->refusal === PaymentResult::REFUSAL_AMOUNT_INVALID) {
             return PaymentResult::refused(PaymentResult::REFUSAL_AMOUNT_INVALID);
@@ -180,7 +176,7 @@ final class RecordPayment
         return ($this->writeLedger)($actor, $reservation, $property, $target, $method, $quote, $data, $key, $reference, $postingDate, $serviceDate, $receivedOn);
     }
 
-    private function replayExisting(int $propertyId, int $reservationId, string $key): ?PaymentResult
+    private function replayExisting(int $propertyId, int $reservationId, string $key, ?int $folioId, ?int $unitId): ?PaymentResult
     {
         $existing = FolioLine::query()->where('property_id', $propertyId)->where('idempotency_key', $key)->first();
 
@@ -190,7 +186,10 @@ final class RecordPayment
 
         $payment = Payment::query()->where('property_id', $propertyId)->where('folio_line_id', $existing->id)->with('folio')->first();
 
-        return $payment === null || $payment->folio->reservation_id !== $reservationId
+        return $payment === null
+            || $payment->folio->reservation_id !== $reservationId
+            || ($folioId !== null && $payment->folio_id !== $folioId)
+            || ($unitId !== null && ($payment->folio->type !== FolioType::Unit || $payment->folio->reservation_unit_id !== $unitId))
             ? PaymentResult::refused(PaymentResult::REFUSAL_PAYMENT_NOT_FOUND)
             : PaymentResult::replayed($payment);
     }

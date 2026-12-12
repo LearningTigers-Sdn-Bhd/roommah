@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 use App\Actions\Folio\CreateFolio;
 use App\Actions\Folio\ManualBatchResult;
+use App\Actions\Folio\PostCharge;
 use App\Actions\Folio\PostingResult;
 use App\Actions\Payments\RecordPayment;
 use App\Actions\Reservations\ChangeOpeningBalance;
 use App\Actions\Reservations\PostManualBatch;
 use App\Actions\Reservations\PostOpeningBalance;
 use App\Actions\Staff\SeedDefaultRoles;
+use App\Data\Folio\NewChargeData;
 use App\Data\Payments\NewPaymentData;
 use App\Data\Reservations\ManualRowData;
 use App\Enums\BusinessDates\BusinessDateStatus;
@@ -39,6 +41,7 @@ use App\Models\Staff\Role;
 use App\Models\User;
 use App\Services\Folio\FolioBalance;
 use App\Services\Reservations\ManualFolioPreview;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 function manualStaff(Property $property, array $permissions): User
@@ -113,6 +116,62 @@ function manualSetup(): array
     return compact('property', 'fnbItem', 'sst', 'cashMethod', 'guest', 'reservation', 'unit', 'folio');
 }
 
+test('manual charge edit recalculates taxes and appends an idempotent reversal and replacement', function (): void {
+    $ctx = manualSetup();
+    $property = $ctx['property'];
+    $reservation = $ctx['reservation'];
+    $folio = $ctx['folio'];
+    $staff = manualStaff($property, [PermissionEnum::FolioManual]);
+    $line = app(PostCharge::class)($staff, $ctx['unit'], new NewChargeData(
+        chargeItemId: $ctx['fnbItem']->id,
+        transactionCodeId: null,
+        description: 'Minibar',
+        quantity: 1,
+        unitAmount: '50.00',
+        idempotencyKey: 'charge-before-edit',
+        folioId: $folio->id,
+        serviceDate: '2026-12-11',
+    ))->lines[0];
+    $parameters = [$property, $reservation, $folio, $line];
+    $fieldsUrl = route('reservations.folios.lines.edit.show', $parameters);
+    $previewUrl = route('reservations.folios.lines.edit.preview', $parameters);
+    $saveUrl = route('reservations.folios.lines.edit', $parameters);
+    $fields = ['description' => 'Minibar water', 'amount' => '30.00', 'quantity' => 2, 'tax_ids' => [$ctx['sst']->id]];
+    $draft = $fields + ['reason' => 'Correct the items sold', 'idempotency_key' => (string) Str::uuid()];
+
+    $this->actingAs(manualStaff($property, [PermissionEnum::ReservationsView]))
+        ->get($fieldsUrl)->assertForbidden();
+    $this->postJson($previewUrl, $fields)->assertForbidden();
+    $this->post($saveUrl, $draft)->assertForbidden();
+
+    $other = Property::factory()->create();
+    $foreign = [$other, $reservation, $folio, $line];
+    $this->actingAs(manualStaff($other, [PermissionEnum::FolioManual]))
+        ->get(route('reservations.folios.lines.edit.show', $foreign))->assertNotFound();
+    $this->postJson(route('reservations.folios.lines.edit.preview', $foreign), $fields)->assertNotFound();
+    $this->post(route('reservations.folios.lines.edit', $foreign), $draft)->assertNotFound();
+
+    $this->actingAs($staff)->getJson($fieldsUrl)
+        ->assertOk()->assertJsonPath('line.unitAmount', '50.00')->assertJsonPath('line.taxIds', [$ctx['sst']->id]);
+    $this->postJson($previewUrl, $fields)->assertOk()
+        ->assertJsonPath('preview.before', '54.00')->assertJsonPath('preview.after', '64.80')->assertJsonPath('preview.refusal', null);
+    $this->postJson($previewUrl, array_replace($fields, ['tax_ids' => [PHP_INT_MAX]]))->assertOk()
+        ->assertJsonPath('preview.refusal', PostingResult::REFUSAL_TAX_NOT_AVAILABLE);
+
+    $this->post($saveUrl, $draft)->assertRedirect()->assertSessionHasNoErrors();
+    $this->post($saveUrl, $draft)->assertRedirect()->assertSessionHasNoErrors();
+    $lines = FolioLine::query()->where('property_id', $property->id)->where('folio_id', $folio->id);
+    $replacement = (clone $lines)->where('idempotency_key', 'edit:'.$line->id)->sole();
+    expect($lines->count())->toBe(6)
+        ->and(FolioManualBatch::query()->where('property_id', $property->id)->count())->toBe(1)
+        ->and($line->refresh()->amount)->toBe('50.00')
+        ->and($line->reversal()->sole()->amount)->toBe('-50.00')
+        ->and($replacement->description)->toBe('Minibar water')
+        ->and($replacement->service_date->toDateString())->toBe('2026-12-11')
+        ->and($replacement->posting_date->toDateString())->toBe('2026-12-12')
+        ->and(app(FolioBalance::class)->forFolio($folio))->toBe('64.80');
+});
+
 test('mixed manual batch posts atomically with backdated service dates, detects stale preview, and replays safely', function (): void {
     $ctx = manualSetup();
     $owner = manualStaff($ctx['property'], PermissionEnum::cases());
@@ -123,8 +182,9 @@ test('mixed manual batch posts atomically with backdated service dates, detects 
         amount: '100.00', reference: null, idempotencyKey: 'init-p-1',
     ))->payment;
 
+    $note = str_repeat('n', 300);
     $rows = [
-        new ManualRowData('r1', ManualRowType::Charge, $ctx['folio']->id, '2026-12-11', '50.00', chargeItemId: $ctx['fnbItem']->id, quantity: 1),
+        new ManualRowData('r1', ManualRowType::Charge, $ctx['folio']->id, '2026-12-11', '50.00', chargeItemId: $ctx['fnbItem']->id, quantity: 1, notes: $note),
         new ManualRowData('r2', ManualRowType::Payment, $ctx['folio']->id, '2026-12-11', '30.00', paymentMethodId: $ctx['cashMethod']->id, purpose: PaymentPurpose::Settlement),
         new ManualRowData('r3', ManualRowType::Refund, $ctx['folio']->id, '2026-12-11', '20.00', paymentId: $initialPay->id),
     ];
@@ -139,15 +199,26 @@ test('mixed manual batch posts atomically with backdated service dates, detects 
     expect($stale->refusal)->toBe(ManualBatchResult::REFUSAL_STALE_PREVIEW)
         ->and(FolioManualBatch::query()->count())->toBe(0);
 
+    $duplicate = app(PostManualBatch::class)($owner, $ctx['reservation'], $ctx['folio'], 'Duplicate draft keys', [$rows[0], $rows[0]], 'batch-dupe');
+    expect($duplicate->refusal)->toBe('duplicate_row_key')
+        ->and(FolioManualBatch::query()->count())->toBe(0);
+
+    DB::enableQueryLog();
     // Valid post with matching fingerprint succeeds and preserves backdated service_date vs open business_date.
     $posted = app(PostManualBatch::class)($owner, $ctx['reservation'], $ctx['folio'], 'Paper folio', $rows, 'batch-1', $preview['fingerprint']);
     expect($posted->isRefused())->toBeFalse()
         ->and($posted->replayed)->toBeFalse()
         ->and(app(FolioBalance::class)->forFolio($ctx['folio']))->toBe('-56.00');
 
+    $firstLock = collect(DB::getQueryLog())->first(static fn (array $query): bool => str_contains($query['query'], 'for update'));
+    DB::disableQueryLog();
+    DB::flushQueryLog();
+    expect($firstLock['query'])->toContain('"reservation_units"');
+
     $chargeLine = FolioLine::query()->where('manual_batch_id', $posted->batch->id)->where('kind', TransactionKind::Charge)->firstOrFail();
     expect($chargeLine->service_date->toDateString())->toBe('2026-12-11')
-        ->and($chargeLine->posting_date->toDateString())->toBe('2026-12-12');
+        ->and($chargeLine->posting_date->toDateString())->toBe('2026-12-12')
+        ->and($chargeLine->notes)->toBe($note);
 
     // Replay returns the same batch without writing duplicate rows.
     $replay = app(PostManualBatch::class)($owner, $ctx['reservation'], $ctx['folio'], 'Paper folio', $rows, 'batch-1');

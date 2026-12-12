@@ -65,6 +65,7 @@ final class ReservationFolioController extends Controller
             'refund' => $user->can(PermissionEnum::PaymentRefund->value),
             'printVoucher' => $user->can(PermissionEnum::FolioPrintVoucher->value),
             'changePrice' => $user->can(PermissionEnum::ReservationsChangePrice->value),
+            'viewGuests' => $canViewGuests,
             'manual' => $user->can(PermissionEnum::FolioManual->value),
         ], $built['projection']);
 

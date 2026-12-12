@@ -44,6 +44,10 @@ final class FolioCloseGuard
     {
         $projection = $this->scheduledFolioRows->forReservation($property, $reservation);
 
+        if ($projection->incomplete) {
+            return true;
+        }
+
         foreach ($projection->blocks as $block) {
             if ($block['target'] === $folio->id) {
                 return true;

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Payments;
 
 use App\Actions\Payments\PaymentResult;
+use App\Data\Payments\NewPaymentData;
 use App\Enums\Catalogues\PaymentMethodType;
 use App\Enums\Catalogues\SurchargeType;
 use App\Models\Catalogues\PaymentMethod;
@@ -20,7 +21,23 @@ use Brick\Money\Money;
  */
 final class PaymentQuote
 {
-    public function __construct(private TaxCalculator $taxCalculator) {}
+    public function __construct(
+        private TaxCalculator $taxCalculator,
+        private AvailablePaymentMethod $availableMethod,
+    ) {}
+
+    /** @return array{PaymentMethod|null, PaymentQuoteResult} */
+    public function forRecording(Property $property, ?string $nationalityCode, NewPaymentData $data): array
+    {
+        $method = $this->availableMethod->findFor($property, $data->paymentMethodId, $data->allowOtaCollected, $data->allowOnline);
+
+        return [
+            $method,
+            $method === null
+                ? PaymentQuoteResult::refused(PaymentResult::REFUSAL_METHOD_NOT_AVAILABLE)
+                : $this->quoteFor($property, $nationalityCode, $method, $data->amount),
+        ];
+    }
 
     public function quoteFor(Property $property, ?string $nationalityCode, PaymentMethod $method, string $amount): PaymentQuoteResult
     {
