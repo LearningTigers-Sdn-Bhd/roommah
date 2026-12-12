@@ -95,6 +95,22 @@ final readonly class PostingResult
 
     public const string REFUSAL_NO_LINES = 'no_lines';
 
+    public const string REFUSAL_TRANSFER_INVALID = 'transfer_invalid';
+
+    public const string REFUSAL_DIFFERENT_RESERVATION = 'different_reservation';
+
+    public const string REFUSAL_SPLIT_TOTAL_MISMATCH = 'split_total_mismatch';
+
+    public const string REFUSAL_CREDIT_MOVE_EMPTY = 'credit_move_empty';
+
+    public const string REFUSAL_CREDIT_MOVE_AMOUNT_INVALID = 'credit_move_amount_invalid';
+
+    public const string REFUSAL_CREDIT_MOVE_ABOVE_CREDIT = 'credit_move_above_credit';
+
+    public const string REFUSAL_CREDIT_MOVE_ABOVE_OWED = 'credit_move_above_owed';
+
+    public const string REFUSAL_NOT_A_CREDIT_MOVE = 'not_a_credit_move';
+
     public const string REFUSAL_OPENING_BALANCE_EXISTS = 'opening_balance_exists';
 
     public const string REFUSAL_OPENING_BALANCE_NOT_FOUND = 'opening_balance_not_found';

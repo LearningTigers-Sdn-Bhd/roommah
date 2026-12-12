@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\Staff\PermissionEnum;
 use App\Http\Controllers\Reservations\ReservationFolioController;
 use App\Http\Controllers\Reservations\ReservationPaymentController;
+use App\Http\Controllers\Reservations\ReservationRoutingController;
 use App\Http\Controllers\Reservations\ReservationTaxController;
 use Illuminate\Support\Facades\Route;
 
@@ -35,6 +36,19 @@ Route::prefix('p/{property:code}/reservations/{reservation}')
         Route::delete('units/{unit}/tax-waivers/{tax}', [ReservationTaxController::class, 'removeUnitTaxWaiver'])
             ->middleware('can:'.PermissionEnum::FolioWaiveTax->value)
             ->name('units.tax-waivers.destroy');
+
+        Route::post('routing-rules', [ReservationRoutingController::class, 'storeRule'])
+            ->middleware('can:'.PermissionEnum::FolioTransfer->value)
+            ->name('routing-rules.store');
+        Route::delete('routing-rules/{rule}', [ReservationRoutingController::class, 'destroyRule'])
+            ->middleware('can:'.PermissionEnum::FolioTransfer->value)
+            ->name('routing-rules.destroy');
+        Route::post('folio/move/preview', [ReservationRoutingController::class, 'previewMove'])
+            ->middleware('can:'.PermissionEnum::FolioTransfer->value)
+            ->name('folio.move.preview');
+        Route::post('folio/move', [ReservationRoutingController::class, 'moveCharges'])
+            ->middleware('can:'.PermissionEnum::FolioTransfer->value)
+            ->name('folio.move.store');
 
         Route::prefix('folios/{folio}')
             ->name('folios.')
@@ -77,5 +91,15 @@ Route::prefix('p/{property:code}/reservations/{reservation}')
                 Route::post('lines/{line}/taxes/recalculate', [ReservationTaxController::class, 'recalculateLineTax'])
                     ->middleware('can:'.PermissionEnum::FolioManual->value)
                     ->name('lines.taxes.recalculate');
+
+                Route::post('lines/{line}/split', [ReservationRoutingController::class, 'splitLine'])
+                    ->middleware('can:'.PermissionEnum::FolioManual->value)
+                    ->name('lines.split');
+                Route::post('credit-moves', [ReservationRoutingController::class, 'moveCredit'])
+                    ->middleware('can:'.PermissionEnum::PaymentRecord->value)
+                    ->name('credit-moves.store');
+                Route::post('lines/{line}/undo-credit-move', [ReservationRoutingController::class, 'undoCreditMove'])
+                    ->middleware('can:'.PermissionEnum::PaymentRecord->value)
+                    ->name('lines.undo-credit-move');
             });
     });
