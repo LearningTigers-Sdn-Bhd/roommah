@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\Property\PropertyStatus;
 use App\Enums\Staff\DefaultRoleEnum;
+use App\Enums\Staff\PermissionEnum;
 use App\Models\Property\Property;
 use App\Models\Staff\PropertyMembership;
 use App\Models\User;
@@ -154,21 +155,13 @@ test('inertia shares auth.user with 5 fields plus property context Data classes'
         ->get(route('property.dashboard', $propertyA))
         ->assertOk();
 
+    $expectedPermissions = array_map(static fn (PermissionEnum $p): string => $p->value, PermissionEnum::cases());
+    sort($expectedPermissions);
+
     $response->assertInertia(fn (Assert $page) => $page
         ->where('currentProperty.code', $propertyA->code)
         ->where('currentProperty.name', $propertyA->name)
-        ->where('propertyPermissions.permissions', [
-            'rates.manage',
-            'rates.override-restrictions',
-            'rates.view',
-            'roles.manage',
-            'rooms.block',
-            'rooms.manage',
-            'rooms.view',
-            'settings.manage',
-            'staff.manage',
-            'staff.view',
-        ])
+        ->where('propertyPermissions.permissions', $expectedPermissions)
         ->has('accessibleProperties', 2)
         ->where('auth.user', function (mixed $authUser): bool {
             $keys = array_keys(is_array($authUser) ? $authUser : $authUser->toArray());

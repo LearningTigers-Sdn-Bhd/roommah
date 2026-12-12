@@ -16,6 +16,9 @@ use App\Models\Catalogues\RoomRevenuePolicyStep;
 use App\Models\Catalogues\Tax;
 use App\Models\Catalogues\TransactionCode;
 use App\Models\Catalogues\TransactionCodeVersion;
+use App\Models\Guests\Guest;
+use App\Models\Guests\GuestNote;
+use App\Models\Guests\Tag;
 use App\Models\Platform\Amenity;
 use App\Models\Platform\AmenityCategory;
 use App\Models\Platform\PlatformSetting;
@@ -148,7 +151,7 @@ final class AppServiceProvider extends ServiceProvider
     private function configureRoutePatterns(): void
     {
         Route::patterns([
-            ...array_fill_keys(['amenity', 'amenityCategory', 'bankAccount', 'bed', 'chargeItem', 'discount', 'mailEvent', 'media', 'paymentMethod', 'propertyGroup', 'photo', 'ratePlan', 'room', 'roomBlock', 'roomGroup', 'roomType', 'staffInvitation', 'tax', 'transactionCode', 'user'], '[0-9]{1,18}'),
+            ...array_fill_keys(['amenity', 'amenityCategory', 'bankAccount', 'bed', 'chargeItem', 'discount', 'guest', 'mailEvent', 'media', 'paymentMethod', 'propertyGroup', 'photo', 'ratePlan', 'room', 'roomBlock', 'roomGroup', 'roomType', 'staffInvitation', 'tax', 'transactionCode', 'user'], '[0-9]{1,18}'),
             'notification' => '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}',
         ]);
     }
@@ -220,6 +223,9 @@ final class AppServiceProvider extends ServiceProvider
             'tax' => Tax::class,
             'transaction_code' => TransactionCode::class,
             'transaction_code_version' => TransactionCodeVersion::class,
+            'guest' => Guest::class,
+            'guest_note' => GuestNote::class,
+            'tag' => Tag::class,
         ]);
 
         DB::prohibitDestructiveCommands(

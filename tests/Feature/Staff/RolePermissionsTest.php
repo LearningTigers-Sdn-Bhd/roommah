@@ -108,8 +108,7 @@ test('nobody can edit the Owner role, edit their own role, or grant a permission
         Permission::query()
             ->whereIn('name', [
                 PermissionEnum::RolesManage->value,
-                PermissionEnum::RoomsBlock->value,
-                PermissionEnum::RatesView->value,
+                ...array_map(static fn (PermissionEnum $p): string => $p->value, DefaultRoleEnum::FrontDesk->permissions()),
             ])
             ->pluck('id'),
     );

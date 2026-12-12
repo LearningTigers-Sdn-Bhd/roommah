@@ -43,14 +43,22 @@ enum DefaultRoleEnum: string
                 PermissionEnum::RatesView,
                 PermissionEnum::RatesManage,
                 PermissionEnum::RatesOverrideRestrictions,
+                PermissionEnum::GuestsView,
+                PermissionEnum::GuestsManage,
+                PermissionEnum::GuestsBlacklist,
             ],
             self::FrontDesk => [
                 PermissionEnum::RoomsBlock,
                 PermissionEnum::RatesView,
+                PermissionEnum::GuestsView,
+                PermissionEnum::GuestsManage,
             ],
-            self::Housekeeping,
+            self::Housekeeping => [
+                PermissionEnum::RatesView,
+            ],
             self::Finance => [
                 PermissionEnum::RatesView,
+                PermissionEnum::GuestsView,
             ],
         };
     }

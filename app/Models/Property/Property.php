@@ -14,6 +14,8 @@ use App\Models\Catalogues\PropertyBankAccount;
 use App\Models\Catalogues\RoomRevenuePolicy;
 use App\Models\Catalogues\Tax;
 use App\Models\Catalogues\TransactionCode;
+use App\Models\Guests\Guest;
+use App\Models\Guests\Tag;
 use App\Models\Notifications\PropertyNotificationSetting;
 use App\Models\Platform\Amenity;
 use App\Models\Rates\RatePlan;
@@ -125,105 +127,79 @@ final class Property extends Model implements HasMedia
             ->useDisk($disk);
     }
 
-    /**
-     * @return HasMany<PropertyNotificationSetting, $this>
-     */
+    /** @return HasMany<PropertyNotificationSetting, $this> */
     public function notificationSettings(): HasMany
     {
         return $this->hasMany(PropertyNotificationSetting::class);
     }
 
-    /**
-     * @return HasOne<PropertySetting, $this>
-     */
+    /** @return HasOne<PropertySetting, $this> */
     public function settings(): HasOne
     {
         return $this->hasOne(PropertySetting::class);
     }
 
-    /**
-     * @return HasMany<PropertyAgeGroup, $this>
-     */
+    /** @return HasMany<PropertyAgeGroup, $this> */
     public function ageGroups(): HasMany
     {
         return $this->hasMany(PropertyAgeGroup::class)->orderBy('min_age');
     }
 
-    /**
-     * @return HasMany<TransactionCode, $this>
-     */
+    /** @return HasMany<TransactionCode, $this> */
     public function transactionCodes(): HasMany
     {
         return $this->hasMany(TransactionCode::class);
     }
 
-    /**
-     * @return HasMany<ChargeItem, $this>
-     */
+    /** @return HasMany<ChargeItem, $this> */
     public function chargeItems(): HasMany
     {
         return $this->hasMany(ChargeItem::class);
     }
 
-    /**
-     * @return HasMany<Tax, $this>
-     */
+    /** @return HasMany<Tax, $this> */
     public function taxes(): HasMany
     {
         return $this->hasMany(Tax::class);
     }
 
-    /**
-     * @return HasMany<PaymentMethod, $this>
-     */
+    /** @return HasMany<PaymentMethod, $this> */
     public function paymentMethods(): HasMany
     {
         return $this->hasMany(PaymentMethod::class);
     }
 
-    /**
-     * @return HasMany<Discount, $this>
-     */
+    /** @return HasMany<Discount, $this> */
     public function discounts(): HasMany
     {
         return $this->hasMany(Discount::class);
     }
 
-    /**
-     * @return HasMany<PropertyBankAccount, $this>
-     */
+    /** @return HasMany<PropertyBankAccount, $this> */
     public function bankAccounts(): HasMany
     {
         return $this->hasMany(PropertyBankAccount::class);
     }
 
-    /**
-     * @return HasMany<RoomRevenuePolicy, $this>
-     */
+    /** @return HasMany<RoomRevenuePolicy, $this> */
     public function roomRevenuePolicies(): HasMany
     {
         return $this->hasMany(RoomRevenuePolicy::class);
     }
 
-    /**
-     * @return HasMany<PropertyLicence, $this>
-     */
+    /** @return HasMany<PropertyLicence, $this> */
     public function licences(): HasMany
     {
         return $this->hasMany(PropertyLicence::class)->orderBy('position');
     }
 
-    /**
-     * @return BelongsToMany<Amenity, $this>
-     */
+    /** @return BelongsToMany<Amenity, $this> */
     public function amenities(): BelongsToMany
     {
         return $this->belongsToMany(Amenity::class, 'property_amenities');
     }
 
-    /**
-     * @return HasMany<RoomType, $this>
-     */
+    /** @return HasMany<RoomType, $this> */
     public function roomTypes(): HasMany
     {
         return $this->hasMany(RoomType::class);
@@ -275,6 +251,18 @@ final class Property extends Model implements HasMedia
     public function ratePlans(): HasMany
     {
         return $this->hasMany(RatePlan::class);
+    }
+
+    /** @return HasMany<Guest, $this> */
+    public function guests(): HasMany
+    {
+        return $this->hasMany(Guest::class);
+    }
+
+    /** @return HasMany<Tag, $this> */
+    public function tags(): HasMany
+    {
+        return $this->hasMany(Tag::class);
     }
 
     /**
