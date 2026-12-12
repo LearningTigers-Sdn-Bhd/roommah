@@ -22,11 +22,11 @@ return [
 
     'conversions_disk_name' => env('MEDIA_CONVERSIONS_DISK', null),
 
-    'max_file_size' => 1024 * 1024 * 5,
+    'max_file_size' => 1024 * 1024 * 10,
 
     'disallowed_extensions' => FileAdder::$defaultDisallowedExtensions,
 
-    'allowed_extensions' => ['jpg', 'jpeg', 'png', 'webp'],
+    'allowed_extensions' => ['jpg', 'jpeg', 'png', 'webp', 'pdf'],
 
     'queue_connection_name' => env('QUEUE_CONNECTION', 'sync'),
 

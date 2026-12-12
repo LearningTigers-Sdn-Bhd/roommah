@@ -7,19 +7,23 @@ namespace App\Http\Controllers\Guests;
 use App\Actions\Guests\CreateGuest;
 use App\Actions\Guests\UpdateGuest;
 use App\Data\Guests\GuestData;
+use App\Data\Guests\GuestIdentityDocumentData;
 use App\Data\Guests\GuestNoteData;
 use App\Data\Guests\GuestRowData;
 use App\Data\Guests\TagData;
 use App\Enums\Guests\Gender;
+use App\Enums\Guests\IdentityDocumentType;
 use App\Enums\Property\Locale;
 use App\Enums\Staff\PermissionEnum;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Guests\GuestRequest;
 use App\Models\Guests\Guest;
+use App\Models\Guests\GuestIdentityDocument;
 use App\Models\Guests\GuestNote;
 use App\Models\Guests\Tag;
 use App\Models\Property\Property;
 use App\Models\User;
+use App\Services\BusinessDates\PropertyToday;
 use App\Services\Guests\CountryOptions;
 use App\Services\Guests\GuestDirectory;
 use App\Support\Toast;
@@ -33,6 +37,7 @@ final class GuestController extends Controller
 {
     public function __construct(
         private CountryOptions $countryOptions,
+        private PropertyToday $propertyToday,
     ) {}
 
     public function index(Request $request, Property $property, GuestDirectory $guestDirectory): Response
@@ -40,9 +45,10 @@ final class GuestController extends Controller
         /** @var User $user */
         $user = $request->user();
         $canManage = $user->can(PermissionEnum::GuestsManage->value);
+        $canViewDocuments = $user->can(PermissionEnum::GuestsViewDocuments->value);
 
         return Inertia::render('guests/index', [
-            'guests' => GuestRowData::collect($guestDirectory->paginate($property, $request), PaginatedDataCollection::class),
+            'guests' => GuestRowData::collect($guestDirectory->paginate($property, $request, $canViewDocuments), PaginatedDataCollection::class),
             'filters' => $guestDirectory->filters($request),
             'sort' => $guestDirectory->resolveSort($request),
             'statuses' => [
@@ -66,7 +72,14 @@ final class GuestController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        $guest = $createGuest($user, $property, $request->profileAttributes(), $request->tagNames());
+        $guest = $createGuest(
+            $user,
+            $property,
+            $request->profileAttributes(),
+            $request->tagNames(),
+            $request->identityData(),
+            $request->identityPhoto(),
+        );
 
         Toast::success(__(':name added.', ['name' => $guest->full_name]));
 
@@ -78,9 +91,11 @@ final class GuestController extends Controller
         /** @var User $user */
         $user = $request->user();
         $canEdit = $user->can(PermissionEnum::GuestsManage->value) && $guest->anonymized_at === null;
+        $canViewDocuments = $user->can(PermissionEnum::GuestsViewDocuments->value);
 
-        return $this->renderTab($user, $guest, 'details', [
+        return $this->renderTab($user, $property, $guest, 'details', [
             'formOptions' => $canEdit ? $this->formOptions($property) : null,
+            ...($canViewDocuments && $guest->anonymized_at === null ? $this->documentProps($user, $property, $guest) : []),
         ]);
     }
 
@@ -97,16 +112,32 @@ final class GuestController extends Controller
             ->map(static fn (GuestNote $note): GuestNoteData => GuestNoteData::fromModel($note))
             ->all();
 
-        return $this->renderTab($user, $guest, 'notes', [
+        return $this->renderTab($user, $property, $guest, 'notes', [
             'notes' => $notes,
         ]);
+    }
+
+    public function documents(Request $request, Property $property, Guest $guest): Response
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        return $this->renderTab($user, $property, $guest, 'documents', $this->documentProps($user, $property, $guest));
     }
 
     public function update(GuestRequest $request, Property $property, Guest $guest, UpdateGuest $updateGuest): RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();
-        $saved = $updateGuest($user, $guest, $request->profileAttributes(), $request->tagNames());
+        $saved = $updateGuest(
+            $user,
+            $guest,
+            $request->profileAttributes(),
+            $request->tagNames(),
+            $request->identityData(),
+            $request->identityPhoto(),
+            $request->identityDocumentId(),
+        );
 
         $guest->refresh();
 
@@ -120,20 +151,50 @@ final class GuestController extends Controller
     }
 
     /**
-     * @param  'details'|'notes'  $tab
+     * @param  'details'|'notes'|'documents'  $tab
      * @param  array<string, mixed>  $tabProps
      */
-    private function renderTab(User $user, Guest $guest, string $tab, array $tabProps = []): Response
+    private function renderTab(User $user, Property $property, Guest $guest, string $tab, array $tabProps = []): Response
     {
         $guest->load('tags');
+        $canViewDocuments = $user->can(PermissionEnum::GuestsViewDocuments->value);
+
+        if ($canViewDocuments) {
+            $guest->loadMissing('documents.media');
+        }
 
         return Inertia::render('guests/show', [
-            'guest' => GuestData::fromModel($guest, $this->countryOptions),
+            'guest' => GuestData::fromModel($guest, $this->countryOptions, $canViewDocuments, $property),
             'tab' => $tab,
             'canManage' => $user->can(PermissionEnum::GuestsManage->value),
             'canBlacklist' => $user->can(PermissionEnum::GuestsBlacklist->value),
+            'canViewDocuments' => $canViewDocuments,
             ...$tabProps,
         ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function documentProps(User $user, Property $property, Guest $guest): array
+    {
+        $today = $this->propertyToday->date($property)->toDateString();
+        $canManage = $user->can(PermissionEnum::GuestsManage->value) && $guest->anonymized_at === null;
+        $property->loadMissing('settings');
+
+        return [
+            'documentFormOptions' => $canManage ? [
+                'types' => IdentityDocumentType::options(),
+                'countries' => $this->countryOptions->options(),
+            ] : null,
+            'retentionDays' => $property->settings?->id_document_retention_days,
+            'documents' => $guest->documents()
+                ->with('media')
+                ->orderBy('id')
+                ->get()
+                ->map(fn (GuestIdentityDocument $document): GuestIdentityDocumentData => GuestIdentityDocumentData::fromModel($document, $today, $this->countryOptions))
+                ->all(),
+        ];
     }
 
     /**

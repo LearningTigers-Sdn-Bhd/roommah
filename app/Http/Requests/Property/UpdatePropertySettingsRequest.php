@@ -37,6 +37,7 @@ final class UpdatePropertySettingsRequest extends FormRequest
             'auto_assign_rooms' => ['sometimes', 'boolean'],
             'weekend_nights' => ['sometimes', 'string', Rule::enum(WeekendNights::class)],
             'allow_support_access' => ['sometimes', 'boolean'],
+            'id_document_retention_days' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:3650'],
         ];
     }
 }

@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Actions\Guests;
 
+use App\Data\Guests\IdentityDocumentInputData;
 use App\Models\Guests\Guest;
 use App\Models\Platform\Activity;
 use App\Models\User;
 use App\Services\Guests\GuestName;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
 final class UpdateGuest
@@ -15,6 +17,8 @@ final class UpdateGuest
     public function __construct(
         private SyncGuestTags $syncGuestTags,
         private GuestName $guestName,
+        private AddIdentityDocument $addIdentityDocument,
+        private UpdateIdentityDocument $updateIdentityDocument,
     ) {}
 
     /**
@@ -24,9 +28,16 @@ final class UpdateGuest
      * @param  array<string, mixed>  $attributes
      * @param  list<string>  $tagNames
      */
-    public function __invoke(?User $actor, Guest $guest, array $attributes, array $tagNames = []): bool
-    {
-        return DB::transaction(function () use ($actor, $guest, $attributes, $tagNames): bool {
+    public function __invoke(
+        ?User $actor,
+        Guest $guest,
+        array $attributes,
+        array $tagNames = [],
+        ?IdentityDocumentInputData $identity = null,
+        ?UploadedFile $identityPhoto = null,
+        ?int $identityDocumentId = null,
+    ): bool {
+        return DB::transaction(function () use ($actor, $guest, $attributes, $tagNames, $identity, $identityPhoto, $identityDocumentId): bool {
             $locked = Guest::query()->lockForUpdate()->findOrFail($guest->id);
 
             if ($locked->merged_into_id !== null || $locked->anonymized_at !== null) {
@@ -39,6 +50,24 @@ final class UpdateGuest
             $locked->save();
 
             ($this->syncGuestTags)($locked, $tagNames);
+
+            if ($identity !== null) {
+                $document = $identityDocumentId !== null
+                    ? $locked->documents()->where('property_id', $locked->property_id)->findOrFail($identityDocumentId)
+                    : $locked->documents()->where('type', $identity->type)->oldest('id')->first();
+
+                if ($document === null) {
+                    ($this->addIdentityDocument)($actor, $locked, $identity, $identityPhoto);
+                } else {
+                    $updatedInput = new IdentityDocumentInputData(
+                        type: $identity->type,
+                        number: $identity->number,
+                        issuingCountryCode: $identity->issuingCountryCode,
+                        expiresOn: $document->expires_on?->toDateString(),
+                    );
+                    ($this->updateIdentityDocument)($actor, $document, $updatedInput, $identityPhoto);
+                }
+            }
 
             activity()
                 ->performedOn($locked)

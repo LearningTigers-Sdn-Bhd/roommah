@@ -25,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property bool $auto_assign_rooms
  * @property WeekendNights $weekend_nights
  * @property bool $allow_support_access
+ * @property int|null $id_document_retention_days
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property-read Property $property
@@ -39,6 +40,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'auto_assign_rooms',
     'weekend_nights',
     'allow_support_access',
+    'id_document_retention_days',
 ])]
 final class PropertySetting extends Model
 {
@@ -65,6 +67,7 @@ final class PropertySetting extends Model
             'auto_assign_rooms' => 'boolean',
             'weekend_nights' => WeekendNights::class,
             'allow_support_access' => 'boolean',
+            'id_document_retention_days' => 'integer',
         ];
     }
 }

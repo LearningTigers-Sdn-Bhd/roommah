@@ -23,6 +23,7 @@ final class PropertySettingData extends Data
         public bool $auto_assign_rooms,
         public WeekendNights $weekend_nights,
         public bool $allow_support_access,
+        public ?int $id_document_retention_days = null,
     ) {}
 
     public static function fromSetting(PropertySetting $setting): self
@@ -37,6 +38,7 @@ final class PropertySettingData extends Data
             auto_assign_rooms: $setting->auto_assign_rooms,
             weekend_nights: $setting->weekend_nights,
             allow_support_access: $setting->allow_support_access,
+            id_document_retention_days: $setting->id_document_retention_days,
         );
     }
 }

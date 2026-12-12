@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Data\Guests;
 
 use App\Models\Guests\Guest;
+use App\Models\Guests\GuestIdentityDocument;
 use App\Models\Guests\Tag;
+use App\Models\Property\Property;
 use App\Services\Guests\CountryOptions;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -44,11 +46,31 @@ final class GuestData extends Data
         public ?string $anonymizedAt,
         public array $tags,
         public string $createdAt,
+        public ?string $photoUrl = null,
     ) {}
 
-    public static function fromModel(Guest $guest, ?CountryOptions $countries = null): self
-    {
+    public static function fromModel(
+        Guest $guest,
+        ?CountryOptions $countries = null,
+        bool $canViewDocuments = false,
+        ?Property $property = null,
+    ): self {
         $countries ??= new CountryOptions;
+
+        $primaryDoc = ! $canViewDocuments ? null : (
+            $guest->relationLoaded('documents')
+                ? $guest->documents->first(static fn (GuestIdentityDocument $doc): bool => $doc->hasMedia(GuestIdentityDocument::FRONT_SCAN))
+                : $guest->documents()->with('media')->get()->first(static fn (GuestIdentityDocument $doc): bool => $doc->hasMedia(GuestIdentityDocument::FRONT_SCAN))
+        );
+
+        $photoUrl = $primaryDoc !== null
+            ? route('guests.documents.scan', [
+                'property' => $property ?? $guest->property,
+                'guest' => $guest->id,
+                'document' => $primaryDoc->id,
+                'scan' => 'front',
+            ])
+            : null;
 
         return new self(
             id: $guest->id,
@@ -80,6 +102,7 @@ final class GuestData extends Data
                     ->all(),
             ),
             createdAt: $guest->created_at?->toDateString() ?? '',
+            photoUrl: $photoUrl,
         );
     }
 }

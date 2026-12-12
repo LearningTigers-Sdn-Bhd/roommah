@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\Staff\PermissionEnum;
 use App\Http\Controllers\Guests\GuestController;
+use App\Http\Controllers\Guests\GuestIdentityDocumentController;
 use App\Http\Controllers\Guests\GuestNoteController;
 use App\Http\Controllers\Guests\GuestStatusController;
 use App\Http\Middleware\EnsureGuestIsNotMerged;
@@ -36,6 +37,23 @@ Route::prefix('p/{property:code}/guests')
                     Route::delete('vip', [GuestStatusController::class, 'unmarkVip'])->name('vip.destroy');
                     Route::post('notes', [GuestNoteController::class, 'store'])->name('notes.store');
                 });
+
+                Route::prefix('documents')
+                    ->name('documents.')
+                    ->middleware('can:'.PermissionEnum::GuestsViewDocuments->value)
+                    ->group(function (): void {
+                        Route::get('/', [GuestController::class, 'documents'])->name('index');
+                        Route::get('{document}/scans/{scan}', [GuestIdentityDocumentController::class, 'scan'])
+                            ->whereIn('scan', ['front', 'back'])
+                            ->name('scan');
+                        Route::post('{document}/reveal', [GuestIdentityDocumentController::class, 'reveal'])->name('reveal');
+
+                        Route::middleware('can:'.PermissionEnum::GuestsManage->value)->group(function (): void {
+                            Route::post('/', [GuestIdentityDocumentController::class, 'store'])->name('store');
+                            Route::put('{document}', [GuestIdentityDocumentController::class, 'update'])->name('update');
+                            Route::delete('{document}', [GuestIdentityDocumentController::class, 'destroy'])->name('destroy');
+                        });
+                    });
 
                 Route::middleware('can:'.PermissionEnum::GuestsBlacklist->value)->group(function (): void {
                     Route::post('blacklist', [GuestStatusController::class, 'blacklist'])->name('blacklist.store');
