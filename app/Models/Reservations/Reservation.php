@@ -13,6 +13,7 @@ use App\Models\Folio\FolioRoutingRule;
 use App\Models\Guests\Guest;
 use App\Models\Property\Property;
 use App\Models\User;
+use App\Services\Folio\Contracts\BillableReservation;
 use Carbon\CarbonImmutable;
 use Database\Factories\Reservations\ReservationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -49,7 +50,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'booker_guest_id', 'company_id', 'group_name', 'billing_mode', 'collected_taxes_payer',
     'booking_source_id', 'sales_person_id', 'market_segment_id', 'external_reference', 'notes',
 ])]
-final class Reservation extends Model
+final class Reservation extends Model implements BillableReservation
 {
     /** @use HasFactory<ReservationFactory> */
     use HasFactory;
@@ -153,5 +154,48 @@ final class Reservation extends Model
     public function folios(): HasMany
     {
         return $this->hasMany(Folio::class);
+    }
+
+    public function reservationId(): int
+    {
+        return $this->id;
+    }
+
+    public function reservationPropertyId(): int
+    {
+        return $this->property_id;
+    }
+
+    public function reservationProperty(): Property
+    {
+        /** @var Property $property */
+        $property = $this->loadMissing('property.settings')->property;
+
+        return $property;
+    }
+
+    public function reservationBookerGuestId(): int
+    {
+        return $this->booker_guest_id;
+    }
+
+    public function reservationCompanyId(): ?int
+    {
+        return $this->company_id;
+    }
+
+    public function reservationCollectedTaxesPayer(): ?string
+    {
+        return $this->collected_taxes_payer?->value;
+    }
+
+    public function reservationCreatedAt(): ?CarbonImmutable
+    {
+        return $this->created_at;
+    }
+
+    public function asModel(): Model
+    {
+        return $this;
     }
 }

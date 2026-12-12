@@ -9,10 +9,15 @@ use App\Models\Guests\GuestIdentityDocument;
 use App\Models\Guests\GuestNote;
 use App\Models\Platform\Activity;
 use App\Models\User;
+use App\Services\Guests\Contracts\GuestMergeRepoint;
 use Illuminate\Support\Facades\DB;
 
 final class MergeGuests
 {
+    public function __construct(
+        private GuestMergeRepoint $mergeRepoint,
+    ) {}
+
     /**
      * Profile fields filled from the merged guest when missing on the survivor, then cleared on the merged guest.
      *
@@ -123,7 +128,7 @@ final class MergeGuests
         return ['fields_filled' => $filled, 'vip_carried' => $vipCarried, 'blacklist_carried' => $blacklistCarried];
     }
 
-    /** @return array{notes_moved: int, documents_moved: int, tags_added: int} */
+    /** @return array{notes_moved: int, documents_moved: int, tags_added: int, reservations_moved: int, unit_guests_moved: int, unit_guest_duplicates_removed: int, folios_moved: int} */
     private function moveReferences(Guest $lockedSurvivor, Guest $lockedMerged): array
     {
         $notesMoved = GuestNote::query()
@@ -139,7 +144,14 @@ final class MergeGuests
         $tagsAdded = count($lockedSurvivor->tags()->syncWithoutDetaching($tagIds)['attached']);
         $lockedMerged->tags()->detach();
 
-        return ['notes_moved' => $notesMoved, 'documents_moved' => $documentsMoved, 'tags_added' => $tagsAdded];
+        $repointed = $this->mergeRepoint->repoint($lockedSurvivor, $lockedMerged);
+
+        return [
+            'notes_moved' => $notesMoved,
+            'documents_moved' => $documentsMoved,
+            'tags_added' => $tagsAdded,
+            ...$repointed,
+        ];
     }
 
     private function markMerged(Guest $lockedSurvivor, Guest $lockedMerged): void

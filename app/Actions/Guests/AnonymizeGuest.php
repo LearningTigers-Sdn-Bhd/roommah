@@ -8,6 +8,7 @@ use App\Models\Guests\Guest;
 use App\Models\Guests\GuestIdentityDocument;
 use App\Models\Platform\Activity;
 use App\Models\User;
+use App\Services\Guests\Contracts\GuestPrivacyGuard;
 use App\Services\Guests\GuestName;
 use Illuminate\Support\Facades\DB;
 
@@ -39,6 +40,7 @@ final class AnonymizeGuest
     public function __construct(
         private GuestName $guestName,
         private IdentityScanStorage $scanStorage,
+        private GuestPrivacyGuard $privacyGuard,
     ) {}
 
     /**
@@ -54,6 +56,10 @@ final class AnonymizeGuest
             $locked = Guest::query()->lockForUpdate()->findOrFail($guest->id);
 
             if ($locked->anonymized_at !== null || $locked->merged_into_id !== null) {
+                return false;
+            }
+
+            if ($this->privacyGuard->isInHouse($locked) || $this->privacyGuard->hasOpenBalance($locked)) {
                 return false;
             }
 

@@ -12,6 +12,8 @@ use App\Models\Property\Property;
 use App\Models\Rates\RatePlan;
 use App\Models\Rooms\Room;
 use App\Models\Rooms\RoomType;
+use App\Services\Folio\Contracts\BillableReservation;
+use App\Services\Folio\Contracts\BillableUnit;
 use Carbon\CarbonImmutable;
 use Database\Factories\Reservations\ReservationUnitFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -49,7 +51,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'room_type_id', 'whole_room_id', 'rate_plan_id', 'arrival_date', 'departure_date',
     'arrival_time', 'departure_time', 'adults', 'children', 'discount_id', 'late_arrival_expected',
 ])]
-final class ReservationUnit extends Model
+final class ReservationUnit extends Model implements BillableUnit
 {
     /** @use HasFactory<ReservationUnitFactory> */
     use HasFactory;
@@ -174,5 +176,61 @@ final class ReservationUnit extends Model
     public function folios(): HasMany
     {
         return $this->hasMany(Folio::class);
+    }
+
+    public function unitId(): int
+    {
+        return $this->id;
+    }
+
+    public function unitPropertyId(): int
+    {
+        return $this->property_id;
+    }
+
+    public function unitReservationId(): int
+    {
+        return $this->reservation_id;
+    }
+
+    public function unitProperty(): Property
+    {
+        /** @var Property $property */
+        $property = $this->loadMissing('property.settings')->property;
+
+        return $property;
+    }
+
+    public function unitReservation(): BillableReservation
+    {
+        /** @var Reservation $reservation */
+        $reservation = $this->loadMissing('reservation.property.settings')->reservation;
+
+        return $reservation;
+    }
+
+    public function unitDiscount(): ?Discount
+    {
+        return $this->discount_id === null ? null : $this->loadMissing('discount')->discount;
+    }
+
+    public function unitIsCheckedIn(): bool
+    {
+        return $this->status === UnitStatus::CheckedIn;
+    }
+
+    public function unitIsCheckedOut(): bool
+    {
+        return $this->status === UnitStatus::CheckedOut;
+    }
+
+    public function unitGuestCount(): int
+    {
+        return $this->adults + $this->children;
+    }
+
+    public function asModel(): Model
+    {
+        return $this;
     }
 }

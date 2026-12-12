@@ -29,6 +29,11 @@ final class StaffProperties
         return $ids;
     }
 
+    public function mayWorkAt(User $user, int $propertyId): bool
+    {
+        return $user->isPlatformAdmin() || in_array($propertyId, $this->activePropertyIds($user), true);
+    }
+
     /**
      * @return Collection<int, Property>
      */

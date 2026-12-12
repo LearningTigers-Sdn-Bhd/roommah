@@ -63,9 +63,15 @@ use App\Notifications\Notifications\PropertyDatabaseChannel;
 use App\Services\Availability\Contracts\HoldSource;
 use App\Services\Availability\Contracts\OccupancySource;
 use App\Services\Availability\NullHoldSource;
+use App\Services\Folio\Contracts\StayLedgerRepository;
+use App\Services\Guests\Contracts\GuestMergeRepoint;
+use App\Services\Guests\Contracts\GuestPrivacyGuard;
 use App\Services\Notifications\MailActorResolver;
 use App\Services\Notifications\MailSendTracker;
+use App\Services\Reservations\ReservationGuestMergeRepoint;
+use App\Services\Reservations\ReservationGuestPrivacyGuard;
 use App\Services\Reservations\ReservationOccupancySource;
+use App\Services\Reservations\ReservationStayLedgerRepository;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Model;
@@ -95,6 +101,9 @@ final class AppServiceProvider extends ServiceProvider
         $this->app->singleton(MailSendTracker::class);
         $this->app->bind(OccupancySource::class, ReservationOccupancySource::class);
         $this->app->bind(HoldSource::class, NullHoldSource::class);
+        $this->app->bind(StayLedgerRepository::class, ReservationStayLedgerRepository::class);
+        $this->app->bind(GuestPrivacyGuard::class, ReservationGuestPrivacyGuard::class);
+        $this->app->bind(GuestMergeRepoint::class, ReservationGuestMergeRepoint::class);
     }
 
     public function boot(): void
