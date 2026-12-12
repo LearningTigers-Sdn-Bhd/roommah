@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Property\AgeGroupController;
+use App\Http\Controllers\Property\PrintSettingsController;
 use App\Http\Controllers\Property\PropertyAmenityController;
 use App\Http\Controllers\Property\PropertyBusinessController;
 use App\Http\Controllers\Property\PropertyLogoController;
@@ -37,6 +38,9 @@ Route::prefix('p/{property:code}')
 
                 Route::get('/general', [PropertySettingsController::class, 'edit'])->name('general');
                 Route::put('/general', [PropertySettingsController::class, 'update'])->name('general.update');
+
+                Route::get('/printing', [PrintSettingsController::class, 'edit'])->name('printing');
+                Route::put('/printing', [PrintSettingsController::class, 'update'])->name('printing.update');
 
                 Route::get('/age-groups', [AgeGroupController::class, 'edit'])->name('age-groups');
                 Route::put('/age-groups', [AgeGroupController::class, 'update'])->name('age-groups.update');

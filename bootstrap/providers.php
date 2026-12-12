@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Providers\AppServiceProvider;
+use App\Providers\FolioServiceProvider;
 use App\Providers\FortifyServiceProvider;
 use App\Providers\HorizonServiceProvider;
 use App\Providers\RateLimitingServiceProvider;
@@ -10,6 +11,7 @@ use App\Providers\TypeScriptTransformerServiceProvider;
 
 return [
     AppServiceProvider::class,
+    FolioServiceProvider::class,
     FortifyServiceProvider::class,
     HorizonServiceProvider::class,
     RateLimitingServiceProvider::class,

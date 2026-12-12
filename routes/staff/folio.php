@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\Staff\PermissionEnum;
 use App\Http\Controllers\Reservations\ReservationFolioController;
+use App\Http\Controllers\Reservations\ReservationFolioLifecycleController;
 use App\Http\Controllers\Reservations\ReservationManualFolioController;
 use App\Http\Controllers\Reservations\ReservationPaymentController;
 use App\Http\Controllers\Reservations\ReservationRoutingController;
@@ -116,5 +117,21 @@ Route::prefix('p/{property:code}/reservations/{reservation}')
                 Route::put('lines/{line}/opening-balance', [ReservationManualFolioController::class, 'changeOpeningBalance'])
                     ->middleware('can:'.PermissionEnum::FolioManual->value)
                     ->name('lines.opening-balance.update');
+
+                Route::post('close', [ReservationFolioLifecycleController::class, 'close'])
+                    ->middleware('can:'.PermissionEnum::FolioClose->value)
+                    ->name('close');
+                Route::post('reopen', [ReservationFolioLifecycleController::class, 'reopen'])
+                    ->middleware('can:'.PermissionEnum::FolioReopen->value)
+                    ->name('reopen');
+                Route::post('void', [ReservationFolioLifecycleController::class, 'void'])
+                    ->middleware('can:'.PermissionEnum::FolioClose->value)
+                    ->name('void');
+                Route::get('invoice.pdf', [ReservationFolioLifecycleController::class, 'invoice'])
+                    ->middleware('can:'.PermissionEnum::FolioPrintVoucher->value)
+                    ->name('invoice');
+                Route::get('payments/{payment}/receipt.pdf', [ReservationFolioLifecycleController::class, 'receipt'])
+                    ->middleware('can:'.PermissionEnum::PaymentRecord->value)
+                    ->name('payments.receipt');
             });
     });

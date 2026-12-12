@@ -125,4 +125,12 @@ final class Folio extends Model
     {
         return $this->hasMany(Payment::class);
     }
+
+    /**
+     * @return HasMany<FolioInvoiceIssue, $this>
+     */
+    public function invoiceIssues(): HasMany
+    {
+        return $this->hasMany(FolioInvoiceIssue::class);
+    }
 }
