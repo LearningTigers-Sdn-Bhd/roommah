@@ -19,7 +19,7 @@ Start with: "You are the auditor. Read `docs/audit.md` and audit phase NN."
 
 **Fixing**
 
-1. Report first. Change nothing until the owner says to fix.
+1. Fix verified findings during the audit. Report the fixes and final verdict to the owner after CI passes.
 2. Fix with the smallest change. A bug fix gets a test that fails without it.
 3. Run `npm run check:fix`, `composer ci:check` and `composer audit`.
 4. Commit, push, and confirm that GitHub CI passes for your commit.
