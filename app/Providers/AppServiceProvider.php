@@ -60,8 +60,12 @@ use App\Models\Staff\Role;
 use App\Models\Staff\StaffInvitation;
 use App\Models\User;
 use App\Notifications\Notifications\PropertyDatabaseChannel;
+use App\Services\Availability\Contracts\HoldSource;
+use App\Services\Availability\Contracts\OccupancySource;
+use App\Services\Availability\NullHoldSource;
 use App\Services\Notifications\MailActorResolver;
 use App\Services\Notifications\MailSendTracker;
+use App\Services\Reservations\ReservationOccupancySource;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Model;
@@ -89,6 +93,8 @@ final class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(DatabaseChannel::class, PropertyDatabaseChannel::class);
         $this->app->singleton(MailSendTracker::class);
+        $this->app->bind(OccupancySource::class, ReservationOccupancySource::class);
+        $this->app->bind(HoldSource::class, NullHoldSource::class);
     }
 
     public function boot(): void
