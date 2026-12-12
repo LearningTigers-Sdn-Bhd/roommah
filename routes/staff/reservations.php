@@ -7,6 +7,7 @@ use App\Http\Controllers\Reservations\BookingFormController;
 use App\Http\Controllers\Reservations\BookingQuoteController;
 use App\Http\Controllers\Reservations\ReservationDetailsController;
 use App\Http\Controllers\Reservations\ReservationExportController;
+use App\Http\Controllers\Reservations\ReservationGroupController;
 use App\Http\Controllers\Reservations\ReservationListController;
 use App\Http\Controllers\Reservations\ReservationPageController;
 use App\Http\Controllers\Reservations\ReservationUnitAddOnController;
@@ -54,6 +55,8 @@ Route::prefix('p/{property:code}/reservations')
                 Route::middleware('can:'.PermissionEnum::ReservationsManage->value)->group(function (): void {
                     Route::put('remarks', [ReservationDetailsController::class, 'updateRemarks'])->name('remarks.update');
                     Route::put('company', [ReservationDetailsController::class, 'updateCompany'])->name('company.update');
+                    Route::put('group', [ReservationGroupController::class, 'update'])->name('group.update');
+                    Route::post('group/add-ons', [ReservationGroupController::class, 'addAddOn'])->name('group.add-ons.store');
 
                     Route::post('units', [ReservationUnitController::class, 'store'])->name('units.store');
                     Route::delete('units/{unit}', [ReservationUnitController::class, 'destroy'])->name('units.destroy');
@@ -70,6 +73,7 @@ Route::prefix('p/{property:code}/reservations')
                 Route::middleware('can:'.PermissionEnum::ReservationsChangePrice->value)->group(function (): void {
                     Route::post('units/{unit}/price/preview', [ReservationUnitPriceController::class, 'preview'])->name('units.price.preview');
                     Route::put('units/{unit}/price', [ReservationUnitPriceController::class, 'update'])->name('units.price.update');
+                    Route::put('group/price', [ReservationGroupController::class, 'changePrice'])->name('group.price.update');
                 });
             });
     });

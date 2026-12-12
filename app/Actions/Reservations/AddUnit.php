@@ -44,6 +44,7 @@ final class AddUnit
         private CurrentBusinessDate $currentBusinessDate,
         private PropertyToday $propertyToday,
         private AddUnitAddOn $addUnitAddOn,
+        private AddDayUseUnit $addDayUseUnit,
     ) {}
 
     public function __invoke(
@@ -101,7 +102,11 @@ final class AddUnit
             return $refuse(ReservationResult::REFUSAL_RATE_PLAN_NOT_LINKED);
         }
 
-        if ($ratePlan->pricing_basis === PricingBasis::DayUse || $data->stayType === StayType::DayUse) {
+        if ($data->stayType === StayType::DayUse) {
+            return ($this->addDayUseUnit)($actor, $reservation, $data, $roomType, $ratePlan, $lineIndex);
+        }
+
+        if ($ratePlan->pricing_basis === PricingBasis::DayUse) {
             return $refuse(RateQuote::REFUSAL_PLAN_NOT_NIGHTLY);
         }
 
