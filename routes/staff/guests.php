@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\Staff\PermissionEnum;
+use App\Http\Controllers\Guests\GuestAnonymizeController;
 use App\Http\Controllers\Guests\GuestController;
 use App\Http\Controllers\Guests\GuestIdentityDocumentController;
 use App\Http\Controllers\Guests\GuestMatchController;
@@ -60,6 +61,10 @@ Route::prefix('p/{property:code}/guests')
                             Route::delete('{document}', [GuestIdentityDocumentController::class, 'destroy'])->name('destroy');
                         });
                     });
+
+                Route::post('anonymize', [GuestAnonymizeController::class, 'store'])
+                    ->middleware('can:'.PermissionEnum::GuestsAnonymize->value)
+                    ->name('anonymize.store');
 
                 Route::post('merge', [GuestMergeController::class, 'store'])
                     ->middleware('can:'.PermissionEnum::GuestsMerge->value)

@@ -67,6 +67,7 @@ final class GuestController extends Controller
             'countries' => $canManage ? $this->countryOptions->options() : [],
             'canManage' => $canManage,
             'canBlacklist' => $user->can(PermissionEnum::GuestsBlacklist->value),
+            'canAnonymize' => $user->can(PermissionEnum::GuestsAnonymize->value),
         ]);
     }
 
@@ -180,6 +181,7 @@ final class GuestController extends Controller
             'canBlacklist' => $user->can(PermissionEnum::GuestsBlacklist->value),
             'canViewDocuments' => $canViewDocuments,
             'canMerge' => $user->can(PermissionEnum::GuestsMerge->value),
+            'canAnonymize' => $user->can(PermissionEnum::GuestsAnonymize->value),
             ...$tabProps,
         ]);
     }
