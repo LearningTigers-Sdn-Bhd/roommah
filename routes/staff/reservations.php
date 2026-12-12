@@ -7,6 +7,7 @@ use App\Http\Controllers\Reservations\BookingFormController;
 use App\Http\Controllers\Reservations\BookingQuoteController;
 use App\Http\Controllers\Reservations\ReservationExportController;
 use App\Http\Controllers\Reservations\ReservationListController;
+use App\Http\Controllers\Reservations\ReservationPageController;
 use App\Http\Controllers\Reservations\ReservationViewController;
 use Illuminate\Support\Facades\Route;
 
@@ -37,4 +38,12 @@ Route::prefix('p/{property:code}/reservations')
             Route::get('free-units', [BookingQuoteController::class, 'freeUnits'])->name('free-units');
             Route::get('day-use-offers', [BookingQuoteController::class, 'dayUseOffers'])->name('day-use-offers');
         });
+
+        Route::scopeBindings()
+            ->prefix('{reservation}')
+            ->group(function (): void {
+                Route::get('/', [ReservationPageController::class, 'show'])
+                    ->middleware('can:'.PermissionEnum::ReservationsView->value)
+                    ->name('show');
+            });
     });

@@ -98,6 +98,6 @@ final class BookingFormController extends Controller
             'message' => __('Reservation :reference created.', ['reference' => $result->reservation->reference]),
         ]);
 
-        return redirect()->to('/p/'.$property->code.'/reservations/'.$result->reservation->id);
+        return to_route('reservations.show', ['property' => $property, 'reservation' => $result->reservation]);
     }
 }
