@@ -28,6 +28,20 @@ enum PermissionEnum: string
     case ReservationsView = 'reservations.view';
     case ReservationsManage = 'reservations.manage';
     case ReservationsChangePrice = 'reservations.change-price';
+    case FolioPostCharge = 'folio.post-charge';
+    case FolioReverse = 'folio.reverse';
+    case FolioTransfer = 'folio.transfer';
+    case FolioDiscount = 'folio.discount';
+    case FolioDiscountOpen = 'folio.discount-open';
+    case FolioClose = 'folio.close';
+    case FolioReopen = 'folio.reopen';
+    case FolioPrintVoucher = 'folio.print-voucher';
+    case FolioManual = 'folio.manual';
+    case FolioViewManualEntries = 'folio.view-manual-entries';
+    case FolioWaiveTax = 'folio.waive-tax';
+    case PaymentRecord = 'payment.record';
+    case PaymentRefund = 'payment.refund';
+    case PaymentRefundOtherMethod = 'payment.refund-other-method';
 
     public function label(): string
     {
@@ -51,6 +65,20 @@ enum PermissionEnum: string
             self::ReservationsView => __('View reservations'),
             self::ReservationsManage => __('Create and edit reservations'),
             self::ReservationsChangePrice => __('Change reservation prices'),
+            self::FolioPostCharge => __('Post charges to folios'),
+            self::FolioReverse => __('Reverse folio lines'),
+            self::FolioTransfer => __('Transfer folio lines and manage routing'),
+            self::FolioDiscount => __('Apply and remove folio discounts'),
+            self::FolioDiscountOpen => __('Apply discounts with an entered amount'),
+            self::FolioClose => __('Close folios'),
+            self::FolioReopen => __('Reopen closed folios'),
+            self::FolioPrintVoucher => __('Print folio vouchers and invoices'),
+            self::FolioManual => __('Use the Manual Folio Editor'),
+            self::FolioViewManualEntries => __('See which folio lines were entered manually'),
+            self::FolioWaiveTax => __('Waive taxes paid elsewhere'),
+            self::PaymentRecord => __('Record payments and download receipts'),
+            self::PaymentRefund => __('Refund payments'),
+            self::PaymentRefundOtherMethod => __('Refund to a method other than the payment\'s own'),
         };
     }
 
@@ -76,6 +104,20 @@ enum PermissionEnum: string
             self::ReservationsView,
             self::ReservationsManage,
             self::ReservationsChangePrice => __('Reservations'),
+            self::FolioPostCharge,
+            self::FolioReverse,
+            self::FolioTransfer,
+            self::FolioDiscount,
+            self::FolioDiscountOpen,
+            self::FolioClose,
+            self::FolioReopen,
+            self::FolioPrintVoucher,
+            self::FolioManual,
+            self::FolioViewManualEntries,
+            self::FolioWaiveTax,
+            self::PaymentRecord,
+            self::PaymentRefund,
+            self::PaymentRefundOtherMethod => __('Folio and payments'),
         };
     }
 }

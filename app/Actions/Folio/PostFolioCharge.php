@@ -45,6 +45,7 @@ final class PostFolioCharge
         ?string $transferGroupId = null,
         array $taxFolios = [],
         ?string $postingGroup = null,
+        ?string $notes = null,
     ): array {
         if (! $tax->isCalculated() || $tax->netAmount === null) {
             throw new InvalidArgumentException('A refused tax calculation cannot be posted.');
@@ -57,6 +58,7 @@ final class PostFolioCharge
             'transaction_code_id' => $code->id,
             'kind' => TransactionKind::Charge,
             'description' => $description,
+            'notes' => filled($notes) ? trim((string) $notes) : null,
             'quantity' => $quantity,
             'unit_amount' => (string) $unitAmount->getAmount(),
             'amount' => (string) ($lineAmount ?? $tax->netAmount)->getAmount(),

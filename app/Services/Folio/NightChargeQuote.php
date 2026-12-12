@@ -40,6 +40,7 @@ final class NightChargeQuote
 
     /**
      * @param  Collection<int, Tax>  $propertyTaxes
+     * @param  list<int>|null  $waivedTaxIds  Optional preloaded waived tax IDs to avoid per-night queries.
      */
     public function quote(
         Property $property,
@@ -50,9 +51,10 @@ final class NightChargeQuote
         TransactionCode $roomCode,
         ?string $nationality,
         ?string $key = null,
+        ?array $waivedTaxIds = null,
     ): NightQuote {
         $currency = $property->settings !== null ? $property->settings->currency : 'MYR';
-        $effectiveTaxes = $this->effectiveTaxesForUnit($propertyTaxes, $unit);
+        $effectiveTaxes = $this->effectiveTaxesForUnit($propertyTaxes, $unit, $waivedTaxIds);
 
         $override = $night->nightOverrideAmount();
         $overridden = $override !== null;
@@ -108,11 +110,12 @@ final class NightChargeQuote
      * Remove waived taxes for this unit and apply bed_rate on flat taxes for Bed room types.
      *
      * @param  Collection<int, Tax>  $propertyTaxes
+     * @param  list<int>|null  $waivedTaxIds
      * @return Collection<int, Tax>
      */
-    private function effectiveTaxesForUnit(Collection $propertyTaxes, BillableUnit $unit): Collection
+    private function effectiveTaxesForUnit(Collection $propertyTaxes, BillableUnit $unit, ?array $waivedTaxIds = null): Collection
     {
-        $waivedIds = $this->stays->waivedTaxIdsForUnit($unit->unitId());
+        $waivedIds = $waivedTaxIds ?? $this->stays->waivedTaxIdsForUnit($unit->unitId());
         $isBed = $unit->unitIsBed();
 
         return $propertyTaxes

@@ -24,6 +24,7 @@ final class NewChargeData extends Data
         public bool $ownFolio = false,
         public ?string $serviceDate = null,
         public ?array $taxIds = null,
+        public ?string $notes = null,
     ) {}
 
     public function hasValidAmount(): bool

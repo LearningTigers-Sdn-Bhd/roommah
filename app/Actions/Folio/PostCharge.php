@@ -169,7 +169,7 @@ final class PostCharge
             key: $key,
             postingDate: $businessDate->toDateString(),
             source: $addOn instanceof BillableAddOn ? $addOn->asModel() : $locked->asModel(),
-            serviceDate: $data->serviceDate,
+            serviceDate: $data->serviceDate, notes: $data->notes,
         );
 
         $charge = $lines[0];

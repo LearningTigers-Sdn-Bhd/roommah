@@ -11,6 +11,7 @@ use App\Models\Catalogues\TransactionCode;
 use App\Models\Folio\Folio;
 use App\Models\Folio\FolioRoutingRule;
 use App\Services\Folio\Contracts\BillableUnit;
+use Closure;
 
 /**
  * Selects the target folio for a charge using routing precedence:
@@ -65,6 +66,52 @@ final class FolioRouter
             ->where('status', '!=', FolioStatus::Voided->value)
             ->oldest('id')
             ->first();
+    }
+
+    /**
+     * Batch-loads routing rules and non-voided unit folios for one reservation and returns an in-memory resolver:
+     * fn (int $unitId, TransactionCode $code, ?TransactionCode $follows = null): ?int
+     *
+     * @return Closure(int, TransactionCode, ?TransactionCode): ?int
+     */
+    public function resolverFor(int $propertyId, int $reservationId): Closure
+    {
+        $rules = FolioRoutingRule::query()
+            ->where('reservation_id', $reservationId)
+            ->whereHas('reservation', static fn ($q) => $q->where('property_id', $propertyId))
+            ->get()
+            ->sortByDesc(fn (FolioRoutingRule $rule): int => $this->specificity($rule))
+            ->values();
+
+        $unitFolios = Folio::query()
+            ->where('property_id', $propertyId)
+            ->where('reservation_id', $reservationId)
+            ->where('type', FolioType::Unit->value)
+            ->where('status', '!=', FolioStatus::Voided->value)
+            ->orderBy('id')
+            ->pluck('id', 'reservation_unit_id')
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->all();
+
+        $resolve = static function (int $unitId, TransactionCode $code, ?TransactionCode $follows = null) use (&$resolve, $rules, $unitFolios): ?int {
+            foreach ($rules as $rule) {
+                $unitMatches = $rule->reservation_unit_id === null || $rule->reservation_unit_id === $unitId;
+                $codeMatches = $rule->transaction_code_id === null || $rule->transaction_code_id === $code->id;
+                $catMatches = $rule->category === null || $rule->category->value === $code->category->value;
+
+                if ($unitMatches && $codeMatches && $catMatches) {
+                    return $rule->target_folio_id;
+                }
+            }
+
+            if ($follows !== null) {
+                return $resolve($unitId, $follows, null);
+            }
+
+            return $unitFolios[$unitId] ?? null;
+        };
+
+        return $resolve;
     }
 
     private function specificity(FolioRoutingRule $rule): int

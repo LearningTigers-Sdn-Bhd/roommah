@@ -21,14 +21,15 @@ use Illuminate\Database\Eloquent\Collection;
  */
 final class ReservationOverview
 {
-    public function __construct(private ReservationMoney $money) {}
+    public function __construct(private ReservationFolioProjection $projection) {}
 
     /**
      * @return array{
      *     units: list<ReservationUnitDetailData>,
      *     models: Collection<int, ReservationUnit>,
      *     staySummary: array{first_arrival: string|null, last_departure: string|null, unit_count: int, room_nights: int, stay_type: string},
-     *     money: array{room_total: string, charged: string, paid: string, billed: string, balance: string},
+     *     money: array{room_total: string, charged: string, scheduled_total: string, projected_total: string, paid: string, billed: string, balance: string, projected_balance: string, projection_incomplete: bool, projection_problems: list<array{code: string, message: string, unit_id: int|null, source_key: string|null}>},
+     *     projection: ScheduledProjection,
      * }
      */
     public function build(Reservation $reservation, bool $canViewGuests): array
@@ -146,13 +147,8 @@ final class ReservationOverview
         $dated = $live->isEmpty() ? $units : $live;
         $firstDated = $dated->first();
 
-        $money = $this->money->forReservations($reservation->property_id, [$reservation->id])[$reservation->id] ?? [
-            'room_total' => '0.00',
-            'charged' => '0.00',
-            'paid' => '0.00',
-            'billed' => '0.00',
-            'balance' => '0.00',
-        ];
+        $reservation->loadMissing('property.settings');
+        $projected = $this->projection->forReservation($reservation->property, $reservation);
 
         return [
             'units' => $unitDtos,
@@ -164,7 +160,8 @@ final class ReservationOverview
                 'room_nights' => $roomNights,
                 'stay_type' => $firstDated !== null ? $firstDated->stay_type->value : StayType::Overnight->value,
             ],
-            'money' => $money,
+            'money' => $projected['money'],
+            'projection' => $projected['projection'],
         ];
     }
 

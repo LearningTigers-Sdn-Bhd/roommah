@@ -18,7 +18,7 @@ final class ReservationPageData extends Data
      * @param  array{id: int, name: string, email: string|null, phone: string|null, nationality_code: string|null}|null  $booker
      * @param  array<string, string>  $remarks
      * @param  array{first_arrival: string|null, last_departure: string|null, unit_count: int, room_nights: int, stay_type: string}  $staySummary
-     * @param  array{room_total: string, charged: string, paid: string, billed: string, balance: string}  $money
+     * @param  array{room_total: string, charged: string, scheduled_total: string, projected_total: string, paid: string, billed: string, balance: string, projected_balance: string, projection_incomplete: bool, projection_problems: list<array{code: string, message: string, unit_id: int|null, source_key: string|null}>}  $money
      * @param  list<ReservationUnitDetailData>  $units
      * @param  list<ReservationGuestRowData>  $guests
      * @param  list<ReservationActivityData>  $activities

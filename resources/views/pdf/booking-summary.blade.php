@@ -51,12 +51,34 @@
     @if(! $withoutPrices)
         <table>
             <tr><td><strong>Room total</strong></td><td class="right">{{ $currency }} {{ $money['room_total'] }}</td></tr>
-            <tr><td><strong>Charged</strong></td><td class="right">{{ $currency }} {{ $money['charged'] }}</td></tr>
+            <tr><td><strong>Posted charges</strong></td><td class="right">{{ $currency }} {{ $money['charged'] }}</td></tr>
+            <tr><td><strong>Scheduled charges</strong></td><td class="right">{{ $currency }} {{ $money['scheduled_total'] }}</td></tr>
+            <tr><td><strong>Projected total</strong></td><td class="right"><strong>{{ $currency }} {{ $money['projected_total'] }}</strong></td></tr>
             <tr><td><strong>Paid</strong></td><td class="right">{{ $currency }} {{ $money['paid'] }}</td></tr>
-            <tr><td><strong>Billed</strong></td><td class="right">{{ $currency }} {{ $money['billed'] }}</td></tr>
-            <tr><td><strong>Posted balance</strong></td><td class="right"><strong>{{ $currency }} {{ $money['balance'] }}</strong></td></tr>
+            @if($money['billed'] !== '0.00')
+                <tr><td><strong>Billed</strong></td><td class="right">{{ $currency }} {{ $money['billed'] }}</td></tr>
+            @endif
+            <tr><td><strong>Posted balance</strong></td><td class="right">{{ $currency }} {{ $money['balance'] }}</td></tr>
+            <tr><td><strong>{{ $projectedBalanceIsCredit ? 'Projected credit' : 'Projected balance' }}</strong></td><td class="right"><strong>{{ $currency }} {{ $money['projected_balance'] }}</strong></td></tr>
         </table>
-        <p class="meta">The posted balance reflects ledger entries recorded so far. Scheduled charges may still be due.</p>
+        @if($money['projection_incomplete'])
+            <p class="meta">Projected totals are incomplete because required pricing or tax data is missing.</p>
+        @else
+            <p class="meta">The posted balance reflects ledger entries recorded so far. Scheduled charges may still be due; projected totals include scheduled charges and taxes.</p>
+        @endif
+        @if($payments !== [])
+            <p><strong>Payments</strong></p>
+            <table>
+                @foreach($payments as $payment)
+                    <tr>
+                        <td>{{ $payment['date'] }}</td>
+                        <td>{{ $payment['receipt_number'] ?? '' }}</td>
+                        <td>{{ $payment['description'] }}</td>
+                        <td class="right">{{ $currency }} {{ $payment['amount'] }}</td>
+                    </tr>
+                @endforeach
+            </table>
+        @endif
     @endif
     @if($cancellationPolicies !== [])
         <p><strong>Cancellation policy</strong></p>

@@ -109,9 +109,9 @@ final class ReverseLine
      *
      * @return non-empty-list<FolioLine>
      */
-    private function post(?User $actor, FolioLine $line, string $postingDate, ?string $transferGroupId = null): array
+    public function post(?User $actor, FolioLine $line, string $postingDate, ?string $transferGroupId = null, ?string $postingGroup = null): array
     {
-        $group = (string) Str::uuid();
+        $group = $postingGroup ?? (string) Str::uuid();
         $reversal = $this->writeReversal($actor, $line, $postingDate, $group, $transferGroupId, null);
 
         return [$reversal, ...$this->reverseChildren($actor, $line, $postingDate, $group, $transferGroupId, $reversal->id)];
@@ -120,7 +120,7 @@ final class ReverseLine
     /**
      * @return list<int>
      */
-    private function collectAffectedFolioIds(FolioLine $root): array
+    public function collectAffectedFolioIds(FolioLine $root): array
     {
         $ids = [$root->folio_id => true];
         $queue = [$root->id];

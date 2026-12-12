@@ -51,6 +51,48 @@ final readonly class PostingResult
 
     public const string REFUSAL_MISSING_PRICING_CONFIG = 'missing_pricing_config';
 
+    public const string REFUSAL_DISCOUNT_NOT_FOUND = 'discount_not_found';
+
+    public const string REFUSAL_NOTHING_ELIGIBLE = 'nothing_eligible';
+
+    public const string REFUSAL_AMOUNT_REQUIRED = 'amount_required';
+
+    public const string REFUSAL_QUOTE_CHANGED = 'quote_changed';
+
+    public const string REFUSAL_NOT_A_DISCOUNT = 'not_a_discount';
+
+    public const string REFUSAL_LINE_HAS_DISCOUNT = 'line_has_discount';
+
+    public const string REFUSAL_LINE_NOT_TRANSFERABLE = 'line_not_transferable';
+
+    public const string REFUSAL_TAX_ALREADY_ON_LINE = 'tax_already_on_line';
+
+    public const string REFUSAL_TAX_NOT_ON_LINE = 'tax_not_on_line';
+
+    public const string REFUSAL_TAX_ALREADY_CURRENT = 'tax_already_current';
+
+    public const string REFUSAL_NOT_A_TAX = 'not_a_tax';
+
+    public const string REFUSAL_NOTHING_CHANGED = 'nothing_changed';
+
+    public const string REFUSAL_NIGHT_LINE = 'night_line';
+
+    public const string REFUSAL_SPLIT_INVALID = 'split_invalid';
+
+    public const string REFUSAL_SAME_FOLIO = 'same_folio';
+
+    public const string REFUSAL_TARGET_FOLIO_NOT_OPEN = 'target_folio_not_open';
+
+    public const string REFUSAL_FOLIO_MISMATCH = 'folio_mismatch';
+
+    public const string REFUSAL_TOO_MANY_LINES = 'too_many_lines';
+
+    public const string REFUSAL_NO_LINES = 'no_lines';
+
+    public const string REFUSAL_OPENING_BALANCE_EXISTS = 'opening_balance_exists';
+
+    public const string REFUSAL_OPENING_BALANCE_NOT_FOUND = 'opening_balance_not_found';
+
     /**
      * @param  list<FolioLine>  $lines
      */
