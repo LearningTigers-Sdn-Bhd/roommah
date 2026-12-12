@@ -7,6 +7,7 @@ namespace App\Models\Reservations;
 use App\Models\Rates\RatePlan;
 use App\Models\Rooms\Bed;
 use App\Models\Rooms\Room;
+use App\Services\Folio\Contracts\BillableNight;
 use Carbon\CarbonImmutable;
 use Database\Factories\Reservations\UnitNightFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -34,7 +35,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'date', 'rate_plan_id', 'room_id', 'bed_id', 'base_amount', 'extra_amount',
     'supplement_amount', 'discount_amount', 'override_amount', 'amount',
 ])]
-final class UnitNight extends Model
+final class UnitNight extends Model implements BillableNight
 {
     /** @use HasFactory<UnitNightFactory> */
     use HasFactory;
@@ -87,5 +88,53 @@ final class UnitNight extends Model
     public function bed(): BelongsTo
     {
         return $this->belongsTo(Bed::class);
+    }
+
+    public function nightId(): int
+    {
+        return $this->id;
+    }
+
+    public function nightDate(): CarbonImmutable
+    {
+        return $this->date;
+    }
+
+    public function nightRatePlanName(): string
+    {
+        /** @var RatePlan $plan */
+        $plan = $this->loadMissing('ratePlan')->ratePlan;
+
+        return $plan->name;
+    }
+
+    public function nightBaseAmount(): string
+    {
+        return $this->base_amount;
+    }
+
+    public function nightExtraAmount(): string
+    {
+        return $this->extra_amount;
+    }
+
+    public function nightSupplementAmount(): string
+    {
+        return $this->supplement_amount;
+    }
+
+    public function nightDiscountAmount(): string
+    {
+        return $this->discount_amount;
+    }
+
+    public function nightOverrideAmount(): ?string
+    {
+        return $this->override_amount;
+    }
+
+    public function asModel(): Model
+    {
+        return $this;
     }
 }

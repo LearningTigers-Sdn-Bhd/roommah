@@ -109,6 +109,15 @@ final class UnitAddOn extends Model implements BillableAddOn
         return $this->folio_line_id;
     }
 
+    public function addOnDescription(): string
+    {
+        $this->loadMissing(['chargeItem', 'ageGroup']);
+
+        return $this->ageGroup !== null
+            ? $this->chargeItem->name.' · '.$this->ageGroup->label
+            : $this->chargeItem->name;
+    }
+
     public function markPostedToLine(int $folioLineId): void
     {
         $this->folio_line_id = $folioLineId;

@@ -23,4 +23,30 @@ interface StayLedgerRepository
      * @return list<int>
      */
     public function waivedTaxIdsForUnit(int $unitId): array;
+
+    public function findNightForUnit(int $unitId, CarbonImmutable $date): ?BillableNight;
+
+    public function hasEarlierNight(int $unitId, CarbonImmutable $date): bool;
+
+    /**
+     * @return list<array{id: int, date: string}>
+     */
+    public function nightsInRange(int $unitId, CarbonImmutable $from, CarbonImmutable $before): array;
+
+    /**
+     * @return list<int>
+     */
+    public function unpostedAddOnIdsInRange(int $unitId, CarbonImmutable $from, CarbonImmutable $before): array;
+
+    /**
+     * @return list<int>
+     */
+    public function scheduledAddOnIdsForProperty(int $propertyId, CarbonImmutable $date): array;
+
+    /**
+     * Lock the unit owning the add-on and return both models, or null if not found.
+     *
+     * @return array{unit: BillableUnit, addOn: BillableAddOn}|null
+     */
+    public function lockAddOnWithUnit(int $addOnId): ?array;
 }

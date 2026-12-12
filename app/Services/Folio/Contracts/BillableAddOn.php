@@ -24,6 +24,8 @@ interface BillableAddOn
 
     public function addOnFolioLineId(): ?int;
 
+    public function addOnDescription(): string;
+
     public function markPostedToLine(int $folioLineId): void;
 
     public function asModel(): Model;

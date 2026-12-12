@@ -67,6 +67,10 @@ final class PostFolioCharge
         $lines = [$charge];
 
         foreach ($discounts as $discount) {
+            if ($discount->transactionCodeId === null) {
+                throw new InvalidArgumentException('A quoted discount must have a resolved transaction code before posting.');
+            }
+
             $negated = (string) $discount->amount->negated()->getAmount();
             $lines[] = $this->writeLine($folio, $actor, $postingDate, $serviceDate, $discount->key, $group, [
                 'transaction_code_id' => $discount->transactionCodeId,

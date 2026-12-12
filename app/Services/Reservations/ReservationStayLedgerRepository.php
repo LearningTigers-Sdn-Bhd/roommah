@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Services\Reservations;
 
+use App\Enums\Reservations\UnitStatus;
 use App\Models\Reservations\ReservationUnit;
 use App\Models\Reservations\ReservationUnitTaxWaiver;
 use App\Models\Reservations\UnitAddOn;
 use App\Models\Reservations\UnitGuest;
+use App\Models\Reservations\UnitNight;
 use App\Services\Folio\Contracts\BillableAddOn;
+use App\Services\Folio\Contracts\BillableNight;
 use App\Services\Folio\Contracts\BillableUnit;
 use App\Services\Folio\Contracts\StayLedgerRepository;
 use Carbon\CarbonImmutable;
@@ -69,5 +72,103 @@ final class ReservationStayLedgerRepository implements StayLedgerRepository
                 ->pluck('tax_id')
                 ->all(),
         ));
+    }
+
+    public function findNightForUnit(int $unitId, CarbonImmutable $date): ?BillableNight
+    {
+        return UnitNight::query()
+            ->where('reservation_unit_id', $unitId)
+            ->whereDate('date', $date->toDateString())
+            ->with('ratePlan')
+            ->first();
+    }
+
+    public function hasEarlierNight(int $unitId, CarbonImmutable $date): bool
+    {
+        return UnitNight::query()
+            ->where('reservation_unit_id', $unitId)
+            ->whereDate('date', '<', $date->toDateString())
+            ->exists();
+    }
+
+    /**
+     * @return list<array{id: int, date: string}>
+     */
+    public function nightsInRange(int $unitId, CarbonImmutable $from, CarbonImmutable $before): array
+    {
+        return array_values(UnitNight::query()
+            ->where('reservation_unit_id', $unitId)
+            ->whereDate('date', '>=', $from->toDateString())
+            ->whereDate('date', '<', $before->toDateString())
+            ->orderBy('date')
+            ->get(['id', 'date'])
+            ->map(static fn (UnitNight $night): array => [
+                'id' => $night->id,
+                'date' => $night->date->toDateString(),
+            ])
+            ->all());
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function unpostedAddOnIdsInRange(int $unitId, CarbonImmutable $from, CarbonImmutable $before): array
+    {
+        return array_values(array_map(
+            intval(...),
+            UnitAddOn::query()
+                ->where('reservation_unit_id', $unitId)
+                ->whereNull('folio_line_id')
+                ->whereDate('service_date', '>=', $from->toDateString())
+                ->whereDate('service_date', '<', $before->toDateString())
+                ->orderBy('id')
+                ->pluck('id')
+                ->all(),
+        ));
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function scheduledAddOnIdsForProperty(int $propertyId, CarbonImmutable $date): array
+    {
+        return array_values(array_map(
+            intval(...),
+            UnitAddOn::query()
+                ->whereDate('service_date', $date->toDateString())
+                ->whereNull('folio_line_id')
+                ->whereHas('reservationUnit', static fn ($units) => $units
+                    ->where('property_id', $propertyId)
+                    ->where('status', UnitStatus::CheckedIn->value))
+                ->orderBy('id')
+                ->pluck('id')
+                ->all(),
+        ));
+    }
+
+    /**
+     * @return array{unit: BillableUnit, addOn: BillableAddOn}|null
+     */
+    public function lockAddOnWithUnit(int $addOnId): ?array
+    {
+        $unitId = UnitAddOn::query()->whereKey($addOnId)->value('reservation_unit_id');
+
+        if ($unitId === null) {
+            return null;
+        }
+
+        $unit = ReservationUnit::query()->lockForUpdate()->find((int) $unitId);
+
+        if (! $unit instanceof ReservationUnit) {
+            return null;
+        }
+
+        $addOn = UnitAddOn::query()->with(['chargeItem.transactionCode', 'ageGroup'])->find($addOnId);
+
+        if (! $addOn instanceof UnitAddOn) {
+            return null;
+        }
+
+        return ['unit' => $unit, 'addOn' => $addOn];
     }
 }

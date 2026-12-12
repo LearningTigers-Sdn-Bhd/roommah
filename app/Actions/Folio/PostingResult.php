@@ -47,6 +47,8 @@ final readonly class PostingResult
 
     public const string REFUSAL_MISSING_TRANSACTION_CODE = 'missing_transaction_code';
 
+    public const string REFUSAL_MISSING_PRICING_CONFIG = 'missing_pricing_config';
+
     /**
      * @param  list<FolioLine>  $lines
      */
@@ -54,6 +56,7 @@ final readonly class PostingResult
         public array $lines,
         public bool $replayed,
         public ?string $refusal,
+        public ?string $message = null,
     ) {}
 
     /**
@@ -72,9 +75,9 @@ final readonly class PostingResult
         return new self($lines, true, null);
     }
 
-    public static function refused(string $refusal): self
+    public static function refused(string $refusal, ?string $message = null): self
     {
-        return new self([], false, $refusal);
+        return new self([], false, $refusal, $message);
     }
 
     public function isRefused(): bool

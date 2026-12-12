@@ -6,6 +6,7 @@ namespace App\Models\Reservations;
 
 use App\Enums\Reservations\StayType;
 use App\Enums\Reservations\UnitStatus;
+use App\Enums\Rooms\SellUnit;
 use App\Models\Catalogues\Discount;
 use App\Models\Folio\Folio;
 use App\Models\Property\Property;
@@ -222,6 +223,11 @@ final class ReservationUnit extends Model implements BillableUnit
     public function unitIsCheckedOut(): bool
     {
         return $this->status === UnitStatus::CheckedOut;
+    }
+
+    public function unitIsBed(): bool
+    {
+        return $this->loadMissing('roomType')->roomType->sell_unit === SellUnit::Bed;
     }
 
     public function unitGuestCount(): int

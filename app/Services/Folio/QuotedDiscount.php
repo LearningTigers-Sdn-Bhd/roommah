@@ -13,7 +13,7 @@ final readonly class QuotedDiscount
 {
     public function __construct(
         public string $key,
-        public int $transactionCodeId,
+        public ?int $transactionCodeId,
         public string $description,
         public Money $amount,
     ) {}

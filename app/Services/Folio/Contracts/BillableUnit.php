@@ -29,6 +29,8 @@ interface BillableUnit
 
     public function unitIsCheckedOut(): bool;
 
+    public function unitIsBed(): bool;
+
     public function unitGuestCount(): int;
 
     public function asModel(): Model;

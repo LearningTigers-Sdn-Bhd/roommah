@@ -1,0 +1,158 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Folio;
+
+use App\Enums\Catalogues\DiscountType;
+use App\Enums\Catalogues\TaxRateType;
+use App\Models\Catalogues\Discount;
+use App\Models\Catalogues\Tax;
+use App\Models\Catalogues\TransactionCode;
+use App\Models\Property\Property;
+use App\Services\Catalogues\TaxCalculationResult;
+use App\Services\Catalogues\TaxCalculator;
+use App\Services\Folio\Contracts\BillableNight;
+use App\Services\Folio\Contracts\BillableUnit;
+use App\Services\Folio\Contracts\StayLedgerRepository;
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
+use Brick\Money\Money;
+use Illuminate\Support\Collection;
+
+/**
+ * Calculates the room line, stay/booking discounts, and taxes for one unit night without writing.
+ */
+final class NightChargeQuote
+{
+    public function __construct(
+        private TaxCalculator $taxCalculator,
+        private StayLedgerRepository $stays,
+    ) {}
+
+    /**
+     * @return Collection<int, Tax>
+     */
+    public function propertyTaxes(Property $property): Collection
+    {
+        return $property->taxes()->with('applicableTransactionCodes:id')->get();
+    }
+
+    /**
+     * @param  Collection<int, Tax>  $propertyTaxes
+     */
+    public function quote(
+        Property $property,
+        Collection $propertyTaxes,
+        BillableUnit $unit,
+        BillableNight $night,
+        bool $firstNight,
+        TransactionCode $roomCode,
+        ?string $nationality,
+        ?string $key = null,
+    ): NightQuote {
+        $currency = $property->settings !== null ? $property->settings->currency : 'MYR';
+        $effectiveTaxes = $this->effectiveTaxesForUnit($propertyTaxes, $unit);
+
+        $override = $night->nightOverrideAmount();
+        $overridden = $override !== null;
+        $gross = $overridden
+            ? Money::of($override, $currency)
+            : Money::of($night->nightBaseAmount(), $currency)
+                ->plus($night->nightExtraAmount())
+                ->plus($night->nightSupplementAmount());
+
+        $stayDiscount = $overridden ? Money::zero($currency) : Money::of($night->nightDiscountAmount(), $currency);
+        $net = $gross->minus($stayDiscount);
+
+        if ($net->isNegative()) {
+            return NightQuote::refused(NightQuote::REFUSAL_DISCOUNT_EXCEEDS_ROOM);
+        }
+
+        $discount = $unit->unitDiscount();
+        $bookingDiscount = ($overridden || $discount === null)
+            ? Money::zero($currency)
+            : $this->bookingDiscount($discount, $net, $firstNight, $currency);
+
+        $key ??= 'night:'.$night->nightId();
+        $discounts = [];
+
+        if ($stayDiscount->isPositive()) {
+            $discounts[] = new QuotedDiscount($key.':stay-discount', null, 'Stay discount', $stayDiscount);
+        }
+
+        if ($bookingDiscount->isPositive() && $discount !== null) {
+            $discounts[] = new QuotedDiscount($key.':discount', $discount->transaction_code_id, $discount->name, $bookingDiscount);
+        }
+
+        $entered = $net->minus($bookingDiscount);
+        $tax = $this->calculateTax($property, $effectiveTaxes, $roomCode, $entered, $nationality);
+        $shift = $tax->isCalculated() && $tax->netAmount !== null
+            ? $entered->minus($tax->netAmount)
+            : Money::zero($currency);
+
+        $roomCharge = new QuotedCharge(
+            key: $key,
+            code: $roomCode,
+            description: 'Room · '.$night->nightRatePlanName(),
+            unitAmount: $gross,
+            lineAmount: $gross->minus($shift),
+            discounts: $discounts,
+            tax: $tax,
+        );
+
+        return NightQuote::calculated([$roomCharge]);
+    }
+
+    /**
+     * Remove waived taxes for this unit and apply bed_rate on flat taxes for Bed room types.
+     *
+     * @param  Collection<int, Tax>  $propertyTaxes
+     * @return Collection<int, Tax>
+     */
+    private function effectiveTaxesForUnit(Collection $propertyTaxes, BillableUnit $unit): Collection
+    {
+        $waivedIds = $this->stays->waivedTaxIdsForUnit($unit->unitId());
+        $isBed = $unit->unitIsBed();
+
+        return $propertyTaxes
+            ->reject(static fn (Tax $tax): bool => in_array($tax->id, $waivedIds, true))
+            ->map(static function (Tax $tax) use ($isBed): Tax {
+                if (! $isBed || $tax->rate_type !== TaxRateType::Flat || $tax->bed_rate === null) {
+                    return $tax;
+                }
+
+                $cloned = clone $tax;
+                $cloned->rate = $tax->bed_rate;
+
+                return $cloned;
+            })
+            ->values();
+    }
+
+    private function bookingDiscount(Discount $discount, Money $net, bool $firstNight, string $currency): Money
+    {
+        $zero = Money::zero($currency);
+
+        return match ($discount->type) {
+            DiscountType::Percent => $net->multipliedBy(BigDecimal::of((string) $discount->value)->dividedBy(100, 8), RoundingMode::HalfUp),
+            DiscountType::Fixed => $firstNight ? Money::min(Money::of((string) $discount->value, $currency), $net) : $zero,
+            DiscountType::Open => $zero,
+        };
+    }
+
+    /**
+     * @param  Collection<int, Tax>  $taxes
+     */
+    private function calculateTax(
+        Property $property,
+        Collection $taxes,
+        TransactionCode $code,
+        Money $entered,
+        ?string $nationality,
+    ): TaxCalculationResult {
+        $applicable = $taxes->filter(static fn (Tax $tax): bool => $tax->applicableTransactionCodes->contains('id', $code->id));
+
+        return $this->taxCalculator->calculateWithTaxes($property, $applicable, $entered, '1', $nationality);
+    }
+}
