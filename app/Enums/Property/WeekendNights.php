@@ -19,4 +19,15 @@ enum WeekendNights: string
             self::SatSun => __('Saturday + Sunday'),
         };
     }
+
+    /**
+     * @return list<int>
+     */
+    public function isoWeekdays(): array
+    {
+        return match ($this) {
+            self::FriSat => [5, 6],
+            self::SatSun => [6, 7],
+        };
+    }
 }

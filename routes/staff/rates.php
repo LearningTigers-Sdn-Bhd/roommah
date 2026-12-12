@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Rates\RateBulkController;
+use App\Http\Controllers\Rates\RateCalendarController;
 use App\Http\Controllers\Rates\RatePlanChildPriceController;
 use App\Http\Controllers\Rates\RatePlanController;
 use App\Http\Controllers\Rates\RatePlanDerivationController;
@@ -30,6 +32,7 @@ Route::prefix('p/{property:code}/settings/rate-plans')
         Route::post('{ratePlan}/pricing/extend', [RatePlanPricingController::class, 'extend'])->name('pricing.extend');
         Route::put('{ratePlan}/pricing/derivation', [RatePlanDerivationController::class, 'update'])->name('pricing.derivation.update');
         Route::post('{ratePlan}/pricing/derivation/preview', [RatePlanDerivationController::class, 'preview'])->name('pricing.derivation.preview');
+        Route::get('{ratePlan}/saved-prices', [RateCalendarController::class, 'savedPrices'])->name('saved-prices.show');
         Route::post('{ratePlan}/derived', [RatePlanDerivationController::class, 'storeDerived'])->name('derived.store');
         Route::post('{ratePlan}/derived/preview', [RatePlanDerivationController::class, 'previewDerived'])->name('derived.preview');
         Route::get('{ratePlan}/child-prices', [RatePlanChildPriceController::class, 'edit'])->name('child-prices.edit');
@@ -37,4 +40,22 @@ Route::prefix('p/{property:code}/settings/rate-plans')
         Route::get('{ratePlan}/discounts', [RatePlanStayDiscountController::class, 'edit'])->name('discounts.edit');
         Route::put('{ratePlan}/discounts', [RatePlanStayDiscountController::class, 'update'])->name('discounts.update');
         Route::post('{ratePlan}/discounts/copy', [RatePlanStayDiscountController::class, 'copy'])->name('discounts.copy');
+    });
+
+Route::prefix('p/{property:code}/rates/calendar')
+    ->name('rates.')
+    ->middleware(['auth', 'property.access'])
+    ->scopeBindings()
+    ->group(function (): void {
+        Route::get('/', [RateCalendarController::class, 'index'])
+            ->middleware('can:rates.view')
+            ->name('calendar');
+
+        Route::middleware('can:rates.manage')->group(function (): void {
+            Route::put('changes', [RateCalendarController::class, 'updateMany'])->name('calendar.changes');
+            Route::post('{ratePlan}/extend', [RateCalendarController::class, 'extend'])->name('calendar.extend');
+            Route::get('bulk', [RateBulkController::class, 'edit'])->name('calendar.bulk');
+            Route::put('bulk', [RateBulkController::class, 'saveMany'])->name('calendar.bulk.save');
+            Route::put('bulk/{ratePlan}', [RateBulkController::class, 'updateOne'])->name('calendar.bulk.update');
+        });
     });
