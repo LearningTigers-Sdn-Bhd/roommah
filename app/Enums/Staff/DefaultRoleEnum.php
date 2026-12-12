@@ -48,6 +48,9 @@ enum DefaultRoleEnum: string
                 PermissionEnum::GuestsBlacklist,
                 PermissionEnum::GuestsViewDocuments,
                 PermissionEnum::GuestsMerge,
+                PermissionEnum::ReservationsView,
+                PermissionEnum::ReservationsManage,
+                PermissionEnum::ReservationsChangePrice,
             ],
             self::FrontDesk => [
                 PermissionEnum::RoomsBlock,
@@ -55,6 +58,8 @@ enum DefaultRoleEnum: string
                 PermissionEnum::GuestsView,
                 PermissionEnum::GuestsManage,
                 PermissionEnum::GuestsViewDocuments,
+                PermissionEnum::ReservationsView,
+                PermissionEnum::ReservationsManage,
             ],
             self::Housekeeping => [
                 PermissionEnum::RatesView,
@@ -62,6 +67,8 @@ enum DefaultRoleEnum: string
             self::Finance => [
                 PermissionEnum::RatesView,
                 PermissionEnum::GuestsView,
+                PermissionEnum::ReservationsView,
+                PermissionEnum::ReservationsChangePrice,
             ],
         };
     }

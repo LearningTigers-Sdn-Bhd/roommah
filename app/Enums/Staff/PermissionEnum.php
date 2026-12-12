@@ -25,6 +25,9 @@ enum PermissionEnum: string
     case GuestsViewDocuments = 'guests.view-documents';
     case GuestsMerge = 'guests.merge';
     case GuestsAnonymize = 'guests.anonymize';
+    case ReservationsView = 'reservations.view';
+    case ReservationsManage = 'reservations.manage';
+    case ReservationsChangePrice = 'reservations.change-price';
 
     public function label(): string
     {
@@ -45,6 +48,9 @@ enum PermissionEnum: string
             self::GuestsViewDocuments => __('View and manage guest identity documents'),
             self::GuestsMerge => __('Merge duplicate guests'),
             self::GuestsAnonymize => __('Archive guests'),
+            self::ReservationsView => __('View reservations'),
+            self::ReservationsManage => __('Create and edit reservations'),
+            self::ReservationsChangePrice => __('Change reservation prices'),
         };
     }
 
@@ -67,6 +73,9 @@ enum PermissionEnum: string
             self::GuestsViewDocuments,
             self::GuestsMerge,
             self::GuestsAnonymize => __('Guests'),
+            self::ReservationsView,
+            self::ReservationsManage,
+            self::ReservationsChangePrice => __('Reservations'),
         };
     }
 }

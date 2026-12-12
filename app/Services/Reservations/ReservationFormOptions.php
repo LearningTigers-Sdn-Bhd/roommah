@@ -1,0 +1,123 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Reservations;
+
+use App\Enums\Catalogues\DiscountScope;
+use App\Enums\Companies\CompanyStatus;
+use App\Models\Catalogues\ChargeItem;
+use App\Models\Catalogues\Discount;
+use App\Models\Companies\Company;
+use App\Models\Property\Property;
+use App\Models\Rates\RatePlan;
+use App\Models\Rooms\RoomType;
+
+/**
+ * Loads property-scoped lookup options for the booking form (room types, rate plans, add-ons, discounts, companies).
+ */
+final class ReservationFormOptions
+{
+    /**
+     * @return array{
+     *     roomTypes: list<array{id: int, name: string, sell_unit: string, max_adults: int, max_children: int}>,
+     *     ratePlans: list<array{id: int, name: string, pricing_basis: string, room_type_ids: list<int>, min_rooms: int|null, max_rooms: int|null}>,
+     * }
+     */
+    public function addUnit(Property $property): array
+    {
+        $roomTypes = array_values(RoomType::query()
+            ->where('property_id', $property->id)
+            ->active()
+            ->ordered()
+            ->get(['id', 'name', 'sell_unit', 'max_adults', 'max_children'])
+            ->map(static fn (RoomType $type): array => [
+                'id' => $type->id,
+                'name' => $type->name,
+                'sell_unit' => $type->sell_unit->value,
+                'max_adults' => $type->max_adults,
+                'max_children' => $type->max_children,
+            ])
+            ->all());
+
+        $ratePlans = array_values(RatePlan::query()
+            ->where('property_id', $property->id)
+            ->active()
+            ->ordered()
+            ->with('roomTypes:id')
+            ->get(['id', 'name', 'pricing_basis', 'min_rooms', 'max_rooms'])
+            ->map(static fn (RatePlan $plan): array => [
+                'id' => $plan->id,
+                'name' => $plan->name,
+                'pricing_basis' => $plan->pricing_basis->value,
+                'room_type_ids' => array_values($plan->roomTypes->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all()),
+                'min_rooms' => $plan->min_rooms,
+                'max_rooms' => $plan->max_rooms,
+            ])
+            ->all());
+
+        return [
+            'roomTypes' => $roomTypes,
+            'ratePlans' => $ratePlans,
+        ];
+    }
+
+    /**
+     * @return list<array{id: int, name: string, charging_unit: string, default_amount: string|null, allow_override: bool}>
+     */
+    public function chargeItems(Property $property): array
+    {
+        return array_values(ChargeItem::query()
+            ->where('property_id', $property->id)
+            ->active()
+            ->ordered()
+            ->get(['id', 'name', 'charging_unit', 'default_amount', 'allow_override'])
+            ->map(static fn (ChargeItem $item): array => [
+                'id' => $item->id,
+                'name' => $item->name,
+                'charging_unit' => $item->charging_unit->value,
+                'default_amount' => $item->default_amount,
+                'allow_override' => $item->allow_override,
+            ])
+            ->all());
+    }
+
+    /**
+     * @return list<array{id: int, name: string, type: string, value: string|null}>
+     */
+    public function roomDiscounts(Property $property): array
+    {
+        return array_values(Discount::query()
+            ->where('property_id', $property->id)
+            ->active()
+            ->where('scope', DiscountScope::RoomOnly)
+            ->orderBy('position')
+            ->orderBy('id')
+            ->get(['id', 'name', 'type', 'value'])
+            ->map(static fn (Discount $discount): array => [
+                'id' => $discount->id,
+                'name' => $discount->name,
+                'type' => $discount->type->value,
+                'value' => $discount->value,
+            ])
+            ->all());
+    }
+
+    /**
+     * @return list<array{id: int, name: string, market: string|null}>
+     */
+    public function activeCompanies(Property $property): array
+    {
+        return array_values(Company::query()
+            ->where('property_id', $property->id)
+            ->where('status', CompanyStatus::Active)
+            ->orderBy('name')
+            ->get(['id', 'name', 'market'])
+            ->map(static fn (Company $company): array => [
+                'id' => $company->id,
+                'name' => $company->name,
+                'market' => $company->market?->value,
+            ])
+            ->all());
+    }
+}

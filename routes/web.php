@@ -17,5 +17,6 @@ require __DIR__.'/staff/guests.php';
 require __DIR__.'/staff/notifications.php';
 require __DIR__.'/staff/property.php';
 require __DIR__.'/staff/rates.php';
+require __DIR__.'/staff/reservations.php';
 require __DIR__.'/staff/rooms.php';
 require __DIR__.'/staff/staff.php';
