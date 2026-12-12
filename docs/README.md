@@ -29,7 +29,7 @@ Source: `../estatell/estatell` at commit `352deaf75` (main, pulled 2026-12-11). 
 | 05  | [Rooms](phases/05-rooms.md)                                                | 02       | M    | Done            |
 | 06  | [Rates](phases/06-rates.md)                                                | 04, 05   | L    | Done            |
 | 07  | [Guests](phases/07-guests.md)                                              | 02       | M    | Done            |
-| 08  | [Stay and ledger core](phases/08-stay-ledger-core.md)                      | 06, 07   | L    | Not started     |
+| 08  | [Stay and ledger core](phases/08-stay-ledger-core.md)                      | 06, 07   | L    | Done            |
 | 09  | [Reservations](phases/09-reservations.md)                                  | 08       | XL   | Not started     |
 | 10  | [Folio operations and payments](phases/10-folio-payments.md)               | 09       | XL   | Not started     |
 | 11  | [Front desk](phases/11-front-desk.md)                                      | 10       | XL   | Not started     |
