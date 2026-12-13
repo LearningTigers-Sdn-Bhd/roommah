@@ -55,4 +55,9 @@ interface StayLedgerRepository
      * @return array{unit: BillableUnit, addOn: BillableAddOn}|null
      */
     public function lockAddOnWithUnit(int $addOnId): ?array;
+
+    /**
+     * @return array{amount: string, starts_at: string, ends_at: string, date: string}|null
+     */
+    public function dayUseBlockForUnit(int $unitId): ?array;
 }

@@ -20,6 +20,20 @@ final readonly class AssignmentResult
 
     public const string REFUSAL_BED_NOT_FREE = 'bed_not_free';
 
+    public const string REFUSAL_NO_FREE_UNIT = 'no_free_unit';
+
+    public const string REFUSAL_REASON_REQUIRED = 'reason_required';
+
+    public const string REFUSAL_NIGHT_INVALID = 'night_invalid';
+
+    public const string REFUSAL_NIGHT_IN_PAST = 'night_in_past';
+
+    public const string REFUSAL_ROOM_TYPE_NOT_ALLOWED = 'room_type_not_allowed';
+
+    public const string REFUSAL_WHOLE_STAY_REQUIRED = 'whole_stay_required';
+
+    public const string REFUSAL_UNCHANGED = 'unchanged';
+
     private function __construct(
         public ?string $refusal,
         public ?CarbonInterface $date = null,

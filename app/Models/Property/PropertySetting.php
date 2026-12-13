@@ -23,6 +23,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $check_out_time
  * @property int $arrival_grace_minutes
  * @property bool $auto_assign_rooms
+ * @property string $security_deposit_amount
+ * @property bool $auto_clean_on_check_out
  * @property WeekendNights $weekend_nights
  * @property bool $allow_support_access
  * @property int|null $id_document_retention_days
@@ -38,6 +40,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'check_out_time',
     'arrival_grace_minutes',
     'auto_assign_rooms',
+    'security_deposit_amount',
+    'auto_clean_on_check_out',
     'weekend_nights',
     'allow_support_access',
     'id_document_retention_days',
@@ -65,6 +69,8 @@ final class PropertySetting extends Model
             'default_locale' => Locale::class,
             'arrival_grace_minutes' => 'integer',
             'auto_assign_rooms' => 'boolean',
+            'security_deposit_amount' => 'decimal:2',
+            'auto_clean_on_check_out' => 'boolean',
             'weekend_nights' => WeekendNights::class,
             'allow_support_access' => 'boolean',
             'id_document_retention_days' => 'integer',

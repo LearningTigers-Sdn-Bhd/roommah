@@ -42,6 +42,13 @@ enum PermissionEnum: string
     case PaymentRecord = 'payment.record';
     case PaymentRefund = 'payment.refund';
     case PaymentRefundOtherMethod = 'payment.refund-other-method';
+    case FrontDeskView = 'front-desk.view';
+    case FrontDeskCheckIn = 'front-desk.check-in';
+    case FrontDeskCheckOut = 'front-desk.check-out';
+    case FrontDeskCheckInWithoutCard = 'front-desk.check-in-without-card';
+    case FrontDeskWaiveFees = 'front-desk.waive-fees';
+    case FrontDeskUndoCheckIn = 'front-desk.undo-check-in';
+    case FrontDeskUndoCheckOut = 'front-desk.undo-check-out';
 
     public function label(): string
     {
@@ -79,6 +86,13 @@ enum PermissionEnum: string
             self::PaymentRecord => __('Record payments and download receipts'),
             self::PaymentRefund => __('Refund payments'),
             self::PaymentRefundOtherMethod => __('Refund to a method other than the payment\'s own'),
+            self::FrontDeskView => __('View stay timeline, room board, and front desk dashboard'),
+            self::FrontDeskCheckIn => __('Check guests in'),
+            self::FrontDeskCheckOut => __('Check guests out'),
+            self::FrontDeskCheckInWithoutCard => __('Check in without a signed registration card'),
+            self::FrontDeskWaiveFees => __('Waive cancellation, no-show, early departure, and late check-out fees'),
+            self::FrontDeskUndoCheckIn => __('Undo check-ins'),
+            self::FrontDeskUndoCheckOut => __('Undo check-outs'),
         };
     }
 
@@ -118,6 +132,13 @@ enum PermissionEnum: string
             self::PaymentRecord,
             self::PaymentRefund,
             self::PaymentRefundOtherMethod => __('Folio and payments'),
+            self::FrontDeskView,
+            self::FrontDeskCheckIn,
+            self::FrontDeskCheckOut,
+            self::FrontDeskCheckInWithoutCard,
+            self::FrontDeskWaiveFees,
+            self::FrontDeskUndoCheckIn,
+            self::FrontDeskUndoCheckOut => __('Front desk'),
         };
     }
 }

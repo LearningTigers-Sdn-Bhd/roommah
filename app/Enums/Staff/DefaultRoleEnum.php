@@ -65,6 +65,13 @@ enum DefaultRoleEnum: string
                 PermissionEnum::PaymentRecord,
                 PermissionEnum::PaymentRefund,
                 PermissionEnum::PaymentRefundOtherMethod,
+                PermissionEnum::FrontDeskView,
+                PermissionEnum::FrontDeskCheckIn,
+                PermissionEnum::FrontDeskCheckOut,
+                PermissionEnum::FrontDeskCheckInWithoutCard,
+                PermissionEnum::FrontDeskWaiveFees,
+                PermissionEnum::FrontDeskUndoCheckIn,
+                PermissionEnum::FrontDeskUndoCheckOut,
             ],
             self::FrontDesk => [
                 PermissionEnum::RoomsBlock,
@@ -81,6 +88,9 @@ enum DefaultRoleEnum: string
                 PermissionEnum::FolioWaiveTax,
                 PermissionEnum::PaymentRecord,
                 PermissionEnum::PaymentRefund,
+                PermissionEnum::FrontDeskView,
+                PermissionEnum::FrontDeskCheckIn,
+                PermissionEnum::FrontDeskCheckOut,
             ],
             self::Housekeeping => [
                 PermissionEnum::RatesView,

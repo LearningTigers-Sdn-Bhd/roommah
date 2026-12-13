@@ -10,6 +10,7 @@ use App\Models\Reservations\Reservation;
 use App\Models\Reservations\ReservationUnit;
 use App\Models\Reservations\ReservationUnitTaxWaiver;
 use App\Models\Reservations\UnitAddOn;
+use App\Models\Reservations\UnitDayUse;
 use App\Models\Reservations\UnitGuest;
 use App\Models\Reservations\UnitNight;
 use App\Services\Folio\Contracts\BillableAddOn;
@@ -212,5 +213,24 @@ final class ReservationStayLedgerRepository implements StayLedgerRepository
         }
 
         return ['unit' => $unit, 'addOn' => $addOn];
+    }
+
+    /**
+     * @return array{amount: string, starts_at: string, ends_at: string, date: string}|null
+     */
+    public function dayUseBlockForUnit(int $unitId): ?array
+    {
+        $block = UnitDayUse::query()->where('reservation_unit_id', $unitId)->first();
+
+        if (! $block instanceof UnitDayUse) {
+            return null;
+        }
+
+        return [
+            'amount' => (string) $block->amount,
+            'starts_at' => $block->starts_at,
+            'ends_at' => $block->ends_at,
+            'date' => $block->date->toDateString(),
+        ];
     }
 }
