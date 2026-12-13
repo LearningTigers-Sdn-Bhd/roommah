@@ -72,6 +72,7 @@ enum DefaultRoleEnum: string
                 PermissionEnum::FrontDeskWaiveFees,
                 PermissionEnum::FrontDeskUndoCheckIn,
                 PermissionEnum::FrontDeskUndoCheckOut,
+                PermissionEnum::ReportsView,
             ],
             self::FrontDesk => [
                 PermissionEnum::RoomsBlock,

@@ -494,23 +494,42 @@ test('two concurrent group checkout submissions with the same one-payment key re
             $pid = (int) $argv[1];
             $uid = (int) $argv[2];
             $db = Illuminate\Support\Facades\DB::connection();
-            $db->table('activity_log')->where('property_id', $pid)->delete();
-            $db->table('folio_invoice_issues')->where('property_id', $pid)->delete();
-            $db->table('payments')->where('property_id', $pid)->delete();
-            $db->table('folio_lines')->where('property_id', $pid)->delete();
-            $db->table('folios')->where('property_id', $pid)->delete();
-            $db->table('unit_nights')->where('property_id', $pid)->delete();
-            $db->table('reservation_unit_guests')->where('property_id', $pid)->delete();
+            $db->statement('ALTER TABLE folio_invoice_issues DISABLE TRIGGER USER');
+            $db->statement('ALTER TABLE payments DISABLE TRIGGER USER');
+            $db->statement('ALTER TABLE folio_lines DISABLE TRIGGER USER');
+            try {
+                $db->table('activity_log')->where('property_id', $pid)->delete();
+                $db->table('folio_invoice_issues')->where('property_id', $pid)->delete();
+                $db->table('payments')->where('property_id', $pid)->delete();
+                $db->table('folio_lines')->where('property_id', $pid)->delete();
+                $db->table('folios')->where('property_id', $pid)->delete();
+            } finally {
+                $db->statement('ALTER TABLE folio_lines ENABLE TRIGGER USER');
+                $db->statement('ALTER TABLE payments ENABLE TRIGGER USER');
+                $db->statement('ALTER TABLE folio_invoice_issues ENABLE TRIGGER USER');
+            }
+            $db->table('unit_nights')->whereIn('reservation_unit_id', $db->table('reservation_units')->where('property_id', $pid)->pluck('id'))->delete();
+            $db->table('unit_guests')->whereIn('reservation_unit_id', $db->table('reservation_units')->where('property_id', $pid)->pluck('id'))->delete();
             $db->table('reservation_units')->where('property_id', $pid)->delete();
             $db->table('reservations')->where('property_id', $pid)->delete();
             $db->table('guests')->where('property_id', $pid)->delete();
+            $db->table('booking_sources')->where('property_id', $pid)->delete();
+            $db->table('rates')->where('property_id', $pid)->delete();
+            $db->table('rate_plan_room_types')->whereIn('rate_plan_id', $db->table('rate_plans')->where('property_id', $pid)->pluck('id'))->delete();
+            $db->table('rate_plans')->where('property_id', $pid)->delete();
             $db->table('room_statuses')->whereIn('room_id', $db->table('rooms')->where('property_id', $pid)->pluck('id'))->delete();
             $db->table('rooms')->where('property_id', $pid)->delete();
             $db->table('room_types')->where('property_id', $pid)->delete();
-            $db->table('rate_plans')->where('property_id', $pid)->delete();
-            $db->table('payment_methods')->where('property_id', $pid)->delete();
+            $db->table('room_groups')->where('property_id', $pid)->delete();
             $db->table('charge_items')->where('property_id', $pid)->delete();
+            $db->table('payment_methods')->where('property_id', $pid)->delete();
+            $db->table('room_revenue_policy_steps')->where('property_id', $pid)->delete();
+            $db->table('room_revenue_policies')->where('property_id', $pid)->delete();
+            $db->table('discounts')->where('property_id', $pid)->delete();
+            $db->table('taxes')->where('property_id', $pid)->delete();
+            $db->table('transaction_code_versions')->whereIn('transaction_code_id', $db->table('transaction_codes')->where('property_id', $pid)->pluck('id'))->delete();
             $db->table('transaction_codes')->where('property_id', $pid)->delete();
+            $db->table('property_document_prefix_histories')->where('property_id', $pid)->delete();
             $db->table('business_dates')->where('property_id', $pid)->delete();
             $db->table('document_sequences')->where('property_id', $pid)->delete();
             $db->table('property_age_groups')->where('property_id', $pid)->delete();
@@ -521,6 +540,6 @@ test('two concurrent group checkout submissions with the same one-payment key re
             $db->table('properties')->where('id', $pid)->delete();
             $db->table('users')->where('id', $uid)->delete();
         PHP;
-        (new Process(['php', '-r', $cleanup, '--', (string) $ids['property_id'], (string) $ids['user_id']], base_path()))->run();
+        (new Process(['php', '-r', $cleanup, '--', (string) $ids['property_id'], (string) $ids['user_id']], base_path()))->mustRun();
     }
 });

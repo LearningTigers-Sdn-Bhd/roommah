@@ -49,6 +49,7 @@ enum PermissionEnum: string
     case FrontDeskWaiveFees = 'front-desk.waive-fees';
     case FrontDeskUndoCheckIn = 'front-desk.undo-check-in';
     case FrontDeskUndoCheckOut = 'front-desk.undo-check-out';
+    case ReportsView = 'reports.view';
 
     public function label(): string
     {
@@ -93,6 +94,7 @@ enum PermissionEnum: string
             self::FrontDeskWaiveFees => __('Waive cancellation, no-show, early departure, and late check-out fees'),
             self::FrontDeskUndoCheckIn => __('Undo check-ins'),
             self::FrontDeskUndoCheckOut => __('Undo check-outs'),
+            self::ReportsView => __('View performance metrics and reports'),
         };
     }
 
@@ -139,6 +141,7 @@ enum PermissionEnum: string
             self::FrontDeskWaiveFees,
             self::FrontDeskUndoCheckIn,
             self::FrontDeskUndoCheckOut => __('Front desk'),
+            self::ReportsView => __('Reports'),
         };
     }
 }
