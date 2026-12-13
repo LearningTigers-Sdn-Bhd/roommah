@@ -117,6 +117,14 @@ test('cleaning lifecycle enforces single open cleaning, does not downgrade Inspe
     $room = Room::factory()->for($property)->for($roomType)->create(['number' => '202']);
     $room->status()->update(['status' => HousekeepingStatus::Dirty->value]);
 
+    $startUrl = route('housekeeping.rooms.cleanings.start', [$property, $room]);
+    $this->actingAs($owner)->postJson($startUrl)->assertUnprocessable()->assertJsonValidationErrors('housekeeper_id');
+    $room->status()->update(['assigned_to' => $housekeeper->id]);
+    $this->postJson($startUrl)->assertSuccessful();
+    expect(RoomCleaning::query()->where('room_id', $room->id)->sole()->housekeeper_id)->toBe($housekeeper->id);
+    expect(app(FinishRoomCleaning::class)($owner, $room))->toBeNull();
+    $room->status()->update(['status' => HousekeepingStatus::Dirty->value]);
+
     // Foreign and inactive staff refused
     expect(app(StartRoomCleaning::class)($owner, $room, $foreignStaff))->toBe(HousekeepingRefusal::ForeignHousekeeper);
     expect(app(StartRoomCleaning::class)($owner, $room, $inactiveStaff))->toBe(HousekeepingRefusal::InactiveHousekeeper);
@@ -132,6 +140,18 @@ test('cleaning lifecycle enforces single open cleaning, does not downgrade Inspe
         'created_by' => $owner->id,
         'finished_at' => null,
     ])))->toThrow(QueryException::class);
+
+    $corrected = Room::factory()->for($property)->for($roomType)->create(['number' => '203']);
+    $corrected->status()->update(['status' => HousekeepingStatus::Dirty->value]);
+    $this->actingAs($owner)->postJson(route('housekeeping.rooms.cleanings.store', [$property, $corrected]), [
+        'housekeeper_id' => $housekeeper->id,
+        'started_at' => '2026-10-15 08:00:00',
+        'finished_at' => '2026-10-15 08:30:00',
+    ])->assertSuccessful();
+    expect($corrected->status()->firstOrFail()->status)->toBe(HousekeepingStatus::Clean);
+
+    $saved = RoomCleaning::query()->where('room_id', $corrected->id)->sole();
+    expect($saved->started_at->setTimezone($property->settings->time_zone)->format('H:i'))->toBe('08:00');
 
     // Finish after 25 mins advances Dirty -> Clean
     $this->travel(25)->minutes();
@@ -171,8 +191,8 @@ test('cleaning lifecycle enforces single open cleaning, does not downgrade Inspe
     $this->actingAs($owner)
         ->postJson(route('housekeeping.rooms.cleanings.store', [$property, $room]), [
             'housekeeper_id' => $housekeeper->id,
-            'started_at' => '2026-10-15 10:10:00',
-            'finished_at' => '2026-10-15 10:20:00',
+            'started_at' => '2026-10-15 10:10:00+00:00',
+            'finished_at' => '2026-10-15 10:20:00+00:00',
         ])
         ->assertStatus(422)
         ->assertJsonPath('code', HousekeepingRefusal::OverlappingCleaning->value);
@@ -301,7 +321,7 @@ test('housekeeping board enforces privacy, DND business-date rollover, Stay View
     assertNoSensitiveKeysRecursively(
         $boardProps,
         ['phone', 'email', 'address', 'identity', 'passport', 'rate', 'price', 'amount', 'total_charges', 'balance', 'deposit', 'payment', 'folio', 'snapshot', 'signature'],
-        ['+60198887777', 'private-guest@example.test', '99 Secret Lane', '350.00'],
+        ['Secret Contact Guest', '+60198887777', 'private-guest@example.test', '99 Secret Lane', '350.00'],
     );
 
     // Print sheet PDF succeeds for housekeeper

@@ -32,8 +32,8 @@ final class RoomCleaningController extends Controller
         $requestedId = $request->validated('housekeeper_id');
 
         // Only staff with housekeeping.edit-times may pick another housekeeper; others clean as themselves.
-        $housekeeper = $requestedId !== null && $actor->can(PermissionEnum::HousekeepingEditTimes->value)
-            ? User::query()->find((int) $requestedId)
+        $housekeeper = $actor->can(PermissionEnum::HousekeepingEditTimes->value)
+            ? User::query()->find((int) ($requestedId ?? $room->status?->assigned_to))
             : $actor;
 
         if ($housekeeper === null) {

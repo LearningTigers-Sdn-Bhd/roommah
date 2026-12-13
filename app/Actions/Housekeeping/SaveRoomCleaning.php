@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Housekeeping;
 
 use App\Enums\Housekeeping\HousekeepingRefusal;
+use App\Enums\Rooms\HousekeepingStatus;
 use App\Models\Housekeeping\RoomCleaning;
 use App\Models\Platform\Activity;
 use App\Models\Rooms\Room;
@@ -18,6 +19,7 @@ use Illuminate\Support\Facades\DB;
 final class SaveRoomCleaning
 {
     public function __construct(
+        private UpdateHousekeepingRoomStatus $updateRoomStatus,
         private HousekeepingStaff $staff,
         private HousekeepingDate $housekeepingDate,
     ) {}
@@ -42,7 +44,7 @@ final class SaveRoomCleaning
         }
 
         return DB::transaction(function () use ($actor, $room, $housekeeper, $startedAt, $finishedAt, $existing): ?HousekeepingRefusal {
-            RoomStatus::query()->where('room_id', $room->id)->lockForUpdate()->firstOrFail();
+            $roomStatus = RoomStatus::query()->where('room_id', $room->id)->lockForUpdate()->firstOrFail();
 
             if ($finishedAt === null) {
                 $otherOpen = RoomCleaning::query()
@@ -75,6 +77,7 @@ final class SaveRoomCleaning
                 return HousekeepingRefusal::OverlappingCleaning;
             }
 
+            $wasOpen = true;
             if ($existing !== null) {
                 $locked = RoomCleaning::query()
                     ->where('property_id', $room->property_id)
@@ -82,6 +85,7 @@ final class SaveRoomCleaning
                     ->lockForUpdate()
                     ->findOrFail($existing->id);
 
+                $wasOpen = $locked->finished_at === null;
                 $locked->forceFill([
                     'housekeeper_id' => $housekeeper->id,
                     'started_at' => $startedAt,
@@ -103,6 +107,10 @@ final class SaveRoomCleaning
                 $record->room_id = $room->id;
                 $record->save();
                 $event = 'room_cleaning.created';
+            }
+
+            if ($wasOpen && $finishedAt !== null && $roomStatus->status === HousekeepingStatus::Dirty) {
+                ($this->updateRoomStatus)($actor, $room, HousekeepingStatus::Clean);
             }
 
             activity()

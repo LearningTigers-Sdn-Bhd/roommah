@@ -204,6 +204,7 @@ final class CheckOutUnit
             ->exists();
 
         if ($bedId !== null) {
+            RoomStatus::query()->where('room_id', $roomId)->lockForUpdate()->firstOrFail();
             BedStatus::query()->where('bed_id', $bedId)->update([
                 'status' => $autoClean ? HousekeepingStatus::Clean : HousekeepingStatus::Dirty,
                 'last_changed_by' => $actor?->id,
@@ -214,17 +215,13 @@ final class CheckOutUnit
                 ->whereHas('bed', static fn ($q) => $q->where('room_id', $roomId)->active())
                 ->pluck('status');
 
-            if ($otherOccupant) {
-                $summary = HousekeepingStatus::Dirty;
-            } elseif ($activeBedStatuses->isNotEmpty()) {
-                $summary = match (true) {
-                    $activeBedStatuses->contains(HousekeepingStatus::Dirty) => HousekeepingStatus::Dirty,
-                    $activeBedStatuses->every(static fn (HousekeepingStatus $s): bool => $s === HousekeepingStatus::Inspected) => HousekeepingStatus::Inspected,
-                    default => HousekeepingStatus::Clean,
-                };
-            } else {
-                $summary = null;
-            }
+            $summary = match (true) {
+                $otherOccupant => HousekeepingStatus::Dirty,
+                $activeBedStatuses->isEmpty() => null,
+                $activeBedStatuses->contains(HousekeepingStatus::Dirty) => HousekeepingStatus::Dirty,
+                $activeBedStatuses->every(static fn (HousekeepingStatus $s): bool => $s === HousekeepingStatus::Inspected) => HousekeepingStatus::Inspected,
+                default => HousekeepingStatus::Clean,
+            };
 
             if ($summary !== null) {
                 RoomStatus::query()->where('room_id', $roomId)->update([

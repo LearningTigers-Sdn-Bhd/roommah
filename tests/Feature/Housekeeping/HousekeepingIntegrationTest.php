@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Actions\BusinessDates\OpenBusinessDate;
 use App\Actions\FrontDesk\CheckOutUnit;
+use App\Enums\Housekeeping\HousekeepingStay;
 use App\Enums\Reservations\UnitStatus;
 use App\Enums\Rooms\HousekeepingStatus;
 use App\Enums\Rooms\SellUnit;
@@ -17,6 +18,7 @@ use App\Models\Reservations\UnitNight;
 use App\Models\Rooms\Bed;
 use App\Models\Rooms\Room;
 use App\Models\Rooms\RoomType;
+use App\Services\Housekeeping\HousekeepingBoardBuilder;
 use Carbon\CarbonImmutable;
 use Tests\Support\PropertyTestHelper;
 
@@ -53,6 +55,12 @@ test('dorm bed checkout dirties only the departing bed and synchronizes the dorm
     ]);
     Folio::factory()->for($property)->for($reservation)->create();
     UnitGuest::factory()->for($unit)->for($guest)->create(['is_primary' => true]);
+
+    setPermissionsTeamId($property->id);
+    $board = app(HousekeepingBoardBuilder::class)->build($property, $owner);
+    $beds = collect($board['rooms'][0]['beds'])->keyBy('bed_id');
+    expect($beds[$bedA->id]['stay'])->toBe(HousekeepingStay::DueOut->value)
+        ->and($beds[$bedB->id]['stay'])->toBe(HousekeepingStay::Vacant->value);
 
     $result = app(CheckOutUnit::class)($owner, $unit);
 

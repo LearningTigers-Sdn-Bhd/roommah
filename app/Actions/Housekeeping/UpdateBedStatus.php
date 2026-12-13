@@ -10,6 +10,7 @@ use App\Enums\Staff\PermissionEnum;
 use App\Models\Platform\Activity;
 use App\Models\Rooms\Bed;
 use App\Models\Rooms\BedStatus;
+use App\Models\Rooms\RoomStatus;
 use App\Models\User;
 use App\Services\Housekeeping\HousekeepingDate;
 use App\Services\Housekeeping\RoomOutOfService;
@@ -33,6 +34,8 @@ final class UpdateBedStatus
 
         return DB::transaction(function () use ($actor, $bed, $target): ?HousekeepingRefusal {
             $bed->loadMissing('room.property');
+            // Serialize summary updates across different beds in the same dorm.
+            RoomStatus::query()->where('room_id', $bed->room_id)->lockForUpdate()->firstOrFail();
             $bedStatus = BedStatus::query()->where('bed_id', $bed->id)->lockForUpdate()->firstOrFail();
             $date = $this->housekeepingDate->for($bed->room->property);
 

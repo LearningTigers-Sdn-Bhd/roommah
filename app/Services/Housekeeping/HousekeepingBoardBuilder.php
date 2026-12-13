@@ -71,6 +71,7 @@ final class HousekeepingBoardBuilder
             ->groupBy('room_id');
 
         $stayUnits = $this->loadDayUnits($property, $date);
+        $canViewGuests = $viewer->can(PermissionEnum::GuestsView->value);
 
         $rows = [];
         $counts = [
@@ -101,6 +102,12 @@ final class HousekeepingBoardBuilder
                 $checkOutTime,
             );
 
+            if (! $canViewGuests) {
+                $row['guest_name'] = null;
+                foreach ($row['beds'] as $index => $bed) {
+                    $row['beds'][$index]['guest_name'] = null;
+                }
+            }
             $rows[] = $row;
             $counts['total']++;
             $counts[$row['status']] = ($counts[$row['status']] ?? 0) + 1;
@@ -139,6 +146,7 @@ final class HousekeepingBoardBuilder
                 ->where('property_id', $property->id)
                 ->whereIn('status', [UnitStatus::Confirmed->value, UnitStatus::CheckedIn->value, UnitStatus::CheckedOut->value]))
             ->with([
+                'bed:id,room_id',
                 'reservationUnit:id,property_id,reservation_id,room_type_id,status,arrival_date,departure_date,adults,children',
                 'reservationUnit.guests' => static fn ($q) => $q->orderByDesc('is_primary')->orderBy('id')->with('guest:id,full_name'),
             ])
@@ -158,7 +166,7 @@ final class HousekeepingBoardBuilder
             if (! isset($mapped[$key]) || $night->date->toDateString() === $day) {
                 $mapped[$key] = [
                     'unit' => $unit,
-                    'room_id' => $night->room_id,
+                    'room_id' => $night->room_id ?? $night->bed?->room_id,
                     'bed_id' => $night->bed_id,
                 ];
             }
