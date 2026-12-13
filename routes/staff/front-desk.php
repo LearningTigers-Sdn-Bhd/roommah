@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\Staff\PermissionEnum;
+use App\Http\Controllers\FrontDesk\GroupCheckOutController;
 use App\Http\Controllers\FrontDesk\UnitAssignmentController;
 use App\Http\Controllers\FrontDesk\UnitCancellationController;
 use App\Http\Controllers\FrontDesk\UnitCheckInController;
@@ -32,6 +33,16 @@ Route::prefix('p/{property:code}/reservations')
                     Route::post('check-in-all/preview', [UnitCheckInController::class, 'checkInAllPreview'])->name('check-in-all-preview');
                     Route::post('check-in-all', [UnitCheckInController::class, 'checkInAll'])->name('check-in-all');
                 });
+
+                Route::middleware('can:'.PermissionEnum::FrontDeskCheckOut->value)->group(function (): void {
+                    Route::get('check-out', [GroupCheckOutController::class, 'show'])->name('check-out');
+                    Route::post('check-out/preview', [GroupCheckOutController::class, 'preview'])->name('check-out.preview');
+                    Route::post('check-out', [GroupCheckOutController::class, 'store'])->name('check-out.store');
+                });
+
+                Route::get('check-out/receipts', [GroupCheckOutController::class, 'receipts'])
+                    ->middleware('can:'.PermissionEnum::PaymentRecord->value)
+                    ->name('check-out.receipts');
 
                 Route::middleware('can:'.PermissionEnum::ReservationsManage->value)->group(function (): void {
                     Route::put('dates', [UnitStayChangeController::class, 'changeGroupDates'])->name('dates');
