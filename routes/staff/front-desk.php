@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 use App\Enums\Staff\PermissionEnum;
 use App\Http\Controllers\FrontDesk\UnitAssignmentController;
+use App\Http\Controllers\FrontDesk\UnitCancellationController;
 use App\Http\Controllers\FrontDesk\UnitCheckInController;
 use App\Http\Controllers\FrontDesk\UnitCheckOutController;
+use App\Http\Controllers\FrontDesk\UnitStayChangeController;
 use App\Http\Controllers\FrontDesk\WalkInController;
 use Illuminate\Support\Facades\Route;
 
@@ -31,10 +33,22 @@ Route::prefix('p/{property:code}/reservations')
                     Route::post('check-in-all', [UnitCheckInController::class, 'checkInAll'])->name('check-in-all');
                 });
 
+                Route::middleware('can:'.PermissionEnum::ReservationsManage->value)->group(function (): void {
+                    Route::put('dates', [UnitStayChangeController::class, 'changeGroupDates'])->name('dates');
+                    Route::post('cancel', [UnitCancellationController::class, 'cancelAll'])->name('cancel');
+                });
+
                 Route::prefix('units/{unit}')->name('units.')->group(function (): void {
                     Route::middleware('can:'.PermissionEnum::ReservationsManage->value)->group(function (): void {
                         Route::post('assign', [UnitAssignmentController::class, 'assign'])->name('assign');
                         Route::post('auto-assign', [UnitAssignmentController::class, 'autoAssign'])->name('auto-assign');
+                        Route::post('dates/preview', [UnitStayChangeController::class, 'datesPreview'])->name('dates-preview');
+                        Route::put('dates', [UnitStayChangeController::class, 'changeDates'])->name('dates');
+                        Route::post('move', [UnitStayChangeController::class, 'move'])->name('move');
+                        Route::post('move-stay', [UnitStayChangeController::class, 'moveStay'])->name('move-stay');
+                        Route::post('cancel', [UnitCancellationController::class, 'cancel'])->name('cancel');
+                        Route::post('no-show', [UnitCancellationController::class, 'noShow'])->name('no-show');
+                        Route::post('reinstate', [UnitCancellationController::class, 'reinstate'])->name('reinstate');
                     });
 
                     Route::middleware('can:'.PermissionEnum::FrontDeskCheckIn->value)->group(function (): void {
@@ -50,6 +64,7 @@ Route::prefix('p/{property:code}/reservations')
                     Route::middleware('can:'.PermissionEnum::FrontDeskCheckOut->value)->group(function (): void {
                         Route::post('check-out/preview', [UnitCheckOutController::class, 'checkOutPreview'])->name('check-out-preview');
                         Route::post('check-out', [UnitCheckOutController::class, 'checkOut'])->name('check-out');
+                        Route::post('late-check-out', [UnitStayChangeController::class, 'lateCheckOut'])->name('late-check-out');
                         Route::middleware('can:'.PermissionEnum::ReservationsManage->value)->group(function (): void {
                             Route::post('early-check-out', [UnitCheckOutController::class, 'earlyCheckOut'])->name('early-check-out');
                             Route::post('check-out-as-day-use/preview', [UnitCheckOutController::class, 'checkOutAsDayUsePreview'])->name('check-out-as-day-use.preview');

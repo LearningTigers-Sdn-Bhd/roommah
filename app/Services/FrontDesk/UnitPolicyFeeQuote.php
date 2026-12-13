@@ -28,6 +28,7 @@ final class UnitPolicyFeeQuote
         CarbonImmutable $businessDate,
         ?CarbonImmutable $newDeparture = null,
     ): PolicyCharge {
+        $policy->loadMissing('steps');
         $property = $unit->property()->with('settings')->firstOrFail();
         $currency = $property->settings->currency ?? 'MYR';
 

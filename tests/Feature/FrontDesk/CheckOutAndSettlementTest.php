@@ -361,6 +361,7 @@ while (strlen((string) file_get_contents($barrierFile)) < 2 && microtime(true) <
     usleep(5000);
 }
 
+Illuminate\Support\Facades\Context::addHidden(App\Actions\FrontDesk\CheckOutUnit::MUTE_EMAIL_CONTEXT, true);
 $result = $app->make(App\Actions\FrontDesk\CheckOutUnit::class)(null, $unit);
 echo $result->isRefused() ? 'REFUSED:'.$result->refusal : 'CHECKED_OUT';
 PHP;
