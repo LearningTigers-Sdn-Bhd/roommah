@@ -34,7 +34,10 @@ Starting SHA: `7b7c08988863b6436aaf74e5cdcd75bb07d969be` (`7b7c089`)
 - Registration card enforcement (`RegistrationCardRequirement` contract bound to `NullRegistrationCardRequirement` until Phase 12).
 - Company credit-limit enforcement (`CompanyCreditCheck` contract bound to `NullCompanyCreditCheck` until Phase 19).
 - Welcome messages, kiosk announcements, and webhooks (deferred to Phases 18, 21, 25; `StayCheckedIn`/`StayCheckInUndone` events dispatched).
-- Arrival import `legacy_stay_ingestion` for pre-go-live stays remains explicitly blocked because it requires Phase 20 migration-window and migrated-stay ingestion.
+- Audit correction — The existing CSV preview returns `past_in_house` or `past_checked_out` for arrivals from the first business date through yesterday, based on departure relative to the current business date. Arrivals on or after the current business date remain bookings. A past stay needs an explicit room and the same outcome across its group.
+- Confirmation also needs `folio.manual` and a nonblank `reason` for past stays. Missing access returns 403 (`past_stay_forbidden`). A missing reason returns 422 (`past_stay_reason_required`). Check-in posts missed nights on the open date. Historical checkout leaves the folio for reconciliation and sends no checkout email. A refusal rolls back the whole file.
+- Earlier arrivals still return `legacy_stay_ingestion`. Phase 20 covers go-live, but its current scope does not specify migrating old folios. Keep pre-go-live history and old-system deposits blocked until migration and reconciliation rules exist.
+- A refused check-in now rolls back any automatic assignment.
 
 ## Fixed while porting
 

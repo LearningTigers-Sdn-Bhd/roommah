@@ -43,6 +43,7 @@ Atomic multi-unit group check-out, pooled one-payment-for-all settlement, combin
     - `verifyPaymentKey()` and `verifyRefundKey()` strictly scope every `FolioLine`, `Folio`, and `Payment` query to `property_id`, verify `folio.reservation_id`, verify `folio.id`, verify that every line in `posting_group` belongs to `(property_id, folio_id)`, verify non-refund/refund `Payment` row linkage, and verify exact `BigDecimal` amount equality.
     - Any key collision on the same property belonging to a different reservation, folio, `posting_group`, or amount is refused with `GroupCheckOutResult::REFUSAL_IDEMPOTENCY_CONFLICT`.
     - Same raw idempotency key submitted in a second property is completely isolated and executes cleanly without leaking or replaying the first property's ledger.
+- Audit correction — Retry checks match the original payment method and principal, excluding the recorded card fee and tax. A direct refund cannot stand in for a group refund. Each refund key must identify its original payment on the same folio.
 - **Regression evidence:** `tests/Feature/FrontDesk/GroupCheckOutTest.php` (`SEC-14 enforces property, reservation, folio, posting_group, and amount isolation on idempotency keys` and the two-process PostgreSQL concurrency test).
 - Final security closure confirmation is left to the independent auditor.
 
