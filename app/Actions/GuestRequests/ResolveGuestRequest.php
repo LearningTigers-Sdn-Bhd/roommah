@@ -36,10 +36,15 @@ final class ResolveGuestRequest
                 return GuestRequestResult::refused(GuestRequestRefusal::InvalidTransition);
             }
 
+            $date = $this->day->editableDate($locked->property, lock: true);
+            if ($date === null) {
+                return GuestRequestResult::refused(GuestRequestRefusal::NoOpenDate);
+            }
+
             $locked->forceFill([
                 'status' => GuestRequestStatus::Resolved,
                 'resolved_at' => now(),
-                'resolved_business_date' => $this->day->for($locked->property)->toDateString(),
+                'resolved_business_date' => $date,
                 'resolved_by' => $actor->id,
                 'resolution_note' => $note !== null && trim($note) !== '' ? trim($note) : null,
             ])->save();

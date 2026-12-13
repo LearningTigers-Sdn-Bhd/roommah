@@ -28,7 +28,7 @@ final class GuestRequestListBuilder
      */
     public function list(Property $property, User $viewer, array $filters = []): array
     {
-        $openDay = $this->day->for($property)->toDateString();
+        $openDay = $this->day->editableDate($property);
 
         $countsRaw = GuestRequest::query()
             ->where('property_id', $property->id)
@@ -60,11 +60,12 @@ final class GuestRequestListBuilder
 
         $this->applyFilters($query, $filters);
 
+        $canViewGuests = $viewer->can(PermissionEnum::GuestsView->value);
         $canManage = $viewer->can(PermissionEnum::GuestRequestsManage->value);
         $canResolve = $viewer->can(PermissionEnum::GuestRequestsResolve->value);
 
         $rows = array_values($query->get()->map(
-            fn (GuestRequest $req): array => $this->formatRow($req, $openDay, $canManage, $canResolve),
+            fn (GuestRequest $req): array => $this->formatRow($req, $openDay, $canManage, $canResolve, $canViewGuests),
         )->all());
 
         return [
@@ -89,9 +90,10 @@ final class GuestRequestListBuilder
 
         return $this->formatRow(
             $request,
-            $this->day->for($property)->toDateString(),
+            $this->day->editableDate($property),
             $viewer->can(PermissionEnum::GuestRequestsManage->value),
             $viewer->can(PermissionEnum::GuestRequestsResolve->value),
+            $viewer->can(PermissionEnum::GuestsView->value),
         );
     }
 
@@ -132,7 +134,7 @@ final class GuestRequestListBuilder
     /**
      * @return array<string, mixed>
      */
-    private function formatRow(GuestRequest $req, string $openDay, bool $canManage, bool $canResolve): array
+    private function formatRow(GuestRequest $req, ?string $openDay, bool $canManage, bool $canResolve, bool $canViewGuests): array
     {
         $actions = [];
 
@@ -172,7 +174,7 @@ final class GuestRequestListBuilder
             'room_id' => $req->room_id,
             'room_number' => $req->room?->number,
             'reservation_unit_id' => $req->reservation_unit_id,
-            'guest_name' => $guestName,
+            'guest_name' => $canViewGuests ? $guestName : null,
             'assigned_to' => $req->assigned_to,
             'assignee_name' => $req->assignee?->name,
             'assigned_at' => $req->assigned_at?->toIso8601String(),

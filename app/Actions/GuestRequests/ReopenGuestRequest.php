@@ -37,7 +37,7 @@ final class ReopenGuestRequest
 
             if (
                 $locked->status === GuestRequestStatus::Resolved
-                && $locked->resolved_business_date?->toDateString() !== $this->day->for($locked->property)->toDateString()
+                && $locked->resolved_business_date?->toDateString() !== $this->day->editableDate($locked->property, lock: true)
             ) {
                 return GuestRequestResult::refused(GuestRequestRefusal::ResolvedOnClosedDate);
             }

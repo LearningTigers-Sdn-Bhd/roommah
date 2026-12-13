@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\FrontDesk\Dashboard;
 
+use App\Enums\GuestRequests\GuestRequestStatus;
 use App\Enums\Reservations\UnitStatus;
 use App\Enums\Staff\PermissionEnum;
+use App\Models\GuestRequests\GuestRequest;
 use App\Models\Property\Property;
 use App\Models\Reservations\ReservationUnit;
 use App\Models\User;
@@ -25,8 +27,9 @@ final class DashboardTodo
      */
     public function forDate(Property $property, CarbonImmutable $businessDate, User $user): array
     {
+        $requests = $this->requestRows($property, $user);
         if (! $user->can(PermissionEnum::ReservationsView->value)) {
-            return ['total' => 0, 'items' => []];
+            return ['total' => count($requests), 'items' => $requests];
         }
 
         $dateStr = $businessDate->toDateString();
@@ -59,12 +62,33 @@ final class DashboardTodo
             ...$this->groupRows($property, $overdue, 'overdue', $canViewGuests, $canCheckOut ? 'check_out' : 'view'),
             ...$this->groupRows($property, $arrivals, 'arrival', $canViewGuests, $canCheckIn ? 'check_in' : 'view'),
             ...$this->groupRows($property, $departures, 'departure', $canViewGuests, $canCheckOut ? 'check_out' : 'view'),
+            ...$requests,
         ];
 
         return [
             'total' => count($rows),
             'items' => array_slice($rows, 0, self::MAX_ROWS),
         ];
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function requestRows(Property $property, User $user): array
+    {
+        if (! $user->can(PermissionEnum::GuestRequestsView->value)) {
+            return [];
+        }
+
+        $summary = GuestRequest::query()->where('property_id', $property->id)
+            ->whereIn('status', [GuestRequestStatus::Open->value, GuestRequestStatus::InProgress->value])
+            ->selectRaw('COUNT(*) AS active_count, MIN(opened_at) AS opened_at')->firstOrFail();
+
+        return $summary->getAttribute('active_count') > 0 ? [[
+            'kind' => 'guest_requests',
+            'active_count' => (int) $summary->getAttribute('active_count'),
+            'oldest_opened_at' => $summary->opened_at->toIso8601String(),
+            'action' => 'view',
+            'url' => route('guest-requests.index', ['property' => $property, 'status' => 'active']),
+        ]] : [];
     }
 
     /**

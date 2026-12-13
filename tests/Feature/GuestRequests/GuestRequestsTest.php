@@ -25,6 +25,7 @@ use App\Models\Rooms\Room;
 use App\Models\Rooms\RoomType;
 use App\Models\User;
 use App\Notifications\GuestRequests\GuestRequestAssignedNotification;
+use App\Services\FrontDesk\Dashboard\DashboardTodo;
 use App\Services\GuestRequests\GuestRequestMetrics;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -151,6 +152,12 @@ test('lifecycle transitions, idempotency, closed-date reopen refusal, and post-c
         ->and($resolved?->resolved_business_date?->toDateString())->toBe('2026-10-15')
         ->and($resolved?->elapsedSeconds())->toBe(9 * 3600);
 
+    $this->travelTo('2026-10-15 11:00:00');
+    DB::table('business_dates')->where('property_id', $property->id)->update(['status' => 'closed']);
+    expect(app(ReopenGuestRequest::class)($owner, $req)->refusal)->toBe(GuestRequestRefusal::ResolvedOnClosedDate);
+    DB::table('business_dates')->where('property_id', $property->id)->update(['status' => 'open']);
+
+    $this->travelTo('2026-10-16 08:00:00');
     // Same-business-date reopen succeeds and preserves original opened_at
     $originalOpenedAt = $req->opened_at->toIso8601String();
     $reopened = app(ReopenGuestRequest::class)($owner, $req)->request;
@@ -256,6 +263,14 @@ test('routes enforce permissions, property isolation, malformed IDs, privacy for
     $reqB = app(OpenGuestRequest::class)(null, $propertyB, GuestRequestType::Housekeeping, GuestRequestSource::InPerson, 'Other prop', null, $roomB->id)->request;
     assert($reqA && $reqB);
 
+    setPermissionsTeamId($propertyA->id);
+    $todo = app(DashboardTodo::class);
+    $day = CarbonImmutable::parse('2026-10-15');
+    $summary = collect($todo->forDate($propertyA, $day, $ownerA)['items'])->firstWhere('kind', 'guest_requests');
+    expect($summary['active_count'])->toBe(1)
+        ->and($summary['oldest_opened_at'])->toBe($reqA->opened_at->toIso8601String())
+        ->and(collect($todo->forDate($propertyA, $day, $financeA)['items'])->firstWhere('kind', 'guest_requests'))->toBeNull();
+
     // Finance cannot view; Housekeeper can view & resolve but cannot create/cancel
     $this->actingAs($financeA)->get(route('guest-requests.index', $propertyA))->assertForbidden();
     $this->actingAs($housekeeperA)->postJson(route('guest-requests.store', $propertyA), [
@@ -264,6 +279,10 @@ test('routes enforce permissions, property isolation, malformed IDs, privacy for
         'details' => 'Towels',
         'room_id' => $roomA->id,
     ])->assertForbidden();
+
+    $this->actingAs($ownerA)->getJson(route('guest-requests.metrics', [
+        'property' => $propertyA, 'from' => '2026-99-98', 'to' => ['bad'],
+    ]))->assertUnprocessable()->assertJsonValidationErrors(['from', 'to']);
 
     // Foreign property & malformed IDs return 404
     $this->actingAs($ownerA)->getJson(route('guest-requests.show', [$propertyA, $reqB]))->assertNotFound();
@@ -288,6 +307,7 @@ test('routes enforce permissions, property isolation, malformed IDs, privacy for
     $serialized = json_encode($response->inertiaProps('requests'));
     expect((string) $serialized)
         ->not->toContain('+60171112222')
+        ->not->toContain('Privacy Guest')
         ->not->toContain('secret-req@example.test')
         ->not->toContain('299.00');
 

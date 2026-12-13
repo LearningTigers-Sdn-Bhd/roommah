@@ -6,6 +6,7 @@ namespace App\Http\Controllers\GuestRequests;
 
 use App\Actions\GuestRequests\ReopenGuestRequest;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\GuestRequests\GuestRequestMetricsRequest;
 use App\Models\GuestRequests\GuestRequest;
 use App\Models\Property\Property;
 use App\Models\Reservations\Reservation;
@@ -38,19 +39,19 @@ final class GuestRequestMetricsController extends Controller
     }
 
     public function metrics(
-        Request $request,
+        GuestRequestMetricsRequest $request,
         Property $property,
         GuestRequestDay $day,
         GuestRequestMetrics $metrics,
     ): JsonResponse {
         $today = $day->for($property);
-        $fromParam = $request->query('from');
-        $toParam = $request->query('to');
+        $fromParam = $request->validated('from');
+        $toParam = $request->validated('to');
 
-        $from = is_string($fromParam) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $fromParam) === 1
+        $from = is_string($fromParam)
             ? CarbonImmutable::parse($fromParam)
             : $today->subDays(29);
-        $to = is_string($toParam) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $toParam) === 1
+        $to = is_string($toParam)
             ? CarbonImmutable::parse($toParam)
             : $today;
 
