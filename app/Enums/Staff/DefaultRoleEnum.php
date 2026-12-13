@@ -80,6 +80,9 @@ enum DefaultRoleEnum: string
                 PermissionEnum::HousekeepingUpdate,
                 PermissionEnum::HousekeepingInspect,
                 PermissionEnum::HousekeepingEditTimes,
+                PermissionEnum::GuestRequestsView,
+                PermissionEnum::GuestRequestsManage,
+                PermissionEnum::GuestRequestsResolve,
                 PermissionEnum::ReportsView,
             ],
             self::FrontDesk => [
@@ -106,11 +109,16 @@ enum DefaultRoleEnum: string
                 PermissionEnum::HousekeepingUpdate,
                 PermissionEnum::HousekeepingInspect,
                 PermissionEnum::HousekeepingEditTimes,
+                PermissionEnum::GuestRequestsView,
+                PermissionEnum::GuestRequestsManage,
+                PermissionEnum::GuestRequestsResolve,
             ],
             self::Housekeeping => [
                 PermissionEnum::RatesView,
                 PermissionEnum::HousekeepingView,
                 PermissionEnum::HousekeepingUpdate,
+                PermissionEnum::GuestRequestsView,
+                PermissionEnum::GuestRequestsResolve,
             ],
             self::Finance => [
                 PermissionEnum::RatesView,

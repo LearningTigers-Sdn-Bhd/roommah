@@ -57,6 +57,9 @@ enum PermissionEnum: string
     case HousekeepingUpdate = 'housekeeping.update';
     case HousekeepingInspect = 'housekeeping.inspect';
     case HousekeepingEditTimes = 'housekeeping.edit-times';
+    case GuestRequestsView = 'guest-requests.view';
+    case GuestRequestsManage = 'guest-requests.manage';
+    case GuestRequestsResolve = 'guest-requests.resolve';
     case ReportsView = 'reports.view';
 
     public function label(): string
@@ -110,6 +113,9 @@ enum PermissionEnum: string
             self::HousekeepingUpdate => __('Update room and bed housekeeping statuses'),
             self::HousekeepingInspect => __('Mark rooms and beds as inspected'),
             self::HousekeepingEditTimes => __('Edit cleaning times and assignments'),
+            self::GuestRequestsView => __('View guest requests and resolution metrics'),
+            self::GuestRequestsManage => __('Create, assign, cancel, and reopen guest requests'),
+            self::GuestRequestsResolve => __('Start and resolve guest requests'),
             self::ReportsView => __('View performance metrics and reports'),
         };
     }
@@ -165,6 +171,9 @@ enum PermissionEnum: string
             self::HousekeepingUpdate,
             self::HousekeepingInspect,
             self::HousekeepingEditTimes => __('Housekeeping'),
+            self::GuestRequestsView,
+            self::GuestRequestsManage,
+            self::GuestRequestsResolve => __('Guest requests'),
             self::ReportsView => __('Reports'),
         };
     }

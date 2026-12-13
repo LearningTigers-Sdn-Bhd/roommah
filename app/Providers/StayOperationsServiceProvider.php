@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Models\GuestRequests\GuestRequest;
 use App\Models\Housekeeping\RoomCleaning;
 use App\Models\Property\Property;
 use App\Models\Registration\RegistrationCard;
@@ -26,6 +27,7 @@ final class StayOperationsServiceProvider extends ServiceProvider
             'registration_card_field_setting' => RegistrationCardFieldSetting::class,
             'registration_card' => RegistrationCard::class,
             'room_cleaning' => RoomCleaning::class,
+            'guest_request' => GuestRequest::class,
         ]);
 
         Route::patterns([
@@ -33,6 +35,7 @@ final class StayOperationsServiceProvider extends ServiceProvider
             'registrationCard' => '[0-9]{1,18}',
             'unitGuest' => '[0-9]{1,18}',
             'roomCleaning' => '[0-9]{1,18}',
+            'guestRequest' => '[0-9]{1,18}',
         ]);
 
         Route::bind('termsDocument', static function (string $value, RoutingRoute $route): TermsDocument {
@@ -63,6 +66,14 @@ final class StayOperationsServiceProvider extends ServiceProvider
             $property = self::resolveProperty($route);
 
             return RoomCleaning::query()
+                ->where('property_id', $property->id)
+                ->findOrFail((int) $value);
+        });
+
+        Route::bind('guestRequest', static function (string $value, RoutingRoute $route): GuestRequest {
+            $property = self::resolveProperty($route);
+
+            return GuestRequest::query()
                 ->where('property_id', $property->id)
                 ->findOrFail((int) $value);
         });
