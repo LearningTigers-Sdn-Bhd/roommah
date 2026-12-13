@@ -8,6 +8,7 @@ use App\Enums\Rooms\SellUnit;
 use App\Models\Platform\Amenity;
 use App\Models\Property\Property;
 use App\Models\Rates\RatePlan;
+use App\Models\Registration\TermsDocument;
 use Carbon\CarbonImmutable;
 use Database\Factories\Rooms\RoomTypeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -34,6 +35,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  * @property int $base_occupancy Guests included in a PerRoom price.
  * @property bool $smoking_allowed
  * @property bool $pets_allowed
+ * @property int|null $terms_document_id
  * @property int $position
  * @property CarbonImmutable|null $archived_at
  * @property CarbonImmutable|null $created_at
@@ -42,7 +44,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  */
 #[Fillable([
     'name', 'print_label', 'description', 'sell_unit', 'max_adults', 'max_children',
-    'base_occupancy', 'smoking_allowed', 'pets_allowed', 'position', 'archived_at',
+    'base_occupancy', 'smoking_allowed', 'pets_allowed', 'terms_document_id', 'position', 'archived_at',
 ])]
 final class RoomType extends Model implements HasMedia
 {
@@ -77,6 +79,14 @@ final class RoomType extends Model implements HasMedia
     public function property(): BelongsTo
     {
         return $this->belongsTo(Property::class);
+    }
+
+    /**
+     * @return BelongsTo<TermsDocument, $this>
+     */
+    public function termsDocument(): BelongsTo
+    {
+        return $this->belongsTo(TermsDocument::class, 'terms_document_id');
     }
 
     /**
@@ -139,6 +149,7 @@ final class RoomType extends Model implements HasMedia
             'base_occupancy' => 'integer',
             'smoking_allowed' => 'boolean',
             'pets_allowed' => 'boolean',
+            'terms_document_id' => 'integer',
             'position' => 'integer',
             'archived_at' => 'immutable_datetime',
         ];

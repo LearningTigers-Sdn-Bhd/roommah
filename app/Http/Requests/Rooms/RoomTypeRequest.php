@@ -85,6 +85,14 @@ final class RoomTypeRequest extends FormRequest
             'base_occupancy' => ['required', 'integer', 'min:1'],
             'smoking_allowed' => ['sometimes', 'boolean'],
             'pets_allowed' => ['sometimes', 'boolean'],
+            'terms_document_id' => [
+                'sometimes',
+                'nullable',
+                'integer',
+                Rule::exists('terms_documents', 'id')
+                    ->where('property_id', $property->id)
+                    ->where('kind', 'registration_terms'),
+            ],
         ];
     }
 

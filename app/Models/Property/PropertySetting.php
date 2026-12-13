@@ -6,6 +6,8 @@ namespace App\Models\Property;
 
 use App\Enums\Property\Locale;
 use App\Enums\Property\WeekendNights;
+use App\Enums\Registration\RegistrationCardHeader;
+use App\Enums\Registration\RegistrationCardScope;
 use Carbon\CarbonImmutable;
 use Database\Factories\Property\PropertySettingFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -28,6 +30,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property WeekendNights $weekend_nights
  * @property bool $allow_support_access
  * @property int|null $id_document_retention_days
+ * @property RegistrationCardScope $registration_card_scope
+ * @property bool $card_required_for_check_in
+ * @property RegistrationCardHeader $registration_card_header
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property-read Property $property
@@ -45,6 +50,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'weekend_nights',
     'allow_support_access',
     'id_document_retention_days',
+    'registration_card_scope',
+    'card_required_for_check_in',
+    'registration_card_header',
 ])]
 final class PropertySetting extends Model
 {
@@ -74,6 +82,9 @@ final class PropertySetting extends Model
             'weekend_nights' => WeekendNights::class,
             'allow_support_access' => 'boolean',
             'id_document_retention_days' => 'integer',
+            'registration_card_scope' => RegistrationCardScope::class,
+            'card_required_for_check_in' => 'boolean',
+            'registration_card_header' => RegistrationCardHeader::class,
         ];
     }
 }

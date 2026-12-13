@@ -49,6 +49,10 @@ enum PermissionEnum: string
     case FrontDeskWaiveFees = 'front-desk.waive-fees';
     case FrontDeskUndoCheckIn = 'front-desk.undo-check-in';
     case FrontDeskUndoCheckOut = 'front-desk.undo-check-out';
+    case RegistrationCardManageTerms = 'registration-card.manage-terms';
+    case RegistrationCardSign = 'registration-card.sign';
+    case RegistrationCardSendLink = 'registration-card.send-link';
+    case RegistrationCardVoid = 'registration-card.void';
     case ReportsView = 'reports.view';
 
     public function label(): string
@@ -94,6 +98,10 @@ enum PermissionEnum: string
             self::FrontDeskWaiveFees => __('Waive cancellation, no-show, early departure, and late check-out fees'),
             self::FrontDeskUndoCheckIn => __('Undo check-ins'),
             self::FrontDeskUndoCheckOut => __('Undo check-outs'),
+            self::RegistrationCardManageTerms => __('Manage registration terms'),
+            self::RegistrationCardSign => __('Prepare and sign registration cards'),
+            self::RegistrationCardSendLink => __('Send registration card links'),
+            self::RegistrationCardVoid => __('Void registration cards'),
             self::ReportsView => __('View performance metrics and reports'),
         };
     }
@@ -102,6 +110,7 @@ enum PermissionEnum: string
     {
         return match ($this) {
             self::SettingsManage,
+            self::RegistrationCardManageTerms,
             self::StaffView,
             self::StaffManage,
             self::RolesManage,
@@ -140,7 +149,10 @@ enum PermissionEnum: string
             self::FrontDeskCheckInWithoutCard,
             self::FrontDeskWaiveFees,
             self::FrontDeskUndoCheckIn,
-            self::FrontDeskUndoCheckOut => __('Front desk'),
+            self::FrontDeskUndoCheckOut,
+            self::RegistrationCardSign,
+            self::RegistrationCardSendLink,
+            self::RegistrationCardVoid => __('Front desk'),
             self::ReportsView => __('Reports'),
         };
     }

@@ -8,6 +8,7 @@ use App\Providers\FortifyServiceProvider;
 use App\Providers\FrontDeskServiceProvider;
 use App\Providers\HorizonServiceProvider;
 use App\Providers\RateLimitingServiceProvider;
+use App\Providers\StayOperationsServiceProvider;
 use App\Providers\TypeScriptTransformerServiceProvider;
 
 return [
@@ -17,5 +18,6 @@ return [
     FrontDeskServiceProvider::class,
     HorizonServiceProvider::class,
     RateLimitingServiceProvider::class,
+    StayOperationsServiceProvider::class,
     TypeScriptTransformerServiceProvider::class,
 ];
