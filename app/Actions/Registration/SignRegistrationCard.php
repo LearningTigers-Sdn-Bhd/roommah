@@ -61,6 +61,13 @@ final class SignRegistrationCard
                     ->with(['unitGuest.reservationUnit.roomType', 'property.settings'])
                     ->findOrFail($card->id);
 
+                // A public link may have expired or been replaced while waiting for this lock.
+                if ($actor === null && ($locked->signing_token_hash === null
+                    || ! hash_equals($locked->signing_token_hash, (string) $card->signing_token_hash)
+                    || ! $locked->signing_token_expires_at?->isFuture())) {
+                    throw ActionRefused::because(__('This link is no longer valid. Ask the desk for a new link.'), 'invalid_signing_link', 404);
+                }
+
                 if (! $locked->status->canTransitionTo(RegistrationCardStatus::Signed)) {
                     throw ActionRefused::because(
                         __('This registration card is no longer a draft and cannot be signed.'),

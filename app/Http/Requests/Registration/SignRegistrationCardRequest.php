@@ -14,6 +14,7 @@ use App\Enums\Registration\RegistrationCardField;
 use App\Enums\Registration\RegistrationCardStatus;
 use App\Models\Registration\RegistrationCard;
 use App\Models\Registration\RegistrationCardFieldSetting;
+use App\Services\Guests\CountryOptions;
 use App\Services\Registration\SignatureValidator;
 use App\Support\Input;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -37,6 +38,15 @@ final class SignRegistrationCardRequest extends FormRequest
             if ($this->has($field)) {
                 $merged[$field] = Input::optionalText($this->input($field));
             }
+        }
+
+        foreach (['nationality_code', 'country_code'] as $field) {
+            if (is_string($this->input($field))) {
+                $merged[$field] = strtoupper(trim($this->input($field)));
+            }
+        }
+        if (is_string($this->input('identity.issuing_country_code'))) {
+            $merged['identity'] = [...$this->input('identity'), 'issuing_country_code' => strtoupper(trim($this->input('identity.issuing_country_code')))];
         }
 
         if ($merged !== []) {
@@ -68,7 +78,7 @@ final class SignRegistrationCardRequest extends FormRequest
             'ticks.*' => ['integer', 'min:0', 'max:19'],
             'signer_name' => ['required', 'string', 'max:150'],
             'signature' => ['required', 'string', 'max:'.(SignatureValidator::MAX_ENCODED_CHARS + 64)],
-            'expected_terms_id' => ['nullable', 'integer', 'min:1'],
+            'expected_terms_id' => ['required', 'integer', 'min:1'],
         ];
 
         $this->addGuestFieldRules($rules, $visibility);
@@ -97,7 +107,7 @@ final class SignRegistrationCardRequest extends FormRequest
 
         $identityInput = null;
 
-        if (is_array($validated['identity'] ?? null)) {
+        if (isset($validated['identity']['type'], $validated['identity']['number'])) {
             $identityInput = new IdentityDocumentInputData(
                 type: IdentityDocumentType::from((string) $validated['identity']['type']),
                 number: (string) $validated['identity']['number'],
@@ -157,7 +167,7 @@ final class SignRegistrationCardRequest extends FormRequest
     private function addGuestFieldRules(array &$rules, array $visibility): void
     {
         $scalarFields = [
-            RegistrationCardField::Nationality->value => ['nationality_code', ['string', 'size:2']],
+            RegistrationCardField::Nationality->value => ['nationality_code', ['string', Rule::in((new CountryOptions)->codes())]],
             RegistrationCardField::DateOfBirth->value => ['date_of_birth', ['date', 'before_or_equal:today']],
             RegistrationCardField::Gender->value => ['gender', ['string', Rule::enum(Gender::class)]],
             RegistrationCardField::Phone->value => ['phone', ['string', 'max:30']],
@@ -180,7 +190,7 @@ final class SignRegistrationCardRequest extends FormRequest
             $rules['city'] = ['nullable', 'string', 'max:100'];
             $rules['state'] = ['nullable', 'string', 'max:100'];
             $rules['postal_code'] = ['nullable', 'string', 'max:20'];
-            $rules['country_code'] = ['nullable', 'string', 'size:2'];
+            $rules['country_code'] = ['nullable', 'string', Rule::in((new CountryOptions)->codes())];
         }
     }
 
@@ -214,8 +224,9 @@ final class SignRegistrationCardRequest extends FormRequest
             $hasExisting = $this->filled('identity_document_id');
 
             $rules['identity_document_id'] = [
+                'bail',
                 $needed && ! $hasNew ? 'required' : 'nullable',
-                'integer',
+                'integer', 'min:1', 'max:'.PHP_INT_MAX,
                 Rule::exists('guest_identity_documents', 'id')
                     ->where('property_id', $card->property_id)
                     ->where('guest_id', $card->unitGuest->guest_id),
@@ -223,7 +234,7 @@ final class SignRegistrationCardRequest extends FormRequest
             $rules['identity'] = ['nullable', 'array'];
             $rules['identity.type'] = [$needed && ! $hasExisting ? 'required' : 'required_with:identity', 'string', Rule::enum(IdentityDocumentType::class)];
             $rules['identity.number'] = [$needed && ! $hasExisting ? 'required' : 'required_with:identity', 'string', 'max:50'];
-            $rules['identity.issuing_country_code'] = ['nullable', 'string', 'size:2'];
+            $rules['identity.issuing_country_code'] = ['nullable', 'string', Rule::in((new CountryOptions)->codes())];
             $rules['identity.expires_on'] = ['nullable', 'date'];
         }
     }

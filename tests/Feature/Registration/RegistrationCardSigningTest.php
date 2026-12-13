@@ -8,12 +8,15 @@ use App\Actions\Registration\PrepareRegistrationCard;
 use App\Actions\Registration\PublishRegistrationTerms;
 use App\Actions\Registration\SeedRegistrationCardFields;
 use App\Actions\Registration\SeedRegistrationTerms;
+use App\Actions\Registration\SignRegistrationCard;
 use App\Actions\Registration\VoidRegistrationCard;
+use App\Data\Registration\SignRegistrationCardData;
 use App\Enums\Guests\IdentityDocumentType;
 use App\Enums\Property\Locale;
 use App\Enums\Registration\RegistrationCardStatus;
 use App\Enums\Registration\TermsDocumentKind;
 use App\Enums\Staff\DefaultRoleEnum;
+use App\Exceptions\ActionRefused;
 use App\Models\Guests\Guest;
 use App\Models\Guests\GuestIdentityDocument;
 use App\Models\Platform\Activity;
@@ -29,6 +32,7 @@ use App\Models\Rooms\RoomType;
 use App\Models\User;
 use App\Notifications\Registration\RegistrationCardLinkNotification;
 use App\Services\Registration\SignatureValidator;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -103,6 +107,8 @@ function validSignPayload(Guest $guest, GuestIdentityDocument $idDoc, array $ove
         'marketing_consent' => true,
         'locale' => Locale::English->value,
         'ticks' => [0, 1, 2],
+        'expected_terms_id' => TermsDocument::query()->where('property_id', $guest->property_id)->where('is_default', true)
+            ->firstOrFail()->versions()->where('locale', Locale::English->value)->max('id'),
         'signer_name' => 'Aina Rahman',
         'signature' => validPngDataUrl(),
         ...$overrides,
@@ -203,6 +209,16 @@ test('stale terms version and incomplete checklist are refused on signing', func
     $card = app(PrepareRegistrationCard::class)($fx['unitGuest']);
     assert($card instanceof RegistrationCard);
 
+    $this->actingAs($fx['owner'])->postJson(
+        route('reservations.registration-cards.sign', [$fx['property'], $fx['reservation'], $card]),
+        validSignPayload($fx['guest'], $fx['idDoc'], ['expected_terms_id' => null]),
+    )->assertUnprocessable()->assertJsonValidationErrors('expected_terms_id');
+
+    $this->actingAs($fx['owner'])->postJson(
+        route('reservations.registration-cards.sign', [$fx['property'], $fx['reservation'], $card]),
+        validSignPayload($fx['guest'], $fx['idDoc'], ['nationality_code' => '!!', 'identity_document_id' => '99999999999999999999']),
+    )->assertUnprocessable()->assertJsonValidationErrors(['nationality_code', 'identity_document_id']);
+
     // Incomplete checklist refused
     $this->actingAs($fx['owner'])
         ->postJson(
@@ -275,15 +291,27 @@ test('guest signing link is hashed, single-use, expires, invalidates on supersed
     $activityProps = json_encode(Activity::query()->where('event', 'registration_card.link_issued')->latest('id')->first()?->properties);
     expect((string) $activityProps)->not->toContain($link1->token);
 
+    expect($card->signing_token_expires_at->getTimestamp())->toBe(CarbonImmutable::parse($link1->expiresAt)->getTimestamp());
+    $staleCard = clone $card;
     // Issuing link #2 supersedes link #1
     $link2 = app(IssueRegistrationCardSigningLink::class)($fx['owner'], $card, sendEmail: false);
     $this->getJson(route('guest.registration-cards.show', ['token' => $link1->token]))->assertNotFound();
     $this->getJson(route('guest.registration-cards.show', ['token' => 'unknown-random-token']))->assertNotFound();
 
+    // Simulate a request that resolved the old token immediately before replacement.
+    $data = new SignRegistrationCardData(
+        ['full_name' => $fx['guest']->full_name], null, $fx['idDoc']->id, null, null,
+        false, Locale::English, [0, 1, 2], validPngDataUrl(), 'Aina Rahman',
+    );
+    expect(fn () => app(SignRegistrationCard::class)(null, $staleCard, $data))
+        ->toThrow(ActionRefused::class, 'This link is no longer valid.');
+
     // Link #2 works for guest without auth
     $this->getJson(route('guest.registration-cards.show', ['token' => $link2->token]))
         ->assertOk()
         ->assertJsonPath('property_name', $fx['property']->name)
+        ->assertJsonMissingPath('stay.rate_per_night')
+        ->assertJsonMissingPath('stay.total_charges')
         ->assertJsonMissingPath('signing_token_hash');
 
     // Guest signs via link #2
@@ -348,11 +376,14 @@ test('private PDF download enforces authorization, property isolation, and signa
         ->assertOk()
         ->assertHeader('Content-Type', 'application/pdf');
 
-    // Tamper with stored signature PNG and remove cached PDF -> integrity check must refuse regeneration
-    $card->clearMediaCollection(RegistrationCard::PDF);
+    // Both cached downloads and regeneration must refuse a changed signature.
     $sigMedia = $card->getFirstMedia(RegistrationCard::SIGNATURE);
     assert($sigMedia !== null);
     Storage::disk($sigMedia->disk)->put($sigMedia->getPathRelativeToRoot(), 'tampered-bytes');
+    $this->actingAs($fx['owner'])
+        ->get(route('reservations.registration-cards.pdf', [$fx['property'], $fx['reservation'], $card]))
+        ->assertStatus(422);
+    $card->clearMediaCollection(RegistrationCard::PDF);
 
     $this->actingAs($fx['owner'])
         ->get(route('reservations.registration-cards.pdf', [$fx['property'], $fx['reservation'], $card]))

@@ -27,7 +27,7 @@ final class ApplyTermsPreset
         ?TermsPreset $preset = null,
     ): ?RegistrationCardTerms {
         return DB::transaction(function () use ($document, $locale, $actor, $preset): ?RegistrationCardTerms {
-            $document = TermsDocument::query()->lockForUpdate()->findOrFail($document->id);
+            $document = TermsDocument::query()->where('property_id', $document->property_id)->lockForUpdate()->findOrFail($document->id);
             $property = Property::query()->findOrFail($document->property_id);
             $preset ??= TermsPreset::forPropertyType($property->type ?? PropertyType::Hotel);
             $withMalaysianItems = strtoupper((string) $property->country_code) === 'MY';

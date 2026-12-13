@@ -26,7 +26,7 @@ final class PublishRegistrationTerms
         $normalized = trim(str_replace("\r\n", "\n", $body));
 
         return DB::transaction(function () use ($document, $locale, $actor, $normalized): ?RegistrationCardTerms {
-            $document = TermsDocument::query()->lockForUpdate()->findOrFail($document->id);
+            $document = TermsDocument::query()->where('property_id', $document->property_id)->lockForUpdate()->findOrFail($document->id);
             $latest = $document->versions()
                 ->forLocale($locale)
                 ->orderByDesc('version')

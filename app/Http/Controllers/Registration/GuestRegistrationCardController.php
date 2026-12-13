@@ -64,7 +64,7 @@ final class GuestRegistrationCardController extends Controller
                 'locales' => array_map(static fn (Locale $l): string => $l->value, $resolved->locales),
                 ...$termsRenderer->render($resolved->terms->body, $termsRenderer->valuesFor($property)),
             ],
-        ]);
+        ])->header('Cache-Control', 'private, no-store')->header('Referrer-Policy', 'no-referrer');
     }
 
     public function sign(
@@ -78,6 +78,8 @@ final class GuestRegistrationCardController extends Controller
         try {
             $signed = $signCard(null, $card, $request->toSignData());
         } catch (ActionRefused $refused) {
+            abort_if($refused->status === 404, 404);
+
             return response()->json(['error' => $refused->getMessage(), 'code' => $refused->errorCode], 422);
         }
 

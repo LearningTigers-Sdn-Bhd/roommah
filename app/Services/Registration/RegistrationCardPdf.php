@@ -104,7 +104,7 @@ final class RegistrationCardPdf
         ])->output();
     }
 
-    private function verifiedSignatureDataUri(RegistrationCard $card): string
+    public function verifiedSignatureDataUri(RegistrationCard $card): string
     {
         $media = $card->getFirstMedia(RegistrationCard::SIGNATURE);
 

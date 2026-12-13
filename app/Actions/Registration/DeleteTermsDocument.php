@@ -21,7 +21,7 @@ final class DeleteTermsDocument
     {
         try {
             return DB::transaction(function () use ($document, $actor): bool {
-                $document = TermsDocument::query()->lockForUpdate()->findOrFail($document->id);
+                $document = TermsDocument::query()->where('property_id', $document->property_id)->lockForUpdate()->findOrFail($document->id);
 
                 $usedByCards = RegistrationCard::query()
                     ->where('property_id', $document->property_id)

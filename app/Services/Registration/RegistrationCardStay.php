@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Registration;
 
+use App\Enums\Registration\FieldVisibility;
 use App\Models\Property\Property;
+use App\Models\Registration\RegistrationCardFieldSetting;
 use App\Models\Reservations\UnitGuest;
 use App\Models\Reservations\UnitNight;
 use Brick\Math\BigDecimal;
@@ -64,7 +66,12 @@ final class RegistrationCardStay
             $unit->children > 0 ? ', '.$unit->children.' '.trans_choice('child|children', $unit->children) : '',
         );
 
-        return [
+        $visible = RegistrationCardFieldSetting::query()
+            ->where('property_id', $property->id)
+            ->where('visibility', '!=', FieldVisibility::Hidden->value)
+            ->get()->mapWithKeys(static fn (RegistrationCardFieldSetting $setting): array => [$setting->field->value => true])->all();
+
+        return array_intersect_key([
             'booking_number' => $reservation->reference,
             'check_in' => $unit->arrival_date->format('d M Y').', '.$checkInTime,
             'check_out' => $unit->departure_date->format('d M Y').', '.$checkOutTime,
@@ -73,6 +80,6 @@ final class RegistrationCardStay
             'room' => $roomLabel,
             'rate_per_night' => "{$currency} {$avgPerNight}",
             'total_charges' => "{$currency} {$nightTotal}",
-        ];
+        ], $visible);
     }
 }

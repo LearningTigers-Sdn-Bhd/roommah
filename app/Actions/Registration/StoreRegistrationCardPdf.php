@@ -25,6 +25,8 @@ final class StoreRegistrationCardPdf
         $existing = $card->getFirstMedia(RegistrationCard::PDF);
 
         if ($existing instanceof Media) {
+            $this->pdf->verifiedSignatureDataUri($card);
+
             return $existing;
         }
 
