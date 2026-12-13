@@ -19,6 +19,7 @@ use App\Models\Reservations\Reservation;
 use App\Models\Rooms\Room;
 use App\Models\Rooms\RoomType;
 use App\Services\BusinessDates\CurrentBusinessDate;
+use App\Services\BusinessDates\FirstBusinessDate;
 use App\Services\BusinessDates\PropertyToday;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -30,6 +31,7 @@ use Illuminate\Support\Str;
 final class ArrivalImportPlanner
 {
     public function __construct(
+        private FirstBusinessDate $firstBusinessDate,
         private CurrentBusinessDate $currentBusinessDate,
         private PropertyToday $propertyToday,
         private ArrivalImportRowParser $parser,
@@ -83,7 +85,8 @@ final class ArrivalImportPlanner
                 ->map(static fn (string $ref): string => Str::upper($ref))
                 ->all();
 
-        $context = compact('businessDate', 'roomTypes', 'rooms', 'planIds', 'companies', 'sources', 'counts', 'imported');
+        $goLive = $this->firstBusinessDate->date($property);
+        $context = compact('goLive', 'businessDate', 'roomTypes', 'rooms', 'planIds', 'companies', 'sources', 'counts', 'imported');
         $planned = array_map(fn (array $raw): ArrivalImportRowData => $this->planRow($raw, $context), $rawRows);
         $checked = $this->availabilityChecker->check($planned, $roomTypes);
 
@@ -143,14 +146,16 @@ final class ArrivalImportPlanner
             $problems[] = 'Unreadable deposit.';
         }
 
-        $outcome = $this->parser->classifyOutcome($status, $arrival, $context['businessDate'], $groupNo, $context['imported'], $dependencies, $problems);
+        $outcome = $this->parser->classifyOutcome($status, $arrival, $context['businessDate'], $departure, $context['goLive'], $groupNo, $context['imported'], $dependencies, $problems);
         $outcome = $this->parser->checkRowDependencies($outcome, $deposit, $value('boat_in'), $value('boat_out'), $value('source'), $value('notes'), $dependencies, $problems);
         $isActive = ! in_array($outcome, [ArrivalImportOutcome::Skipped, ArrivalImportOutcome::AlreadyImported], true);
 
         /** @var Room|null $room */
         $room = $value('room') !== '' ? $context['rooms']->get(Str::lower($value('room'))) : null;
 
-        if ($value('room') !== '' && $room === null) {
+        if ($outcome->isPastStay() && $room === null) {
+            $problems[] = 'Specify the occupied room for a past stay.';
+        } elseif ($value('room') !== '' && $room === null) {
             $problems[] = sprintf('Unknown room %s.', $value('room'));
         }
 
@@ -261,12 +266,7 @@ final class ArrivalImportPlanner
     {
         $groups = [];
         $dependencies = [];
-        $counts = [
-            ArrivalImportOutcome::Booking->value => 0,
-            ArrivalImportOutcome::Skipped->value => 0,
-            ArrivalImportOutcome::AlreadyImported->value => 0,
-            ArrivalImportOutcome::BlockedDependency->value => 0,
-        ];
+        $counts = array_fill_keys(array_column(ArrivalImportOutcome::cases(), 'value'), 0);
         $problems = 0;
 
         foreach ($rows as $row) {
@@ -284,7 +284,7 @@ final class ArrivalImportPlanner
             format: $format,
             rows: $rows,
             groups: array_values($groups),
-            importableCount: $counts[ArrivalImportOutcome::Booking->value],
+            importableCount: count(array_filter($rows, static fn (ArrivalImportRowData $row): bool => $row->outcome->imports())),
             skippedCount: $counts[ArrivalImportOutcome::Skipped->value],
             alreadyImportedCount: $counts[ArrivalImportOutcome::AlreadyImported->value],
             problemCount: $problems,

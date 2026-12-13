@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\Staff\PermissionEnum;
-use App\Http\Controllers\Reservations\ArrivalImportController;
+use App\Http\Controllers\FrontDesk\ArrivalImportController;
 use App\Http\Controllers\Reservations\BookingFormController;
 use App\Http\Controllers\Reservations\BookingQuoteController;
 use App\Http\Controllers\Reservations\GuestEmailSettingsController;

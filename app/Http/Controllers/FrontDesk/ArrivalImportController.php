@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Reservations;
+namespace App\Http\Controllers\FrontDesk;
 
-use App\Actions\Reservations\ImportArrivals;
+use App\Actions\FrontDesk\ImportArrivals;
 use App\Enums\Staff\PermissionEnum;
 use App\Exceptions\ActionRefused;
 use App\Http\Controllers\Controller;

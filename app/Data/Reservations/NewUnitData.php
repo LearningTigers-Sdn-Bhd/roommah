@@ -36,5 +36,6 @@ final class NewUnitData
         public array $declinedAutoAddOns = [],
         public bool $lateArrivalExpected = false,
         public ?int $wholeRoomId = null,
+        public bool $pastStayImport = false,
     ) {}
 }

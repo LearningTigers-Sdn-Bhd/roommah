@@ -120,7 +120,7 @@ final class AddUnit
         $property = $reservation->property;
         $today = $this->currentBusinessDate->date($property) ?? $this->propertyToday->date($property);
 
-        if ($arrival->lt($today)) {
+        if ($arrival->lt($today) && ! $data->pastStayImport) {
             return $refuse(ReservationResult::REFUSAL_ARRIVAL_IN_PAST);
         }
 

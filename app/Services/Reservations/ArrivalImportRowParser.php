@@ -135,6 +135,8 @@ final class ArrivalImportRowParser
         string $status,
         ?CarbonImmutable $arrival,
         CarbonImmutable $businessDate,
+        ?CarbonImmutable $departure,
+        ?CarbonImmutable $goLive,
         string $groupNo,
         array $imported,
         array &$dependencies,
@@ -148,10 +150,9 @@ final class ArrivalImportRowParser
             return ArrivalImportOutcome::AlreadyImported;
         }
 
-        if (in_array($status, ['in_house', 'in-house', 'checked_in', 'checked-in', 'checked in', 'checked_out', 'checked-out', 'checked out', 'departed', 'completed'], true)
-            || ($arrival !== null && $arrival->lt($businessDate))) {
+        if ($arrival !== null && $arrival->lt($businessDate) && ($goLive === null || $arrival->lt($goLive))) {
             $dependencies[] = 'legacy_stay_ingestion';
-            $problems[] = 'Past or in-house stay requires legacy-stay ingestion (Phase 11) and cannot be imported yet.';
+            $problems[] = 'Arrival predates the first business date. Use the legacy migration workflow when available.';
 
             return ArrivalImportOutcome::BlockedDependency;
         }
@@ -163,8 +164,12 @@ final class ArrivalImportRowParser
             return ArrivalImportOutcome::BlockedDependency;
         }
 
-        if (! in_array($status, ['', 'confirmed', 'confirm booking'], true)) {
+        if (! in_array($status, ['', 'confirmed', 'confirm booking', 'in_house', 'in-house', 'in house', 'checked_in', 'checked-in', 'checked in', 'checked_out', 'checked-out', 'checked out', 'departed', 'completed'], true)) {
             $problems[] = 'Unrecognized reservation status.';
+        }
+
+        if ($arrival !== null && $arrival->lt($businessDate) && $departure !== null) {
+            return $departure->gt($businessDate) ? ArrivalImportOutcome::PastInHouse : ArrivalImportOutcome::PastCheckedOut;
         }
 
         return ArrivalImportOutcome::Booking;
@@ -190,7 +195,7 @@ final class ArrivalImportRowParser
 
         if ($deposit !== null && $deposit !== '0.00') {
             $dependencies[] = 'deposit_posting';
-            $problems[] = 'Row includes a deposit, which requires deposit posting (Phase 10) and cannot be silently dropped.';
+            $problems[] = 'Old-system deposits cannot be posted through arrival import. Reconcile the deposit before importing.';
             $outcome = ArrivalImportOutcome::BlockedDependency;
         }
 

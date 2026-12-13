@@ -7,11 +7,13 @@ use App\Enums\Reservations\BookingSourceType;
 use App\Enums\Staff\DefaultRoleEnum;
 use App\Enums\Staff\PermissionEnum;
 use App\Models\BusinessDates\BusinessDate;
+use App\Models\Folio\FolioLine;
 use App\Models\Guests\Guest;
 use App\Models\Rates\Rate;
 use App\Models\Rates\RatePlan;
 use App\Models\Reservations\BookingSource;
 use App\Models\Reservations\Reservation;
+use App\Models\Reservations\ReservationUnit;
 use App\Models\Rooms\Room;
 use App\Models\Rooms\RoomType;
 use Carbon\CarbonImmutable;
@@ -58,6 +60,37 @@ function makeCsvUpload(string $csv, string $filename = 'arrivals.csv'): Uploaded
 {
     return UploadedFile::fake()->createWithContent($filename, $csv);
 }
+
+test('past stays require manual access and a reason, post on the open date and replay once', function (): void {
+    $s = setupImportProperty();
+    $property = $s['property'];
+    BusinessDate::factory()->for($property)->closed()->create(['date' => '2026-06-09']);
+    Rate::factory()->for($property)->for($s['plan'])->for($s['roomType'])->create(['date' => '2026-06-09', 'amount' => '200.00']);
+    $owner = PropertyTestHelper::addStaff($property, DefaultRoleEnum::Owner);
+    $staff = PropertyTestHelper::addStaff($property, DefaultRoleEnum::Housekeeping);
+    setPermissionsTeamId($property->id);
+    $staff->givePermissionTo(PermissionEnum::ReservationsManage->value, PermissionEnum::GuestsManage->value);
+    $url = route('reservations.import.store', ['property' => $property]);
+    $csv = "res_no,guest,room,room_type,arrival,departure,adults,children,total,source,status\n"
+        ."H01,Guest One,101,Deluxe,2026-06-09,2026-06-11,1,0,400.00,Phone,in_house\n"
+        ."H02,Guest Two,102,Deluxe,2026-06-09,2026-06-10,1,0,200.00,Phone,checked_out\n";
+    $payload = fn () => ['file' => makeCsvUpload($csv), 'reason' => 'Recover missed stays'];
+    $this->actingAs($staff)->postJson($url, $payload())->assertForbidden()->assertJsonPath('error_code', 'past_stay_forbidden');
+    $this->actingAs($owner)->postJson($url, ['file' => makeCsvUpload($csv)])->assertUnprocessable()->assertJsonPath('error_code', 'past_stay_reason_required');
+    $this->postJson($url, ['file' => makeCsvUpload(str_replace(',101,', ',,', $csv))])->assertUnprocessable()->assertJsonPath('error_code', 'import_has_problems');
+    expect(Reservation::query()->where('property_id', $property->id)->count())->toBe(0);
+    $this->postJson($url, $payload())->assertCreated();
+    $this->postJson($url, $payload())->assertOk();
+    $units = ReservationUnit::query()->where('property_id', $property->id)->orderBy('id')->get();
+    expect($units)->toHaveCount(2)
+        ->and($units[0]->status->value)->toBe('checked_in')
+        ->and($units[1]->status->value)->toBe('checked_out');
+    $lines = FolioLine::query()->where('property_id', $property->id)->whereDate('service_date', '2026-06-09')->get();
+    expect($lines)->toHaveCount(2);
+    foreach ($lines as $line) {
+        expect($line->posting_date->toDateString())->toBe('2026-06-10');
+    }
+});
 
 test('arrival import enforces permissions and property isolation', function (): void {
     $s = setupImportProperty();

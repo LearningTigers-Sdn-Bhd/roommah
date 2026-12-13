@@ -59,10 +59,10 @@ final class ArrivalImportAvailabilityChecker
             }
 
             $extraProblems = [];
-            $payerAndSource = [$row->companyId, $row->bookingSourceId];
+            $payerAndSource = [$row->companyId, $row->bookingSourceId, $row->outcome];
             $groupPayersAndSources[$row->groupNo] ??= $payerAndSource;
             if ($groupPayersAndSources[$row->groupNo] !== $payerAndSource) {
-                $extraProblems[] = 'Rows in the same reservation must use the same company and booking source.';
+                $extraProblems[] = 'Rows in the same reservation must use the same company, booking source and stay outcome.';
             }
 
             $cacheKey = $roomType->id.':'.$arrival->toDateString().':'.$departure->toDateString();
