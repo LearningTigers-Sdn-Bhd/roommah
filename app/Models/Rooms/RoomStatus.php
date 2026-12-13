@@ -22,10 +22,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property HousekeepingStatus $status
  * @property int|null $last_changed_by
  * @property CarbonImmutable|null $last_changed_at
+ * @property int|null $assigned_to
+ * @property bool $is_priority
+ * @property CarbonImmutable|null $do_not_disturb_on
+ * @property bool $needs_maintenance
+ * @property string|null $remark
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
+ * @property-read Room $room
+ * @property-read User|null $assignee
  */
-#[Fillable(['status', 'last_changed_by', 'last_changed_at'])]
+#[Fillable(['status', 'last_changed_by', 'last_changed_at', 'assigned_to', 'is_priority', 'do_not_disturb_on', 'needs_maintenance', 'remark'])]
 final class RoomStatus extends Model
 {
     /** @use HasFactory<RoomStatusFactory> */
@@ -48,6 +55,14 @@ final class RoomStatus extends Model
     }
 
     /**
+     * @return BelongsTo<User, $this>
+     */
+    public function assignee(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_to');
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
@@ -57,6 +72,10 @@ final class RoomStatus extends Model
             'status' => HousekeepingStatus::class,
             'last_changed_by' => 'integer',
             'last_changed_at' => 'immutable_datetime',
+            'assigned_to' => 'integer',
+            'is_priority' => 'boolean',
+            'do_not_disturb_on' => 'immutable_date',
+            'needs_maintenance' => 'boolean',
         ];
     }
 }

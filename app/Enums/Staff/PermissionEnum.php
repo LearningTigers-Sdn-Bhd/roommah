@@ -53,6 +53,10 @@ enum PermissionEnum: string
     case RegistrationCardSign = 'registration-card.sign';
     case RegistrationCardSendLink = 'registration-card.send-link';
     case RegistrationCardVoid = 'registration-card.void';
+    case HousekeepingView = 'housekeeping.view';
+    case HousekeepingUpdate = 'housekeeping.update';
+    case HousekeepingInspect = 'housekeeping.inspect';
+    case HousekeepingEditTimes = 'housekeeping.edit-times';
     case ReportsView = 'reports.view';
 
     public function label(): string
@@ -102,6 +106,10 @@ enum PermissionEnum: string
             self::RegistrationCardSign => __('Prepare and sign registration cards'),
             self::RegistrationCardSendLink => __('Send registration card links'),
             self::RegistrationCardVoid => __('Void registration cards'),
+            self::HousekeepingView => __('View housekeeping board and print sheets'),
+            self::HousekeepingUpdate => __('Update room and bed housekeeping statuses'),
+            self::HousekeepingInspect => __('Mark rooms and beds as inspected'),
+            self::HousekeepingEditTimes => __('Edit cleaning times and assignments'),
             self::ReportsView => __('View performance metrics and reports'),
         };
     }
@@ -153,6 +161,10 @@ enum PermissionEnum: string
             self::RegistrationCardSign,
             self::RegistrationCardSendLink,
             self::RegistrationCardVoid => __('Front desk'),
+            self::HousekeepingView,
+            self::HousekeepingUpdate,
+            self::HousekeepingInspect,
+            self::HousekeepingEditTimes => __('Housekeeping'),
             self::ReportsView => __('Reports'),
         };
     }

@@ -65,6 +65,10 @@ final class StayViewQuery
      */
     public function rows(Property $property): array
     {
+        $property->loadMissing('settings');
+        $timeZone = $property->settings->time_zone ?? (string) config('app.timezone');
+        $day = ($this->businessDate->date($property) ?? CarbonImmutable::now($timeZone)->startOfDay())->toDateString();
+
         $rooms = Room::query()
             ->where('property_id', $property->id)
             ->active()
@@ -82,13 +86,13 @@ final class StayViewQuery
         foreach ($rooms as $room) {
             if ($room->roomType->sell_unit === SellUnit::Bed) {
                 foreach ($room->beds as $bed) {
-                    $rows[] = $this->rowPayload($room, $bed);
+                    $rows[] = $this->rowPayload($room, $bed, $day);
                 }
 
                 continue;
             }
 
-            $rows[] = $this->rowPayload($room, null);
+            $rows[] = $this->rowPayload($room, null, $day);
         }
 
         return $rows;
@@ -168,7 +172,7 @@ final class StayViewQuery
     /**
      * @return array<string, mixed>
      */
-    private function rowPayload(Room $room, ?Bed $bed): array
+    private function rowPayload(Room $room, ?Bed $bed, string $businessDate): array
     {
         $status = $bed !== null
             ? ($bed->status !== null ? $bed->status->status : HousekeepingStatus::Clean)
@@ -186,7 +190,7 @@ final class StayViewQuery
             'room_group_id' => $room->room_group_id,
             'room_group_name' => $room->roomGroup?->name,
             'housekeeping_status' => $status->value,
-            'do_not_disturb' => false,
+            'do_not_disturb' => $room->status?->do_not_disturb_on?->toDateString() === $businessDate,
         ];
     }
 

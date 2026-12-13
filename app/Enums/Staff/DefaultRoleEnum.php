@@ -76,6 +76,10 @@ enum DefaultRoleEnum: string
                 PermissionEnum::RegistrationCardSign,
                 PermissionEnum::RegistrationCardSendLink,
                 PermissionEnum::RegistrationCardVoid,
+                PermissionEnum::HousekeepingView,
+                PermissionEnum::HousekeepingUpdate,
+                PermissionEnum::HousekeepingInspect,
+                PermissionEnum::HousekeepingEditTimes,
                 PermissionEnum::ReportsView,
             ],
             self::FrontDesk => [
@@ -98,9 +102,15 @@ enum DefaultRoleEnum: string
                 PermissionEnum::FrontDeskCheckOut,
                 PermissionEnum::RegistrationCardSign,
                 PermissionEnum::RegistrationCardSendLink,
+                PermissionEnum::HousekeepingView,
+                PermissionEnum::HousekeepingUpdate,
+                PermissionEnum::HousekeepingInspect,
+                PermissionEnum::HousekeepingEditTimes,
             ],
             self::Housekeeping => [
                 PermissionEnum::RatesView,
+                PermissionEnum::HousekeepingView,
+                PermissionEnum::HousekeepingUpdate,
             ],
             self::Finance => [
                 PermissionEnum::RatesView,

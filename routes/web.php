@@ -16,6 +16,7 @@ require __DIR__.'/staff/business-dates.php';
 require __DIR__.'/staff/catalogues.php';
 require __DIR__.'/staff/folio.php';
 require __DIR__.'/staff/front-desk.php';
+require __DIR__.'/staff/housekeeping.php';
 require __DIR__.'/staff/stay-view.php';
 require __DIR__.'/staff/guests.php';
 require __DIR__.'/staff/notifications.php';

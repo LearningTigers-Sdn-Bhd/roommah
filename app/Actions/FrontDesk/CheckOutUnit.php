@@ -186,6 +186,11 @@ final class CheckOutUnit
 
     private function markRoomAfterCheckOut(?User $actor, ?int $roomId, ?int $bedId, string $today, bool $autoClean): void
     {
+        if ($roomId === null && $bedId !== null) {
+            $resolvedRoomId = Bed::query()->whereKey($bedId)->value('room_id');
+            $roomId = $resolvedRoomId !== null ? (int) $resolvedRoomId : null;
+        }
+
         if ($roomId === null) {
             return;
         }
@@ -198,6 +203,40 @@ final class CheckOutUnit
             ->whereHas('reservationUnit', static fn ($units) => $units->where('status', UnitStatus::CheckedIn->value))
             ->exists();
 
+        if ($bedId !== null) {
+            BedStatus::query()->where('bed_id', $bedId)->update([
+                'status' => $autoClean ? HousekeepingStatus::Clean : HousekeepingStatus::Dirty,
+                'last_changed_by' => $actor?->id,
+                'last_changed_at' => now(),
+            ]);
+
+            $activeBedStatuses = BedStatus::query()
+                ->whereHas('bed', static fn ($q) => $q->where('room_id', $roomId)->active())
+                ->pluck('status');
+
+            if ($otherOccupant) {
+                $summary = HousekeepingStatus::Dirty;
+            } elseif ($activeBedStatuses->isNotEmpty()) {
+                $summary = match (true) {
+                    $activeBedStatuses->contains(HousekeepingStatus::Dirty) => HousekeepingStatus::Dirty,
+                    $activeBedStatuses->every(static fn (HousekeepingStatus $s): bool => $s === HousekeepingStatus::Inspected) => HousekeepingStatus::Inspected,
+                    default => HousekeepingStatus::Clean,
+                };
+            } else {
+                $summary = null;
+            }
+
+            if ($summary !== null) {
+                RoomStatus::query()->where('room_id', $roomId)->update([
+                    'status' => $summary,
+                    'last_changed_by' => $actor?->id,
+                    'last_changed_at' => now(),
+                ]);
+            }
+
+            return;
+        }
+
         $cleanRoom = $autoClean && ! $otherOccupant;
 
         RoomStatus::query()->where('room_id', $roomId)->update([
@@ -205,14 +244,6 @@ final class CheckOutUnit
             'last_changed_by' => $actor?->id,
             'last_changed_at' => now(),
         ]);
-
-        if ($bedId !== null) {
-            BedStatus::query()->where('bed_id', $bedId)->update([
-                'status' => $autoClean ? HousekeepingStatus::Clean : HousekeepingStatus::Dirty,
-                'last_changed_by' => $actor?->id,
-                'last_changed_at' => now(),
-            ]);
-        }
     }
 
     private function vacateDayUse(ReservationUnit $unit, string $timeZone): void
