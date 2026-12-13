@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Models\Reservations;
 
 use App\Models\Guests\Guest;
+use App\Models\Registration\RegistrationCard;
 use Database\Factories\Reservations\UnitGuestFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * An occupant of a reservation unit. One occupant per unit may be primary.
@@ -51,5 +53,13 @@ final class UnitGuest extends Model
     public function guest(): BelongsTo
     {
         return $this->belongsTo(Guest::class);
+    }
+
+    /**
+     * @return HasMany<RegistrationCard, $this>
+     */
+    public function registrationCards(): HasMany
+    {
+        return $this->hasMany(RegistrationCard::class);
     }
 }

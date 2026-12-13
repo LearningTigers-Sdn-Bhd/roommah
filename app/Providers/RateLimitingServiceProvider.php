@@ -45,5 +45,9 @@ final class RateLimitingServiceProvider extends ServiceProvider
                 ($request->input('credential.id') ?: $request->session()->getId()).'|'.$request->ip(),
             );
         });
+
+        RateLimiter::for('guest-registration-card', function (Request $request): Limit {
+            return Limit::perMinute(20)->by((string) $request->ip());
+        });
     }
 }

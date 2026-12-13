@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Registration;
 
 use App\Models\Platform\Activity;
+use App\Models\Registration\RegistrationCard;
 use App\Models\Registration\TermsDocument;
 use App\Models\User;
 use Illuminate\Database\QueryException;
@@ -22,7 +23,12 @@ final class DeleteTermsDocument
             return DB::transaction(function () use ($document, $actor): bool {
                 $document = TermsDocument::query()->lockForUpdate()->findOrFail($document->id);
 
-                if ($document->is_default || $document->roomTypes()->exists()) {
+                $usedByCards = RegistrationCard::query()
+                    ->where('property_id', $document->property_id)
+                    ->whereIn('terms_id', $document->versions()->select('id'))
+                    ->exists();
+
+                if ($document->is_default || $document->roomTypes()->exists() || $usedByCards) {
                     return false;
                 }
 
