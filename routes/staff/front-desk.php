@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\Staff\PermissionEnum;
 use App\Http\Controllers\FrontDesk\UnitAssignmentController;
 use App\Http\Controllers\FrontDesk\UnitCheckInController;
+use App\Http\Controllers\FrontDesk\UnitCheckOutController;
 use App\Http\Controllers\FrontDesk\WalkInController;
 use Illuminate\Support\Facades\Route;
 
@@ -44,6 +45,21 @@ Route::prefix('p/{property:code}/reservations')
                     Route::middleware('can:'.PermissionEnum::FrontDeskUndoCheckIn->value)->group(function (): void {
                         Route::post('undo-check-in/preview', [UnitCheckInController::class, 'undoCheckInPreview'])->name('undo-check-in-preview');
                         Route::post('undo-check-in', [UnitCheckInController::class, 'undoCheckIn'])->name('undo-check-in');
+                    });
+
+                    Route::middleware('can:'.PermissionEnum::FrontDeskCheckOut->value)->group(function (): void {
+                        Route::post('check-out/preview', [UnitCheckOutController::class, 'checkOutPreview'])->name('check-out-preview');
+                        Route::post('check-out', [UnitCheckOutController::class, 'checkOut'])->name('check-out');
+                        Route::middleware('can:'.PermissionEnum::ReservationsManage->value)->group(function (): void {
+                            Route::post('early-check-out', [UnitCheckOutController::class, 'earlyCheckOut'])->name('early-check-out');
+                            Route::post('check-out-as-day-use/preview', [UnitCheckOutController::class, 'checkOutAsDayUsePreview'])->name('check-out-as-day-use.preview');
+                            Route::post('check-out-as-day-use', [UnitCheckOutController::class, 'checkOutAsDayUse'])->name('check-out-as-day-use');
+                        });
+                    });
+
+                    Route::middleware('can:'.PermissionEnum::FrontDeskUndoCheckOut->value)->group(function (): void {
+                        Route::post('undo-check-out/preview', [UnitCheckOutController::class, 'undoCheckOutPreview'])->name('undo-check-out-preview');
+                        Route::post('undo-check-out', [UnitCheckOutController::class, 'undoCheckOut'])->name('undo-check-out');
                     });
                 });
             });
