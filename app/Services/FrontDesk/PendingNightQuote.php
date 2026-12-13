@@ -43,7 +43,7 @@ final class PendingNightQuote
 
         $date = $businessDate->toDateString();
         $property = $unit->property()->with('settings')->firstOrFail();
-        $reservation = Reservation::query()->with('booker')->findOrFail($unit->reservation_id);
+        $reservation = Reservation::query()->where('property_id', $unit->property_id)->with('booker')->findOrFail($unit->reservation_id);
         $own = $this->checkOutSettlement->folios($unit)->modelKeys();
         $addOnIds = UnitAddOn::query()
             ->where('reservation_unit_id', $unit->id)

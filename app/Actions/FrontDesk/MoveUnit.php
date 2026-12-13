@@ -43,7 +43,7 @@ final class MoveUnit
         string $reason,
     ): AssignmentResult {
         return DB::transaction(function () use ($actor, $unit, $target, $fromNight, $reason): AssignmentResult {
-            $locked = ReservationUnit::query()->lockForUpdate()->findOrFail($unit->id);
+            $locked = ReservationUnit::query()->where('property_id', $unit->property_id)->lockForUpdate()->findOrFail($unit->id);
             $isBed = $target instanceof Bed;
             $targetRoom = $isBed ? $target->room()->firstOrFail() : $target;
 
@@ -188,8 +188,8 @@ final class MoveUnit
             return AssignmentResult::refused(AssignmentResult::REFUSAL_UNCHANGED);
         }
 
-        Room::query()->lockForUpdate()->findOrFail($target->id);
-        $roomType = RoomType::query()->findOrFail($locked->room_type_id);
+        Room::query()->where('property_id', $locked->property_id)->lockForUpdate()->findOrFail($target->id);
+        $roomType = RoomType::query()->where('property_id', $locked->property_id)->findOrFail($locked->room_type_id);
 
         if (! $this->dayUseAvailability->isFree($roomType, $target->id, $dayUse->date, $dayUse->starts_at, $dayUse->ends_at, $locked->id)) {
             return AssignmentResult::refused(AssignmentResult::REFUSAL_ROOM_NOT_FREE, $dayUse->date);

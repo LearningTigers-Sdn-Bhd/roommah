@@ -41,7 +41,7 @@ final class CancelUnit
         bool $removeAddOns = false,
     ): UnitStayResult {
         return DB::transaction(function () use ($actor, $unit, $doNotCharge, $reason, $expectedFee, $removeAddOns): UnitStayResult {
-            $locked = ReservationUnit::query()->lockForUpdate()->findOrFail($unit->id);
+            $locked = ReservationUnit::query()->where('property_id', $unit->property_id)->lockForUpdate()->findOrFail($unit->id);
 
             if (! $locked->status->canTransitionTo(UnitStatus::Cancelled)) {
                 return UnitStayResult::refused(UnitStayResult::REFUSAL_INVALID_STATUS);

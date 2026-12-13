@@ -50,7 +50,7 @@ final class ChangeUnitDates
     ): StayDatesResult {
         try {
             return DB::transaction(function () use ($actor, $unit, $arrival, $departure, $doNotCharge, $reason, $expectedFee, $restrictionOverrideReason, $allowArrivedEarlier, $expectedFingerprint): StayDatesResult {
-                $locked = ReservationUnit::query()->lockForUpdate()->findOrFail($unit->id);
+                $locked = ReservationUnit::query()->where('property_id', $unit->property_id)->lockForUpdate()->findOrFail($unit->id);
                 $roomType = RoomType::query()->where('property_id', $locked->property_id)->lockForUpdate()->findOrFail($locked->room_type_id);
 
                 $plan = $this->planner->plan($locked, $arrival, $departure, $restrictionOverrideReason, $allowArrivedEarlier);

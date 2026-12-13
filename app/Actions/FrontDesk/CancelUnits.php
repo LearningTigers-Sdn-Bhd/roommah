@@ -71,7 +71,7 @@ final class CancelUnits
                     $total = $total->plus((string) $result->fee);
                 }
 
-                $locked = Reservation::query()->lockForUpdate()->findOrFail($reservation->id);
+                $locked = Reservation::query()->where('property_id', $reservation->property_id)->lockForUpdate()->findOrFail($reservation->id);
                 ($this->syncReservationStatus)($locked);
 
                 activity()

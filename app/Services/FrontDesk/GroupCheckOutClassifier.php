@@ -65,11 +65,13 @@ final class GroupCheckOutClassifier
             return true;
         }
 
-        return Folio::query()
+        $propertyId = $units->firstOrFail()->property_id;
+
+        return Folio::query()->where('property_id', $propertyId)
             ->whereIn('reservation_unit_id', $units->pluck('id')->all())
             ->where('type', FolioType::Unit->value)
             ->where('status', '!=', FolioStatus::Voided->value)
-            ->whereIn('id', FolioLine::query()->select('folio_id')->groupBy('folio_id')->havingRaw('SUM(amount) <> 0'))
+            ->whereIn('id', FolioLine::query()->where('property_id', $propertyId)->select('folio_id')->groupBy('folio_id')->havingRaw('SUM(amount) <> 0'))
             ->exists();
     }
 
@@ -90,12 +92,12 @@ final class GroupCheckOutClassifier
         $openFolioIds = $folios->where('status', FolioStatus::Open)->pluck('id')->all();
 
         $children = FolioLine::query()
-            ->whereIn('folio_id', $openFolioIds)
+            ->where('property_id', $folios->firstOrFail()->property_id)->whereIn('folio_id', $openFolioIds)
             ->whereIn('parent_line_id', $parentIds)
             ->get();
 
         $reversedIds = FolioLine::query()
-            ->whereIn('folio_id', $openFolioIds)
+            ->where('property_id', $folios->firstOrFail()->property_id)->whereIn('folio_id', $openFolioIds)
             ->whereNotNull('reversal_of_id')
             ->pluck('reversal_of_id')
             ->flip();

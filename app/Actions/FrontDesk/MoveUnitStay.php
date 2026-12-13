@@ -37,7 +37,7 @@ final class MoveUnitStay
     ): AssignmentResult {
         try {
             return DB::transaction(function () use ($actor, $unit, $arrival, $departure, $target, $reason, $restrictionOverrideReason): AssignmentResult {
-                $locked = ReservationUnit::query()->lockForUpdate()->findOrFail($unit->id);
+                $locked = ReservationUnit::query()->where('property_id', $unit->property_id)->lockForUpdate()->findOrFail($unit->id);
 
                 if ($locked->status !== UnitStatus::Confirmed) {
                     throw new MoveUnitStayRefused(AssignmentResult::refused(UnitStayResult::REFUSAL_INVALID_STATUS));

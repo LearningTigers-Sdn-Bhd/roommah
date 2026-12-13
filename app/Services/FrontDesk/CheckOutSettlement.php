@@ -139,7 +139,7 @@ final class CheckOutSettlement
         }
 
         $total = FolioLine::query()
-            ->whereIn('folio_id', $ids)
+            ->where('property_id', $folios->firstOrFail()->property_id)->whereIn('folio_id', $ids)
             ->where('kind', '!=', TransactionKind::Payment->value)
             ->sum('amount');
 
@@ -251,9 +251,9 @@ final class CheckOutSettlement
             return collect();
         }
 
-        $lines = FolioLine::query()->whereIn('folio_id', $openIds)->orderBy('id')->get();
+        $lines = FolioLine::query()->where('property_id', $folios->firstOrFail()->property_id)->whereIn('folio_id', $openIds)->orderBy('id')->get();
         $reversed = $lines->pluck('reversal_of_id')->filter()->flip();
-        $paymentLines = Payment::query()->whereIn('folio_id', $openIds)->pluck('folio_line_id')->flip();
+        $paymentLines = Payment::query()->where('property_id', $folios->firstOrFail()->property_id)->whereIn('folio_id', $openIds)->pluck('folio_line_id')->flip();
 
         return $lines
             ->filter(static fn (FolioLine $line): bool => $line->parent_line_id === null

@@ -79,7 +79,7 @@ final class GroupCheckOutOnePayment
         $expected = BigDecimal::of($onePayment->amount);
         $scopedKey = GroupCheckOutReplay::onePaymentScopeKey($reservation->property_id, $reservation->id, $payerUnit->id, $onePayment->idempotencyKey);
 
-        $replay = $this->replay->verifyPaymentKey($reservation, $payerFolio ?? $payerFolios->first(), $scopedKey, $onePayment->idempotencyKey, $expected);
+        $replay = $this->replay->verifyPaymentKey($reservation, $payerFolio ?? $payerFolios->first(), $scopedKey, $onePayment->idempotencyKey, $expected, $onePayment->paymentMethodId);
 
         if ($replay['status'] === 'conflict') {
             throw new GroupCheckOutRefused(GroupCheckOutResult::refused(GroupCheckOutResult::REFUSAL_IDEMPOTENCY_CONFLICT, $payerUnit->id));

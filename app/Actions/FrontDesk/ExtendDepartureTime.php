@@ -41,7 +41,7 @@ final class ExtendDepartureTime
         ?string $expectedFee = null,
     ): UnitStayResult {
         return DB::transaction(function () use ($actor, $unit, $newTime, $doNotCharge, $reason, $expectedFee): UnitStayResult {
-            $locked = ReservationUnit::query()->lockForUpdate()->findOrFail($unit->id);
+            $locked = ReservationUnit::query()->where('property_id', $unit->property_id)->lockForUpdate()->findOrFail($unit->id);
 
             if ($locked->status !== UnitStatus::CheckedIn) {
                 return UnitStayResult::refused(UnitStayResult::REFUSAL_INVALID_STATUS);

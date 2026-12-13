@@ -172,7 +172,7 @@ final class GroupCheckOutPreview
         $guestName = $user->can(PermissionEnum::GuestsView->value)
             ? $unit->guests->firstWhere('is_primary', true)?->guest?->full_name
             : null;
-        $lastMethod = Payment::query()->whereIn('folio_id', $folios->modelKeys())->whereNull('refund_of_id')->latest('id')->value('payment_method_id');
+        $lastMethod = Payment::query()->where('property_id', $unit->property_id)->whereIn('folio_id', $folios->modelKeys())->whereNull('refund_of_id')->latest('id')->value('payment_method_id');
         $methodIds = array_column($methods['data'], 'id');
 
         return new GroupCheckOutRowData(

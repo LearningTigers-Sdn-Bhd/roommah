@@ -47,7 +47,7 @@ final class CheckInAndCollect
     ): CheckInAndCollectResult {
         try {
             return DB::transaction(function () use ($actor, $unit, $nationality, $withoutCard, $creditOverrideReason, $collect, $asOf, $stayNight): CheckInAndCollectResult {
-                $locked = ReservationUnit::query()->lockForUpdate()->findOrFail($unit->id);
+                $locked = ReservationUnit::query()->where('property_id', $unit->property_id)->lockForUpdate()->findOrFail($unit->id);
 
                 if ($nationality !== null && ! $this->saveNationality($actor, $locked, $nationality)) {
                     throw new UnitStayRefused(UnitStayResult::refused(UnitStayResult::REFUSAL_NATIONALITY_REQUIRED));

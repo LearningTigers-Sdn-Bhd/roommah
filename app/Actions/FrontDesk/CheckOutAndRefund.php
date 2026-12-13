@@ -51,7 +51,7 @@ final class CheckOutAndRefund
     ): UnitStayResult {
         try {
             return DB::transaction(function () use ($actor, $unit, $refundAmount, $collect, $idempotencyKey, $damage, $expectedFingerprint): UnitStayResult {
-                $locked = ReservationUnit::query()->lockForUpdate()->findOrFail($unit->id);
+                $locked = ReservationUnit::query()->where('property_id', $unit->property_id)->lockForUpdate()->findOrFail($unit->id);
 
                 if ($expectedFingerprint !== null && $expectedFingerprint !== '') {
                     $folios = $this->checkOutSettlement->folios($locked);

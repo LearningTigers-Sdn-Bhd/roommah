@@ -55,6 +55,7 @@ final class GroupCheckOutReplay
         string $scopedKey,
         string $rawKey,
         BigDecimal $expectedAmount,
+        int $expectedMethodId,
     ): array {
         $propertyId = $reservation->property_id;
         $candidateKeys = array_values(array_unique(['payment:'.$scopedKey, 'payment:'.$rawKey]));
@@ -79,7 +80,7 @@ final class GroupCheckOutReplay
             return ['status' => 'conflict', 'payment' => null];
         }
 
-        if ($expectedFolio !== null && $folio->id !== $expectedFolio->id) {
+        if ($folio->id !== $expectedFolio?->id) {
             return ['status' => 'conflict', 'payment' => null];
         }
 
@@ -94,12 +95,25 @@ final class GroupCheckOutReplay
             ->whereNull('refund_of_id')
             ->first();
 
-        if ($payment === null) {
+        if ($payment === null || $payment->payment_method_id !== $expectedMethodId
+            || ! BigDecimal::of($payment->amount)->isEqualTo(BigDecimal::of($line->amount)->negated())) {
             return ['status' => 'conflict', 'payment' => null];
         }
 
-        // Verify exact posted payment amount (net of surcharge lines if any: folio_line->amount is negative payment principal).
-        $postedPrincipal = BigDecimal::of((string) $line->amount)->abs();
+        // Reconstruct principal from the original posting, independent of current card fees.
+        $postedPrincipal = BigDecimal::of($payment->amount);
+        if ($payment->surcharge_line_id !== null) {
+            $fees = FolioLine::query()->where('property_id', $propertyId)
+                ->where('folio_id', $folio->id)->where('posting_group', $line->posting_group)
+                ->where(fn ($query) => $query->where('id', $payment->surcharge_line_id)
+                    ->orWhere('parent_line_id', $payment->surcharge_line_id))->get();
+            if (! $fees->contains('id', $payment->surcharge_line_id)) {
+                return ['status' => 'conflict', 'payment' => null];
+            }
+            foreach ($fees as $fee) {
+                $postedPrincipal = $postedPrincipal->minus($fee->amount);
+            }
+        }
 
         if (! $postedPrincipal->isEqualTo($expectedAmount)) {
             return ['status' => 'conflict', 'payment' => null];
@@ -159,7 +173,10 @@ final class GroupCheckOutReplay
                 ->whereNotNull('refund_of_id')
                 ->first();
 
-            if ($refund === null) {
+            if ($refund === null || $expectedFolio->reservation_id !== $reservation->id
+                || ! in_array($refund->refund_of_id, $heldPaymentIds, true)
+                || $line->idempotency_key !== 'refund:'.$scopedKey.':'.$refund->refund_of_id
+                || ! BigDecimal::of($refund->amount)->isEqualTo($line->amount)) {
                 return ['status' => 'conflict', 'refundedTotal' => BigDecimal::zero()];
             }
 
@@ -181,7 +198,7 @@ final class GroupCheckOutReplay
 
         return ! FolioLine::query()
             ->where('posting_group', $postingGroup)
-            ->where(static fn ($q) => $q->where('property_id', '!=', $propertyId)->orWhere('folio_id', '!=', $folioId))
+            ->where('property_id', $propertyId)->where('folio_id', '!=', $folioId)
             ->exists();
     }
 }

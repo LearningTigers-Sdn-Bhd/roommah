@@ -100,6 +100,16 @@ test('room and bed assignment enforces compatibility, prevents conflicts, and or
         ->and($dormStay2['unit']->nights()->pluck('bed_id')->unique()->all())->toBe([$bed2->id]);
 });
 
+test('a refused check-in rolls back automatic room assignment', function (): void {
+    Carbon::setTestNow(CarbonImmutable::parse('2026-06-10 09:00:00', 'UTC'));
+    $ctx = FrontDeskTestHelper::setupProperty('2026-06-10', autoAssign: true);
+    $staff = PropertyTestHelper::addStaff($ctx['property'], DefaultRoleEnum::FrontDesk);
+    Tax::query()->where('property_id', $ctx['property']->id)->where('foreign_guests_only', true)->update(['enabled' => true, 'collect_at_check_in' => true]);
+    $unassigned = FrontDeskTestHelper::createOvernightUnit($ctx['property'], $ctx['roomType'], $ctx['ratePlan'], $ctx['source'], '2026-06-10', '2026-06-12', null, nationality: null);
+    expect(app(CheckInUnit::class)($staff, $unassigned['unit'])->refusal)->toBe(UnitStayResult::REFUSAL_NATIONALITY_REQUIRED);
+    expect($unassigned['unit']->nights()->whereNotNull('room_id')->exists())->toBeFalse();
+});
+
 test('check-in handles normal arrival, duplicates, missing assignment, early arrival, late catch-up, and pending vs overdue audit', function (): void {
     Carbon::setTestNow(CarbonImmutable::parse('2026-06-10 09:00:00', 'UTC'));
     $ctx = FrontDeskTestHelper::setupProperty('2026-06-10', autoAssign: false);
@@ -194,6 +204,7 @@ test('check-in supports day-use, walk-in, group check-in, ended stay, nationalit
         ->where('foreign_guests_only', true)
         ->firstOrFail();
     $tourismTax->update(['enabled' => true, 'collect_at_check_in' => true]);
+
     $noNat = FrontDeskTestHelper::createOvernightUnit($ctx['property'], $ctx['roomType'], $ctx['ratePlan'], $ctx['source'], '2026-06-10', '2026-06-12', $ctx['room102'], nationality: null);
     expect(app(CheckInUnit::class)($staff, $noNat['unit'])->refusal)->toBe(UnitStayResult::REFUSAL_NATIONALITY_REQUIRED);
 

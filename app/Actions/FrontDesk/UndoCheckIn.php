@@ -30,7 +30,7 @@ final class UndoCheckIn
     public function __invoke(User $actor, ReservationUnit $unit, string $reason): UnitStayResult
     {
         return DB::transaction(function () use ($actor, $unit, $reason): UnitStayResult {
-            $locked = ReservationUnit::query()->lockForUpdate()->findOrFail($unit->id);
+            $locked = ReservationUnit::query()->where('property_id', $unit->property_id)->lockForUpdate()->findOrFail($unit->id);
 
             if (! $locked->status->canUndoCheckIn()) {
                 return UnitStayResult::refused(UnitStayResult::REFUSAL_INVALID_STATUS);

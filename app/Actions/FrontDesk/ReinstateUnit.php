@@ -39,7 +39,7 @@ final class ReinstateUnit
     public function __invoke(User $actor, ReservationUnit $unit, string $reason): UnitStayResult
     {
         return DB::transaction(function () use ($actor, $unit, $reason): UnitStayResult {
-            $locked = ReservationUnit::query()->lockForUpdate()->findOrFail($unit->id);
+            $locked = ReservationUnit::query()->where('property_id', $unit->property_id)->lockForUpdate()->findOrFail($unit->id);
 
             if (! $locked->status->canTransitionTo(UnitStatus::Confirmed)) {
                 return UnitStayResult::refused(UnitStayResult::REFUSAL_INVALID_STATUS);

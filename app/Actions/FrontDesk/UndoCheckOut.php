@@ -33,7 +33,7 @@ final class UndoCheckOut
     {
         try {
             return DB::transaction(function () use ($actor, $unit, $reason): UnitStayResult {
-                $locked = ReservationUnit::query()->lockForUpdate()->findOrFail($unit->id);
+                $locked = ReservationUnit::query()->where('property_id', $unit->property_id)->lockForUpdate()->findOrFail($unit->id);
                 RoomType::query()->where('property_id', $locked->property_id)->lockForUpdate()->find($locked->room_type_id);
 
                 if (! $locked->status->canUndoCheckOut()) {

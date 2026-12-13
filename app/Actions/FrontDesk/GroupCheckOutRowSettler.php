@@ -103,7 +103,7 @@ final class GroupCheckOutRowSettler
         $expected = BigDecimal::of($collect->amount);
         $scopedKey = GroupCheckOutReplay::paymentScopeKey($reservation->property_id, $reservation->id, $unit->id, $collect->idempotencyKey);
 
-        $replay = $this->replay->verifyPaymentKey($reservation, $openFolio ?? $folios->first(), $scopedKey, $collect->idempotencyKey, $expected);
+        $replay = $this->replay->verifyPaymentKey($reservation, $openFolio ?? $folios->first(), $scopedKey, $collect->idempotencyKey, $expected, $collect->paymentMethodId);
 
         if ($replay['status'] === 'conflict') {
             throw new GroupCheckOutRefused(GroupCheckOutResult::refused(GroupCheckOutResult::REFUSAL_IDEMPOTENCY_CONFLICT, $unit->id));

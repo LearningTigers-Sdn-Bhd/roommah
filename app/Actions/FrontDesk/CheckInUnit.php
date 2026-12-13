@@ -42,7 +42,7 @@ final class CheckInUnit
     ): UnitStayResult {
         try {
             return DB::transaction(function () use ($actor, $unit, $withoutCard, $creditOverrideReason, $asOf, $stayNight): UnitStayResult {
-                $locked = ReservationUnit::query()->lockForUpdate()->findOrFail($unit->id);
+                $locked = ReservationUnit::query()->where('property_id', $unit->property_id)->lockForUpdate()->findOrFail($unit->id);
 
                 if (! $locked->status->canTransitionTo(UnitStatus::CheckedIn)) {
                     return UnitStayResult::refused(UnitStayResult::REFUSAL_INVALID_STATUS);
@@ -73,22 +73,22 @@ final class CheckInUnit
                 [$roomId, $bedId] = $this->resolveInventory($actor, $locked, $property, $isDayUse, $checkInDay);
 
                 if ($roomId === null && $bedId === null) {
-                    return UnitStayResult::refused(UnitStayResult::REFUSAL_NO_ROOM_ASSIGNED);
+                    throw new UnitStayRefused(UnitStayResult::refused(UnitStayResult::REFUSAL_NO_ROOM_ASSIGNED));
                 }
 
                 if (! $withoutCard && $this->guards->missingCards($locked, $property) > 0) {
-                    return UnitStayResult::refused(UnitStayResult::REFUSAL_CARD_MISSING);
+                    throw new UnitStayRefused(UnitStayResult::refused(UnitStayResult::REFUSAL_CARD_MISSING));
                 }
 
                 if ($this->guards->needsNationality($locked)) {
-                    return UnitStayResult::refused(UnitStayResult::REFUSAL_NATIONALITY_REQUIRED);
+                    throw new UnitStayRefused(UnitStayResult::refused(UnitStayResult::REFUSAL_NATIONALITY_REQUIRED));
                 }
 
                 $company = $locked->reservation()->with('company')->firstOrFail()->company;
                 $overridden = $this->guards->creditExceeded($company);
 
                 if ($overridden && trim((string) $creditOverrideReason) === '') {
-                    return UnitStayResult::refused(UnitStayResult::REFUSAL_CREDIT_LIMIT_EXCEEDED);
+                    throw new UnitStayRefused(UnitStayResult::refused(UnitStayResult::REFUSAL_CREDIT_LIMIT_EXCEEDED));
                 }
 
                 $locked->status = UnitStatus::CheckedIn;

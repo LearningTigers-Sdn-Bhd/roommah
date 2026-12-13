@@ -94,7 +94,7 @@ final class CheckOutRefundPool
         }
 
         return Payment::query()
-            ->whereIn('folio_id', $openIds)
+            ->where('property_id', $folios->firstOrFail()->property_id)->whereIn('folio_id', $openIds)
             ->whereNull('refund_of_id')
             ->where('status', PaymentStatus::Completed->value)
             ->withSum('refunds', 'amount')
@@ -118,7 +118,7 @@ final class CheckOutRefundPool
         }
 
         return Payment::query()
-            ->whereIn('folio_id', $folioIds)
+            ->where('property_id', $folios->firstOrFail()->property_id)->whereIn('folio_id', $folioIds)
             ->whereNull('refund_of_id')
             ->where('purpose', PaymentPurpose::SecurityDeposit->value)
             ->where('status', PaymentStatus::Completed->value)
@@ -142,17 +142,17 @@ final class CheckOutRefundPool
         }
 
         $lines = FolioLine::query()
-            ->whereIn('folio_id', $openIds)
+            ->where('property_id', $folios->firstOrFail()->property_id)->whereIn('folio_id', $openIds)
             ->where('kind', TransactionKind::Payment->value)
             ->whereNull('reversal_of_id')
             ->get();
         $reversed = FolioLine::query()
-            ->whereIn('folio_id', $openIds)
+            ->where('property_id', $folios->firstOrFail()->property_id)->whereIn('folio_id', $openIds)
             ->whereNotNull('reversal_of_id')
             ->pluck('reversal_of_id')
             ->flip();
         $owned = Payment::query()
-            ->whereIn('folio_id', $openIds)
+            ->where('property_id', $folios->firstOrFail()->property_id)->whereIn('folio_id', $openIds)
             ->pluck('folio_line_id')
             ->flip();
 
@@ -160,7 +160,7 @@ final class CheckOutRefundPool
             && ! $owned->has($line->id)
             && BigDecimal::of((string) $line->amount)->isNegative())
             || Payment::query()
-                ->whereIn('folio_id', $openIds)
+                ->where('property_id', $folios->firstOrFail()->property_id)->whereIn('folio_id', $openIds)
                 ->whereNull('refund_of_id')
                 ->where('status', '!=', PaymentStatus::Completed->value)
                 ->exists();

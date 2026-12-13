@@ -8,12 +8,14 @@ use App\Actions\FrontDesk\CheckInUnit;
 use App\Actions\FrontDesk\CheckOutGroup;
 use App\Actions\FrontDesk\CheckOutUnit;
 use App\Actions\Payments\RecordPayment;
+use App\Actions\Payments\RefundPayment;
 use App\Data\Folio\NewChargeData;
 use App\Data\FrontDesk\GroupCheckOutCollectData;
 use App\Data\FrontDesk\GroupCheckOutResult;
 use App\Data\FrontDesk\GroupCheckOutRow;
 use App\Data\FrontDesk\OnePaymentData;
 use App\Data\Payments\NewPaymentData;
+use App\Enums\Catalogues\SurchargeType;
 use App\Enums\Folio\FolioStatus;
 use App\Enums\Folio\FolioType;
 use App\Enums\Payments\PaymentPurpose;
@@ -30,6 +32,8 @@ use App\Models\Rooms\Room;
 use App\Models\Staff\Role;
 use App\Models\User;
 use App\Services\Folio\FolioBalance;
+use App\Services\FrontDesk\CheckOutRefundPool;
+use App\Services\FrontDesk\CheckOutSettlement;
 use App\Services\FrontDesk\GroupCheckOutPreview;
 use App\Services\FrontDesk\GroupCheckOutReplay;
 use Brick\Math\BigDecimal;
@@ -190,6 +194,26 @@ test('one payment for all produces exactly one payment and replays idempotently 
     expect(FolioLine::query()->where('property_id', $env['property']->id)->count())->toBe($lineCount);
 });
 
+test('card checkout retries verify original principal and method even after fee changes', function (): void {
+    $env = makeGroupEnv();
+    $group = createGroupStay($env, '2026-06-12', 2);
+    $unit = $group['units'][0];
+    $folio = postUnitCharge($env, $group['reservation'], $unit, '200.00');
+    $env['cardMethod']->update([
+        'surcharge_charge_item_id' => ChargeItem::query()->where('property_id', $env['property']->id)->firstOrFail()->id,
+        'surcharge_type' => SurchargeType::Percent, 'surcharge_value' => '2.50',
+    ]);
+    $key = (string) Str::uuid();
+    $submit = fn (int $method) => app(CheckOutGroup::class)($env['user'], $group['reservation'], [
+        new GroupCheckOutRow($unit->id, collect: new GroupCheckOutCollectData($method, '200.00', 'ABC123', null, $key)),
+    ]);
+    expect($submit($env['cardMethod']->id)->succeeded)->toBeTrue();
+    expect(Payment::query()->where('folio_id', $folio->id)->sole()->amount)->toBe('205.00');
+    $env['cardMethod']->update(['surcharge_value' => '3.00']);
+    expect($submit($env['cardMethod']->id)->replayed)->toBeTrue()
+        ->and($submit($env['cashMethod']->id)->refusal)->toBe(GroupCheckOutResult::REFUSAL_IDEMPOTENCY_CONFLICT);
+});
+
 test('SEC-14 enforces property, reservation, folio, posting_group, and amount isolation on idempotency keys', function (): void {
     $envA = makeGroupEnv('2026-06-12');
     $envB = makeGroupEnv('2026-06-12');
@@ -201,7 +225,7 @@ test('SEC-14 enforces property, reservation, folio, posting_group, and amount is
     [$a1, $a2] = $groupA['units'];
     app(CheckInUnit::class)($envA['user'], $a1);
     app(CheckInUnit::class)($envA['user'], $a2);
-    postUnitCharge($envA, $groupA['reservation'], $a1, '100.00');
+    $folioA = postUnitCharge($envA, $groupA['reservation'], $a1, '100.00');
     postUnitCharge($envA, $groupA['reservation'], $a2, '100.00');
 
     setPermissionsTeamId($envA['property']->id);
@@ -217,7 +241,10 @@ test('SEC-14 enforces property, reservation, folio, posting_group, and amount is
     [$b1, $b2] = $groupB['units'];
     app(CheckInUnit::class)($envB['user'], $b1);
     app(CheckInUnit::class)($envB['user'], $b2);
-    postUnitCharge($envB, $groupB['reservation'], $b1, '100.00');
+    $folioB = postUnitCharge($envB, $groupB['reservation'], $b1, '100.00');
+    $mixed = collect([$folioB, $folioA]);
+    expect((string) app(CheckOutSettlement::class)->charges($mixed))->toBe('100.00')
+        ->and(app(CheckOutRefundPool::class)->heldPayments($mixed))->toBeEmpty();
     postUnitCharge($envB, $groupB['reservation'], $b2, '100.00');
 
     $resB = app(CheckOutGroup::class)($envB['user'], $groupB['reservation'], [
@@ -248,12 +275,22 @@ test('SEC-14 enforces property, reservation, folio, posting_group, and amount is
     ));
     expect($directRes->isRefused())->toBeFalse();
 
+    $refund = app(RefundPayment::class)($envA['user'], $directRes->payment, '10.00', null, $rawCollision, reason: 'Direct refund');
+    expect($refund->isRefused())->toBeFalse();
+    $refundCheck = app(GroupCheckOutReplay::class)->verifyRefundKey(
+        $otherInA['reservation'], $otherFolio,
+        GroupCheckOutReplay::refundScopeKey($envA['property']->id, $otherInA['reservation']->id, $otherUnit->id, $rawCollision),
+        $rawCollision, [$directRes->payment->id], BigDecimal::of('10.00'),
+    );
+    expect($refundCheck['status'])->toBe('conflict');
+
     $replayCheck = app(GroupCheckOutReplay::class)->verifyPaymentKey(
         $groupA['reservation'],
         null,
         GroupCheckOutReplay::onePaymentScopeKey($envA['property']->id, $groupA['reservation']->id, $a1->id, $rawCollision),
         $rawCollision,
         BigDecimal::of('50.00'),
+        $envA['cashMethod']->id,
     );
     expect($replayCheck['status'])->toBe('conflict');
 

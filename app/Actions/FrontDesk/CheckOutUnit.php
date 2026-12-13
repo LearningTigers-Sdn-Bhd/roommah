@@ -68,7 +68,7 @@ final class CheckOutUnit
         bool $skipBalanceCheck,
         bool $sameDayLeaver,
     ): UnitStayResult {
-        $locked = ReservationUnit::query()->lockForUpdate()->findOrFail($unit->id);
+        $locked = ReservationUnit::query()->where('property_id', $unit->property_id)->lockForUpdate()->findOrFail($unit->id);
 
         if (! $locked->status->canTransitionTo(UnitStatus::CheckedOut)) {
             return UnitStayResult::refused(UnitStayResult::REFUSAL_INVALID_STATUS);

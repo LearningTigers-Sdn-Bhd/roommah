@@ -42,7 +42,7 @@ final class EarlyCheckOut
     ): UnitStayResult {
         try {
             return DB::transaction(function () use ($actor, $unit, $doNotCharge, $reason, $expectedFee, $refundAmount, $collect, $idempotencyKey, $leftYesterday, $damage): UnitStayResult {
-                $locked = ReservationUnit::query()->lockForUpdate()->findOrFail($unit->id);
+                $locked = ReservationUnit::query()->where('property_id', $unit->property_id)->lockForUpdate()->findOrFail($unit->id);
 
                 if ($locked->status !== UnitStatus::CheckedIn) {
                     return UnitStayResult::refused(UnitStayResult::REFUSAL_INVALID_STATUS);
