@@ -52,6 +52,12 @@
 | `POST /p/{property:code}/guest-requests/{guestRequest}/reopen`     | `guest-requests.reopen`             | JSON `{ request }`                                                                                  | `guest-requests.manage`  |
 | `GET /p/{property:code}/reservations/{reservation}/guest-requests` | `reservations.guest-requests.index` | JSON `{ requests }`                                                                                 | `guest-requests.view`    |
 
+## Audit corrections
+
+- The dashboard adds a `guest_requests` To do item when active requests exist and the viewer has `guest-requests.view`. It returns `active_count`, `oldest_opened_at`, `action` and the active list URL.
+- List and detail responses return null for `guest_name` without `guests.view`. Invalid metrics dates return field errors. Supply dates in YYYY-MM-DD format.
+- Once business dates exist, closing the current date disables reopening resolved work even when the calendar date still matches. Resolution returns `no_open_date` until a current date is available.
+
 ## Results
 
 ```text

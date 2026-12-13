@@ -58,6 +58,13 @@
 | `GET /registration-cards/{token}`                                                                       | `guest.registration-cards.show`             | JSON `{ property_name, guest_full_name, fields, stay, terms }` | Public (`throttle:guest-registration-card`) |
 | `POST /registration-cards/{token}/sign`                                                                 | `guest.registration-cards.sign`             | JSON `{ signed: true, number, signed_at }`                     | Public (`throttle:guest-registration-card`) |
 
+## Audit corrections
+
+- Both signing endpoints require `expected_terms_id` from the displayed `terms.terms_id`. Reload terms if publication changed the ID. Country codes must be recognized and identity IDs must belong to the guest.
+- The signing action rechecks the public token and expiry under the card lock. The guest response disables caching. Both preparation responses omit hidden stay fields, including hidden prices.
+- Cached PDF downloads verify the private signature just like regeneration.
+- The timestamp migration aligns signing, publication and cleaning with UTC storage. Run it with the same PostgreSQL session time zone previously used by the application to preserve existing wall times.
+
 ## Results
 
 ```text

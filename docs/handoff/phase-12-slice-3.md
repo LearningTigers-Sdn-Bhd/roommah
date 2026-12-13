@@ -53,6 +53,13 @@
 | `POST /p/{property:code}/housekeeping/rooms/{room}/cleanings/{start,finish}`              | `housekeeping.rooms.cleanings.{start,finish}`          | JSON `{ started/finished: true }`                                                                                     | `housekeeping.update`                                            |
 | `POST/PUT/DELETE /p/{property:code}/housekeeping/rooms/{room}/cleanings[/{roomCleaning}]` | `housekeeping.rooms.cleanings.{store,update,destroy}`  | JSON `{ saved/deleted: true }`                                                                                        | `housekeeping.edit-times`                                        |
 
+## Audit corrections
+
+- A desk user starting cleaning can omit `housekeeper_id` when a room already has an assignee. Otherwise select a housekeeper. Cleaners start as themselves.
+- Times without an offset use the property zone. Explicit offsets are honored. Printed times are local. Adding a finish time to a new or open record advances Dirty to Clean. Editing an already completed record leaves the status alone.
+- Bed-only stays now appear under the correct dorm. Bed updates and checkout lock the room before recomputing the summary from active beds. Checkout keeps the shared room dirty while another guest remains, even if automatic cleaning applies to the departing bed.
+- Room and bed guest names are null without `guests.view`, including in the print sheet.
+
 ## Results
 
 ```text

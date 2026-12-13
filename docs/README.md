@@ -33,7 +33,7 @@ Source: `../estatell/estatell` at commit `352deaf75` (main, pulled 2026-12-11). 
 | 09  | [Reservations](phases/09-reservations.md)                                  | 08       | XL   | Done            |
 | 10  | [Folio operations and payments](phases/10-folio-payments.md)               | 09       | XL   | Done            |
 | 11  | [Front desk](phases/11-front-desk.md)                                      | 10       | XL   | Done            |
-| 12  | [Registration, housekeeping, guest requests](phases/12-stay-operations.md) | 11       | M    | Not started     |
+| 12  | [Registration, housekeeping, guest requests](phases/12-stay-operations.md) | 11       | M    | Done            |
 | 13  | [Night audit](phases/13-night-audit.md)                                    | 12       | L    | Not started     |
 | 14  | [Reports](phases/14-reports.md)                                            | 13       | L    | Not started     |
 | 15  | [Channel manager](phases/15-channels.md)                                   | 13       | L    | Not started     |
