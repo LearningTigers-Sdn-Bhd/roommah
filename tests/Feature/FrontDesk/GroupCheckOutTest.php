@@ -498,7 +498,7 @@ test('two concurrent group checkout submissions with the same one-payment key re
             $db->statement('ALTER TABLE payments DISABLE TRIGGER USER');
             $db->statement('ALTER TABLE folio_lines DISABLE TRIGGER USER');
             try {
-                $db->table('activity_log')->where('property_id', $pid)->delete();
+                $db->table('activity_log')->where('property_id', $pid)->orWhere('causer_id', $uid)->orWhereNull('property_id')->delete();
                 $db->table('folio_invoice_issues')->where('property_id', $pid)->delete();
                 $db->table('payments')->where('property_id', $pid)->delete();
                 $db->table('folio_lines')->where('property_id', $pid)->delete();
