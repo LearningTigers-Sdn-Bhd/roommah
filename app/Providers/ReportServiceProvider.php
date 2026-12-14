@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Services\Reports\ArrivalsReport;
 use App\Services\Reports\BookingChangesReport;
 use App\Services\Reports\BookingPerformanceReport;
+use App\Services\Reports\CashUpReport;
 use App\Services\Reports\CheckedOutReport;
 use App\Services\Reports\DailyChargesReport;
 use App\Services\Reports\DailyRevenueReport;
@@ -14,9 +15,13 @@ use App\Services\Reports\DeparturesReport;
 use App\Services\Reports\DepositLiabilityReport;
 use App\Services\Reports\FolioLedgerReport;
 use App\Services\Reports\HistoryForecastReport;
+use App\Services\Reports\HousekeepingItemsReport;
+use App\Services\Reports\HousekeepingLogReport;
 use App\Services\Reports\HouseStatusReport;
 use App\Services\Reports\InHouseReport;
+use App\Services\Reports\NightAuditHistoryReport;
 use App\Services\Reports\NonNationalGuestsReport;
+use App\Services\Reports\OccupancyByRoomTypeReport;
 use App\Services\Reports\OccupancyReport;
 use App\Services\Reports\OnTheBooksReport;
 use App\Services\Reports\OutstandingBalanceReport;
@@ -63,6 +68,11 @@ final class ReportServiceProvider extends ServiceProvider
         OnTheBooksReport::class,
         BookingChangesReport::class,
         BookingPerformanceReport::class,
+        OccupancyByRoomTypeReport::class,
+        NightAuditHistoryReport::class,
+        HousekeepingItemsReport::class,
+        HousekeepingLogReport::class,
+        CashUpReport::class,
     ];
 
     public function register(): void

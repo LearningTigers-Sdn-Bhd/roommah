@@ -73,3 +73,21 @@ No security vulnerability advisories found.
 ## Open
 
 No frontend or production data was exercised. Browser layout and branded print presentation remain with the owner. PDF rendering and grouped or legal reports still build their calculated result sets in memory. The spill test covers spreadsheet output, not production-scale PDF rendering. Historical date-change events without a previous amount cannot supply a revenue difference.
+
+## Follow-up: reports found missing after audit
+
+A later review compared the registry with estatell and found five reports that no phase owned. They are added on the same framework, so they use the shared page, PDF, spreadsheet, layout and export-log routes with no new route.
+
+| Slug                     | Dates                 | Rows                                                                                                                            |
+| ------------------------ | --------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `night-audit-history`    | `from`/`to`, 366 days | One per audit run: status, trigger, run by, times, open and all exceptions. Occupancy and room revenue only for a Completed run |
+| `occupancy-by-room-type` | `from`/`to`, 366 days | One per room type: available and sold nights, occupancy. Closed dates read `daily_room_type_statistics`, the open date is live  |
+| `housekeeping-log`       | `from`/`to`, 31 days  | One per cleaning: room, housekeeper, in, out, minutes. Row keys are cleaning ids                                                |
+| `housekeeping-items`     | `date`                | Add-ons of "Show to housekeeping" charge items: Set up, In room or Remove for the date                                          |
+| `cash-up`                | `from`/`to`, 366 days | One per staff member and payment method: count, in, out (refunds), net. Net equals the Payments total                           |
+
+The housekeeping tasks list is not a separate report: the phase 12 print sheet (`housekeeping.print`) is that list for the housekeeping date. estatell's `guests` and `reservations` keys are only column layouts of list pages. Roommah already has the reservation CSV export.
+
+`ReportFiltersRequest` now reads `date`, `from`, `to` and `group` from the validated input only.
+
+Tests: `tests/Feature/Reports/OperationsReportsTest.php`. They were not run locally because other sessions were using the shared test database. CI runs them.

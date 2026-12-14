@@ -118,11 +118,10 @@ class ReportFiltersRequest extends FormRequest
     {
         $group = $this->definition()->groups() === []
             ? null
-            : ReportGroup::tryFrom((string) $this->input('group', ''));
+            : ReportGroup::tryFrom((string) $this->validated('group', ''));
 
         if ($this->definition()->maxRangeDays() === null) {
-            $date = $this->input('date');
-            $date = is_string($date) && $date !== '' ? $date : $this->businessDate();
+            $date = $this->stringInput('date') ?? $this->businessDate();
 
             return new ReportFilters(from: $date, to: $date, group: $group);
         }
@@ -135,7 +134,7 @@ class ReportFiltersRequest extends FormRequest
 
     private function stringInput(string $key): ?string
     {
-        $value = $this->input($key);
+        $value = $this->validated($key);
 
         return is_string($value) && $value !== '' ? $value : null;
     }

@@ -31,6 +31,11 @@ enum ReportKey: string
     case OnTheBooks = 'on-the-books';
     case BookingChanges = 'booking-changes';
     case BookingPerformance = 'booking-performance';
+    case OccupancyByRoomType = 'occupancy-by-room-type';
+    case NightAuditHistory = 'night-audit-history';
+    case HousekeepingItems = 'housekeeping-items';
+    case HousekeepingLog = 'housekeeping-log';
+    case CashUp = 'cash-up';
 
     /**
      * @return list<string>

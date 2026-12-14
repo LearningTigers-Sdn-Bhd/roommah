@@ -43,7 +43,7 @@ class ExportReportRequest extends ReportFiltersRequest
         $id = match ($this->reportKey()) {
             ReportKey::Arrivals, ReportKey::Departures, ReportKey::InHouse, ReportKey::CheckedOut,
             ReportKey::FolioLedger, ReportKey::NonNationalGuests, ReportKey::TourismTaxByUnit,
-            ReportKey::DepositLiability, ReportKey::OutstandingBalance => $value,
+            ReportKey::DepositLiability, ReportKey::OutstandingBalance, ReportKey::HousekeepingLog => $value,
             ReportKey::Payments => str_starts_with((string) $value, 'p:') ? substr((string) $value, 2) : $value,
             default => null,
         };

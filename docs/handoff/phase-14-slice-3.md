@@ -27,8 +27,8 @@
 ## Left out
 
 - City ledger payments (`ar_payments`): the City ledger module arrives in phase 19. Payments covers folio payments only.
-- estatell's "Received on" date basis and the staff/refunds filters: they belong with the cash-up, which is not in this phase's scope. The columns are present so the owner can add them later without a layout migration.
-- Meal counts and night audit history: meals arrive in phase 23 and the audit history is phase 13 work, already built there.
+- estatell's "Received on" date basis. The staff and refund totals are now the separate Cash-up report (see the follow-up in `phase-14-slice-5.md`).
+- Meal counts: meals arrive in phase 23. Night audit history was wrongly listed here as built in phase 13. It was not, and is now added (see `phase-14-slice-5.md`).
 - The tax report's "Migrated from old system" table: Roommah has no migration import yet, so every line is live.
 
 ## Fixed while porting
