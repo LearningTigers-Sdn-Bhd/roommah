@@ -118,3 +118,10 @@ test('expired partner invitations can be renewed and revoked invitations cannot 
     expect($partner->refresh()->status)->toBe(PartnerStatus::Revoked)->and($partner->invitation()->sole()->closed_at)->not->toBeNull();
     $this->postJson(route('admin.partners.resend', $partner))->assertUnprocessable();
 });
+
+test('a malformed partner id answers 404 instead of a server error', function (string $id): void {
+    $admin = User::factory()->admin()->withTwoFactor()->create();
+
+    $this->actingAs($admin)->postJson('/admin/partners/'.$id.'/resend')->assertNotFound();
+    $this->putJson('/admin/partners/'.$id.'/status/active')->assertNotFound();
+})->with(['abc', '99999999999999999999', '1e99999999']);

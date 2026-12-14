@@ -251,7 +251,7 @@ final class AppServiceProvider extends ServiceProvider
     private function configureRoutePatterns(): void
     {
         Route::patterns([
-            ...array_fill_keys(['addOn', 'amenity', 'amenityCategory', 'bankAccount', 'batch', 'bed', 'chargeItem', 'discount', 'document', 'folio', 'guest', 'guestId', 'line', 'mailEvent', 'media', 'payment', 'paymentMethod', 'propertyGroup', 'photo', 'propertyCost', 'ratePlan', 'reservation', 'reservationView', 'room', 'roomBlock', 'roomGroup', 'roomType', 'rule', 'staffInvitation', 'tax', 'transactionCode', 'unit', 'unitOwner', 'contract', 'link', 'user'], '[0-9]{1,18}'),
+            ...array_fill_keys(['addOn', 'amenity', 'amenityCategory', 'bankAccount', 'batch', 'bed', 'chargeItem', 'discount', 'document', 'folio', 'guest', 'guestId', 'line', 'mailEvent', 'media', 'payment', 'paymentMethod', 'propertyGroup', 'photo', 'propertyCost', 'ratePlan', 'reservation', 'reservationView', 'room', 'roomBlock', 'roomGroup', 'roomType', 'rule', 'staffInvitation', 'tax', 'transactionCode', 'unit', 'unitOwner', 'contract', 'link', 'partner', 'user'], '[0-9]{1,18}'),
             'notification' => '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}',
         ]);
     }
