@@ -31,18 +31,23 @@ final class SendAgentPaymentReminders
 
         Reservation::query()
             ->agentPaymentsOpen()
-            ->with(['company', 'property.settings', 'units'])
+            ->with(['company.companyUsers' => static fn ($links) => $links->where('status', CompanyUserStatus::Active->value)->with('user:id,email'), 'property.settings', 'units'])
             ->orderBy('id')
             ->chunkById(100, function ($reservations) use ($now, &$sent): void {
-                foreach ($reservations as $reservation) {
-                    $sent += $this->remind($reservation, $now);
+                foreach ($reservations->groupBy('property_id') as $bookings) {
+                    $totals = $this->schedule->totalsFor($bookings->firstOrFail()->property, $bookings);
+
+                    foreach ($bookings as $reservation) {
+                        $sent += $this->remind($reservation, $now, $totals[$reservation->id]);
+                    }
                 }
             });
 
         return $sent;
     }
 
-    private function remind(Reservation $reservation, CarbonImmutable $now): int
+    /** @param array{total: string, paid: string} $totals */
+    private function remind(Reservation $reservation, CarbonImmutable $now, array $totals): int
     {
         $company = $reservation->company;
         $settings = $reservation->property->settings;
@@ -57,7 +62,8 @@ final class SendAgentPaymentReminders
             return 0;
         }
 
-        $next = $this->schedule->nextDue($reservation, $now);
+        $schedule = $this->schedule->stages($reservation, $now, $totals);
+        $next = $this->schedule->nextDue($schedule);
 
         if ($next === null) {
             return 0;
@@ -85,7 +91,7 @@ final class SendAgentPaymentReminders
             'label' => $this->schedule->label($stage['kind'], (int) $reservation->deposit_percent),
             'amount' => $stage['amount'],
             'due' => $due($stage['due_at']),
-        ], $this->schedule->stages($reservation, $now));
+        ], $schedule);
         $sent = 0;
 
         foreach ($toSend as [$stage, $reminderKind]) {
@@ -134,11 +140,7 @@ final class SendAgentPaymentReminders
             return [];
         }
 
-        $logins = CompanyUser::query()
-            ->where('company_id', $company->id)
-            ->where('status', CompanyUserStatus::Active->value)
-            ->with('user:id,email')
-            ->get()
+        $logins = $company->companyUsers
             ->map(static fn (CompanyUser $link): ?string => $link->user?->email)
             ->all();
 

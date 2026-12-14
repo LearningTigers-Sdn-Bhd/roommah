@@ -18,8 +18,6 @@ final class AgentPaymentsDue
     public function __construct(private AgentPaymentSchedule $schedule) {}
 
     /**
-     * shortcut: each open booking is priced one at a time; paginate once a property holds hundreds of them.
-     *
      * @return list<array{reservation_id: int, reference: string, company: string, arrival: string, stage: string, amount_due: string, due_at: string, overdue: bool}>
      */
     public function forProperty(Property $property): array
@@ -30,14 +28,16 @@ final class AgentPaymentsDue
         $reservations = Reservation::query()
             ->where('property_id', $property->id)
             ->agentPaymentsOpen()
-            ->with(['company:id,name', 'property.settings'])
+            ->with(['company:id,name'])
             ->withMin(['units as first_arrival' => static fn ($units) => $units->whereIn('status', UnitStatus::holdingInventory())], 'arrival_date')
             ->orderBy('deposit_due_at')
             ->get();
 
+        $totals = $this->schedule->totalsFor($property, $reservations);
+
         foreach ($reservations as $reservation) {
             $arrival = $reservation->getAttribute('first_arrival');
-            $next = is_string($arrival) ? $this->schedule->nextDue($reservation, $now) : null;
+            $next = is_string($arrival) ? $this->schedule->nextDue($this->schedule->stages($reservation, $now, $totals[$reservation->id])) : null;
 
             if ($next === null) {
                 continue;

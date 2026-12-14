@@ -7,11 +7,12 @@ namespace App\Services\Reservations;
 use App\Enums\Catalogues\TransactionKind;
 use App\Enums\Folio\FolioStatus;
 use App\Models\Folio\Folio;
-use App\Models\Folio\FolioLine;
+use App\Models\Property\Property;
 use App\Models\Reservations\Reservation;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
 
 /**
  * The deposit and balance deadlines of a booking paid per booking, and each stage's amount and state. Deadlines
@@ -58,15 +59,15 @@ final class AgentPaymentSchedule
     /**
      * The stages of a booking with deadlines, each with what it asks for and how much is still missing.
      *
+     * @param  array{total: string, paid: string}  $totals
      * @return list<array{kind: string, amount: string, amount_due: string, due_at: CarbonImmutable, paid: bool, overdue: bool}>
      */
-    public function stages(Reservation $reservation, CarbonImmutable $now): array
+    public function stages(Reservation $reservation, CarbonImmutable $now, array $totals): array
     {
         if ($reservation->deposit_due_at === null || $reservation->deposit_percent === null) {
             return [];
         }
 
-        $totals = $this->totals($reservation);
         $total = BigDecimal::of($totals['total']);
         $paid = BigDecimal::of($totals['paid']);
 
@@ -104,11 +105,12 @@ final class AgentPaymentSchedule
     /**
      * The first stage not paid, for the next reminder.
      *
+     * @param  list<array{kind: string, amount: string, amount_due: string, due_at: CarbonImmutable, paid: bool, overdue: bool}>  $stages
      * @return array{kind: string, amount_due: string, due_at: CarbonImmutable, overdue: bool}|null
      */
-    public function nextDue(Reservation $reservation, CarbonImmutable $now): ?array
+    public function nextDue(array $stages): ?array
     {
-        foreach ($this->stages($reservation, $now) as $stage) {
+        foreach ($stages as $stage) {
             if (! $stage['paid']) {
                 return $stage;
             }
@@ -124,48 +126,53 @@ final class AgentPaymentSchedule
      */
     public function totals(Reservation $reservation): array
     {
-        $folios = Folio::query()
-            ->where('property_id', $reservation->property_id)
-            ->where('reservation_id', $reservation->id)
-            ->where('payer_company_id', $reservation->company_id)
-            ->where('status', '<>', FolioStatus::Voided->value)
-            ->pluck('id')
-            ->map(intval(...))
-            ->all();
-
-        if ($folios === []) {
-            return ['total' => '0.00', 'paid' => '0.00'];
-        }
-
-        // Charges not posted yet count too, or nothing would be due before check-in.
         $reservation->loadMissing('property.settings');
-        $projection = $this->scheduledRows->forReservation($reservation->property, $reservation);
-        $charges = BigDecimal::zero();
 
-        foreach ($folios as $folioId) {
-            $charges = $charges->plus($projection->totalForFolio($folioId, null));
-        }
+        return $this->totalsFor($reservation->property, new Collection([$reservation]))[$reservation->id];
+    }
 
-        $payments = BigDecimal::zero();
+    /**
+     * @param  Collection<int, Reservation>  $reservations
+     * @return array<int, array{total: string, paid: string}>
+     */
+    public function totalsFor(Property $property, Collection $reservations): array
+    {
+        $projections = $this->scheduledRows->forReservations($property, $reservations);
+        $folios = Folio::query()
+            ->where('property_id', $property->id)
+            ->whereIn('reservation_id', $reservations->modelKeys())
+            ->whereNotNull('payer_company_id')
+            ->where('status', '<>', FolioStatus::Voided->value)
+            ->with(['lines' => static fn ($lines) => $lines->where('property_id', $property->id)->select('folio_id', 'kind', 'amount')])
+            ->get()
+            ->groupBy('reservation_id');
 
-        $lines = FolioLine::query()
-            ->where('property_id', $reservation->property_id)
-            ->whereIn('folio_id', $folios)
-            ->get(['kind', 'amount']);
+        $totals = [];
+        foreach ($reservations as $reservation) {
+            $charges = BigDecimal::zero();
+            $payments = BigDecimal::zero();
 
-        foreach ($lines as $line) {
-            if ($line->kind === TransactionKind::Payment) {
-                $payments = $payments->minus((string) $line->amount);
+            foreach ($folios->get($reservation->id, []) as $folio) {
+                if ($folio->payer_company_id !== $reservation->company_id) {
+                    continue;
+                }
 
-                continue;
+                $charges = $charges->plus($projections[$reservation->id]->totalForFolio($folio->id, null));
+                foreach ($folio->lines as $line) {
+                    if ($line->kind === TransactionKind::Payment) {
+                        $payments = $payments->minus((string) $line->amount);
+                    } else {
+                        $charges = $charges->plus((string) $line->amount);
+                    }
+                }
             }
 
-            $charges = $charges->plus((string) $line->amount);
+            $totals[$reservation->id] = [
+                'total' => (string) $charges->toScale(2),
+                'paid' => (string) BigDecimal::max($payments, BigDecimal::zero())->toScale(2),
+            ];
         }
 
-        return [
-            'total' => (string) $charges->toScale(2),
-            'paid' => (string) BigDecimal::max($payments, BigDecimal::zero())->toScale(2),
-        ];
+        return $totals;
     }
 }

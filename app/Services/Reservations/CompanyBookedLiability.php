@@ -28,32 +28,26 @@ final class CompanyBookedLiability
             ->where('company_id', $company->id)
             ->whereIn('status', [ReservationStatus::Confirmed->value, ReservationStatus::InHouse->value])
             ->when($excludeReservationId !== null, static fn ($query) => $query->whereKeyNot($excludeReservationId))
-            ->with('property.settings', 'units')
+            ->with('property.settings')
             ->orderBy('id')
             ->get();
 
+        if ($reservations->isEmpty()) {
+            return '0.00';
+        }
+
+        $projections = $this->scheduledRows->forReservations($reservations->firstOrFail()->property, $reservations);
+        $folios = Folio::query()
+            ->where('property_id', $company->property_id)
+            ->whereIn('reservation_id', $reservations->modelKeys())
+            ->whereIn('type', [FolioType::Master->value, FolioType::ThirdParty->value])
+            ->where('status', FolioStatus::Open->value)
+            ->where('payer_company_id', $company->id)
+            ->get(['id', 'reservation_id']);
+
         $total = BigDecimal::zero();
-
-        foreach ($reservations as $reservation) {
-            $folioIds = Folio::query()
-                ->where('property_id', $company->property_id)
-                ->where('reservation_id', $reservation->id)
-                ->whereIn('type', [FolioType::Master->value, FolioType::ThirdParty->value])
-                ->where('status', FolioStatus::Open->value)
-                ->where('payer_company_id', $company->id)
-                ->pluck('id')
-                ->map(intval(...))
-                ->all();
-
-            if ($folioIds === []) {
-                continue;
-            }
-
-            $projection = $this->scheduledRows->forReservation($reservation->property, $reservation);
-
-            foreach ($folioIds as $folioId) {
-                $total = $total->plus($projection->totalForFolio($folioId, null));
-            }
+        foreach ($folios as $folio) {
+            $total = $total->plus($projections[$folio->reservation_id]->totalForFolio($folio->id, null));
         }
 
         return (string) $total->toScale(2);

@@ -9,6 +9,7 @@ use App\Models\Companies\Company;
 use App\Models\User;
 use App\Notifications\CityLedger\AgentPaymentReminderNotification;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Tests\Support\AuditRace;
 use Tests\Support\CityLedgerTestHelper;
@@ -79,6 +80,31 @@ test('the schedule shows on the reservation page and the follow-up list', functi
         ->get(route('finance.city-ledger.payments-due', ['property' => $other]))
         ->assertOk()
         ->assertInertia(fn ($page) => $page->has('rows', 0));
+});
+
+test('payments due uses the same query count for one and two bookings with different totals', function (): void {
+    $company = CityLedgerTestHelper::company($this->property, ['direct_bill_enabled' => false, 'payment_schedule_enabled' => true]);
+    $stay = CityLedgerTestHelper::sellableStay($this->property);
+    $book = fn (string $end) => CityLedgerTestHelper::book(
+        $this->owner, $company, $stay['roomType']->id, $stay['plan']->id, $stay['source']->id, $end,
+    );
+    $this->actingAs($this->owner);
+    $count = function (array $amounts): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->get(route('finance.city-ledger.payments-due', ['property' => $this->property]))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('rows', fn ($rows): bool => collect($rows)->pluck('amount_due')->sort()->values()->all() === $amounts));
+
+        return count(DB::getQueryLog());
+    };
+
+    $book('2026-10-22');
+    $count(['400.00']);
+    $one = $count(['400.00']);
+    $book('2026-10-21');
+
+    expect($count(['200.00', '400.00']))->toBe($one);
 });
 
 test('agent payment terms need the settings permission and are validated', function (): void {

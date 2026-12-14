@@ -69,29 +69,13 @@ final class FolioRouter
     }
 
     /**
-     * Batch-loads routing rules and non-voided unit folios for one reservation and returns an in-memory resolver:
-     * fn (int $unitId, TransactionCode $code, ?TransactionCode $follows = null): ?int
-     *
+     * @param  array<int, FolioRoutingRule>  $rules
+     * @param  array<int, int>  $unitFolios
      * @return Closure(int, TransactionCode, ?TransactionCode): ?int
      */
-    public function resolverFor(int $propertyId, int $reservationId): Closure
+    public function resolverFor(array $rules, array $unitFolios): Closure
     {
-        $rules = FolioRoutingRule::query()
-            ->where('reservation_id', $reservationId)
-            ->whereHas('reservation', static fn ($q) => $q->where('property_id', $propertyId))
-            ->get()
-            ->sortByDesc(fn (FolioRoutingRule $rule): int => $this->specificity($rule))
-            ->values();
-
-        $unitFolios = Folio::query()
-            ->where('property_id', $propertyId)
-            ->where('reservation_id', $reservationId)
-            ->where('type', FolioType::Unit->value)
-            ->where('status', '!=', FolioStatus::Voided->value)
-            ->orderBy('id')
-            ->pluck('id', 'reservation_unit_id')
-            ->map(static fn (mixed $id): int => (int) $id)
-            ->all();
+        $rules = collect($rules)->sortByDesc(fn (FolioRoutingRule $rule): int => $this->specificity($rule));
 
         $resolve = static function (int $unitId, TransactionCode $code, ?TransactionCode $follows = null) use (&$resolve, $rules, $unitFolios): ?int {
             foreach ($rules as $rule) {

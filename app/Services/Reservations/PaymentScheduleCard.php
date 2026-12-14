@@ -40,7 +40,7 @@ final class PaymentScheduleCard
                     $stage['overdue'] => 'overdue',
                     default => 'due',
                 },
-            ], $this->schedule->stages($reservation, now()->toImmutable())),
+            ], $this->schedule->stages($reservation, now()->toImmutable(), $totals)),
         ];
     }
 }

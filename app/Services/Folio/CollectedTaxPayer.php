@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\Folio;
 
-use App\Enums\Folio\FolioStatus;
 use App\Enums\Folio\FolioType;
 use App\Models\Catalogues\Tax;
 use App\Models\Folio\Folio;
 use App\Services\Folio\Contracts\BillableUnit;
 use Closure;
+use Illuminate\Support\Collection;
 
 /**
  * Determines which collect-at-check-in taxes (e.g. tourism tax) route to the unit's own folio
@@ -36,32 +36,14 @@ final class CollectedTaxPayer
     }
 
     /**
-     * Batch-loads collect-at-check-in taxes and non-voided folios for one reservation and returns an in-memory resolver:
-     * fn (int $unitId, ?int $targetFolioId): list<int>
-     *
+     * @param  Collection<int, Tax>  $taxes
+     * @param  Collection<int, Folio>  $folios
      * @return Closure(int, ?int): list<int>
      */
-    public function resolverFor(int $propertyId, int $reservationId, ?string $bookingCollectedTaxesPayer): Closure
+    public function resolverFor(Collection $taxes, Collection $folios, ?string $bookingCollectedTaxesPayer): Closure
     {
-        $collectedTaxIds = array_values(array_map(intval(...), Tax::query()
-            ->where('property_id', $propertyId)
-            ->where('enabled', true)
-            ->where('collect_at_check_in', true)
-            ->orderBy('id')
-            ->pluck('id')
-            ->all()));
-
-        if ($collectedTaxIds === []) {
-            return static fn (int $unitId, ?int $targetFolioId): array => [];
-        }
-
-        $folios = Folio::query()
-            ->where('property_id', $propertyId)
-            ->where('reservation_id', $reservationId)
-            ->where('status', '!=', FolioStatus::Voided->value)
-            ->with('payerCompany:id,pays_collected_taxes')
-            ->get()
-            ->keyBy('id');
+        $collectedTaxIds = array_values(array_map(intval(...), $taxes->where('enabled', true)->where('collect_at_check_in', true)->sortBy('id')->pluck('id')->all()));
+        $folios = $folios->keyBy('id');
 
         return static function (int $unitId, ?int $targetFolioId) use ($collectedTaxIds, $folios, $bookingCollectedTaxesPayer): array {
             if ($targetFolioId === null) {
