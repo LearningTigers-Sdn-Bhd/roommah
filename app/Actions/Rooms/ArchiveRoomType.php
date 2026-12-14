@@ -8,10 +8,13 @@ use App\Exceptions\ActionRefused;
 use App\Models\Property\Property;
 use App\Models\Rooms\RoomType;
 use App\Models\User;
+use App\Services\Rooms\Contracts\RoomTypeArchiveGuard;
 use Illuminate\Support\Facades\DB;
 
 final class ArchiveRoomType
 {
+    public function __construct(private RoomTypeArchiveGuard $channelGuard) {}
+
     /**
      * Hide a room type from new work. Existing records keep pointing at it.
      */
@@ -29,6 +32,12 @@ final class ArchiveRoomType
                     __(':name is already archived.', ['name' => $locked->name]),
                     'room_type_already_archived',
                 );
+            }
+
+            $channelMessage = $this->channelGuard->roomTypeBlocker($locked);
+
+            if ($channelMessage !== null) {
+                throw ActionRefused::because($channelMessage, 'room_type_on_channel');
             }
 
             $locked->forceFill(['archived_at' => now()])->save();

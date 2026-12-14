@@ -9,6 +9,7 @@ use App\Models\Platform\Activity;
 use App\Models\Property\Property;
 use App\Models\Rates\RatePlan;
 use App\Models\User;
+use App\Services\Rates\Contracts\RatePlanArchiveGuard;
 use App\Services\Rates\RatePlanCoverage;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,7 @@ final class ArchiveRatePlan
 {
     public function __construct(
         private RatePlanCoverage $coverage,
+        private RatePlanArchiveGuard $channelGuard,
     ) {}
 
     /**
@@ -42,6 +44,12 @@ final class ArchiveRatePlan
                     __(':names follow this plan.', ['names' => Arr::join($followerNames, ', ', __(' and '))]),
                     'rate_plan_has_followers',
                 );
+            }
+
+            $channelMessage = $this->channelGuard->blocker($locked);
+
+            if ($channelMessage !== null) {
+                throw ActionRefused::because($channelMessage, 'rate_plan_on_channel');
             }
 
             $coverageMessage = $this->coverage->message($locked);

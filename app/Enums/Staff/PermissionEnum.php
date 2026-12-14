@@ -64,6 +64,8 @@ enum PermissionEnum: string
     case NightAuditForce = 'night-audit.force';
     case NightAuditReceiveReport = 'night-audit.receive-report';
     case ReportsView = 'reports.view';
+    case ChannelView = 'channel.view';
+    case ChannelManage = 'channel.manage';
 
     public function label(): string
     {
@@ -123,6 +125,8 @@ enum PermissionEnum: string
             self::NightAuditForce => __('Force night audit past readiness blockers'),
             self::NightAuditReceiveReport => __('Receive night audit reports'),
             self::ReportsView => __('View performance metrics and reports'),
+            self::ChannelView => __('View channels and their status'),
+            self::ChannelManage => __('Manage channels and their mappings'),
         };
     }
 
@@ -180,7 +184,10 @@ enum PermissionEnum: string
             self::GuestRequestsView,
             self::GuestRequestsManage,
             self::GuestRequestsResolve => __('Guest requests'),
-            self::NightAuditRun, self::NightAuditForce, self::NightAuditReceiveReport => __('Night audit'),
+            self::NightAuditRun,
+            self::NightAuditForce,
+            self::NightAuditReceiveReport => __('Night audit'),
+            self::ChannelView, self::ChannelManage => __('Channels'),
             self::ReportsView => __('Reports'),
         };
     }
