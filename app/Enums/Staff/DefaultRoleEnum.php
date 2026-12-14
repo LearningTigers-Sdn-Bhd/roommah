@@ -87,6 +87,7 @@ enum DefaultRoleEnum: string
                 PermissionEnum::NightAuditForce,
                 PermissionEnum::NightAuditReceiveReport,
                 PermissionEnum::ReportsView,
+                PermissionEnum::ChannelView,
             ],
             self::FrontDesk => [
                 PermissionEnum::RoomsBlock,

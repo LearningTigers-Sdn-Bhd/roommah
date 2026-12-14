@@ -9,6 +9,7 @@ use App\Models\Platform\Activity;
 use App\Models\Property\Property;
 use App\Models\Rates\RatePlan;
 use App\Models\User;
+use App\Services\Rates\Contracts\RatePlanArchiveGuard;
 use App\Services\Rates\RatePlanCoverage;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,7 @@ final class SyncRatePlanRoomTypes
 {
     public function __construct(
         private RatePlanCoverage $coverage,
+        private RatePlanArchiveGuard $channelGuard,
     ) {}
 
     /**
@@ -58,6 +60,12 @@ final class SyncRatePlanRoomTypes
             $removed = array_values(array_diff($current, $wanted));
 
             if ($removed !== []) {
+                $channelMessage = $this->channelGuard->unlinkBlocker($locked, $removed);
+
+                if ($channelMessage !== null) {
+                    throw ActionRefused::because($channelMessage, 'room_type_on_channel');
+                }
+
                 $followerConflict = $this->followerConflictMessage($locked, $removed);
 
                 if ($followerConflict !== null) {

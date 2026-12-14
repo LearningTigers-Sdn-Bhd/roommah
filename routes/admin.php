@@ -104,4 +104,6 @@ Route::prefix('admin')
             ->name('mail-log.index');
         Route::get('/mail-log/{mailEvent}', [AdminMailLogController::class, 'show'])
             ->name('mail-log.show');
+
+        require __DIR__.'/admin/channels.php';
     });

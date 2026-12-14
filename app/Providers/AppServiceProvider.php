@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Integrations\Channex\ChannexDriver;
 use App\Integrations\MillionSend\MillionSendTransport;
 use App\Models\BusinessDates\BusinessDate;
 use App\Models\BusinessDates\DocumentSequence;
@@ -69,15 +70,19 @@ use App\Notifications\Notifications\PropertyDatabaseChannel;
 use App\Services\Availability\Contracts\HoldSource;
 use App\Services\Availability\Contracts\OccupancySource;
 use App\Services\Availability\NullHoldSource;
+use App\Services\Channels\ChannelArchiveGuard;
+use App\Services\Channels\ChannelManagerDriver;
 use App\Services\Folio\Contracts\StayLedgerRepository;
 use App\Services\Guests\Contracts\GuestMergeRepoint;
 use App\Services\Guests\Contracts\GuestPrivacyGuard;
 use App\Services\Notifications\MailActorResolver;
 use App\Services\Notifications\MailSendTracker;
+use App\Services\Rates\Contracts\RatePlanArchiveGuard;
 use App\Services\Reservations\ReservationGuestMergeRepoint;
 use App\Services\Reservations\ReservationGuestPrivacyGuard;
 use App\Services\Reservations\ReservationOccupancySource;
 use App\Services\Reservations\ReservationStayLedgerRepository;
+use App\Services\Rooms\Contracts\RoomTypeArchiveGuard;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Model;
@@ -170,6 +175,9 @@ final class AppServiceProvider extends ServiceProvider
         $this->app->singleton(MailSendTracker::class);
         $this->app->bind(OccupancySource::class, ReservationOccupancySource::class);
         $this->app->bind(HoldSource::class, NullHoldSource::class);
+        $this->app->bind(ChannelManagerDriver::class, ChannexDriver::class);
+        $this->app->bind(RatePlanArchiveGuard::class, ChannelArchiveGuard::class);
+        $this->app->bind(RoomTypeArchiveGuard::class, ChannelArchiveGuard::class);
         $this->app->bind(StayLedgerRepository::class, ReservationStayLedgerRepository::class);
         $this->app->bind(GuestPrivacyGuard::class, ReservationGuestPrivacyGuard::class);
         $this->app->bind(GuestMergeRepoint::class, ReservationGuestMergeRepoint::class);
@@ -251,7 +259,7 @@ final class AppServiceProvider extends ServiceProvider
     private function configureRoutePatterns(): void
     {
         Route::patterns([
-            ...array_fill_keys(['addOn', 'amenity', 'amenityCategory', 'bankAccount', 'batch', 'bed', 'chargeItem', 'discount', 'document', 'folio', 'guest', 'guestId', 'line', 'mailEvent', 'media', 'payment', 'paymentMethod', 'propertyGroup', 'photo', 'ratePlan', 'reservation', 'reservationView', 'room', 'roomBlock', 'roomGroup', 'roomType', 'rule', 'staffInvitation', 'tax', 'transactionCode', 'unit', 'user'], '[0-9]{1,18}'),
+            ...array_fill_keys(['addOn', 'amenity', 'amenityCategory', 'bankAccount', 'batch', 'bed', 'chargeItem', 'connection', 'discount', 'document', 'folio', 'guest', 'guestId', 'line', 'mailEvent', 'media', 'ota', 'payment', 'paymentMethod', 'propertyGroup', 'photo', 'ratePlan', 'ratePlanMapping', 'reservation', 'reservationView', 'room', 'roomBlock', 'roomGroup', 'roomType', 'roomTypeMapping', 'rule', 'staffInvitation', 'tax', 'transactionCode', 'unit', 'user'], '[0-9]{1,18}'),
             'notification' => '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}',
         ]);
     }
