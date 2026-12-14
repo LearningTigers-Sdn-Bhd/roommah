@@ -28,10 +28,11 @@ final class ChangeUnitParty
         int $adults,
         array $childAges,
         ?string $expectedAfter = null,
+        bool $fromChannel = false,
     ): ReservationUnit {
-        return DB::transaction(function () use ($actor, $unit, $adults, $childAges, $expectedAfter): ReservationUnit {
+        return DB::transaction(function () use ($actor, $unit, $adults, $childAges, $expectedAfter, $fromChannel): ReservationUnit {
             $locked = ReservationUnit::query()->where('property_id', $unit->property_id)->lockForUpdate()->findOrFail($unit->id);
-            $plan = $this->preview->plan($locked, $adults, $childAges);
+            $plan = $this->preview->plan($locked, $adults, $childAges, $fromChannel);
 
             if ($plan->isRefused()) {
                 throw ActionRefused::because('Unable to change unit guests: '.$plan->refusal, (string) $plan->refusal);

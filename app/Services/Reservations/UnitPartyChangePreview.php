@@ -38,7 +38,7 @@ final class UnitPartyChangePreview
     /**
      * @param  list<int>  $childAges
      */
-    public function plan(ReservationUnit $unit, int $adults, array $childAges): UnitPartyPlan
+    public function plan(ReservationUnit $unit, int $adults, array $childAges, bool $fromChannel = false): UnitPartyPlan
     {
         if (! in_array($unit->status, [UnitStatus::Confirmed, UnitStatus::CheckedIn], true)) {
             return UnitPartyPlan::refused(self::REFUSAL_UNIT_NOT_OPEN);
@@ -54,14 +54,20 @@ final class UnitPartyChangePreview
             return UnitPartyPlan::refused(self::REFUSAL_BED_UNIT);
         }
 
-        if ($adults < 1 || $adults > $unit->roomType->max_adults || count($childAges) > $unit->roomType->max_children) {
-            return UnitPartyPlan::refused(self::REFUSAL_TOO_MANY_GUESTS);
-        }
+        if ($fromChannel) {
+            if ($adults < 1 && count($childAges) !== 1) {
+                return UnitPartyPlan::refused(self::REFUSAL_TOO_MANY_GUESTS);
+            }
+        } else {
+            if ($adults < 1 || $adults > $unit->roomType->max_adults || count($childAges) > $unit->roomType->max_children) {
+                return UnitPartyPlan::refused(self::REFUSAL_TOO_MANY_GUESTS);
+            }
 
-        $attached = $unit->guests()->count();
+            $attached = $unit->guests()->count();
 
-        if ($attached > $adults + count($childAges)) {
-            return UnitPartyPlan::refused(self::REFUSAL_BELOW_ATTACHED_GUESTS);
+            if ($attached > $adults + count($childAges)) {
+                return UnitPartyPlan::refused(self::REFUSAL_BELOW_ATTACHED_GUESTS);
+            }
         }
 
         $sortedNew = $childAges;
@@ -90,13 +96,17 @@ final class UnitPartyChangePreview
         ));
 
         if ($quote->isRefused()) {
-            return UnitPartyPlan::refused((string) $quote->refusal);
-        }
+            if (! $fromChannel) {
+                return UnitPartyPlan::refused((string) $quote->refusal);
+            }
 
-        $quotedByDate = [];
+            $quotedByDate = [];
+        } else {
+            $quotedByDate = [];
 
-        foreach ($quote->nights as $quotedNight) {
-            $quotedByDate[$quotedNight->date->toDateString()] = $quotedNight;
+            foreach ($quote->nights as $quotedNight) {
+                $quotedByDate[$quotedNight->date->toDateString()] = $quotedNight;
+            }
         }
 
         $before = BigDecimal::zero();

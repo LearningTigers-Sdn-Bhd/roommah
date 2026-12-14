@@ -20,6 +20,15 @@ final class PropertyOwners
             ->exists();
     }
 
+    public function firstFor(Property $property): ?User
+    {
+        return $this->activeOwnersQuery($property)
+            ->whereNull('users.deactivated_at')
+            ->select('users.*')
+            ->orderBy('users.id')
+            ->first();
+    }
+
     public function hasActiveOwner(Property $property): bool
     {
         return $this->activeOwnersQuery($property)->exists();

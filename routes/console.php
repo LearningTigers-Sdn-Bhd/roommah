@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Console\Commands\DispatchChannelFullSyncs;
+use App\Console\Commands\DispatchChannelRevisionPulls;
 use App\Console\Commands\PruneMailEventsCommand;
 use App\Console\Commands\PruneNotificationsCommand;
 use App\Console\Commands\PruneSignInEventsCommand;
@@ -16,3 +17,4 @@ Schedule::command(PruneNotificationsCommand::class)->dailyAt('04:00')->onOneServ
 
 Schedule::command('night-audit:dispatch-scheduled')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command(DispatchChannelFullSyncs::class)->dailyAt('03:00')->timezone('Asia/Kuala_Lumpur')->onOneServer();
+Schedule::command(DispatchChannelRevisionPulls::class)->everyFiveMinutes()->onOneServer();

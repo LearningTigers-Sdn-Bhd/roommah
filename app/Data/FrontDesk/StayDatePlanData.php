@@ -26,6 +26,7 @@ final class StayDatePlanData extends Data
         public array $addedNights = [],
         public array $prices = [],
         public ?UnitNight $template = null,
+        public bool $overCapacity = false,
     ) {}
 
     public static function refused(string $refusal): self

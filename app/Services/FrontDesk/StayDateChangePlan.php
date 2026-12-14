@@ -41,6 +41,7 @@ final class StayDateChangePlan
         CarbonInterface $departure,
         ?string $restrictionOverrideReason = null,
         bool $allowArrivedEarlier = false,
+        bool $fromChannel = false,
     ): StayDatePlanData {
         if (! in_array($unit->status, [UnitStatus::Confirmed, UnitStatus::CheckedIn], true)) {
             return StayDatePlanData::refused(UnitStayResult::REFUSAL_INVALID_STATUS);
@@ -78,7 +79,7 @@ final class StayDateChangePlan
             if ($newDeparture->lt($businessDate)) {
                 return StayDatePlanData::refused(UnitStayResult::REFUSAL_DEPARTURE_IN_PAST);
             }
-        } elseif (! $newArrival->equalTo($oldArrival) && $newArrival->lt($businessDate)) {
+        } elseif (! $fromChannel && ! $newArrival->equalTo($oldArrival) && $newArrival->lt($businessDate)) {
             if (! $allowArrivedEarlier || ! $this->arrivedEarlier->applies($unit, $newArrival, $businessDate)) {
                 return StayDatePlanData::refused(UnitStayResult::REFUSAL_ARRIVAL_IN_PAST);
             }
@@ -99,7 +100,7 @@ final class StayDateChangePlan
             ? $addedNights
             : array_values(array_filter($addedNights, static fn (CarbonImmutable $n): bool => $n->gte($oldArrival)));
 
-        $restricted = $quotedNights !== [] && $this->restrictionCheck->violations(
+        $restricted = ! $fromChannel && $quotedNights !== [] && $this->restrictionCheck->violations(
             $property->id,
             $ratePlan->id,
             $roomType->id,
@@ -111,6 +112,8 @@ final class StayDateChangePlan
             return StayDatePlanData::refused(UnitStayResult::REFUSAL_RESTRICTED);
         }
 
+        $overCapacity = false;
+
         if ($addedNights !== []) {
             $addedStrings = array_map(static fn (CarbonImmutable $d): string => $d->toDateString(), $addedNights);
             $soldOut = array_find(
@@ -119,7 +122,11 @@ final class StayDateChangePlan
             );
 
             if ($soldOut !== null) {
-                return StayDatePlanData::refused(UnitStayResult::REFUSAL_NOT_AVAILABLE);
+                if (! $fromChannel) {
+                    return StayDatePlanData::refused(UnitStayResult::REFUSAL_NOT_AVAILABLE);
+                }
+
+                $overCapacity = true;
             }
         }
 
@@ -138,7 +145,21 @@ final class StayDateChangePlan
             ));
 
             if ($quote->isRefused()) {
-                return StayDatePlanData::refused((string) $quote->refusal);
+                if (! $fromChannel) {
+                    return StayDatePlanData::refused((string) $quote->refusal);
+                }
+
+                foreach ($run as $date) {
+                    $prices[$date->toDateString()] = [
+                        'base_amount' => '0.00',
+                        'extra_amount' => '0.00',
+                        'supplement_amount' => '0.00',
+                        'discount_amount' => '0.00',
+                        'amount' => '0.00',
+                    ];
+                }
+
+                continue;
             }
 
             foreach ($quote->nights as $price) {
@@ -189,6 +210,7 @@ final class StayDateChangePlan
             addedNights: $addedNights,
             prices: $prices,
             template: $template,
+            overCapacity: $overCapacity,
         );
     }
 

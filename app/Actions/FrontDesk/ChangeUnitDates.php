@@ -48,13 +48,14 @@ final class ChangeUnitDates
         ?string $restrictionOverrideReason = null,
         bool $allowArrivedEarlier = false,
         ?string $expectedFingerprint = null,
+        bool $fromChannel = false,
     ): StayDatesResult {
         try {
-            return DB::transaction(function () use ($actor, $unit, $arrival, $departure, $doNotCharge, $reason, $expectedFee, $restrictionOverrideReason, $allowArrivedEarlier, $expectedFingerprint): StayDatesResult {
+            return DB::transaction(function () use ($actor, $unit, $arrival, $departure, $doNotCharge, $reason, $expectedFee, $restrictionOverrideReason, $allowArrivedEarlier, $expectedFingerprint, $fromChannel): StayDatesResult {
                 $locked = ReservationUnit::query()->where('property_id', $unit->property_id)->lockForUpdate()->findOrFail($unit->id);
                 $roomType = RoomType::query()->where('property_id', $locked->property_id)->lockForUpdate()->findOrFail($locked->room_type_id);
 
-                $plan = $this->planner->plan($locked, $arrival, $departure, $restrictionOverrideReason, $allowArrivedEarlier);
+                $plan = $this->planner->plan($locked, $arrival, $departure, $restrictionOverrideReason, $allowArrivedEarlier, $fromChannel);
 
                 if ($plan->isRefused()) {
                     return StayDatesResult::refused((string) $plan->refusal);
@@ -106,7 +107,29 @@ final class ChangeUnitDates
                     ->whereDate('service_date', '<', $newArrival->toDateString())
                     ->delete();
 
-                $locked->forceFill(['arrival_date' => $newArrival, 'departure_date' => $newDeparture])->save();
+                $locked->forceFill([
+                    'arrival_date' => $newArrival,
+                    'departure_date' => $newDeparture,
+                    'over_capacity' => $locked->over_capacity || $plan->overCapacity,
+                ])->save();
+
+                if ($plan->overCapacity) {
+                    activity()
+                        ->performedOn($locked->reservation)
+                        ->causedBy($actor)
+                        ->event('reservation.over_capacity')
+                        ->withProperties([
+                            'property_id' => $locked->property_id,
+                            'reservation_unit_id' => $locked->id,
+                            'room_type_id' => $locked->room_type_id,
+                            'arrival_date' => $newArrival->toDateString(),
+                            'departure_date' => $newDeparture->toDateString(),
+                        ])
+                        ->tap(static function (Activity $activity) use ($locked): void {
+                            $activity->property_id = $locked->property_id;
+                        })
+                        ->log('Channel booking modified over capacity');
+                }
 
                 $unassigned = $this->addNights($locked, $roomType, $plan->addedNights, $plan->prices, $previousNights, $plan->template);
                 ($this->addNightlyAddOnRows)($locked, $plan->addedNights, $businessDate);
