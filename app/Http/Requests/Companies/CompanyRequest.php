@@ -30,6 +30,7 @@ final class CompanyRequest extends FormRequest
             'name' => Input::text($this->input('name')),
             'contact_email' => Input::optionalText($this->input('contact_email')),
             'contact_phone' => Input::optionalText($this->input('contact_phone')),
+            'portal_email' => Input::optionalText($this->input('portal_email')),
             'credit_limit' => Input::optionalText($this->input('credit_limit')),
         ]);
     }
@@ -75,6 +76,8 @@ final class CompanyRequest extends FormRequest
             'agent_deposit_hours' => ['nullable', 'integer', 'min:1', 'max:8760', 'required_with:agent_deposit_percent,agent_full_payment_days'],
             'agent_full_payment_days' => ['nullable', 'integer', 'min:1', 'max:365', 'required_with:agent_deposit_percent,agent_deposit_hours'],
             'portal_cancel_cutoff_days' => ['nullable', 'integer', 'min:0', 'max:365'],
+            // Used on create only; an existing company's login has its own endpoint.
+            'portal_email' => ['nullable', 'string', 'email', 'max:255'],
         ];
     }
 

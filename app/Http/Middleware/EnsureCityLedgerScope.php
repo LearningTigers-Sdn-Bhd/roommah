@@ -10,6 +10,7 @@ use App\Models\CityLedger\ArPayment;
 use App\Models\CityLedger\PaymentProof;
 use App\Models\Companies\Company;
 use App\Models\Property\Property;
+use App\Models\Reservations\Reservation;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -31,7 +32,7 @@ final class EnsureCityLedgerScope
             abort(404);
         }
 
-        foreach (['company', 'invoice', 'payment', 'allocation', 'proof'] as $parameter) {
+        foreach (['company', 'invoice', 'payment', 'allocation', 'proof', 'reservation'] as $parameter) {
             $model = $request->route($parameter);
 
             if ($model === null) {
@@ -61,7 +62,8 @@ final class EnsureCityLedgerScope
         if ($model instanceof Company
             || $model instanceof ArInvoice
             || $model instanceof ArPayment
-            || $model instanceof PaymentProof) {
+            || $model instanceof PaymentProof
+            || $model instanceof Reservation) {
             return $model->property_id === $propertyId;
         }
 

@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Actions\Fortify\RedirectIfTwoFactorOrNewDevice;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Http\Responses\PortalLoginResponse;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -13,6 +14,8 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
+use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
+use Laravel\Fortify\Contracts\TwoFactorLoginResponse as TwoFactorLoginResponseContract;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
 use Laravel\Passkeys\Contracts\PasskeyUser;
@@ -25,6 +28,12 @@ final class FortifyServiceProvider extends ServiceProvider
     {
         $this->configureActions();
         $this->configureViews();
+    }
+
+    public function register(): void
+    {
+        $this->app->singleton(LoginResponseContract::class, PortalLoginResponse::class);
+        $this->app->singleton(TwoFactorLoginResponseContract::class, PortalLoginResponse::class);
     }
 
     private function configureActions(): void

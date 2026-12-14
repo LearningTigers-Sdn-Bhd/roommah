@@ -27,7 +27,13 @@ final class BulkCreateCompanies
         $this->assertNoDuplicatesInFile($rows);
 
         return DB::transaction(fn (): Collection => collect($rows)->map(
-            fn (array $row): Company => ($this->createCompany)($actor, $property, $row),
+            fn (array $row, int $index): Company => ($this->createCompany)(
+                $actor,
+                $property,
+                array_diff_key($row, ['portal_email' => null]),
+                $row['portal_email'] ?? null,
+                "rows.{$index}.portal_email",
+            ),
         )->values());
     }
 

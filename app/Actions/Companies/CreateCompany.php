@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Companies;
 
 use App\Enums\Companies\CompanyStatus;
+use App\Events\Companies\CompanyCreated;
 use App\Models\Companies\Company;
 use App\Models\Platform\Activity;
 use App\Models\Property\Property;
@@ -21,9 +22,9 @@ final class CreateCompany
     /**
      * @param  array<string, mixed>  $attributes  Validated company fields.
      */
-    public function __invoke(User $actor, Property $property, array $attributes): Company
+    public function __invoke(User $actor, Property $property, array $attributes, ?string $portalEmail = null, string $errorKey = 'portal_email'): Company
     {
-        return DB::transaction(function () use ($actor, $property, $attributes): Company {
+        return DB::transaction(function () use ($actor, $property, $attributes, $portalEmail, $errorKey): Company {
             $company = new Company($attributes);
             $company->property_id = $property->id;
             $company->status = CompanyStatus::Active;
@@ -38,6 +39,8 @@ final class CreateCompany
                     $activity->property_id = $property->id;
                 })
                 ->log('Company created');
+
+            CompanyCreated::dispatch($actor, $company, $portalEmail, $errorKey);
 
             return $company;
         });

@@ -40,6 +40,7 @@ final class BulkCompanyRequest extends FormRequest
                 'name' => Input::text($row['name'] ?? null),
                 'contact_email' => Input::optionalText($row['contact_email'] ?? null),
                 'contact_phone' => Input::optionalText($row['contact_phone'] ?? null),
+                'portal_email' => Input::optionalText($row['portal_email'] ?? null),
                 'credit_limit' => Input::optionalText($row['credit_limit'] ?? null),
                 ...array_map(Input::optionalText(...), array_intersect_key($row, CompanyBillingRequest::fieldRules())),
                 ...(is_string($row['billing_country_code'] ?? null)
@@ -62,6 +63,7 @@ final class BulkCompanyRequest extends FormRequest
 
         return $billing + [
             'rows.*.portal_cancel_cutoff_days' => ['nullable', 'integer', 'min:0', 'max:365'],
+            'rows.*.portal_email' => ['nullable', 'string', 'email', 'max:255'],
             'rows' => ['required', 'array', 'min:1', 'max:200'],
             'rows.*' => ['required', 'array'],
             'rows.*.name' => ['required', 'string', 'max:150'],
@@ -146,6 +148,7 @@ final class BulkCompanyRequest extends FormRequest
             'credit_limit' => $row['credit_limit'] ?? null,
             'payment_terms_days' => $row['payment_terms_days'] ?? null,
             'portal_cancel_cutoff_days' => $row['portal_cancel_cutoff_days'] ?? null,
+            'portal_email' => $row['portal_email'] ?? null,
             ...array_intersect_key($row, CompanyBillingRequest::fieldRules()),
         ], $this->validated()['rows']));
 

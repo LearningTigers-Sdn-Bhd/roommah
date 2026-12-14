@@ -78,7 +78,7 @@ final class CompanyController extends Controller
     {
         /** @var User $actor */
         $actor = $request->user();
-        $company = $createCompany($actor, $property, $request->companyAttributes());
+        $company = $createCompany($actor, $property, $request->companyAttributes(), $request->validated('portal_email'));
 
         Toast::success(__(':name added.', ['name' => $company->name]));
 
