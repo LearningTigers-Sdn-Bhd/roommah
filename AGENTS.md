@@ -103,6 +103,7 @@ Every security fix needs a test that fails without the fix.
 - Each heavy page: a query-count test.
 - Tests run in parallel with a frozen clock. They never depend on order, on other tests or on the real date.
 - Feature tests live in `tests/Feature/{Module}`. Helpers used by more than one file live in `tests/Support`.
+- Locally, run only the tests for what you changed: `php artisan test --compact --parallel tests/Feature/{Module}`. GitHub CI runs the full suite on every push.
 
 ## Working rules
 
@@ -159,7 +160,7 @@ Run all of these. Paste the results in the handoff report.
 ```bash
 vendor/bin/pint --dirty --format agent
 vendor/bin/phpstan analyse --memory-limit=1G
-php artisan test --compact
+php artisan test --compact --parallel tests/Feature/{Module}
 composer audit
 ```
 
