@@ -7,6 +7,7 @@ namespace App\Http\Middleware;
 use App\Enums\Property\PropertyStatus;
 use App\Models\Property\Property;
 use App\Models\User;
+use App\Services\Staff\PropertyOwners;
 use App\Services\Staff\StaffProperties;
 use Closure;
 use Illuminate\Auth\AuthenticationException;
@@ -23,8 +24,11 @@ final class EnsurePropertyAccess
 {
     public const string ACTIVE_PROPERTY_IDS = 'staffPropertyIds';
 
+    public const string ONBOARDING_OWNER = 'onboardingOwner';
+
     public function __construct(
         private readonly StaffProperties $staffProperties,
+        private readonly PropertyOwners $owners,
     ) {}
 
     /**
@@ -62,6 +66,10 @@ final class EnsurePropertyAccess
             }
 
             return $next($request);
+        }
+
+        if ($property->status === PropertyStatus::Onboarding && $request->routeIs('property.not-live')) {
+            $request->attributes->set(self::ONBOARDING_OWNER, $this->owners->isOwner($property, $user));
         }
 
         if ($request->routeIs('property.suspended')) {

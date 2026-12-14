@@ -26,11 +26,11 @@ final class InviteFirstOwner
      * Invite the first Owner of a property. Any earlier Owner invitation stops
      * working, so this also resends it or corrects a wrong email address.
      */
-    public function __invoke(User $admin, Property $property, string $email): StaffInvitation
+    public function __invoke(User $admin, Property $property, string $email, bool $onboardingReminder = false): StaffInvitation
     {
         $normalizedEmail = Str::lower(trim($email));
 
-        return DB::transaction(function () use ($admin, $property, $normalizedEmail): StaffInvitation {
+        return DB::transaction(function () use ($admin, $property, $normalizedEmail, $onboardingReminder): StaffInvitation {
             Property::query()->lockForUpdate()->findOrFail($property->id);
 
             $ownerRole = Role::query()
@@ -61,7 +61,7 @@ final class InviteFirstOwner
                 );
             }
 
-            return ($this->issueInvitation)($property, $admin, $normalizedEmail, $ownerRole, ['initial_owner' => true]);
+            return ($this->issueInvitation)($property, $admin, $normalizedEmail, $ownerRole, $onboardingReminder ? ['initial_owner' => true, 'onboarding_reminder' => true] : ['initial_owner' => true]);
         });
     }
 }

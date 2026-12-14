@@ -4,23 +4,33 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Enums\Property\PropertyStatus;
 use App\Models\User;
+use App\Services\Staff\PropertyOwners;
+use App\Services\Staff\StaffProperties;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/**
- * The landing page after sign-in. An owner login has no staff dashboard, so it goes to its own portal.
- */
 final class DashboardController extends Controller
 {
-    public function __invoke(Request $request): Response|RedirectResponse
+    public function __invoke(Request $request, StaffProperties $properties, PropertyOwners $owners): Response|RedirectResponse
     {
+        /** @var User $user */
         $user = $request->user();
 
-        return $user instanceof User && $user->is_unit_owner
-            ? to_route('owner.index')
-            : Inertia::render('dashboard');
+        if ($user->is_unit_owner) {
+            return to_route('owner.index');
+        }
+
+        $accessible = $properties->accessibleProperties($user);
+        $property = $accessible->first();
+
+        if ($accessible->count() === 1 && $property?->status === PropertyStatus::Onboarding && $owners->isOwner($property, $user)) {
+            return to_route('property.onboarding.show', $property);
+        }
+
+        return Inertia::render('dashboard');
     }
 }

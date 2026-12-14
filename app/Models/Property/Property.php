@@ -61,6 +61,8 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  * @property string|null $registration_number
  * @property string|null $tin
  * @property string|null $about
+ * @property CarbonImmutable|null $onboarding_last_activity_at
+ * @property int $onboarding_reminder_stage
  * @property CarbonImmutable|null $onboarding_started_at
  * @property CarbonImmutable|null $went_live_at
  * @property CarbonImmutable|null $suspended_at
@@ -280,9 +282,7 @@ final class Property extends Model implements HasMedia
         return $this->hasMany(Tag::class);
     }
 
-    /**
-     * @return array<string, string>
-     */
+    /** @return array<string, string> */
     protected function casts(): array
     {
         return [
@@ -290,6 +290,8 @@ final class Property extends Model implements HasMedia
             'type' => PropertyType::class,
             'status' => PropertyStatus::class,
             'suspended_from_status' => PropertyStatus::class,
+            'onboarding_last_activity_at' => 'immutable_datetime',
+            'onboarding_reminder_stage' => 'integer',
             'onboarding_started_at' => 'immutable_datetime',
             'went_live_at' => 'immutable_datetime',
             'suspended_at' => 'immutable_datetime',

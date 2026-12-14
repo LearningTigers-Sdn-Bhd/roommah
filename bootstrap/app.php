@@ -20,6 +20,7 @@ use App\Http\Middleware\ProtectSelfCheckInResponses;
 use App\Http\Middleware\ReplayIdempotentRequest;
 use App\Http\Middleware\RequireAdminTwoFactor;
 use App\Http\Middleware\ThrottleStayAccess;
+use App\Http\Middleware\TrackOnboardingSettings;
 use App\Http\Middleware\TrackSignInActivity;
 use App\Http\Responses\ApiError;
 use App\Support\Toast;
@@ -82,6 +83,7 @@ return Application::configure(basePath: dirname(__DIR__))
             TrackSignInActivity::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,
+            TrackOnboardingSettings::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
     })

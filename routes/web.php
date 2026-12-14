@@ -33,6 +33,7 @@ require __DIR__.'/staff/housekeeping.php';
 require __DIR__.'/staff/stay-view.php';
 require __DIR__.'/staff/guests.php';
 require __DIR__.'/staff/night-audit.php';
+require __DIR__.'/staff/onboarding.php';
 require __DIR__.'/staff/owner-statements.php';
 require __DIR__.'/staff/owners.php';
 require __DIR__.'/staff/property-costs.php';

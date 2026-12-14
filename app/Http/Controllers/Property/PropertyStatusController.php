@@ -7,8 +7,10 @@ namespace App\Http\Controllers\Property;
 use App\Data\Property\CurrentPropertyData;
 use App\Enums\Property\PropertyStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\EnsurePropertyAccess;
 use App\Models\Property\Property;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -28,7 +30,7 @@ final class PropertyStatusController extends Controller
         ]);
     }
 
-    public function notLive(Property $property): Response|RedirectResponse
+    public function notLive(Request $request, Property $property): Response|RedirectResponse
     {
         if ($property->status === PropertyStatus::Live) {
             return to_route('property.dashboard', ['property' => $property->code]);
@@ -36,6 +38,8 @@ final class PropertyStatusController extends Controller
 
         return Inertia::render('property/not-live', [
             'property' => CurrentPropertyData::fromProperty($property),
+            'onboardingUrl' => $request->attributes->getBoolean(EnsurePropertyAccess::ONBOARDING_OWNER)
+                ? route('property.onboarding.show', $property, absolute: false) : null,
         ]);
     }
 }
