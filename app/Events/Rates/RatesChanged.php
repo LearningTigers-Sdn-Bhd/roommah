@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\Events\Rates;
 
 use App\Models\Rates\RatePlan;
-use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
 
 /**
  * Prices or selling restrictions of a rate plan changed for a date range (Y-m-d, inclusive).
- * Dispatched after commit so rolled-back writes never notify listeners.
+ * Dispatched inside the writing transaction so a listener can add its outbox row to the same transaction: a rollback
+ * leaves no outbox change.
  */
-final class RatesChanged implements ShouldDispatchAfterCommit
+final class RatesChanged
 {
     use Dispatchable;
 

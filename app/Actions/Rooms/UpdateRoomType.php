@@ -6,6 +6,7 @@ namespace App\Actions\Rooms;
 
 use App\Enums\Rooms\SellUnit;
 use App\Events\Rooms\RoomTypeRateScopeChanged;
+use App\Events\Rooms\RoomTypeStructureChanged;
 use App\Exceptions\ActionRefused;
 use App\Models\Rooms\RoomType;
 use App\Models\User;
@@ -25,10 +26,11 @@ final class UpdateRoomType
     public function __invoke(User $actor, RoomType $roomType, array $attributes): bool
     {
         $sellUnitChanged = false;
+        $structureChanged = false;
 
         try {
-            $saved = DB::transaction(function () use ($actor, $roomType, $attributes, &$sellUnitChanged): bool {
-                return $this->save($actor, $roomType, $attributes, $sellUnitChanged);
+            $saved = DB::transaction(function () use ($actor, $roomType, $attributes, &$sellUnitChanged, &$structureChanged): bool {
+                return $this->save($actor, $roomType, $attributes, $sellUnitChanged, $structureChanged);
             });
         } catch (QueryException $exception) {
             if ($exception->getCode() !== '23505') {
@@ -44,13 +46,17 @@ final class UpdateRoomType
             RoomTypeRateScopeChanged::dispatch($roomType->refresh());
         }
 
+        if ($structureChanged) {
+            RoomTypeStructureChanged::dispatch($roomType->property_id);
+        }
+
         return $saved;
     }
 
     /**
      * @param  array<string, mixed>  $attributes
      */
-    private function save(User $actor, RoomType $roomType, array $attributes, bool &$sellUnitChanged): bool
+    private function save(User $actor, RoomType $roomType, array $attributes, bool &$sellUnitChanged, bool &$structureChanged): bool
     {
         $roomType = RoomType::query()->lockForUpdate()->findOrFail($roomType->id);
         $roomType->loadMissing('property');
@@ -90,6 +96,7 @@ final class UpdateRoomType
         }
 
         $sellUnitChanged = array_key_exists('sell_unit', $changes);
+        $structureChanged = array_intersect(array_keys($changes), ['name', 'description', 'max_adults', 'max_children', 'base_occupancy', 'sell_unit']) !== [];
         $roomType->save();
 
         activity()

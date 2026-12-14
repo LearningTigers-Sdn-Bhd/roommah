@@ -6,6 +6,7 @@ namespace App\Actions\Rates;
 
 use App\Enums\Rates\PricingBasis;
 use App\Enums\Rates\RateDerivation;
+use App\Events\Rates\RatePlanStructureChanged;
 use App\Events\Rates\RatesChanged;
 use App\Exceptions\ActionRefused;
 use App\Models\Platform\Activity;
@@ -112,6 +113,8 @@ final class SaveRatePlanDerivation
                 $locked->id,
             );
 
+            RatePlanStructureChanged::dispatch($locked->property_id);
+
             return true;
         });
     }
@@ -149,6 +152,8 @@ final class SaveRatePlanDerivation
             null,
             $ratePlan->id,
         );
+
+        RatePlanStructureChanged::dispatch($ratePlan->property_id);
 
         return true;
     }

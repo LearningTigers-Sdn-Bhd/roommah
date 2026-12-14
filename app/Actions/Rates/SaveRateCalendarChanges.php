@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Rates;
 
 use App\Data\Rates\RateRestrictionsData;
+use App\Events\Rates\RatesChanged;
 use App\Exceptions\ActionRefused;
 use App\Models\Property\Property;
 use App\Models\Rates\RatePlan;
@@ -32,6 +33,11 @@ final class SaveRateCalendarChanges
                 ->get()
                 ->keyBy('id');
 
+            $events = [];
+            $collect = static function (RatesChanged $event) use (&$events): void {
+                $events[] = $event;
+            };
+
             foreach ($changes as $change) {
                 $plan = $plans->get($change['rate_plan_id']);
 
@@ -57,7 +63,12 @@ final class SaveRateCalendarChanges
                     $change['date'],
                     [['room_type_id' => $change['room_type_id'], 'days' => $days]],
                     $change['restrictions'],
+                    $collect,
                 );
+            }
+
+            foreach ($events as $event) {
+                event($event);
             }
 
             return count($changes);

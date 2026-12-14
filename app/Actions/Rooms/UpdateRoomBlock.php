@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Rooms;
 
 use App\Enums\Rooms\RoomBlockReason;
+use App\Events\Rooms\RoomInventoryChanged;
 use App\Exceptions\ActionRefused;
 use App\Models\Property\Property;
 use App\Models\Rooms\Room;
@@ -92,6 +93,9 @@ final class UpdateRoomBlock
             throw ActionRefused::because($this->conflicts->message($room, $block->bed, $clash), 'room_block_overlap');
         }
 
+        $oldStart = $block->starts_on->toDateString();
+        $oldEnd = $block->ends_on->toDateString();
+
         $block->fill([
             'reason' => $this->reason($attributes['reason'] ?? null),
             'starts_on' => $start->toDateString(),
@@ -106,6 +110,11 @@ final class UpdateRoomBlock
         }
 
         $block->save();
+
+        if ($oldStart !== $start->toDateString() || $oldEnd !== $end->toDateString()) {
+            event(new RoomInventoryChanged($property->id, $oldStart, $oldEnd, $room->room_type_id));
+            event(new RoomInventoryChanged($property->id, $start->toDateString(), $end->toDateString(), $room->room_type_id));
+        }
 
         activity()
             ->performedOn($block)

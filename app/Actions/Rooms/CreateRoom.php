@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Actions\Rooms;
 
 use App\Enums\Rooms\HousekeepingStatus;
+use App\Events\Rooms\RoomInventoryChanged;
 use App\Exceptions\ActionRefused;
 use App\Models\Property\Property;
 use App\Models\Rooms\Room;
 use App\Models\Rooms\RoomType;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
@@ -50,6 +52,9 @@ final class CreateRoom
                     ->withProperties(['property_id' => $property->id, 'number' => $room->number])
                     ->tap(fn ($activity) => $activity->property_id = $property->id)
                     ->log('Room created');
+
+                $today = CarbonImmutable::today($property->settings->time_zone ?? config('app.timezone'));
+                event(new RoomInventoryChanged($property->id, $today->toDateString(), $today->addDays(499)->toDateString(), $room->room_type_id));
 
                 return $room;
             });

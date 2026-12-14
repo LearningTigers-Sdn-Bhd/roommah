@@ -33,6 +33,8 @@ final class SyncChannelStructure
         private ChannelStructurePreview $preview,
         private ChannelStructureRequest $request,
         private ChannelManagerDriver $driver,
+        private QueueChannelFullSync $queueFullSync,
+        private QueueChannelPairRefresh $queuePairRefresh,
     ) {}
 
     /**
@@ -78,12 +80,16 @@ final class SyncChannelStructure
                 $onProgress,
             );
         } catch (ChannelStructureSyncFailed $failure) {
-            $this->save($admin, $property, $failure->partial, ChannelPropertyStatus::Error, $failure->getMessage(), $this->request->sellModes($structure));
+            $this->save($admin, $property, $failure->partial, ChannelPropertyStatus::Error, $failure->getMessage(), $this->request->sellModes($structure), $firstSync);
 
             return ChannelActionResult::failed($failure->getMessage());
         }
 
-        $this->save($admin, $property, $result, ChannelPropertyStatus::Synced, null, $this->request->sellModes($structure));
+        $channelProperty = $this->save($admin, $property, $result, ChannelPropertyStatus::Synced, null, $this->request->sellModes($structure), $firstSync);
+
+        if ($firstSync && $channelProperty !== null) {
+            ($this->queueFullSync)($channelProperty);
+        }
 
         return ChannelActionResult::ok(__(':rooms room types and :plans rate plans sent to Channex.', [
             'rooms' => $structure->roomTypeCount(),
@@ -97,13 +103,15 @@ final class SyncChannelStructure
      * @param  array{property_id: string|null, room_types: array<int, array{id: string, rate_plans: array<int, string>}>}  $result
      * @param  array<string, ChannelSellMode>  $sellModes
      */
-    private function save(?User $admin, Property $property, array $result, ChannelPropertyStatus $status, ?string $error, array $sellModes): void
+    private function save(?User $admin, Property $property, array $result, ChannelPropertyStatus $status, ?string $error, array $sellModes, bool $firstSync): ?ChannelProperty
     {
         if ($result['property_id'] === null) {
-            return;
+            return null;
         }
 
-        DB::transaction(function () use ($admin, $property, $result, $status, $error, $sellModes): void {
+        $changedPairs = [];
+
+        $channelProperty = DB::transaction(function () use ($admin, $property, $result, $status, $error, $sellModes, $firstSync, &$changedPairs): ChannelProperty {
             $channelProperty = ChannelProperty::query()->updateOrCreate(
                 ['property_id' => $property->id],
                 [
@@ -122,10 +130,14 @@ final class SyncChannelStructure
                 );
 
                 foreach ($roomType['rate_plans'] as $ratePlanId => $externalId) {
-                    ChannelRatePlanMapping::query()->updateOrCreate(
+                    $mapping = ChannelRatePlanMapping::query()->updateOrCreate(
                         ['channel_property_id' => $channelProperty->id, 'rate_plan_id' => $ratePlanId, 'room_type_id' => $roomTypeId],
                         ['external_rate_plan_id' => $externalId, 'sell_mode' => $sellModes["{$roomTypeId}:{$ratePlanId}"] ?? ChannelSellMode::PerRoom],
                     );
+
+                    if (! $firstSync && ($mapping->wasRecentlyCreated || $mapping->wasChanged(['sell_mode', 'external_rate_plan_id']))) {
+                        $changedPairs[] = [$roomTypeId, $ratePlanId];
+                    }
                 }
             }
 
@@ -137,6 +149,14 @@ final class SyncChannelStructure
                 ->event($synced ? 'channel.structure_synced' : 'channel.structure_sync_failed')
                 ->withProperties(['property_id' => $property->id, 'room_types' => count($result['room_types']), 'error' => $error])
                 ->log($synced ? 'Structure synced to Channex' : 'Structure sync to Channex failed');
+
+            return $channelProperty;
         });
+
+        if ($changedPairs !== []) {
+            ($this->queuePairRefresh)($channelProperty, $changedPairs);
+        }
+
+        return $channelProperty;
     }
 }

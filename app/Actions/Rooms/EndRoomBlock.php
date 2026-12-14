@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Rooms;
 
 use App\Enums\Rooms\HousekeepingStatus;
+use App\Events\Rooms\RoomInventoryChanged;
 use App\Exceptions\ActionRefused;
 use App\Models\Property\Property;
 use App\Models\Rooms\Room;
@@ -95,6 +96,9 @@ final class EndRoomBlock
                 ])
                 ->tap(static fn ($activity) => $activity->property_id = $property->id)
                 ->log('Room block ended');
+
+            $firstNight = $block->starts_on->gt($today) ? $block->starts_on->toDateString() : $today->toDateString();
+            event(new RoomInventoryChanged($property->id, $firstNight, $block->ends_on->toDateString(), $room->room_type_id));
         });
     }
 }

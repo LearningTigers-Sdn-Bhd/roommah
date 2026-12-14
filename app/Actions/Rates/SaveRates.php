@@ -14,6 +14,7 @@ use App\Models\Rooms\RoomType;
 use App\Models\User;
 use App\Services\Rates\DailyRateChanges;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -37,10 +38,11 @@ final class SaveRates
         string $to,
         array $roomTypes,
         RateRestrictionsData $restrictions = new RateRestrictionsData,
+        ?Closure $collectEvents = null,
     ): int {
         $columns = $restrictions->columns();
 
-        return DB::transaction(function () use ($actor, $ratePlan, $from, $to, $roomTypes, $columns): int {
+        return DB::transaction(function () use ($actor, $ratePlan, $from, $to, $roomTypes, $columns, $collectEvents): int {
             $locked = RatePlan::query()->lockForUpdate()->findOrFail($ratePlan->id);
             $first = Date::parse($from)->startOfDay();
             $last = Date::parse($to)->startOfDay();
@@ -66,6 +68,7 @@ final class SaveRates
                 $hours,
                 $locked->day_use_min_hours,
                 $locked->day_use_max_hours,
+                $collectEvents,
             );
 
             if ($written > 0) {

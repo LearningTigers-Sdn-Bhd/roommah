@@ -9,11 +9,13 @@ use App\Data\FrontDesk\CheckOutCollectData;
 use App\Data\FrontDesk\CheckOutDamageData;
 use App\Enums\Reservations\StayType;
 use App\Events\FrontDesk\StayDatesChanged;
+use App\Events\Reservations\ReservationChanged;
 use App\Models\Platform\Activity;
 use App\Models\Reservations\ReservationUnit;
 use App\Models\User;
 use App\Services\FrontDesk\CheckOutAsDayUseQuote;
 use App\Services\FrontDesk\UnpostedAddOnsAfter;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
@@ -88,6 +90,14 @@ final class CheckOutAsDayUse
                 if ($result->isRefused()) {
                     throw new UnitStayRefused($result);
                 }
+
+                event(new ReservationChanged(
+                    $locked->property_id,
+                    $oldArrival,
+                    CarbonImmutable::parse($oldDeparture)->subDay()->toDateString(),
+                    $locked->room_type_id,
+                    $locked->rate_plan_id,
+                ));
 
                 StayDatesChanged::dispatch(
                     $locked->property_id,

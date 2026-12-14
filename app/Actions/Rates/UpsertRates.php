@@ -9,6 +9,7 @@ use App\Models\Rates\Rate;
 use App\Models\Rates\RateHourPrice;
 use App\Models\Rates\RateOccupancyPrice;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Support\Collection;
 
 final class UpsertRates
@@ -28,6 +29,7 @@ final class UpsertRates
         array $hours = [],
         ?int $minHours = null,
         ?int $maxHours = null,
+        ?Closure $collectEvents = null,
     ): int {
         if ($rows === []) {
             return 0;
@@ -67,7 +69,13 @@ final class UpsertRates
         }
 
         foreach ($datesByRoomType as $roomTypeId => $dates) {
-            RatesChanged::dispatch($propertyId, min($dates), max($dates), $roomTypeId, $ratePlanId);
+            $event = new RatesChanged($propertyId, min($dates), max($dates), $roomTypeId, $ratePlanId);
+
+            if ($collectEvents !== null) {
+                $collectEvents($event);
+            } else {
+                event($event);
+            }
         }
 
         return count($rows);

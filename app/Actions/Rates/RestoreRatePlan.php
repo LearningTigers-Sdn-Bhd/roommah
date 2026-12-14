@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Rates;
 
+use App\Events\Rates\RatePlanStructureChanged;
 use App\Exceptions\ActionRefused;
 use App\Models\Platform\Activity;
 use App\Models\Property\Property;
@@ -79,6 +80,8 @@ final class RestoreRatePlan
                         $activity->property_id = $locked->property_id;
                     })
                     ->log('Rate plan restored');
+
+                RatePlanStructureChanged::dispatch($locked->property_id);
             });
         } catch (QueryException $exception) {
             if ($exception->getCode() !== '23505') {
