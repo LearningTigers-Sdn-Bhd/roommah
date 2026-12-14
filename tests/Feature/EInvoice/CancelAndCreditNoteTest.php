@@ -6,11 +6,16 @@ use App\Actions\EInvoice\CancelEInvoice;
 use App\Actions\EInvoice\IssueEInvoiceCreditNote;
 use App\Actions\EInvoice\RefreshEInvoiceStatus;
 use App\Actions\EInvoice\SubmitFolioEInvoice;
+use App\Data\EInvoice\EInvoiceLine;
+use App\Data\EInvoice\EInvoiceTax;
 use App\Enums\EInvoice\EInvoiceStatus;
+use App\Enums\EInvoice\EInvoiceType;
 use App\Exceptions\ActionRefused;
 use App\Integrations\MyInvois\FakeMyInvoisGateway;
 use App\Models\EInvoice\EInvoiceSubmission;
 use App\Models\EInvoice\PropertyEInvoiceSetting;
+use App\Services\EInvoice\EInvoiceDocumentBuilder;
+use App\Services\EInvoice\SupplierDetails;
 use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Http;
@@ -76,10 +81,52 @@ it('lets credit notes take off no more than what is left on the e-invoice', func
     expect(fn () => $issue($manager, $property, $valid->id, BigDecimal::of('0.01'), false))->toThrow(ActionRefused::class);
 });
 
-it('refuses a credit note on a stay with tax until the SST split is built', function (): void {
-    [$property, $manager, $valid] = validEInvoice();
-    $valid->update(['tax_amount' => '80.00']);
+/** Gives the e-invoice the lines LHDN received: each is [amount, SST at 8% or null, tourism tax or null]. */
+function withTaxedLines(EInvoiceSubmission $valid, array $lines): void
+{
+    $supplier = app(SupplierDetails::class)->from(PropertyEInvoiceSetting::query()->where('property_id', $valid->property_id)->firstOrFail());
+    $built = app(EInvoiceDocumentBuilder::class)->build('X', EInvoiceType::Invoice, now(), $supplier, (array) $valid->buyer_snapshot, array_map(
+        static fn (array $line): EInvoiceLine => new EInvoiceLine('Room', BigDecimal::of($line[0]), array_values(array_filter([
+            $line[1] === null ? null : new EInvoiceTax('02', BigDecimal::of('8'), BigDecimal::of($line[0]), BigDecimal::of($line[1])),
+            $line[2] === null ? null : new EInvoiceTax('03', null, BigDecimal::of($line[0]), BigDecimal::of($line[2])),
+        ]))),
+        $lines,
+    ));
+    $snapshot = $valid->document_snapshot;
+    $snapshot['Invoice'][0]['InvoiceLine'] = $built['payload']['Invoice'][0]['InvoiceLine'];
+    $valid->update(['document_snapshot' => $snapshot, 'total_amount' => (string) $built['total'], 'tax_amount' => (string) $built['tax']]);
+}
 
-    expect(fn () => app(IssueEInvoiceCreditNote::class)($manager, $property, $valid->id, BigDecimal::of('10.00'), false))
-        ->toThrow(ActionRefused::class, 'tax');
+it('credits a stay with tax: SST comes off in proportion, tourism tax only with the whole amount', function (): void {
+    [$property, $manager, $valid] = validEInvoice();
+    withTaxedLines($valid, [['1000.00', '80.00', '10.00']]);
+    $issue = app(IssueEInvoiceCreditNote::class);
+
+    $part = $issue($manager, $property, $valid->id, BigDecimal::of('540.00'), false);
+    $subtotal = $part->document_snapshot['Invoice'][0]['InvoiceLine'][0]['TaxTotal'][0]['TaxSubtotal'][0];
+    expect($part->total_amount)->toBe('540.00')
+        ->and($part->tax_amount)->toBe('40.00')
+        ->and($subtotal['TaxCategory'][0]['ID'][0]['_'])->toBe('02')
+        ->and($subtotal['TaxCategory'][0]['Percent'][0]['_'])->toEqual(8);
+
+    expect(fn () => $issue($manager, $property, $valid->id, BigDecimal::of('541.00'), false))
+        ->toThrow(ActionRefused::class, 'at most RM 540.00. Tourism tax and other levies come off only when you credit the whole RM 550.00');
+
+    $whole = $issue($manager, $property, $valid->id, BigDecimal::of('550.00'), true);
+    expect($whole->total_amount)->toBe('550.00')
+        ->and($whole->tax_amount)->toBe('50.00');
+    expect(fn () => $issue($manager, $property, $valid->id, BigDecimal::of('0.01'), false))->toThrow(ActionRefused::class, 'RM 0.00');
+});
+
+it('splits a part credit over taxed and untaxed charges so the parts add up to the sen', function (): void {
+    [$property, $manager, $valid] = validEInvoice();
+    withTaxedLines($valid, [['333.33', '26.67', null], ['100.00', null, null]]);
+
+    $note = app(IssueEInvoiceCreditNote::class)($manager, $property, $valid->id, BigDecimal::of('100.00'), false);
+    $lines = $note->document_snapshot['Invoice'][0]['InvoiceLine'];
+
+    expect($note->total_amount)->toBe('100.00')
+        ->and($note->tax_amount)->toBe('5.80')
+        ->and($lines[0]['LineExtensionAmount'][0]['_'])->toEqual(72.46)
+        ->and($lines[1]['LineExtensionAmount'][0]['_'])->toEqual(21.74);
 });
