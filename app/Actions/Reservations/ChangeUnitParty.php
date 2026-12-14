@@ -8,6 +8,7 @@ use App\Exceptions\ActionRefused;
 use App\Models\Platform\Activity;
 use App\Models\Reservations\ReservationUnit;
 use App\Models\User;
+use App\Services\Reservations\StayExtras;
 use App\Services\Reservations\UnitPartyChangePreview;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +18,10 @@ use Illuminate\Support\Facades\DB;
  */
 final class ChangeUnitParty
 {
-    public function __construct(private UnitPartyChangePreview $preview) {}
+    public function __construct(
+        private UnitPartyChangePreview $preview,
+        private StayExtras $stayExtras,
+    ) {}
 
     /**
      * @param  list<int>  $childAges
@@ -65,6 +69,8 @@ final class ChangeUnitParty
                     'amount' => (string) $row['price']->net()->getAmount(),
                 ])->save();
             }
+
+            $this->stayExtras->partyChanged($actor, $locked);
 
             activity()
                 ->performedOn($locked->reservation)

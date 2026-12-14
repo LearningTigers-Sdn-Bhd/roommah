@@ -113,7 +113,7 @@ Route::prefix('admin')
         require __DIR__.'/admin/onboarding.php';
         require __DIR__.'/admin/partners.php';
         require __DIR__.'/admin/channels.php';
-        require __DIR__.'/admin/meals.php';
+        require __DIR__.'/admin/hotel-extras.php';
         require __DIR__.'/admin/ota-channels.php';
         require __DIR__.'/admin/owners.php';
         require __DIR__.'/admin/commission-bookings.php';

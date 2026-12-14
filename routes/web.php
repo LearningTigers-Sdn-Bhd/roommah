@@ -35,6 +35,7 @@ require __DIR__.'/staff/guest-requests.php';
 require __DIR__.'/staff/housekeeping.php';
 require __DIR__.'/staff/meals.php';
 require __DIR__.'/staff/stay-view.php';
+require __DIR__.'/staff/transportation.php';
 require __DIR__.'/staff/guests.php';
 require __DIR__.'/staff/night-audit.php';
 require __DIR__.'/staff/onboarding.php';

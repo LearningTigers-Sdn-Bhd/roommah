@@ -37,6 +37,9 @@ Add a row when you choose something another agent must know. Never edit an old r
 | D-030 | 2026-12-14 | Admin booking search takes exact booking references and opens the support entry point. It exposes no guest details. | An admin can find the property without bypassing owner consent or support auditing. |
 | D-031 | 2026-12-14 | A go-live opening date may be at most 7 days before today at the property | Owner's decision. Each backdated day needs night audit, and older history belongs to import, not the live ledger |
 
+| D-026 | 2026-12-14 | Transportation stores its enabled modes under a single property flag. | Boat and road share routes, fares, vehicles and crew; either mode can be disabled without deleting its data. |
+| D-027 | 2026-12-14 | Reservation extras that must roll back with a stay edit use a synchronous hook owned by Reservations. | An after-commit listener cannot undo a stay edit if an extra refuses the change. |
+
 | D-AI-01 | 2026-12-14 | Use session-bound JSON chat on the existing lobby and stay pages; send the last four text turns only. Staff handover happens on a guest's explicit request, not from a model tool. | Keeps write authority with the guest and keeps provider conversation storage off. |
 
 | D-AI-02 | 2026-12-14 | Quote links expire after 30 minutes and prefill checkout on the published booking microsite. A guest selects an offer before the app issues the link. | Reuses existing checkout and rechecks the live price; the model cannot issue links or hold rooms. |

@@ -12,6 +12,7 @@ use App\Http\Middleware\EnsureCityLedgerScope;
 use App\Http\Middleware\EnsureMealsAreActive;
 use App\Http\Middleware\EnsurePropertyAccess;
 use App\Http\Middleware\EnsurePropertyIsLive;
+use App\Http\Middleware\EnsureTransportationIsActive;
 use App\Http\Middleware\EnsureUnitOwnerAccess;
 use App\Http\Middleware\EnsureUnitOwnersAreActive;
 use App\Http\Middleware\HandleAppearance;
@@ -68,6 +69,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'beds' => EnsureBedsAreActive::class,
             'channels' => EnsureChannelManagerIsActive::class,
             'meals' => EnsureMealsAreActive::class,
+            'transportation' => EnsureTransportationIsActive::class,
             'unit-owners' => EnsureUnitOwnersAreActive::class,
             'unit-owner' => EnsureUnitOwnerAccess::class,
             'property.access' => EnsurePropertyAccess::class,

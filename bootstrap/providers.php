@@ -15,6 +15,7 @@ use App\Providers\OwnersServiceProvider;
 use App\Providers\RateLimitingServiceProvider;
 use App\Providers\ReportServiceProvider;
 use App\Providers\StayOperationsServiceProvider;
+use App\Providers\TransportationServiceProvider;
 use App\Providers\TypeScriptTransformerServiceProvider;
 
 return [
@@ -33,5 +34,6 @@ return [
     RateLimitingServiceProvider::class,
     ReportServiceProvider::class,
     StayOperationsServiceProvider::class,
+    TransportationServiceProvider::class,
     TypeScriptTransformerServiceProvider::class,
 ];
