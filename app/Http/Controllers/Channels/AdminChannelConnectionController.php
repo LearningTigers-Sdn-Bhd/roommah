@@ -12,7 +12,6 @@ use App\Http\Requests\Channels\StoreChannelConnectionRequest;
 use App\Integrations\Channex\ChannexRequestFailed;
 use App\Integrations\Channex\ChannexRetryLater;
 use App\Models\Channels\ChannelConnection;
-use App\Models\Channels\ChannelProperty;
 use App\Models\Channels\OtaChannel;
 use App\Models\Property\Property;
 use App\Models\User;
@@ -48,7 +47,7 @@ final class AdminChannelConnectionController extends Controller
             return to_route('admin.properties.channels.show', ['property' => $property->code]);
         }
 
-        if (! ChannelProperty::query()->where('property_id', $property->id)->exists()) {
+        if ($this->access->forProperty($property) === null) {
             Toast::error(__('Sync the property to Channex first.'));
 
             return to_route('admin.properties.channels.show', ['property' => $property->code]);
@@ -89,7 +88,7 @@ final class AdminChannelConnectionController extends Controller
     ): RedirectResponse {
         /** @var User $actor */
         $actor = $request->user();
-        $channelProperty = ChannelProperty::query()->where('property_id', $property->id)->first();
+        $channelProperty = $this->access->forProperty($property);
 
         if ($channelProperty === null) {
             Toast::error(__('Sync the property to Channex first.'));

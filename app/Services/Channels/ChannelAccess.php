@@ -7,6 +7,7 @@ namespace App\Services\Channels;
 use App\Models\Channels\ChannelAlert;
 use App\Models\Channels\ChannelBookingRevision;
 use App\Models\Channels\ChannelConnection;
+use App\Models\Channels\ChannelProperty;
 use App\Models\Channels\ChannelRatePlanMapping;
 use App\Models\Channels\ChannelRoomTypeMapping;
 use App\Models\Property\Property;
@@ -16,6 +17,21 @@ use App\Models\Property\Property;
  */
 final class ChannelAccess
 {
+    public function forProperty(Property $property): ?ChannelProperty
+    {
+        $channel = ChannelProperty::query()->where('property_id', $property->id)->first();
+
+        return $channel?->setRelation('property', $property);
+    }
+
+    public function forWebhook(string $externalPropertyId): ?ChannelProperty
+    {
+        return ChannelProperty::query()
+            ->with('property')
+            ->where('external_property_id', $externalPropertyId)
+            ->first();
+    }
+
     public function connection(Property $property, ChannelConnection $connection): void
     {
         abort_unless(

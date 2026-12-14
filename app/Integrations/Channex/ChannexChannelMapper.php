@@ -24,9 +24,7 @@ final class ChannexChannelMapper
         $values = [];
 
         foreach ($params as $name => $param) {
-            if (in_array($param['type'] ?? null, ['hidden', 'password'], true)
-                || str_contains(strtolower((string) $name), 'password')
-                || str_contains(strtolower((string) $name), 'secret')) {
+            if (! ChannexPayload::allowsSetting($name, $param)) {
                 continue;
             }
 

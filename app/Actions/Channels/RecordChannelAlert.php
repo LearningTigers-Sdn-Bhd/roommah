@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Channels;
 
 use App\Enums\Channels\ChannelAlertEvent;
+use App\Integrations\Channex\ChannexPayload;
 use App\Models\Channels\ChannelAlert;
 use App\Models\Channels\ChannelProperty;
 
@@ -42,7 +43,7 @@ final class RecordChannelAlert
             'event' => $event,
             'external_booking_id' => is_string($bookingId) ? $bookingId : null,
             'revision_id' => $revisionId,
-            'payload' => $payload,
+            'payload' => ChannexPayload::forStorage($payload),
         ]);
     }
 }

@@ -8,13 +8,13 @@ use App\Actions\Channels\CreateOtaChannel;
 use App\Actions\Channels\ReorderOtaChannels;
 use App\Actions\Channels\SetOtaChannelActive;
 use App\Actions\Channels\UpdateOtaChannel;
-use App\Data\Channels\OtaChannelData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Channels\OtaChannelRequest;
 use App\Http\Requests\Channels\ReorderOtaChannelsRequest;
 use App\Http\Requests\Channels\SetOtaChannelActiveRequest;
 use App\Models\Channels\OtaChannel;
 use App\Models\User;
+use App\Services\Channels\ChannelOverview;
 use App\Support\Toast;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -25,15 +25,10 @@ use Inertia\Response;
  */
 final class AdminOtaChannelController extends Controller
 {
-    public function index(): Response
+    public function index(ChannelOverview $overview): Response
     {
         return Inertia::render('admin/channels/index', [
-            'channels' => OtaChannel::query()
-                ->ordered()
-                ->get()
-                ->map(OtaChannelData::fromModel(...))
-                ->values()
-                ->all(),
+            'channels' => $overview->catalogue(),
         ]);
     }
 

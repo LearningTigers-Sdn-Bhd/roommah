@@ -8,9 +8,9 @@ use App\Actions\Channels\QueueChannelFullSync;
 use App\Actions\Channels\StartChannelStructureSync;
 use App\Data\Channels\ChannelPreviewRowData;
 use App\Http\Controllers\Controller;
-use App\Models\Channels\ChannelProperty;
 use App\Models\Property\Property;
 use App\Models\User;
+use App\Services\Channels\ChannelAccess;
 use App\Services\Channels\ChannelActionResult;
 use App\Services\Channels\ChannelCertificationChecklist;
 use App\Services\Channels\ChannelOverview;
@@ -65,11 +65,11 @@ final class AdminChannelController extends Controller
         return to_route('admin.properties.channels.show', ['property' => $property->code]);
     }
 
-    public function fullRefresh(Request $request, Property $property, QueueChannelFullSync $queueFullSync): RedirectResponse
+    public function fullRefresh(Request $request, Property $property, ChannelAccess $access, QueueChannelFullSync $queueFullSync): RedirectResponse
     {
         /** @var User $actor */
         $actor = $request->user();
-        $channelProperty = ChannelProperty::query()->where('property_id', $property->id)->with('property')->first();
+        $channelProperty = $access->forProperty($property);
 
         $result = $channelProperty === null
             ? ChannelActionResult::failed(__('Sync the structure to Channex first.'))

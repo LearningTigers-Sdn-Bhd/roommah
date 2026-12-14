@@ -62,7 +62,7 @@ function revisionEnvelope(string $revisionId, string $bookingId, string $status,
     ];
 }
 
-test('pull orders revisions oldest first, acknowledges after save, and ignores duplicates', function () {
+test('pull orders revisions oldest first, acknowledges after save, and ignores duplicates', function (string $createdAt) {
     OtaChannel::factory()->create(['code' => 'agoda', 'name' => 'Agoda', 'channex_code' => 'Agoda']);
     OtaChannel::factory()->create(['code' => 'other', 'name' => 'Other', 'channex_code' => null, 'is_other' => true]);
 
@@ -90,7 +90,7 @@ test('pull orders revisions oldest first, acknowledges after save, and ignores d
                         'amount' => '360.00',
                     ]],
                 ]),
-                revisionEnvelope('rev-1', 'bk-100', 'new', '2026-12-14T10:00:00Z', 'rt-'.$roomType->id, $pair->external_rate_plan_id),
+                revisionEnvelope('rev-1', 'bk-100', 'new', $createdAt, 'rt-'.$roomType->id, $pair->external_rate_plan_id),
             ],
         ]),
         'https://channex.test/api/v1/booking_revisions/*/ack' => Http::response(['meta' => ['message' => 'ok']]),
@@ -98,10 +98,12 @@ test('pull orders revisions oldest first, acknowledges after save, and ignores d
 
     expect(app(PullChannelRevisions::class)($channelProperty))->toBeNull();
 
+    expect(ChannelBookingRevision::query()->whereNotNull('acknowledged_at')->count())->toBe(2);
+
     // Pull again with same rev-1 -> duplicate ignored, not re-applied.
     Http::fake([
         'https://channex.test/api/v1/booking_revisions/feed*' => Http::response([
-            'data' => [revisionEnvelope('rev-1', 'bk-100', 'new', '2026-12-14T10:00:00Z', 'rt-'.$roomType->id, $pair->external_rate_plan_id)],
+            'data' => [revisionEnvelope('rev-1', 'bk-100', 'new', $createdAt, 'rt-'.$roomType->id, $pair->external_rate_plan_id)],
         ]),
     ]);
 
@@ -114,9 +116,12 @@ test('pull orders revisions oldest first, acknowledges after save, and ignores d
     $rev1 = ChannelBookingRevision::query()->where('revision_id', 'rev-1')->firstOrFail();
     $rev2 = ChannelBookingRevision::query()->where('revision_id', 'rev-2')->firstOrFail();
     expect($rev1->kind)->toBe(RevisionKind::New)
+        ->and($rev1->superseded)->toBeFalse()
+        ->and($rev1->reservation_id)->toBe($rev2->reservation_id)
         ->and($rev2->kind)->toBe(RevisionKind::Modified)
-        ->and($rev2->reservation->units()->firstOrFail()->nights()->count())->toBe(3);
-});
+        ->and($rev2->reservation->units()->firstOrFail()->nights()->count())->toBe(3)
+        ->and($rev1->inserted_at->utc()->format('H:i'))->toBe('10:00');
+})->with(['UTC' => '2026-12-14T10:00:00Z', 'offset' => '2026-12-14T18:00:00+08:00']);
 
 test('pull returns retry delay when rate limited and command dispatches pulls only for synced properties', function () {
     $syncedProperty = PropertyTestHelper::createProperty();

@@ -40,6 +40,7 @@ final class ChannelRevisionMapper
             throw new ChannelRevisionRefused(__('The booking has no rooms.'));
         }
 
+        $roomTypeIds = $channelProperty->roomTypeMappings()->pluck('room_type_id', 'external_room_type_id');
         $mappings = ChannelRatePlanMapping::query()
             ->where('channel_property_id', $channelProperty->id)
             ->whereIn('external_rate_plan_id', array_values(array_filter(array_column($rooms, 'rate_plan_id'))))
@@ -47,7 +48,7 @@ final class ChannelRevisionMapper
             ->get()
             ->keyBy('external_rate_plan_id');
 
-        return array_map(function (array $room, int $index) use ($mappings, $fallbacks, $channelName): NewUnitData {
+        return array_map(function (array $room, int $index) use ($mappings, $roomTypeIds, $fallbacks, $channelName): NewUnitData {
             if (empty($room['room_type_id'])) {
                 throw new ChannelRevisionRefused(__('Room :number is not mapped to a room type on the channel.', ['number' => $index + 1]));
             }
@@ -76,6 +77,10 @@ final class ChannelRevisionMapper
             $infants = max(0, (int) ($occupancy['infants'] ?? 0));
             $ages = array_values(array_map('intval', is_array($occupancy['ages'] ?? null) ? $occupancy['ages'] : []));
             $childAges = [...(count($ages) === $children ? $ages : array_fill(0, $children, 5)), ...array_fill(0, $infants, 0)];
+            if ($roomTypeIds->get((string) $room['room_type_id']) !== $mapping->room_type_id) {
+                throw new ChannelRevisionRefused(__('Room :number does not match the mapped rate plan.', ['number' => $index + 1]));
+            }
+
             $isBed = $mapping->roomType->sell_unit === SellUnit::Bed;
 
             return new NewUnitData(

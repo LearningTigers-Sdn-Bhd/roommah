@@ -11,7 +11,7 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
  * A plan occupancy an OTA line can map to: one option per rate plan and room type pair.
  */
 #[TypeScript]
-final class ChannelEstatellOptionData extends Data
+final class ChannelRatePlanOptionData extends Data
 {
     /**
      * @param  list<int>  $occupancies

@@ -9,7 +9,7 @@ use App\Enums\Channels\ChannelAlertEvent;
 use App\Features\ChannelManager;
 use App\Http\Controllers\Controller;
 use App\Jobs\Channels\PullChannelRevisionsJob;
-use App\Models\Channels\ChannelProperty;
+use App\Services\Channels\ChannelAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Laravel\Pennant\Feature;
@@ -20,20 +20,17 @@ use Laravel\Pennant\Feature;
  */
 final class ChannexWebhookController extends Controller
 {
-    public function __invoke(Request $request, RecordChannelAlert $recordChannelAlert): JsonResponse
+    public function __invoke(Request $request, ChannelAccess $access, RecordChannelAlert $recordChannelAlert): JsonResponse
     {
-        $event = $request->input('event');
-        $payload = $request->input('payload');
-        $externalPropertyId = $request->input('property_id');
+        $event = $request->json('event');
+        $payload = $request->json('payload');
+        $externalPropertyId = $request->json('property_id');
 
         if (! is_string($event) || ! is_string($externalPropertyId) || $externalPropertyId === '') {
             return response()->json(['ok' => true]);
         }
 
-        $channelProperty = ChannelProperty::query()
-            ->with('property')
-            ->where('external_property_id', $externalPropertyId)
-            ->first();
+        $channelProperty = $access->forWebhook($externalPropertyId);
 
         if ($channelProperty === null || ! Feature::for($channelProperty->property)->active(ChannelManager::class)) {
             return response()->json(['ok' => true]);

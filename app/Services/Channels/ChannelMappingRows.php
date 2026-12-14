@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Channels;
 
-use App\Data\Channels\ChannelEstatellOptionData;
 use App\Data\Channels\ChannelMapRowData;
+use App\Data\Channels\ChannelRatePlanOptionData;
 use App\Enums\Channels\ChannelSellMode;
 use App\Models\Channels\ChannelConnection;
 use App\Models\Channels\ChannelOtaMapping;
@@ -55,7 +55,7 @@ final class ChannelMappingRows
                         'rateCode' => $rateCode,
                         'rateTitle' => (string) ($rate['title'] ?? __('Rate')),
                         'occupancy' => $occupancy,
-                        'estatell' => $existing !== null
+                        'ratePlanMappingId' => $existing !== null
                             ? (string) $existing->channel_rate_plan_mapping_id
                             : ($hasSaved ? null : $this->suggest($choices, $room['title'] ?? '', $rate['title'] ?? '', $occupancy)),
                         'isPrimary' => $existing !== null && (bool) $existing->is_primary,
@@ -71,12 +71,12 @@ final class ChannelMappingRows
     /**
      * Every plan occupancy an OTA line can take.
      *
-     * @return list<ChannelEstatellOptionData>
+     * @return list<ChannelRatePlanOptionData>
      */
     public function options(ChannelConnection $connection): array
     {
         return array_map(
-            static fn (array $choice): ChannelEstatellOptionData => new ChannelEstatellOptionData(
+            static fn (array $choice): ChannelRatePlanOptionData => new ChannelRatePlanOptionData(
                 $choice['value'],
                 $choice['roomTypeId'],
                 $choice['roomType'],
@@ -145,7 +145,7 @@ final class ChannelMappingRows
         $primaryOf = [];
 
         foreach ($rows as $row) {
-            if ($row['estatell'] !== null && $row['isPrimary']) {
+            if ($row['ratePlanMappingId'] !== null && $row['isPrimary']) {
                 $primaryOf["{$row['roomCode']}|{$row['rateCode']}"] = true;
             }
         }
@@ -153,7 +153,7 @@ final class ChannelMappingRows
         foreach ($rows as $index => $row) {
             $group = "{$row['roomCode']}|{$row['rateCode']}";
 
-            if ($row['estatell'] !== null && ! isset($primaryOf[$group])) {
+            if ($row['ratePlanMappingId'] !== null && ! isset($primaryOf[$group])) {
                 $primaryOf[$group] = true;
                 $rows[$index]['isPrimary'] = true;
             }
@@ -166,7 +166,7 @@ final class ChannelMappingRows
             rateCode: $row['rateCode'],
             rateTitle: $row['rateTitle'],
             occupancy: $row['occupancy'],
-            estatell: $row['estatell'],
+            ratePlanMappingId: $row['ratePlanMappingId'],
             isPrimary: $row['isPrimary'],
             rateType: $row['rateType'],
         ), $rows);

@@ -20,7 +20,7 @@ final class ChannelMapRowData extends Data
         public string $rateCode,
         public string $rateTitle,
         public ?int $occupancy,
-        public ?string $estatell,
+        public ?string $ratePlanMappingId,
         public bool $isPrimary,
         public ?string $rateType,
     ) {}

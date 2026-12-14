@@ -117,7 +117,7 @@ final class ChannelCapability
         $pricingPlan = $ratePlan->loadMissing('parent')->parent ?? $ratePlan;
 
         return $pricingPlan->pricing_basis === PricingBasis::PerRoom
-            ? number_format((float) ($pricingPlan->extra_child_amount ?? 0), 2, '.', '')
+            ? (string) BigDecimal::of($pricingPlan->extra_child_amount ?? '0')->toScale(2)
             : '0.00';
     }
 

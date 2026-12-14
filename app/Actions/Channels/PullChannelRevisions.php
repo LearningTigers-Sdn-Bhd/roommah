@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Channels;
 
 use App\Features\ChannelManager;
+use App\Integrations\Channex\ChannexPayload;
 use App\Integrations\Channex\ChannexRequestFailed;
 use App\Integrations\Channex\ChannexRetryLater;
 use App\Models\Channels\ChannelProperty;
@@ -41,26 +42,12 @@ final class PullChannelRevisions
             return self::FAILURE_RETRY_SECONDS;
         }
 
-        usort($revisions, static function (array $left, array $right): int {
-            $leftTime = (string) ($left['inserted_at'] ?? $left['created_at'] ?? '');
-            $rightTime = (string) ($right['inserted_at'] ?? $right['created_at'] ?? '');
+        // Sort by instant, even when the feed mixes UTC and local offsets. Undated entries go last.
+        $ordered = collect($revisions)->sortBy(
+            static fn (array $revision): string => ChannexPayload::insertedAt($revision)?->format('Y-m-d H:i:s.u') ?? 'undated',
+        );
 
-            if ($leftTime === $rightTime) {
-                return 0;
-            }
-
-            if ($leftTime === '') {
-                return 1;
-            }
-
-            if ($rightTime === '') {
-                return -1;
-            }
-
-            return strcmp($leftTime, $rightTime);
-        });
-
-        foreach ($revisions as $revision) {
+        foreach ($ordered as $revision) {
             $stored = ($this->storeChannelRevision)($channelProperty, $revision);
 
             if ($stored !== null) {

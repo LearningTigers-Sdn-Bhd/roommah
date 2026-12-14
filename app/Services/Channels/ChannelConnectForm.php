@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Channels;
 
 use App\Data\Channels\ChannelConnectFieldData;
+use App\Integrations\Channex\ChannexPayload;
 use App\Models\Channels\ChannelConnection;
 
 /**
@@ -21,9 +22,7 @@ final class ChannelConnectForm
     {
         $params = array_filter(
             $adapter['params'] ?? [],
-            static fn (array $param, string|int $name): bool => ! in_array($param['type'] ?? null, ['hidden', 'password'], true)
-                && ! str_contains(strtolower((string) $name), 'password')
-                && ! str_contains(strtolower((string) $name), 'secret'),
+            static fn (array $param, string|int $name): bool => ChannexPayload::allowsSetting($name, $param),
             ARRAY_FILTER_USE_BOTH,
         );
         uasort($params, static fn (array $a, array $b): int => ($a['position'] ?? 0) <=> ($b['position'] ?? 0));

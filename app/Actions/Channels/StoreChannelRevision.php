@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace App\Actions\Channels;
 
 use App\Enums\Channels\RevisionKind;
+use App\Integrations\Channex\ChannexPayload;
 use App\Models\Channels\ChannelBookingRevision;
 use App\Models\Channels\ChannelConnection;
 use App\Models\Channels\ChannelProperty;
-use Carbon\CarbonImmutable;
-use Throwable;
 
 /**
  * Persists one revision from the Channex feed. Duplicate `revision_id` rows return the existing row unchanged.
@@ -22,9 +21,14 @@ final class StoreChannelRevision
      */
     public function __invoke(ChannelProperty $channelProperty, array $revision): ?ChannelBookingRevision
     {
-        $kind = RevisionKind::tryFrom((string) ($revision['status'] ?? ''));
+        $kind = is_string($revision['status'] ?? null) ? RevisionKind::tryFrom($revision['status']) : null;
+        $id = $revision['id'] ?? null;
+        $bookingId = $revision['booking_id'] ?? null;
 
-        if ($kind === null || blank($revision['id'] ?? null) || blank($revision['booking_id'] ?? null)) {
+        if ($kind === null
+            || ! is_string($id) || blank($id) || strlen($id) > 40
+            || ! is_string($bookingId) || blank($bookingId) || strlen($bookingId) > 40
+            || ($revision['property_id'] ?? $channelProperty->external_property_id) !== $channelProperty->external_property_id) {
             return null;
         }
 
@@ -35,29 +39,20 @@ final class StoreChannelRevision
                 ->value('id')
             : null;
 
-        return ChannelBookingRevision::query()->firstOrCreate(
-            ['revision_id' => (string) $revision['id']],
+        $stored = ChannelBookingRevision::query()->firstOrCreate(
+            ['revision_id' => $id],
             [
                 'channel_property_id' => $channelProperty->id,
                 'channel_connection_id' => $connectionId,
-                'external_booking_id' => (string) $revision['booking_id'],
+                'external_booking_id' => $bookingId,
                 'kind' => $kind,
-                'inserted_at' => $this->parseInsertedAt($revision['inserted_at'] ?? $revision['created_at'] ?? null),
-                'payload' => $revision,
+                'inserted_at' => ChannexPayload::insertedAt($revision),
+                'payload' => ChannexPayload::forStorage($revision),
             ],
         );
-    }
 
-    private function parseInsertedAt(mixed $value): ?CarbonImmutable
-    {
-        if (! is_string($value) || trim($value) === '') {
-            return null;
-        }
-
-        try {
-            return CarbonImmutable::parse($value);
-        } catch (Throwable) {
-            return null;
-        }
+        return $stored->channel_property_id === $channelProperty->id && $stored->external_booking_id === $bookingId
+            ? $stored
+            : null;
     }
 }

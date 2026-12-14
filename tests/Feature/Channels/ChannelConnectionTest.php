@@ -24,6 +24,7 @@ use App\Models\Rooms\Room;
 use App\Models\Rooms\RoomType;
 use App\Models\User;
 use App\Services\Channels\ChannelCapability;
+use App\Services\Channels\ChannelMappingRows;
 use App\Services\Channels\ChannelStructurePreview;
 use App\Services\Channels\ChannelSyncProgress;
 use Illuminate\Http\Client\Request;
@@ -257,6 +258,18 @@ test('a mapping line from another channel property is refused, and a valid line 
     expect($saved->ok)->toBeTrue($saved->message)
         ->and($connection->refresh()->status)->toBe(ChannelConnectionStatus::Mapped)
         ->and($connection->otaMappings()->count())->toBe(1);
+
+    $rows = app(ChannelMappingRows::class)->forConnection($connection, [
+        ['id' => 'room', 'rates' => [['id' => 'rate', 'occupancies' => [2]]]],
+    ]);
+    expect($rows[0]->toArray())->toHaveKey('ratePlanMappingId', (string) $mapping->id);
+});
+
+test('channel child fees preserve the exact per-room decimal amount', function (): void {
+    [, , $plan] = ChannelTestHelper::sellableProperty();
+    $plan->update(['extra_child_amount' => '15.09']);
+
+    expect(app(ChannelCapability::class)->childFee($plan->refresh()))->toBe('15.09');
 });
 
 test('the plan for unmapped OTA rates must be a plan of this property that is on the channel manager', function () {

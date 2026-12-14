@@ -94,3 +94,15 @@ test('channex webhook drops unknown or disabled properties with 200 and rejects 
     $this->postJson(route('webhooks.channex'), json_decode($disabledBody, true), signChannexWebhook($disabledBody))
         ->assertUnauthorized();
 });
+
+test('unsigned query parameters cannot supply missing Channex webhook data', function (): void {
+    config(['services.channex.webhook_secret' => 'wh-secret-primary']);
+    $property = PropertyTestHelper::createProperty();
+    Feature::for($property)->activate(ChannelManager::class);
+    $channel = ChannelTestHelper::synced($property);
+    Queue::fake();
+
+    $this->postJson(route('webhooks.channex', ['event' => 'booking', 'property_id' => $channel->external_property_id]), [], signChannexWebhook('[]'))->assertOk();
+
+    Queue::assertNotPushed(PullChannelRevisionsJob::class);
+});

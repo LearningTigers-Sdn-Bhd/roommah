@@ -9,6 +9,7 @@ use App\Data\Channels\ChannelOtaRowData;
 use App\Data\Channels\ChannelRevisionData;
 use App\Data\Channels\ChannelStatusData;
 use App\Data\Channels\ChannelSyncedRoomTypeData;
+use App\Data\Channels\OtaChannelData;
 use App\Enums\Channels\ChannelConnectionStatus;
 use App\Enums\Channels\ChannelPropertyStatus;
 use App\Models\Channels\ChannelAlert;
@@ -27,6 +28,16 @@ use App\Models\Property\Property;
 final class ChannelOverview
 {
     public function __construct(private ChannelSyncProgress $progress) {}
+
+    /** @return list<OtaChannelData> */
+    public function catalogue(): array
+    {
+        return array_values(OtaChannel::query()
+            ->ordered()
+            ->get()
+            ->map(OtaChannelData::fromModel(...))
+            ->all());
+    }
 
     public function status(Property $property): ChannelStatusData
     {

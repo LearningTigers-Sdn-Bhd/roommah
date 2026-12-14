@@ -131,7 +131,14 @@ final class ApplyChannelBookingRevision
             ->latest('id')
             ->value('reservation_id');
 
-        return $reservationId === null ? null : Reservation::query()->whereKey($reservationId)->first();
+        if ($reservationId === null) {
+            return null;
+        }
+
+        return Reservation::query()
+            ->where('property_id', $revision->channelProperty->property_id)
+            ->whereKey($reservationId)
+            ->first() ?? throw new ChannelRevisionRefused(__('The linked reservation is unavailable for this property.'));
     }
 
     /**
