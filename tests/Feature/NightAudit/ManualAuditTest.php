@@ -153,6 +153,21 @@ test('audit settings use existing authorized settings and enum and time validati
     $this->assertDatabaseHas('property_settings', [...$fields, 'property_id' => $property->id]);
 });
 
+test('a manual run is refused while a run is already queued for the property', function (): void {
+    AuditSnapshotProbe::bind();
+    Queue::fake([RunNightAuditJob::class]);
+    $ctx = FrontDeskTestHelper::setupProperty();
+    $owner = PropertyTestHelper::addStaff($ctx['property']);
+    $this->travelTo(CarbonImmutable::parse('2026-06-11 03:00', 'Asia/Kuala_Lumpur'));
+    RunNightAuditJob::dispatch($ctx['property']->id, $ctx['businessDate']->id, AuditTrigger::Scheduled);
+
+    $this->actingAs($owner)->postJson(auditUri($ctx['property'], '/run'), [
+        'business_date_id' => $ctx['businessDate']->id, 'force' => true, 'reason' => 'Blockers checked by the manager',
+    ])->assertConflict()->assertJsonPath('error.code', 'already_running');
+    Queue::assertPushed(RunNightAuditJob::class, 1);
+    Queue::assertPushed(RunNightAuditJob::class, fn (RunNightAuditJob $job): bool => $job->trigger === AuditTrigger::Scheduled);
+});
+
 test('progress and exception links conceal foreign and invalid identifiers', function (): void {
     $ctx = FrontDeskTestHelper::setupProperty();
     $other = FrontDeskTestHelper::setupProperty();

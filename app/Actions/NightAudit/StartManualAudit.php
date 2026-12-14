@@ -15,6 +15,10 @@ use App\Models\User;
 use App\Services\BusinessDates\CurrentBusinessDate;
 use App\Services\NightAudit\AuditGate;
 use App\Services\NightAudit\AuditLock;
+use Illuminate\Bus\UniqueLock;
+use Illuminate\Contracts\Bus\Dispatcher;
+use Illuminate\Contracts\Cache\Repository as Cache;
+use Throwable;
 
 final class StartManualAudit
 {
@@ -22,7 +26,8 @@ final class StartManualAudit
         private AuditGate $gate,
         private CurrentBusinessDate $current,
         private AuditLock $lock,
-        private ?AuditSnapshot $snapshot = null,
+        private Cache $cache,
+        private Dispatcher $bus,
     ) {}
 
     public function __invoke(Property $property, User $actor, int $dateId, bool $force, ?string $reason, ?int $resumeAttempt): void
@@ -45,11 +50,25 @@ final class StartManualAudit
             $this->checkResume($property->id, $dateId, $resumeAttempt);
         }
 
-        if ($this->snapshot === null) {
-            throw ActionRefused::because(__('Night audit cannot start until the statistics writer is available.'), 'audit_unavailable', 503);
+        $this->queue(new RunNightAuditJob($property->id, $dateId, AuditTrigger::Manual, $actor->id, $force, $force ? trim((string) $reason) : null, $resumeAttempt));
+    }
+
+    /** A queued run for this property would make Laravel skip the job silently, so refuse instead. */
+    private function queue(RunNightAuditJob $job): void
+    {
+        $lock = new UniqueLock($this->cache);
+
+        if (! $lock->acquire($job)) {
+            throw ActionRefused::because(__('A night audit is already queued for this property. Refresh the audit panel.'), 'already_running', 409);
         }
 
-        RunNightAuditJob::dispatch($property->id, $dateId, AuditTrigger::Manual, $actor->id, $force, $force ? trim((string) $reason) : null, $resumeAttempt)->afterCommit();
+        try {
+            $this->bus->dispatch($job->afterCommit());
+        } catch (Throwable $error) {
+            $lock->release($job);
+
+            throw $error;
+        }
     }
 
     private function checkResume(int $propertyId, int $dateId, ?int $attempt): void
