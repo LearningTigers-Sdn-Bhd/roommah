@@ -8,4 +8,5 @@ enum AiPlace: string
 {
     case Lobby = 'lobby';
     case Stay = 'stay';
+    case Api = 'api';
 }

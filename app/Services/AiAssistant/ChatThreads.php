@@ -7,7 +7,6 @@ namespace App\Services\AiAssistant;
 use App\Ai\AssistantContext;
 use App\Data\AiAssistant\ChatThreadData;
 use App\Data\AiAssistant\ChatTurnData;
-use App\Enums\AiAssistant\AiPlace;
 use App\Models\AiAssistant\AiThread;
 use App\Models\AiAssistant\AiTurn;
 use App\Models\Property\Property;
@@ -25,12 +24,7 @@ final class ChatThreads
         }
 
         return AiThread::query()->where('property_id', $context->propertyId)->where('owner_hash', $owner)
-            ->where('place', self::place($context))->where('reservation_unit_id', $context->stayId)->findOrFail($id);
-    }
-
-    public static function place(AssistantContext $context): AiPlace
-    {
-        return $context->stayId === null ? AiPlace::Lobby : AiPlace::Stay;
+            ->where('place', $context->place)->where('reservation_unit_id', $context->stayId)->findOrFail($id);
     }
 
     /** @return Builder<AiTurn> */
@@ -44,7 +38,7 @@ final class ChatThreads
     {
         $turns = [];
         if ($thread !== null) {
-            foreach ($this->turns($thread)->latest('id')->limit(50)->get()->reverse() as $turn) {
+            foreach ($this->turns($thread)->where('created_at', '>', AiUsage::retentionCutoff())->latest('id')->limit(50)->get()->reverse() as $turn) {
                 $turns[] = ChatTurnData::forTurn($turn);
             }
         }

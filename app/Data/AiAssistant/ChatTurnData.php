@@ -11,10 +11,10 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 #[TypeScript]
 final class ChatTurnData extends Data
 {
-    public function __construct(public int $id, public ?string $message, public ?string $reply, public string $at) {}
+    public function __construct(public int $id, public ?string $message, public ?string $reply, public string $at, public string $outcome) {}
 
     public static function forTurn(AiTurn $turn): self
     {
-        return new self($turn->id, $turn->guest_text, $turn->reply, $turn->created_at->toIso8601String());
+        return new self($turn->id, $turn->guest_text, $turn->reply, $turn->created_at->toIso8601String(), $turn->outcome->value);
     }
 }

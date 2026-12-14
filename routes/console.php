@@ -7,11 +7,13 @@ use App\Console\Commands\DispatchChannelRevisionPulls;
 use App\Console\Commands\PruneMailEventsCommand;
 use App\Console\Commands\PruneNotificationsCommand;
 use App\Console\Commands\PruneSignInEventsCommand;
+use App\Console\Commands\PurgeAssistantTextCommand;
 use App\Console\Commands\PurgeExpiredIdentityScansCommand;
 use App\Console\Commands\SendAgentPaymentRemindersCommand;
 use Illuminate\Support\Facades\Schedule;
 
 Schedule::command(PurgeExpiredIdentityScansCommand::class)->dailyAt('03:30')->onOneServer()->name('purge-expired-identity-scans');
+Schedule::command(PurgeAssistantTextCommand::class)->dailyAt('03:35')->withoutOverlapping()->onOneServer();
 Schedule::command(PruneSignInEventsCommand::class)->dailyAt('03:40')->onOneServer();
 Schedule::command(PruneMailEventsCommand::class)->dailyAt('03:45')->onOneServer();
 Schedule::command(PruneNotificationsCommand::class)->dailyAt('04:00')->onOneServer();

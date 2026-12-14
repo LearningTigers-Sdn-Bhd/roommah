@@ -20,7 +20,7 @@ final class NotifyChatEscalated implements ShouldQueue
     {
         $property = Property::query()->find($event->propertyId);
         if ($property !== null) {
-            Notification::send($this->recipients->forPermission($property, PermissionEnum::FrontDeskView), new ChatEscalatedNotification($event->propertyId, $event->threadId));
+            Notification::send($this->recipients->forPermission($property, PermissionEnum::FrontDeskView), new ChatEscalatedNotification($property, $event->threadId));
         }
     }
 }

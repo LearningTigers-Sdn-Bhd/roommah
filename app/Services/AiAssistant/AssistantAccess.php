@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Services\AiAssistant;
 
 use App\Ai\AssistantContext;
+use App\Enums\AiAssistant\AiPlace;
 use App\Enums\AiAssistant\AiScope;
 use App\Enums\Property\PropertyStatus;
 use App\Features\AiAssistant;
+use App\Models\AiAssistant\AiConnection;
 use App\Models\AiAssistant\PropertyAiCredential;
 use App\Models\AiAssistant\PropertyAiScope;
 use App\Models\Property\Property;
@@ -25,11 +27,19 @@ final class AssistantAccess
     public function check(AssistantContext $context, ?AiScope $capability = null): ?array
     {
         $property = Property::query()->whereKey($context->propertyId)->where('status', PropertyStatus::Live)->first();
+        $place = $context->place === AiPlace::Api ? AiScope::Api : AiScope::Concierge;
         if ($property === null || ! Feature::for($property)->active(AiAssistant::class)
-            || ! $this->scopeEnabled($property, AiScope::Concierge)
+            || ! $this->scopeEnabled($property, $place)
             || ($capability !== null && ! $this->scopeEnabled($property, $capability))
             || ! PropertyAiCredential::query()->where('property_id', $property->id)->exists()) {
             return null;
+        }
+
+        if ($context->place === AiPlace::Api) {
+            $active = AiConnection::query()->where('property_id', $property->id)->whereKey($context->connectionId)
+                ->whereNull('revoked_at')->exists();
+
+            return $active ? ['property' => $property, 'stay' => null] : null;
         }
 
         if ($context->grantId === null) {
@@ -44,6 +54,6 @@ final class AssistantAccess
     public function scopeEnabled(Property $property, AiScope $scope): bool
     {
         return PropertyAiScope::query()->where('property_id', $property->id)->where('scope', $scope)
-            ->where('allowed', true)->where('enabled', true)->exists();
+            ->where('allowed', true)->when($scope !== AiScope::Api, static fn ($query) => $query->where('enabled', true))->exists();
     }
 }

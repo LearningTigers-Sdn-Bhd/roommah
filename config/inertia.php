@@ -2,6 +2,10 @@
 
 return [
 
+    'devtools' => [
+        'except' => ['p/*/settings/ai-assistant*', 'p/*/ai-chats*', 'admin/properties/*/ai-assistant*'],
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Server Side Rendering

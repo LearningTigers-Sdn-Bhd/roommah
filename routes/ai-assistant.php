@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\Staff\PermissionEnum;
+use App\Http\Controllers\AiAssistant\AssistantSettingsController;
 use App\Http\Controllers\AiAssistant\GuestChatController;
 use App\Http\Controllers\AiAssistant\GuestQuoteController;
 use App\Http\Controllers\AiAssistant\StaffChatController;
@@ -32,4 +33,20 @@ Route::prefix('p/{property:code}/ai-chats')->name('ai-assistant.inbox.')
         Route::get('/', 'index')->name('index');
         Route::get('{thread}', 'show')->whereUuid('thread')->name('show');
         Route::post('{thread}/resolve', 'resolve')->whereUuid('thread')->name('resolve');
+    });
+
+Route::prefix('p/{property:code}/settings/ai-assistant')->name('ai-assistant.settings.')
+    ->middleware(['auth', 'property.access', 'can:settings.manage', 'cache.headers:private;no_store'])
+    ->controller(AssistantSettingsController::class)->group(function (): void {
+        Route::get('/', 'show')->name('show');
+        Route::get('usage', 'usage')->name('usage');
+        Route::put('/', 'hotel')->name('update');
+    });
+
+Route::prefix('admin/properties/{property}/ai-assistant')->name('ai-assistant.admin.')
+    ->middleware(['auth', 'can:admin', 'admin.2fa'])->controller(AssistantSettingsController::class)
+    ->group(function (): void {
+        Route::get('/', 'show')->middleware('cache.headers:private;no_store')->name('show');
+        Route::put('/', 'admin')->name('settings');
+        Route::match(['post', 'delete'], 'connection', 'connection')->name('connection');
     });

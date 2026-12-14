@@ -4,21 +4,23 @@ declare(strict_types=1);
 
 namespace App\Notifications\AiAssistant;
 
-use Illuminate\Notifications\Notification;
+use App\Enums\Notifications\NotificationType;
+use App\Models\Property\Property;
+use App\Notifications\Notifications\PropertyNotification;
 
-final class ChatEscalatedNotification extends Notification
+final class ChatEscalatedNotification extends PropertyNotification
 {
-    public function __construct(private readonly int $propertyId, private readonly string $threadId) {}
+    private readonly string $path;
 
-    /** @return list<string> */
-    public function via(object $notifiable): array
+    public function __construct(Property $property, string $threadId)
     {
-        return ['database'];
+        parent::__construct(NotificationType::AiChatEscalated, $property->id);
+        $this->path = route('ai-assistant.inbox.index', ['property' => $property->code, 'thread' => $threadId], absolute: false);
     }
 
-    /** @return array<string, int|string> */
-    public function toArray(object $notifiable): array
+    /** @return array<string, string> */
+    public function toDatabase(object $notifiable): array
     {
-        return ['property_id' => $this->propertyId, 'thread_id' => $this->threadId, 'message' => __('A guest asked for the front desk in assistant chat.')];
+        return ['title' => __('Guest chat needs attention'), 'body' => __('A guest asked for the front desk.'), 'url' => $this->path];
     }
 }

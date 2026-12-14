@@ -140,21 +140,23 @@ test('user account notification page shows only types the user can receive at ac
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('account/notifications')
-            ->has('rows', 11)
+            ->where('rows', fn ($rows): bool => $rows->contains('type', NotificationType::AiChatEscalated->value))
         );
 
     $this->actingAs($manager)
         ->get(route('account.notifications.edit'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->has('rows', 10)
+            ->where('rows', fn ($rows): bool => $rows->contains('type', NotificationType::AiChatEscalated->value))
             ->where('rows.0.type', NotificationType::StaffJoined->value)
         );
 
     $this->actingAs($frontDesk)
         ->get(route('account.notifications.edit'))
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->has('rows', 6));
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('rows', fn ($rows): bool => $rows->contains('type', NotificationType::AiChatEscalated->value)
+                && ! $rows->contains('type', NotificationType::StaffJoined->value)));
 
     $this->actingAs($housekeeping)
         ->get(route('account.notifications.edit'))

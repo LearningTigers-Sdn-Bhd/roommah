@@ -1,5 +1,6 @@
 <?php
 
+use App\Providers\AiAssistantServiceProvider;
 use App\Providers\AppServiceProvider;
 use App\Providers\BookingEngineServiceProvider;
 use App\Providers\ChannelServiceProvider;
@@ -18,6 +19,7 @@ use App\Providers\TypeScriptTransformerServiceProvider;
 
 return [
     AppServiceProvider::class,
+    AiAssistantServiceProvider::class,
     BookingEngineServiceProvider::class,
     ChannelServiceProvider::class,
     DoorLockServiceProvider::class,

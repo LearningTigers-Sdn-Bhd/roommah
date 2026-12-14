@@ -35,6 +35,9 @@ Add a row when you choose something another agent must know. Never edit an old r
 
 | D-AI-02 | 2026-12-14 | Quote links expire after 30 minutes and prefill checkout on the published booking microsite. A guest selects an offer before the app issues the link. | Reuses existing checkout and rechecks the live price; the model cannot issue links or hold rooms. |
 
+| D-AI-03 | 2026-12-14 | Use one priced OpenAI model and a default USD 10 estimated monthly cap per property. Serialize turns across web and API; refuse new model calls once the spend reaches the cap. | Prevents concurrent turns from bypassing the budget. The turn that crosses the threshold is the last permitted call. |
+| D-AI-04 | 2026-12-14 | External chat uses a property bearer token and opaque Roommah thread IDs, not channel phone numbers or a contact directory. Keep only encrypted local conversation text for 90 days and preserve usage without text. | External clients keep their contact mapping; the assistant does not need guest identity. |
+
 ## Open questions for the owner
 
 | Question                                                                                                                                          | Needed by | Used until answered                                                                         |

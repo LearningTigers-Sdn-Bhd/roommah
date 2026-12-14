@@ -11,12 +11,11 @@ use App\Http\Middleware\RequireStayAccess;
 use App\Models\AiAssistant\AiTurn;
 use App\Models\AiAssistant\PropertyAiCredential;
 use App\Models\AiAssistant\PropertyAiScope;
+use App\Models\Notifications\PropertyDatabaseNotification;
 use App\Models\Property\Property;
 use App\Models\Reservations\ReservationUnit;
 use App\Models\SelfCheckIn\BookingPreCheckInToken;
-use App\Notifications\AiAssistant\ChatEscalatedNotification;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Pennant\Feature;
 use Tests\Support\PropertyTestHelper;
@@ -71,7 +70,6 @@ test('stay chat needs the existing stay session and cannot be recovered from the
 });
 
 test('guest handover notifies only the correct front desk once and staff can resolve it', function (): void {
-    Notification::fake();
     PropertyAssistant::fake()->preventStrayPrompts();
     $property = chatProperty();
     $other = chatProperty();
@@ -83,9 +81,9 @@ test('guest handover notifies only the correct front desk once and staff can res
         ->assertJsonPath('thread.waitingForStaff', true)->json('thread.id');
     $this->postJson($url, ['thread_id' => $thread, 'message' => 'Still waiting.', 'handover' => true])->assertCreated();
     PropertyAssistant::assertNeverPrompted();
-    Notification::assertSentToTimes($staff, ChatEscalatedNotification::class, 1);
-    Notification::assertNotSentTo($foreign, ChatEscalatedNotification::class);
-    Notification::assertNotSentTo($housekeeper, ChatEscalatedNotification::class);
+    $notice = PropertyDatabaseNotification::query()->where('property_id', $property->id)->where('type', 'ai_chat_escalated')->sole();
+    expect($notice->notifiable_id)->toBe($staff->id);
+    expect($notice->data['url'])->toBe(route('ai-assistant.inbox.index', ['property' => $property->code, 'thread' => $thread], absolute: false));
 
     $detail = route('ai-assistant.inbox.show', [$property, $thread]);
     $this->actingAs($housekeeper)->getJson($detail)->assertForbidden();

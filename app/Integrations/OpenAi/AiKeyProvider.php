@@ -25,6 +25,7 @@ final class AiKeyProvider
             'name' => 'openai-property-'.$property->id,
             'key' => $key,
             'store' => false,
+            'models' => ['text' => ['default' => (string) config('ai-assistant.model')]],
         ]);
     }
 }

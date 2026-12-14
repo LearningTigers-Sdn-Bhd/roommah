@@ -16,8 +16,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $id
  * @property int $property_id
  * @property string $openai_key
+ * @property int $monthly_cap_micros
  */
-#[Fillable(['openai_key'])]
+#[Fillable(['openai_key', 'monthly_cap_micros'])]
 #[Hidden(['openai_key'])]
 final class PropertyAiCredential extends Model
 {

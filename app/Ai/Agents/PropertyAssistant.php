@@ -86,8 +86,8 @@ final class PropertyAssistant implements Agent, HasProviderOptions, HasTools
      */
     protected function getProvidersAndModels(Lab|array|string|null $provider, ?string $model): array
     {
-        if ($provider !== null) {
-            throw new LogicException('The guest assistant uses only the property OpenAI provider.');
+        if ($provider !== null || $model !== null) {
+            throw new LogicException('The guest assistant uses only the configured property OpenAI model.');
         }
 
         $session = $this->access->check($this->context);

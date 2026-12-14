@@ -9,4 +9,5 @@ enum AiScope: string
     case Concierge = 'concierge';
     case StayDetails = 'stay_details';
     case RoomQuotes = 'room_quotes';
+    case Api = 'api';
 }
