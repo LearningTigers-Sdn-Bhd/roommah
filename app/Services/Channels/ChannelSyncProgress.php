@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Channels;
 
+use App\Actions\Channels\ScheduleChannelStructureSync;
 use App\Enums\Channels\ChannelSyncState;
 use Illuminate\Support\Facades\Cache;
 
@@ -48,6 +49,14 @@ final class ChannelSyncProgress
             'message' => $stored['message'] ?? null,
             'updated_at' => $updatedAt,
         ];
+    }
+
+    /**
+     * Whether staff changed the structure and an automatic sync is waiting to start.
+     */
+    public function isWaiting(int $propertyId): bool
+    {
+        return Cache::has(ScheduleChannelStructureSync::key($propertyId));
     }
 
     public function isActive(int $propertyId): bool

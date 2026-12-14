@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Actions\Rooms;
 
+use App\Events\Rooms\RoomInventoryChanged;
 use App\Exceptions\ActionRefused;
 use App\Models\Property\Property;
 use App\Models\Rooms\Room;
 use App\Models\Rooms\RoomType;
 use App\Models\User;
 use App\Services\Rooms\RoomTypeChangeGuard;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
@@ -41,7 +43,7 @@ final class UpdateRoom
     private function save(User $actor, Room $room, array $attributes): bool
     {
         // Property, room type, room, bed: the order every write in this module locks in.
-        Property::query()->lockForUpdate()->findOrFail($room->property_id);
+        $property = Property::query()->with('settings')->lockForUpdate()->findOrFail($room->property_id);
 
         $typeId = (int) ($attributes['room_type_id'] ?? $room->room_type_id);
         $roomType = ($this->lockRoomType)($typeId, $room->property_id);
@@ -65,6 +67,7 @@ final class UpdateRoom
             }
         }
 
+        $oldTypeId = $room->room_type_id;
         $room->fill($attributes);
         $changes = $room->getDirty();
 
@@ -73,6 +76,13 @@ final class UpdateRoom
         }
 
         $room->save();
+
+        if (array_key_exists('room_type_id', $changes)) {
+            $today = CarbonImmutable::today($property->settings->time_zone ?? config('app.timezone'));
+            $lastNight = $today->addDays(499)->toDateString();
+            event(new RoomInventoryChanged($property->id, $today->toDateString(), $lastNight, $oldTypeId));
+            event(new RoomInventoryChanged($property->id, $today->toDateString(), $lastNight, $room->room_type_id));
+        }
 
         activity()
             ->performedOn($room)

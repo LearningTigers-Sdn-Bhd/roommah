@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Rates;
 
+use App\Events\Rates\RatePlanStructureChanged;
 use App\Exceptions\ActionRefused;
 use App\Models\Platform\Activity;
 use App\Models\Property\Property;
@@ -110,6 +111,8 @@ final class SyncRatePlanRoomTypes
                     $activity->property_id = $locked->property_id;
                 })
                 ->log('Rate plan room types updated');
+
+            RatePlanStructureChanged::dispatch($locked->property_id);
 
             return true;
         });

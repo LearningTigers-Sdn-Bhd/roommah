@@ -6,6 +6,7 @@ namespace App\Actions\Rooms;
 
 use App\Enums\Rooms\HousekeepingStatus;
 use App\Enums\Rooms\SellUnit;
+use App\Events\Rooms\RoomInventoryChanged;
 use App\Exceptions\ActionRefused;
 use App\Models\Property\Property;
 use App\Models\Rooms\Bed;
@@ -13,6 +14,7 @@ use App\Models\Rooms\BedStatus;
 use App\Models\Rooms\Room;
 use App\Models\User;
 use App\Services\Rooms\BedLabelGenerator;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -129,6 +131,13 @@ final class GenerateBeds
             ])
             ->tap(static fn ($activity) => $activity->property_id = $property->id)
             ->log('Beds added');
+
+        $today = CarbonImmutable::today($property->settings->time_zone ?? config('app.timezone'));
+        $lastNight = $today->addDays(499)->toDateString();
+
+        foreach ($dormRooms->whereIn('id', $targetIds)->pluck('room_type_id')->unique() as $roomTypeId) {
+            event(new RoomInventoryChanged($property->id, $today->toDateString(), $lastNight, (int) $roomTypeId));
+        }
 
         return $created;
     }

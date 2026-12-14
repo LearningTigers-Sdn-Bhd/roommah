@@ -9,6 +9,7 @@ use App\Enums\Reservations\StayType;
 use App\Enums\Reservations\UnitStatus;
 use App\Enums\Rooms\SellUnit;
 use App\Events\FrontDesk\StayRoomChanged;
+use App\Events\Reservations\ReservationChanged;
 use App\Models\Platform\Activity;
 use App\Models\Reservations\ReservationUnit;
 use App\Models\Reservations\UnitNight;
@@ -95,6 +96,7 @@ final class MoveUnit
             }
 
             $changesType = $targetTypeId !== $locked->room_type_id;
+            $oldRoomTypeId = $locked->room_type_id;
 
             if ($changesType) {
                 if ($targetType->sell_unit !== $types[$locked->room_type_id]->sell_unit
@@ -135,6 +137,11 @@ final class MoveUnit
             if ($changesType) {
                 $locked->room_type_id = $targetTypeId;
                 $locked->save();
+
+                $firstNight = $locked->arrival_date->toDateString();
+                $lastNight = $locked->departure_date->subDay()->toDateString();
+                event(new ReservationChanged($locked->property_id, $firstNight, $lastNight, $oldRoomTypeId, $locked->rate_plan_id));
+                event(new ReservationChanged($locked->property_id, $firstNight, $lastNight, $targetTypeId, $locked->rate_plan_id));
             }
 
             activity()

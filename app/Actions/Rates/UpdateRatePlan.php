@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Rates;
 
 use App\Enums\Rates\Weekday;
+use App\Events\Rates\RatePlanStructureChanged;
 use App\Events\Rates\RatesChanged;
 use App\Exceptions\ActionRefused;
 use App\Models\Platform\Activity;
@@ -88,6 +89,10 @@ final class UpdateRatePlan
                     null,
                     $locked->id,
                 );
+
+                if (array_intersect($changedKeys, ['name', 'pricing_basis', 'extra_adult_amount', 'extra_child_amount', 'parent_rate_plan_id', 'day_use_min_hours', 'day_use_max_hours', 'day_use_from', 'day_use_until']) !== []) {
+                    RatePlanStructureChanged::dispatch($locked->property_id);
+                }
 
                 return true;
             });

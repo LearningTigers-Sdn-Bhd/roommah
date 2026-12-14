@@ -45,6 +45,7 @@ final class ChannelOverview
             syncDone: $progress['done'],
             syncTotal: $progress['total'],
             syncMessage: $progress['message'],
+            syncWaiting: $this->progress->isWaiting($property->id),
         );
     }
 

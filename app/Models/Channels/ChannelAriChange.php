@@ -30,9 +30,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $task_id
  * @property int $attempts
  * @property string|null $last_error
+ * @property string|null $batch_token
+ * @property CarbonImmutable|null $claimed_at
  * @property CarbonImmutable|null $created_at
  */
-#[Fillable(['channel_property_id', 'room_type_id', 'rate_plan_id', 'kind', 'date_from', 'date_to', 'sent_at', 'task_id', 'attempts', 'last_error'])]
+#[Fillable(['channel_property_id', 'room_type_id', 'rate_plan_id', 'kind', 'date_from', 'date_to', 'sent_at', 'task_id', 'attempts', 'last_error', 'batch_token', 'claimed_at'])]
 final class ChannelAriChange extends Model
 {
     /** @use HasFactory<ChannelAriChangeFactory> */
@@ -83,6 +85,7 @@ final class ChannelAriChange extends Model
             'date_to' => 'immutable_date',
             'sent_at' => 'immutable_datetime',
             'attempts' => 'integer',
+            'claimed_at' => 'immutable_datetime',
         ];
     }
 }

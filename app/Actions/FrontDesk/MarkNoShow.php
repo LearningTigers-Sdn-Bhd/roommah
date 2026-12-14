@@ -6,8 +6,10 @@ namespace App\Actions\FrontDesk;
 
 use App\Actions\Reservations\SyncReservationStatus;
 use App\Enums\Catalogues\SystemTransactionCode;
+use App\Enums\Reservations\StayType;
 use App\Enums\Reservations\UnitStatus;
 use App\Events\FrontDesk\StayNoShow;
+use App\Events\Reservations\ReservationChanged;
 use App\Models\Catalogues\RoomRevenuePolicy;
 use App\Models\Platform\Activity;
 use App\Models\Reservations\ReservationUnit;
@@ -154,6 +156,16 @@ final class MarkNoShow
             ->log('Unit marked as no-show');
 
         ($this->syncReservationStatus)($locked->reservation);
+
+        if ($locked->stay_type === StayType::Overnight) {
+            event(new ReservationChanged(
+                $locked->property_id,
+                $locked->arrival_date->toDateString(),
+                $locked->departure_date->subDay()->toDateString(),
+                $locked->room_type_id,
+                $locked->rate_plan_id,
+            ));
+        }
 
         StayNoShow::dispatch($locked->property_id, $locked->reservation_id, $locked->id);
     }

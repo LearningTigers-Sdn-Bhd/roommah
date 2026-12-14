@@ -28,5 +28,6 @@ final class ChannelStatusData extends Data
         public int $syncDone,
         public int $syncTotal,
         public ?string $syncMessage,
+        public bool $syncWaiting = false,
     ) {}
 }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Providers\AppServiceProvider;
+use App\Providers\ChannelServiceProvider;
 use App\Providers\FolioServiceProvider;
 use App\Providers\FortifyServiceProvider;
 use App\Providers\FrontDeskServiceProvider;
@@ -12,6 +13,7 @@ use App\Providers\TypeScriptTransformerServiceProvider;
 
 return [
     AppServiceProvider::class,
+    ChannelServiceProvider::class,
     FolioServiceProvider::class,
     FortifyServiceProvider::class,
     FrontDeskServiceProvider::class,

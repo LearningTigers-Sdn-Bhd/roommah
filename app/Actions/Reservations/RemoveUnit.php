@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Actions\Reservations;
 
+use App\Enums\Reservations\StayType;
 use App\Enums\Reservations\UnitStatus;
+use App\Events\Reservations\ReservationChanged;
 use App\Exceptions\ActionRefused;
 use App\Models\Folio\FolioLine;
 use App\Models\Platform\Activity;
@@ -68,7 +70,16 @@ final class RemoveUnit
             }
 
             $unitId = $locked->id;
+            $stayType = $locked->stay_type;
+            $firstNight = $locked->arrival_date->toDateString();
+            $lastNight = $locked->departure_date->subDay()->toDateString();
+            $roomTypeId = $locked->room_type_id;
+            $ratePlanId = $locked->rate_plan_id;
             $locked->delete();
+
+            if ($stayType === StayType::Overnight) {
+                event(new ReservationChanged($reservation->property_id, $firstNight, $lastNight, $roomTypeId, $ratePlanId));
+            }
 
             ($this->syncReservationStatus)($reservation);
             ($this->syncRoutingRules)($reservation);

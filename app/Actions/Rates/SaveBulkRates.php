@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Rates;
 
 use App\Data\Rates\RateRestrictionsData;
+use App\Events\Rates\RatesChanged;
 use App\Exceptions\ActionRefused;
 use App\Models\Property\Property;
 use App\Models\Rates\RatePlan;
@@ -39,6 +40,10 @@ final class SaveBulkRates
                 ->keyBy('id');
 
             $written = 0;
+            $events = [];
+            $collect = static function (RatesChanged $event) use (&$events): void {
+                $events[] = $event;
+            };
 
             foreach ($plans as $planInput) {
                 $ratePlan = $ratePlans->get($planInput['rate_plan_id']);
@@ -57,7 +62,12 @@ final class SaveBulkRates
                     $to,
                     $planInput['room_types'],
                     $restrictions,
+                    $collect,
                 );
+            }
+
+            foreach ($events as $event) {
+                event($event);
             }
 
             return $written;

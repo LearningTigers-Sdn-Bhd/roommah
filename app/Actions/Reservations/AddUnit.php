@@ -12,6 +12,7 @@ use App\Enums\Reservations\ReservationStatus;
 use App\Enums\Reservations\StayType;
 use App\Enums\Reservations\UnitStatus;
 use App\Enums\Rooms\SellUnit;
+use App\Events\Reservations\ReservationChanged;
 use App\Exceptions\ActionRefused;
 use App\Models\Catalogues\Discount;
 use App\Models\Platform\Activity;
@@ -206,6 +207,14 @@ final class AddUnit
             $this->log($actor, $reservation, $unit, $priced['restriction_override'], $priced['override_total'], $data->overrideReason);
             ($this->syncReservationStatus)($reservation);
             $routing = ($this->syncRoutingRules)($reservation);
+
+            event(new ReservationChanged(
+                $reservation->property_id,
+                $arrival->toDateString(),
+                $departure->subDay()->toDateString(),
+                $lockedRoomType->id,
+                $ratePlan->id,
+            ));
 
             return ReservationResult::created($reservation, $routing->unitsWithPostedRoomLines, $unit);
         };

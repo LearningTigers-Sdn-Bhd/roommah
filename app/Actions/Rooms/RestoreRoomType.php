@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Rooms;
 
 use App\Events\Rooms\RoomTypeRateScopeChanged;
+use App\Events\Rooms\RoomTypeStructureChanged;
 use App\Exceptions\ActionRefused;
 use App\Models\Property\Property;
 use App\Models\Rooms\RoomType;
@@ -72,5 +73,6 @@ final class RestoreRoomType
         }
 
         RoomTypeRateScopeChanged::dispatch($roomType->refresh());
+        RoomTypeStructureChanged::dispatch($property->id);
     }
 }

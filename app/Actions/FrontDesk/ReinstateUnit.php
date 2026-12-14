@@ -8,6 +8,7 @@ use App\Actions\Reservations\SyncReservationStatus;
 use App\Enums\Reservations\StayType;
 use App\Enums\Reservations\UnitStatus;
 use App\Events\FrontDesk\StayReinstated;
+use App\Events\Reservations\ReservationChanged;
 use App\Models\Platform\Activity;
 use App\Models\Reservations\ReservationUnit;
 use App\Models\Reservations\UnitNight;
@@ -129,6 +130,14 @@ final class ReinstateUnit
                 ->log('Unit reinstated');
 
             ($this->syncReservationStatus)($locked->reservation);
+
+            event(new ReservationChanged(
+                $locked->property_id,
+                $arrival->toDateString(),
+                $departure->subDay()->toDateString(),
+                $locked->room_type_id,
+                $locked->rate_plan_id,
+            ));
 
             StayReinstated::dispatch($locked->property_id, $locked->reservation_id, $locked->id);
 

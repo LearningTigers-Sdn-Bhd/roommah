@@ -8,6 +8,7 @@ use App\Actions\Reservations\SyncReservationStatus;
 use App\Enums\Reservations\UnitStatus;
 use App\Enums\Rooms\SellUnit;
 use App\Events\FrontDesk\StayDatesChanged;
+use App\Events\Reservations\ReservationChanged;
 use App\Models\Platform\Activity;
 use App\Models\Reservations\ReservationUnit;
 use App\Models\Reservations\UnitNight;
@@ -135,6 +136,21 @@ final class ChangeUnitDates
                     ->log('Unit dates changed');
 
                 ($this->syncReservationStatus)($locked->reservation);
+
+                event(new ReservationChanged(
+                    $locked->property_id,
+                    $oldArrival->toDateString(),
+                    $oldDeparture->subDay()->toDateString(),
+                    $locked->room_type_id,
+                    $locked->rate_plan_id,
+                ));
+                event(new ReservationChanged(
+                    $locked->property_id,
+                    $newArrival->toDateString(),
+                    $newDeparture->subDay()->toDateString(),
+                    $locked->room_type_id,
+                    $locked->rate_plan_id,
+                ));
 
                 StayDatesChanged::dispatch(
                     $locked->property_id,

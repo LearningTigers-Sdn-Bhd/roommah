@@ -6,6 +6,7 @@ namespace App\Actions\Rooms;
 
 use App\Enums\Rooms\SellUnit;
 use App\Events\Rooms\RoomTypeRateScopeChanged;
+use App\Events\Rooms\RoomTypeStructureChanged;
 use App\Exceptions\ActionRefused;
 use App\Models\Property\Property;
 use App\Models\Rooms\RoomType;
@@ -58,6 +59,7 @@ final class CreateRoomType
         }
 
         RoomTypeRateScopeChanged::dispatch($roomType);
+        RoomTypeStructureChanged::dispatch($roomType->property_id);
 
         return $roomType;
     }

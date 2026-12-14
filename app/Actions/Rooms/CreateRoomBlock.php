@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Rooms;
 
 use App\Enums\Rooms\RoomBlockReason;
+use App\Events\Rooms\RoomInventoryChanged;
 use App\Exceptions\ActionRefused;
 use App\Models\Property\Property;
 use App\Models\Rooms\Bed;
@@ -101,6 +102,8 @@ final class CreateRoomBlock
             ])
             ->tap(static fn ($activity) => $activity->property_id = $property->id)
             ->log('Room block created');
+
+        event(new RoomInventoryChanged($property->id, $start->toDateString(), $end->toDateString(), $room->room_type_id));
 
         return $block;
     }

@@ -6,6 +6,7 @@ namespace App\Actions\FrontDesk;
 
 use App\Enums\Catalogues\SystemTransactionCode;
 use App\Events\FrontDesk\StayDatesChanged;
+use App\Events\Reservations\ReservationChanged;
 use App\Models\Catalogues\RoomRevenuePolicy;
 use App\Models\Reservations\ReservationUnit;
 use App\Models\User;
@@ -108,6 +109,14 @@ final class ProcessEarlyDeparture
             }
 
             $unit->save();
+
+            event(new ReservationChanged(
+                $unit->property_id,
+                $departure->toDateString(),
+                CarbonImmutable::parse($previousDeparture)->subDay()->toDateString(),
+                $unit->room_type_id,
+                $unit->rate_plan_id,
+            ));
 
             StayDatesChanged::dispatch(
                 $unit->property_id,

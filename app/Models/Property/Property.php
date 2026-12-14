@@ -14,8 +14,6 @@ use App\Models\Catalogues\PropertyBankAccount;
 use App\Models\Catalogues\RoomRevenuePolicy;
 use App\Models\Catalogues\Tax;
 use App\Models\Catalogues\TransactionCode;
-use App\Models\Channels\ChannelConnection;
-use App\Models\Channels\ChannelProperty;
 use App\Models\Guests\Guest;
 use App\Models\Guests\Tag;
 use App\Models\Notifications\PropertyNotificationSetting;
@@ -249,18 +247,6 @@ final class Property extends Model implements HasMedia
     public function businessDates(): HasMany
     {
         return $this->hasMany(BusinessDate::class);
-    }
-
-    /** @return HasOne<ChannelProperty, $this> */
-    public function channelProperty(): HasOne
-    {
-        return $this->hasOne(ChannelProperty::class);
-    }
-
-    /** @return HasMany<ChannelConnection, $this> */
-    public function channelConnections(): HasMany
-    {
-        return $this->hasMany(ChannelConnection::class);
     }
 
     /** @return HasMany<RatePlan, $this> */

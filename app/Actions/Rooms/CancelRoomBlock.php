@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Rooms;
 
+use App\Events\Rooms\RoomInventoryChanged;
 use App\Exceptions\ActionRefused;
 use App\Models\Property\Property;
 use App\Models\Rooms\Room;
@@ -24,7 +25,7 @@ final class CancelRoomBlock
         DB::transaction(function () use ($property, $actor, $block): void {
             $property = Property::query()->lockForUpdate()->findOrFail($property->id);
 
-            Room::query()
+            $room = Room::query()
                 ->where('property_id', $property->id)
                 ->lockForUpdate()
                 ->findOrFail($block->room_id);
@@ -80,7 +81,11 @@ final class CancelRoomBlock
                 ->tap(static fn ($activity) => $activity->property_id = $property->id)
                 ->log('Room block cancelled');
 
+            $firstNight = $block->starts_on->toDateString();
+            $lastNight = $block->ends_on->toDateString();
             $block->delete();
+
+            event(new RoomInventoryChanged($property->id, $firstNight, $lastNight, $room->room_type_id));
         });
     }
 }

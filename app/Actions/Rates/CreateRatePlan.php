@@ -6,6 +6,7 @@ namespace App\Actions\Rates;
 
 use App\Enums\Catalogues\AgeBandPricing;
 use App\Enums\Rates\PricingBasis;
+use App\Events\Rates\RatePlanStructureChanged;
 use App\Exceptions\ActionRefused;
 use App\Models\Platform\Activity;
 use App\Models\Property\Property;
@@ -82,6 +83,8 @@ final class CreateRatePlan
                         $activity->property_id = $lockedProperty->id;
                     })
                     ->log('Rate plan created');
+
+                RatePlanStructureChanged::dispatch($lockedProperty->id);
 
                 return $ratePlan;
             });
