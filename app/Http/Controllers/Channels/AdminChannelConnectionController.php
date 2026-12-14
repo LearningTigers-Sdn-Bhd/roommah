@@ -18,10 +18,12 @@ use App\Models\Property\Property;
 use App\Models\User;
 use App\Services\Channels\ChannelAccess;
 use App\Services\Channels\ChannelConnectForm;
+use App\Services\Channels\ChannelConnectionChecker;
 use App\Services\Channels\ChannelManagerDriver;
 use App\Services\Channels\ChannelMappingRows;
 use App\Services\Channels\ChannelOtaCatalogueLoader;
 use App\Support\Toast;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -66,6 +68,17 @@ final class AdminChannelConnectionController extends Controller
             'fields' => $form->fields($adapter),
             'values' => [],
         ]);
+    }
+
+    public function test(
+        StoreChannelConnectionRequest $request,
+        Property $property,
+        OtaChannel $ota,
+        ChannelConnectionChecker $checker,
+    ): JsonResponse {
+        $result = $checker($ota, $request->settings())->result;
+
+        return response()->json(['ok' => $result->ok, 'message' => $result->message]);
     }
 
     public function store(

@@ -19,7 +19,13 @@ final class ChannelConnectForm
      */
     public function fields(array $adapter): array
     {
-        $params = array_filter($adapter['params'] ?? [], static fn (array $param): bool => ($param['type'] ?? null) !== 'hidden');
+        $params = array_filter(
+            $adapter['params'] ?? [],
+            static fn (array $param, string|int $name): bool => ! in_array($param['type'] ?? null, ['hidden', 'password'], true)
+                && ! str_contains(strtolower((string) $name), 'password')
+                && ! str_contains(strtolower((string) $name), 'secret'),
+            ARRAY_FILTER_USE_BOTH,
+        );
         uasort($params, static fn (array $a, array $b): int => ($a['position'] ?? 0) <=> ($b['position'] ?? 0));
         $fields = [];
 

@@ -106,4 +106,5 @@ Route::prefix('admin')
             ->name('mail-log.show');
 
         require __DIR__.'/admin/channels.php';
+        require __DIR__.'/admin/ota-channels.php';
     });
