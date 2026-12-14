@@ -30,6 +30,7 @@ final class AddUnitRequest extends FormRequest
             'override_total' => ['nullable', 'string', 'regex:/^\d{1,10}(\.\d{1,2})?$/'],
             'override_reason' => ['nullable', 'string', 'max:500'],
             'restriction_override_reason' => ['nullable', 'string', 'max:500'],
+            'credit_override_reason' => ['nullable', 'string', 'max:500'],
         ];
     }
 }

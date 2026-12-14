@@ -10,6 +10,7 @@ use App\Data\Reservations\NewBookingData;
 use App\Data\Reservations\NewBookingGuestData;
 use App\Data\Reservations\NewReservationData;
 use App\Data\Reservations\UnitPickData;
+use App\Models\Companies\Company;
 use App\Models\Guests\Guest;
 use App\Models\Property\Property;
 use App\Models\Reservations\ReservationUnit;
@@ -43,6 +44,11 @@ final class CreateBooking
 
         try {
             return DB::transaction(function () use ($actor, $property, $data): BookingResult {
+                // The company before the room types, everywhere, so credit checks cannot deadlock.
+                if ($data->companyId !== null) {
+                    Company::query()->where('property_id', $property->id)->lockForUpdate()->find($data->companyId);
+                }
+
                 // Lock touched room types in ascending ID order before writing guests or sequences so concurrent bookings never deadlock.
                 $roomTypeIds = array_values(array_unique(array_map(
                     static fn ($line): int => $line->roomTypeId,

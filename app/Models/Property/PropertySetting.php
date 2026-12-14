@@ -43,6 +43,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property bool $unit_owner_show_amounts
  * @property OwnerRevenueBase $owner_revenue_base
  * @property string $owner_default_share_percent
+ * @property int $agent_deposit_percent
+ * @property int $agent_deposit_hours
+ * @property int $agent_full_payment_days
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property-read Property $property
@@ -70,6 +73,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'unit_owner_show_amounts',
     'owner_revenue_base',
     'owner_default_share_percent',
+    'agent_deposit_percent',
+    'agent_deposit_hours',
+    'agent_full_payment_days',
 ])]
 final class PropertySetting extends Model
 {
@@ -108,6 +114,9 @@ final class PropertySetting extends Model
             'unit_owner_show_amounts' => 'boolean',
             'owner_revenue_base' => OwnerRevenueBase::class,
             'owner_default_share_percent' => 'decimal:2',
+            'agent_deposit_percent' => 'integer',
+            'agent_deposit_hours' => 'integer',
+            'agent_full_payment_days' => 'integer',
         ];
     }
 }

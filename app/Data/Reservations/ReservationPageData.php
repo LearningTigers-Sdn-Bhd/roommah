@@ -23,6 +23,7 @@ final class ReservationPageData extends Data
      * @param  list<ReservationGuestRowData>  $guests
      * @param  list<ReservationActivityData>  $activities
      * @param  array{can_manage: bool, can_change_price: bool, can_view_guests: bool, can_override_restrictions: bool}  $permissions
+     * @param  array{deposit_percent: int, paid: string, left: string, stages: list<array{label: string, amount: string, due_at: string, status: string}>}|null  $paymentSchedule
      */
     public function __construct(
         public int $id,
@@ -48,5 +49,6 @@ final class ReservationPageData extends Data
         public array $guests,
         public array $activities,
         public array $permissions,
+        public ?array $paymentSchedule = null,
     ) {}
 }

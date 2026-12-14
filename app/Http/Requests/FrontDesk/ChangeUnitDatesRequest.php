@@ -28,6 +28,7 @@ final class ChangeUnitDatesRequest extends FormRequest
             'reason' => ['nullable', 'string', 'max:500'],
             'expected_fee' => ['nullable', 'string', 'regex:/^\d{1,10}(\.\d{1,2})?$/'],
             'restriction_override_reason' => ['nullable', 'string', 'max:500'],
+            'credit_override_reason' => ['nullable', 'string', 'max:500'],
             'expected_fingerprint' => ['nullable', 'string', 'max:128'],
         ];
     }

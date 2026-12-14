@@ -9,7 +9,9 @@ use App\Actions\FrontDesk\ChangeUnitDates;
 use App\Actions\FrontDesk\ExtendDepartureTime;
 use App\Actions\FrontDesk\MoveUnit;
 use App\Actions\FrontDesk\MoveUnitStay;
+use App\Actions\FrontDesk\StayDatesResult;
 use App\Actions\Reservations\AssignmentResult;
+use App\Actions\Reservations\WithinCompanyCreditLimit;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\FrontDesk\ChangeGroupDatesRequest;
 use App\Http\Requests\FrontDesk\ChangeUnitDatesRequest;
@@ -52,22 +54,36 @@ final class UnitStayChangeController extends Controller
         Reservation $reservation,
         ReservationUnit $unit,
         ChangeUnitDates $changeUnitDates,
+        WithinCompanyCreditLimit $withinCreditLimit,
         FrontDeskRefusals $refusals,
+        ReservationRefusals $creditRefusals,
     ): RedirectResponse {
-        $result = $changeUnitDates(
-            $request->user(),
-            $unit,
-            $request->arrival(),
-            $request->departure(),
-            $request->doNotCharge(),
-            $request->reason(),
-            $request->expectedFee(),
-            $request->restrictionOverrideReason(),
-            allowArrivedEarlier: true,
-            expectedFingerprint: $request->expectedFingerprint(),
+        /** @var User $user */
+        $user = $request->user();
+        $result = $withinCreditLimit(
+            $user,
+            $reservation,
+            $request->validated('credit_override_reason'),
+            'stay_dates_changed',
+            static fn (): StayDatesResult => $changeUnitDates(
+                $user,
+                $unit,
+                $request->arrival(),
+                $request->departure(),
+                $request->doNotCharge(),
+                $request->reason(),
+                $request->expectedFee(),
+                $request->restrictionOverrideReason(),
+                allowArrivedEarlier: true,
+                expectedFingerprint: $request->expectedFingerprint(),
+            ),
         );
 
         $page = route('reservations.show', ['property' => $property, 'reservation' => $reservation]);
+
+        if (is_string($result)) {
+            return back(fallback: $page)->withErrors($creditRefusals->errors($result, null, false));
+        }
 
         if ($result->isRefused()) {
             return back(fallback: $page)->withErrors($refusals->unitErrors((string) $result->refusal));
@@ -81,20 +97,32 @@ final class UnitStayChangeController extends Controller
         Property $property,
         Reservation $reservation,
         ChangeGroupDates $changeGroupDates,
+        WithinCompanyCreditLimit $withinCreditLimit,
         FrontDeskRefusals $refusals,
+        ReservationRefusals $creditRefusals,
     ): RedirectResponse {
         /** @var User $user */
         $user = $request->user();
-        $result = $changeGroupDates(
+        $result = $withinCreditLimit(
             $user,
             $reservation,
-            $request->unitIds(),
-            $request->arrival(),
-            $request->departure(),
-            $request->restrictionOverrideReason(),
+            $request->validated('credit_override_reason'),
+            'group_dates_changed',
+            fn (): object => $changeGroupDates(
+                $user,
+                $reservation,
+                $request->unitIds(),
+                $request->arrival(),
+                $request->departure(),
+                $request->restrictionOverrideReason(),
+            ),
         );
 
         $page = route('reservations.show', ['property' => $property, 'reservation' => $reservation]);
+
+        if (is_string($result)) {
+            return back(fallback: $page)->withErrors($creditRefusals->errors($result, null, false));
+        }
 
         if ($result->isRefused()) {
             return back(fallback: $page)->withErrors($refusals->unitErrors((string) $result->refusal));

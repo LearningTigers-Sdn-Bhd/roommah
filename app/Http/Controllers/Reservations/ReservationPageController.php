@@ -11,6 +11,7 @@ use App\Models\Property\Property;
 use App\Models\Reservations\Reservation;
 use App\Models\Reservations\ReservationRemark;
 use App\Models\User;
+use App\Services\Reservations\PaymentScheduleCard;
 use App\Services\Reservations\ReservationActivityFeed;
 use App\Services\Reservations\ReservationGuestRows;
 use App\Services\Reservations\ReservationOverview;
@@ -30,6 +31,7 @@ final class ReservationPageController extends Controller
         ReservationOverview $overview,
         ReservationGuestRows $guestRows,
         ReservationActivityFeed $activityFeed,
+        PaymentScheduleCard $paymentSchedule,
     ): Response {
         /** @var User $user */
         $user = $request->user();
@@ -113,6 +115,7 @@ final class ReservationPageController extends Controller
                 'can_view_guests' => $canViewGuests,
                 'can_override_restrictions' => $user->can(PermissionEnum::RatesOverrideRestrictions->value),
             ],
+            paymentSchedule: $paymentSchedule->forReservation($reservation),
         ));
     }
 }

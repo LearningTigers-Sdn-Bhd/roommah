@@ -7,6 +7,8 @@ namespace App\Http\Controllers\Reservations;
 use App\Actions\Reservations\AddUnit;
 use App\Actions\Reservations\ChangeUnitParty;
 use App\Actions\Reservations\RemoveUnit;
+use App\Actions\Reservations\ReservationResult;
+use App\Actions\Reservations\WithinCompanyCreditLimit;
 use App\Data\Reservations\NewUnitData;
 use App\Enums\Staff\PermissionEnum;
 use App\Exceptions\ActionRefused;
@@ -34,13 +36,14 @@ final class ReservationUnitController extends Controller
         Property $property,
         Reservation $reservation,
         AddUnit $addUnit,
+        WithinCompanyCreditLimit $withinCreditLimit,
         ReservationRefusals $refusals,
     ): RedirectResponse {
         /** @var User $user */
         $user = $request->user();
         $validated = $request->validated();
 
-        $result = $addUnit($user, $reservation, new NewUnitData(
+        $unit = new NewUnitData(
             roomTypeId: (int) $validated['room_type_id'],
             ratePlanId: (int) $validated['rate_plan_id'],
             arrivalDate: CarbonImmutable::parse((string) $validated['arrival_date']),
@@ -51,7 +54,19 @@ final class ReservationUnitController extends Controller
             overrideTotal: $validated['override_total'] ?? null,
             overrideReason: $validated['override_reason'] ?? null,
             restrictionOverrideReason: $validated['restriction_override_reason'] ?? null,
-        ));
+        );
+
+        $result = $withinCreditLimit(
+            $user,
+            $reservation,
+            $validated['credit_override_reason'] ?? null,
+            'unit_added',
+            static fn (): ReservationResult => $addUnit($user, $reservation, $unit),
+        );
+
+        if (is_string($result)) {
+            return back()->withErrors($refusals->errors($result, null, false));
+        }
 
         if ($result->isRefused()) {
             return back()->withErrors($refusals->errors(

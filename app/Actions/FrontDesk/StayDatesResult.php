@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace App\Actions\FrontDesk;
 
 use App\Models\Reservations\ReservationUnit;
+use App\Support\Refusable;
 
-final readonly class StayDatesResult
+final readonly class StayDatesResult implements Refusable
 {
     private function __construct(
         public ?ReservationUnit $unit,

@@ -8,6 +8,7 @@ use App\Console\Commands\PruneMailEventsCommand;
 use App\Console\Commands\PruneNotificationsCommand;
 use App\Console\Commands\PruneSignInEventsCommand;
 use App\Console\Commands\PurgeExpiredIdentityScansCommand;
+use App\Console\Commands\SendAgentPaymentRemindersCommand;
 use Illuminate\Support\Facades\Schedule;
 
 Schedule::command(PurgeExpiredIdentityScansCommand::class)->dailyAt('03:30')->onOneServer()->name('purge-expired-identity-scans');
@@ -24,3 +25,4 @@ Schedule::command('door-locks:maintain')->everyMinute()->withoutOverlapping()->o
 Schedule::command('booking-engine:maintain expire')->everyMinute()->withoutOverlapping()->onOneServer();
 Schedule::command('booking-engine:maintain purge')->dailyAt('03:10')->withoutOverlapping()->onOneServer();
 Schedule::command('booking-engine:maintain retry-refunds')->everyFifteenMinutes()->withoutOverlapping()->onOneServer();
+Schedule::command(SendAgentPaymentRemindersCommand::class)->everyFifteenMinutes()->withoutOverlapping()->onOneServer();

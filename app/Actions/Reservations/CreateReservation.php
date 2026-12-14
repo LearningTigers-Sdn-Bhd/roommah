@@ -198,7 +198,14 @@ final class CreateReservation
                 'units' => max(1, $line->beds),
             ], $data->units);
 
-            return $this->claimInventory->claimMany($property->id, $claims, $execute);
+            // Company before room types, the order of WithinCompanyCreditLimit, so the two cannot deadlock.
+            return DB::transaction(function () use ($property, $data, $claims, $execute): ReservationResult {
+                if ($data->companyId !== null) {
+                    Company::query()->where('property_id', $property->id)->lockForUpdate()->find($data->companyId);
+                }
+
+                return $this->claimInventory->claimMany($property->id, $claims, $execute);
+            });
         } catch (ReservationRefused $refused) {
             return $refused->result;
         } catch (ActionRefused $refused) {

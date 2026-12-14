@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Models\Reservations;
 
+use App\Enums\Folio\FolioStatus;
 use App\Enums\Reservations\BillingMode;
 use App\Enums\Reservations\CollectedTaxesPayer;
 use App\Enums\Reservations\ReservationStatus;
 use App\Models\BookingEngine\BookingHold;
+use App\Models\CityLedger\PaymentProof;
 use App\Models\Companies\Company;
 use App\Models\Folio\Folio;
 use App\Models\Folio\FolioRoutingRule;
@@ -18,6 +20,8 @@ use App\Services\Folio\Contracts\BillableReservation;
 use Carbon\CarbonImmutable;
 use Database\Factories\Reservations\ReservationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -223,5 +227,29 @@ final class Reservation extends Model implements BillableReservation
     public function asModel(): Model
     {
         return $this;
+    }
+
+    /**
+     * Bookings whose agent payments are still followed up. A completed stay counts while the company folio is open,
+     * because guests can leave before the agent has paid.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function agentPaymentsOpen(Builder $query): void
+    {
+        $query->whereNotNull('deposit_due_at')->where(static fn (Builder $bookings) => $bookings
+            ->whereIn('status', [ReservationStatus::Confirmed->value, ReservationStatus::InHouse->value])
+            ->orWhere(static fn (Builder $ended) => $ended
+                ->where('status', ReservationStatus::Completed->value)
+                ->whereHas('folios', static fn (Builder $folios) => $folios->where('status', FolioStatus::Open->value)->whereNotNull('payer_company_id'))));
+    }
+
+    /**
+     * @return HasMany<PaymentProof, $this>
+     */
+    public function paymentProofs(): HasMany
+    {
+        return $this->hasMany(PaymentProof::class);
     }
 }

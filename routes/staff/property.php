@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Property\AgeGroupController;
+use App\Http\Controllers\Property\AgentPaymentSettingsController;
 use App\Http\Controllers\Property\PrintSettingsController;
 use App\Http\Controllers\Property\PropertyAmenityController;
 use App\Http\Controllers\Property\PropertyBusinessController;
@@ -38,6 +39,9 @@ Route::prefix('p/{property:code}')
 
                 Route::get('/general', [PropertySettingsController::class, 'edit'])->name('general');
                 Route::put('/general', [PropertySettingsController::class, 'update'])->name('general.update');
+
+                Route::get('/agent-payments', [AgentPaymentSettingsController::class, 'edit'])->name('agent-payments');
+                Route::put('/agent-payments', [AgentPaymentSettingsController::class, 'update'])->name('agent-payments.update');
 
                 Route::get('/printing', [PrintSettingsController::class, 'edit'])->name('printing');
                 Route::put('/printing', [PrintSettingsController::class, 'update'])->name('printing.update');

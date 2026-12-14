@@ -27,6 +27,7 @@ final class ChangeGroupDatesRequest extends FormRequest
             'arrival_date' => ['nullable', 'date_format:Y-m-d'],
             'departure_date' => ['required', 'date_format:Y-m-d'],
             'restriction_override_reason' => ['nullable', 'string', 'max:500'],
+            'credit_override_reason' => ['nullable', 'string', 'max:500'],
         ];
     }
 

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Actions\FrontDesk;
 
-final readonly class ChangeGroupDatesResult
+use App\Support\Refusable;
+
+final readonly class ChangeGroupDatesResult implements Refusable
 {
     public const string REFUSAL_NO_UNITS = 'no_units_selected';
 

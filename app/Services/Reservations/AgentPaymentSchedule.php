@@ -20,6 +20,8 @@ use Carbon\CarbonImmutable;
  */
 final class AgentPaymentSchedule
 {
+    public function __construct(private ScheduledFolioRows $scheduledRows) {}
+
     /**
      * @param  array{percent: int, hours: int, days: int}  $terms
      * @return array{deposit_percent: int, deposit_due_at: CarbonImmutable, full_payment_due_at: CarbonImmutable|null}
@@ -92,6 +94,13 @@ final class AgentPaymentSchedule
         return $stages;
     }
 
+    public function label(string $kind, int $depositPercent): string
+    {
+        return $kind === 'deposit'
+            ? __('Deposit :percent%', ['percent' => $depositPercent])
+            : __('Balance');
+    }
+
     /**
      * The first stage not paid, for the next reminder.
      *
@@ -118,7 +127,7 @@ final class AgentPaymentSchedule
         $folios = Folio::query()
             ->where('property_id', $reservation->property_id)
             ->where('reservation_id', $reservation->id)
-            ->whereNotNull('payer_company_id')
+            ->where('payer_company_id', $reservation->company_id)
             ->where('status', '<>', FolioStatus::Voided->value)
             ->pluck('id')
             ->map(intval(...))
@@ -128,7 +137,15 @@ final class AgentPaymentSchedule
             return ['total' => '0.00', 'paid' => '0.00'];
         }
 
+        // Charges not posted yet count too, or nothing would be due before check-in.
+        $reservation->loadMissing('property.settings');
+        $projection = $this->scheduledRows->forReservation($reservation->property, $reservation);
         $charges = BigDecimal::zero();
+
+        foreach ($folios as $folioId) {
+            $charges = $charges->plus($projection->totalForFolio($folioId, null));
+        }
+
         $payments = BigDecimal::zero();
 
         $lines = FolioLine::query()

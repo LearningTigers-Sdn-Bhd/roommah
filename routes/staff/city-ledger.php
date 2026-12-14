@@ -8,6 +8,7 @@ use App\Http\Controllers\CityLedger\CompanyBulkController;
 use App\Http\Controllers\CityLedger\CompanyController;
 use App\Http\Controllers\CityLedger\CompanyStatementController;
 use App\Http\Controllers\CityLedger\CompanyStatusController;
+use App\Http\Controllers\CityLedger\PaymentsDueController;
 use App\Http\Middleware\EnsureCityLedgerScope;
 use Illuminate\Support\Facades\Route;
 
@@ -16,6 +17,7 @@ Route::prefix('p/{property:code}/finance/city-ledger')
     ->middleware(['auth', 'property.access', EnsureCityLedgerScope::class])
     ->group(function (): void {
         Route::middleware('can:'.PermissionEnum::CompanyView->value)->group(function (): void {
+            Route::get('payments-due', PaymentsDueController::class)->name('payments-due');
             Route::get('companies', [CompanyController::class, 'index'])->name('companies.index');
             Route::get('companies/{company}', [CompanyController::class, 'show'])->name('companies.show');
             Route::get('companies/{company}/statement', [CompanyStatementController::class, 'show'])->name('companies.statement');
