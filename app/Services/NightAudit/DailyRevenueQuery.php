@@ -23,12 +23,13 @@ final class DailyRevenueQuery
             ->leftJoin('transaction_codes as pc', fn ($j) => $j->on('p.transaction_code_id', '=', 'pc.id')->on('l.property_id', '=', 'pc.property_id'))
             ->where('l.property_id', $property->id)->where('l.posting_date', $date->toDateString())
             ->where('l.kind', '!=', TransactionKind::Payment->value)
+            ->whereRaw('c.system_key IS DISTINCT FROM ?', [Code::OpeningBalance->value])
             ->groupBy('l.transaction_code_id')
             ->selectRaw('l.transaction_code_id, SUM(l.amount) amount, COUNT(*) line_count')
-            ->selectRaw('SUM(l.amount) FILTER (WHERE c.system_key = ? OR (c.system_key = ? AND pc.system_key = ?)) AS room',
-                [Code::RoomRevenue->value, Code::Discount->value, Code::RoomRevenue->value])
-            ->selectRaw('SUM(l.amount) FILTER (WHERE c.system_key = ? OR (c.system_key = ? AND pc.system_key = ?)) AS day',
-                [Code::DayUseRevenue->value, Code::Discount->value, Code::DayUseRevenue->value])->get();
+            ->selectRaw('SUM(l.amount) FILTER (WHERE c.system_key = ? OR (l.kind = ? AND pc.system_key = ?)) AS room',
+                [Code::RoomRevenue->value, TransactionKind::Adjustment->value, Code::RoomRevenue->value])
+            ->selectRaw('SUM(l.amount) FILTER (WHERE c.system_key = ? OR (l.kind = ? AND pc.system_key = ?)) AS day',
+                [Code::DayUseRevenue->value, TransactionKind::Adjustment->value, Code::DayUseRevenue->value])->get();
         $room = $day = BigDecimal::zero();
         $byCode = [];
         foreach ($rows as $row) {

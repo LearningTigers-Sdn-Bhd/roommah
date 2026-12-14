@@ -20,7 +20,6 @@ use App\Models\Property\Property;
 use App\Models\User;
 use App\Services\BusinessDates\CurrentBusinessDate;
 use App\Services\BusinessDates\PropertyToday;
-use App\Services\FrontDesk\FrontDeskRefusals;
 
 final class AuditPanel
 {
@@ -30,7 +29,7 @@ final class AuditPanel
         private AuditReadiness $readiness,
         private DueAudits $due,
         private AuditLock $lock,
-        private FrontDeskRefusals $refusals,
+        private AuditExceptionAdvice $advice,
         private ?AuditSnapshot $snapshot = null,
     ) {}
 
@@ -83,18 +82,7 @@ final class AuditPanel
             $audit->forced, $audit->force_reason, $audit->started_at->toIso8601String(), $audit->completed_at?->toIso8601String(),
             array_map(static fn (AuditStep $step): AuditStepData => AuditStepData::fromStep($step, $steps->get($step->value)), AuditStep::cases()),
             array_values($audit->exceptions->map(fn (NightAuditException $row): AuditExceptionData => AuditExceptionData::fromException(
-                $row, $this->exceptionMessage(RecordAuditException::safeCode($row->message)),
+                $row, $this->advice->message(RecordAuditException::safeCode($row->message)),
             ))->all()));
-    }
-
-    private function exceptionMessage(string $code): string
-    {
-        return match ($code) {
-            'overdue_departure_blocked' => __('Check out the guest or extend the stay manually.'),
-            'departure_date_passed' => __('Check out the guest. A date that has closed cannot be extended by night audit.'),
-            'day_use_not_extended' => __('Check out the day-use guest; the booking cannot extend overnight.'),
-            'unexpected_error' => __('Review the stay and folio before resolving this exception.'),
-            default => $this->refusals->message($code),
-        };
     }
 }

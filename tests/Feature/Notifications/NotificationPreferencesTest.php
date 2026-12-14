@@ -48,7 +48,7 @@ test('property notification settings enforce settings.manage and property scope'
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('property/settings/notifications')
-            ->has('rows', 2)
+            ->has('rows', 5)
         );
 });
 
@@ -139,14 +139,14 @@ test('user account notification page shows only types the user can receive at ac
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('account/notifications')
-            ->has('rows', 2)
+            ->has('rows', 5)
         );
 
     $this->actingAs($manager)
         ->get(route('account.notifications.edit'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->has('rows', 1)
+            ->has('rows', 4)
             ->where('rows.0.type', NotificationType::StaffJoined->value)
         );
 
@@ -246,7 +246,7 @@ test('the account notification page runs the same number of queries for one prop
         $queries = count(DB::getQueryLog());
         DB::disableQueryLog();
 
-        expect($rows)->toHaveCount(2);
+        expect($rows)->toHaveCount(5);
 
         return $queries;
     };

@@ -8,6 +8,7 @@ use App\Enums\BusinessDates\BusinessDateStatus;
 use App\Enums\NightAudit\AuditStatus;
 use App\Enums\NightAudit\AuditStep;
 use App\Enums\NightAudit\AuditStepStatus;
+use App\Jobs\NightAudit\NotifyNightAuditResultJob;
 use App\Models\BusinessDates\BusinessDate;
 use App\Models\NightAudit\NightAudit;
 use App\Models\NightAudit\NightAuditStep;
@@ -15,6 +16,8 @@ use App\Models\Platform\Activity;
 use App\Services\NightAudit\AuditExceptions;
 use App\Services\NightAudit\AuditOwnership;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 final class AuditProgress
 {
@@ -113,6 +116,25 @@ final class AuditProgress
         })->log($message);
     }
 
+    public function notifyAfterCommit(NightAudit $audit, ?AuditStep $step = null, ?string $code = null): void
+    {
+        $exceptions = [];
+        if ($step === null) {
+            foreach ($audit->exceptions()->where('property_id', $audit->property_id)->open()->pluck('message') as $message) {
+                $reason = RecordAuditException::safeCode($message);
+                $exceptions[$reason] = ($exceptions[$reason] ?? 0) + 1;
+            }
+        }
+        $job = new NotifyNightAuditResultJob($audit->property_id, $audit->id, $audit->attempt, $step?->value, $code, $exceptions);
+        DB::afterCommit(static function () use ($job): void {
+            try {
+                dispatch($job);
+            } catch (Throwable $error) {
+                Log::error('Night audit result delivery failed', ['audit_id' => $job->auditId, 'property_id' => $job->propertyId, 'attempt' => $job->attempt, 'exception_class' => $error::class]);
+            }
+        });
+    }
+
     private function recordFailure(NightAudit $audit, AuditStep $step, string $code): void
     {
         $row = $audit->steps()->firstOrNew(['step' => $step]);
@@ -126,5 +148,6 @@ final class AuditProgress
         $row->save();
         $audit->update(['status' => AuditStatus::Failed]);
         $this->log($audit, 'night-audit.failed', 'Night audit failed', $step, $code);
+        $this->notifyAfterCommit($audit, $step, $code);
     }
 }

@@ -39,6 +39,7 @@ final class CloseAndOpenNext
             $this->progress->finish($step, 1);
             $audit->update(['status' => AuditStatus::Completed, 'completed_at' => now()]);
             $this->progress->log($audit, 'night-audit.completed', 'Night audit completed');
+            $this->progress->notifyAfterCommit($audit);
 
             return $audit;
         });

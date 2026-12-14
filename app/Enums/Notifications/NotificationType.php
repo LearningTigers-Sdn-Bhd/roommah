@@ -12,6 +12,9 @@ enum NotificationType: string
 {
     case StaffJoined = 'staff_joined';
     case PropertyWentLive = 'property_went_live';
+    case NightAuditCompleted = 'night_audit_completed';
+    case NightAuditExceptions = 'night_audit_exceptions';
+    case NightAuditFailed = 'night_audit_failed';
 
     /**
      * @return list<NotificationChannel>
@@ -19,6 +22,7 @@ enum NotificationType: string
     public function channels(): array
     {
         return match ($this) {
+            self::NightAuditCompleted, self::NightAuditExceptions, self::NightAuditFailed,
             self::StaffJoined,
             self::PropertyWentLive => [NotificationChannel::Database, NotificationChannel::Mail],
         };
@@ -41,7 +45,7 @@ enum NotificationType: string
         }
 
         return match ($this) {
-            self::StaffJoined => true,
+            self::NightAuditCompleted, self::NightAuditExceptions, self::NightAuditFailed, self::StaffJoined => true,
             self::PropertyWentLive => false,
         };
     }
@@ -49,6 +53,8 @@ enum NotificationType: string
     public function recipientPermission(): ?PermissionEnum
     {
         return match ($this) {
+            self::NightAuditCompleted, self::NightAuditExceptions => PermissionEnum::NightAuditReceiveReport,
+            self::NightAuditFailed => PermissionEnum::NightAuditRun,
             self::StaffJoined => PermissionEnum::StaffManage,
             self::PropertyWentLive => null,
         };
@@ -58,13 +64,16 @@ enum NotificationType: string
     {
         return match ($this) {
             self::PropertyWentLive => true,
-            self::StaffJoined => false,
+            self::NightAuditCompleted, self::NightAuditExceptions, self::NightAuditFailed, self::StaffJoined => false,
         };
     }
 
     public function label(): string
     {
         return match ($this) {
+            self::NightAuditCompleted => __('Night audit completed'),
+            self::NightAuditExceptions => __('Night audit exceptions'),
+            self::NightAuditFailed => __('Night audit failed'),
             self::StaffJoined => __('Staff member joined'),
             self::PropertyWentLive => __('Property went live'),
         };
@@ -73,6 +82,9 @@ enum NotificationType: string
     public function description(): string
     {
         return match ($this) {
+            self::NightAuditCompleted => __('Daily totals after a successful close.'),
+            self::NightAuditExceptions => __('Daily totals and unresolved issues after close.'),
+            self::NightAuditFailed => __('The failed step and how to resume the audit.'),
             self::StaffJoined => __('Sent to staff who can manage staff when someone accepts an invitation.'),
             self::PropertyWentLive => __('Sent to property Owners when the property goes live.'),
         };
@@ -81,6 +93,7 @@ enum NotificationType: string
     public function group(): string
     {
         return match ($this) {
+            self::NightAuditCompleted, self::NightAuditExceptions, self::NightAuditFailed => __('Night audit'),
             self::StaffJoined,
             self::PropertyWentLive => __('Account and setup'),
         };
@@ -89,6 +102,8 @@ enum NotificationType: string
     public function icon(): string
     {
         return match ($this) {
+            self::NightAuditCompleted => 'check-circle',
+            self::NightAuditExceptions,self::NightAuditFailed => 'alert-triangle',
             self::StaffJoined => 'user-plus',
             self::PropertyWentLive => 'check-circle',
         };
@@ -97,6 +112,7 @@ enum NotificationType: string
     public function tone(): string
     {
         return match ($this) {
+            self::NightAuditCompleted, self::NightAuditExceptions, self::NightAuditFailed,
             self::StaffJoined,
             self::PropertyWentLive => 'neutral',
         };
