@@ -13,12 +13,15 @@ use App\Services\Reports\DepositLiabilityReport;
 use App\Services\Reports\FolioLedgerReport;
 use App\Services\Reports\HouseStatusReport;
 use App\Services\Reports\InHouseReport;
+use App\Services\Reports\NonNationalGuestsReport;
 use App\Services\Reports\OutstandingBalanceReport;
 use App\Services\Reports\PaymentsReport;
+use App\Services\Reports\PoliceReport;
 use App\Services\Reports\ReportDefinition;
 use App\Services\Reports\ReportRegistry;
 use App\Services\Reports\RevenueReport;
 use App\Services\Reports\TaxReport;
+use App\Services\Reports\TourismTaxByUnitReport;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
@@ -47,6 +50,9 @@ final class ReportServiceProvider extends ServiceProvider
         FolioLedgerReport::class,
         OutstandingBalanceReport::class,
         DepositLiabilityReport::class,
+        PoliceReport::class,
+        NonNationalGuestsReport::class,
+        TourismTaxByUnitReport::class,
     ];
 
     public function register(): void

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Exceptions\ActionRefused;
 use App\Http\Middleware\EnsureBedsAreActive;
-use App\Http\Middleware\EnsureChannelManagerIsActive;
 use App\Http\Middleware\EnsurePropertyAccess;
 use App\Http\Middleware\EnsurePropertyIsLive;
 use App\Http\Middleware\HandleAppearance;
@@ -48,7 +47,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin.2fa' => RequireAdminTwoFactor::class,
             'beds' => EnsureBedsAreActive::class,
-            'channels' => EnsureChannelManagerIsActive::class,
             'property.access' => EnsurePropertyAccess::class,
             'property.live' => EnsurePropertyIsLive::class,
         ]);
