@@ -60,6 +60,6 @@ test('the morning handoff separates custom discounts, taxes, day use, cash and r
     Notification::assertSentTo($owner, NightAuditResultNotification::class, function ($message) use ($ctx) {
         $text = implode(' ', $message->lines);
 
-        return str_contains($text,$ctx['cashMethod']->name.' (1) · 100.00') && str_contains($text,'Refunds (1) · 25.00');
+        return str_contains($text, $ctx['cashMethod']->name.' (1) · 100.00') && str_contains($text, 'Refunds (1) · 25.00');
     });
 });
