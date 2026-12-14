@@ -24,6 +24,9 @@ abstract class TestCase extends BaseTestCase
             $this->withoutVite();
         }
 
+        // A running `npm run dev` would otherwise get an SSR request for every page, which is slow and fails tests.
+        config(['inertia.ssr.enabled' => false]);
+
         // A fixed moment keeps dated rules away from the real calendar. A test
         // that needs another moment travels there itself.
         $this->travelTo(CarbonImmutable::parse('2026-10-14 12:00', 'UTC'));
