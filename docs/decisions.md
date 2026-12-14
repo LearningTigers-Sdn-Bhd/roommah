@@ -42,6 +42,7 @@ Add a row when you choose something another agent must know. Never edit an old r
 | D-028 | 2026-12-14 | Boat capacity is a hard limit for a dated sailing; infants take a seat. An implicit main sailing locks its departure before counting. | Prevents two bookings from taking the same last seat without having to precreate runs for every date. |
 | D-029 | 2026-12-14 | A van run is grouped by property, date, direction, pickup time, vehicle and driver. Its guide does not separate runs. | An assignment changes the whole run's guide. A date or time change retains the existing guide only if the destination run has none. |
 | D-030 | 2026-12-14 | Activities and bookable facilities share one catalogue with separate settings routes. Their generated charge items are edited only from Facilities settings. | Preserves one price and tax source per resource without allowing a second edit path to desynchronize it. |
+| D-031 | 2026-12-14 | Tour booking (a day package booked as one facility booking) is built in the day-package slice, not the facility booking slice. | A tour price comes from the day-package quote, which needs the package rate plans built later. The booking table already holds the tour plan, adult and child-age columns. |
 
 | D-AI-01 | 2026-12-14 | Use session-bound JSON chat on the existing lobby and stay pages; send the last four text turns only. Staff handover happens on a guest's explicit request, not from a model tool. | Keeps write authority with the guest and keeps provider conversation storage off. |
 
