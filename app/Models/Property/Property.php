@@ -17,6 +17,7 @@ use App\Models\Catalogues\TransactionCode;
 use App\Models\Guests\Guest;
 use App\Models\Guests\Tag;
 use App\Models\Notifications\PropertyNotificationSetting;
+use App\Models\Owners\HasOwnerRelations;
 use App\Models\Platform\Amenity;
 use App\Models\Rates\RatePlan;
 use App\Models\Reservations\Reservation;
@@ -87,7 +88,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
 final class Property extends Model implements HasMedia
 {
     /** @use HasFactory<PropertyFactory> */
-    use HasFactory, InteractsWithMedia;
+    use HasFactory, HasOwnerRelations, InteractsWithMedia;
 
     public const string CODE_PREFIX = 'RH';
 

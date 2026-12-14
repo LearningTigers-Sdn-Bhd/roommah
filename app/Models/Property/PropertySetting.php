@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models\Property;
 
+use App\Enums\Owners\OwnerRevenueBase;
 use App\Enums\Property\Locale;
 use App\Enums\Property\MissedArrivalPolicy;
 use App\Enums\Property\OverdueDeparturePolicy;
@@ -39,6 +40,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property RegistrationCardScope $registration_card_scope
  * @property bool $card_required_for_check_in
  * @property RegistrationCardHeader $registration_card_header
+ * @property bool $unit_owner_show_amounts
+ * @property OwnerRevenueBase $owner_revenue_base
+ * @property string $owner_default_share_percent
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property-read Property $property
@@ -63,6 +67,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'registration_card_scope',
     'card_required_for_check_in',
     'registration_card_header',
+    'unit_owner_show_amounts',
+    'owner_revenue_base',
+    'owner_default_share_percent',
 ])]
 final class PropertySetting extends Model
 {
@@ -98,6 +105,9 @@ final class PropertySetting extends Model
             'registration_card_scope' => RegistrationCardScope::class,
             'card_required_for_check_in' => 'boolean',
             'registration_card_header' => RegistrationCardHeader::class,
+            'unit_owner_show_amounts' => 'boolean',
+            'owner_revenue_base' => OwnerRevenueBase::class,
+            'owner_default_share_percent' => 'decimal:2',
         ];
     }
 }

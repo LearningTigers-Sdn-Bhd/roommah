@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models\Rooms;
 
+use App\Models\Owners\RoomOwnerContract;
 use App\Models\Property\Property;
 use Carbon\CarbonImmutable;
 use Database\Factories\Rooms\RoomFactory;
@@ -73,6 +74,14 @@ final class Room extends Model
     public function beds(): HasMany
     {
         return $this->hasMany(Bed::class);
+    }
+
+    /**
+     * @return HasMany<RoomOwnerContract, $this>
+     */
+    public function ownerContracts(): HasMany
+    {
+        return $this->hasMany(RoomOwnerContract::class);
     }
 
     /**

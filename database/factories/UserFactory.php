@@ -36,7 +36,15 @@ class UserFactory extends Factory
             'deactivated_at' => null,
             'email_device_check' => true,
             'is_admin' => false,
+            'is_unit_owner' => false,
         ];
+    }
+
+    public function unitOwner(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'is_unit_owner' => true,
+        ]);
     }
 
     public function admin(): static

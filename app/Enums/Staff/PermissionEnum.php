@@ -70,6 +70,8 @@ enum PermissionEnum: string
     case BookingWebsitePublish = 'booking-website.publish';
     case BookingWebsiteApi = 'booking-website.api';
     case BookingWebsitePaymentMode = 'booking-website.payment-mode';
+    case OwnerStatementsView = 'owner_statements.view';
+    case OwnerStatementsManage = 'owner_statements.manage';
 
     public function label(): string
     {
@@ -135,6 +137,8 @@ enum PermissionEnum: string
             self::BookingWebsitePublish => __('Publish or unpublish the booking website'),
             self::BookingWebsiteApi => __('Manage the booking API token and return addresses'),
             self::BookingWebsitePaymentMode => __('Switch booking payments between Test and Live'),
+            self::OwnerStatementsView => __('View owner statements and property costs'),
+            self::OwnerStatementsManage => __('Issue owner statements, record owner payments and manage property costs'),
         };
     }
 
@@ -201,6 +205,8 @@ enum PermissionEnum: string
             self::BookingWebsitePublish,
             self::BookingWebsiteApi,
             self::BookingWebsitePaymentMode => __('Booking website'),
+            self::OwnerStatementsView,
+            self::OwnerStatementsManage => __('Finance'),
         };
     }
 }

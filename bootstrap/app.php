@@ -10,6 +10,7 @@ use App\Http\Middleware\EnsureBookingEngineIsActive;
 use App\Http\Middleware\EnsureChannelManagerIsActive;
 use App\Http\Middleware\EnsurePropertyAccess;
 use App\Http\Middleware\EnsurePropertyIsLive;
+use App\Http\Middleware\EnsureUnitOwnersAreActive;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\LogoutDeactivatedUsers;
@@ -61,6 +62,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'booking.engine' => EnsureBookingEngineIsActive::class,
             'beds' => EnsureBedsAreActive::class,
             'channels' => EnsureChannelManagerIsActive::class,
+            'unit-owners' => EnsureUnitOwnersAreActive::class,
             'property.access' => EnsurePropertyAccess::class,
             'property.live' => EnsurePropertyIsLive::class,
         ]);

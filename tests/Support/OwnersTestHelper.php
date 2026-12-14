@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support;
+
+use App\Enums\Rooms\SellUnit;
+use App\Features\UnitOwners;
+use App\Models\Owners\RoomOwnerContract;
+use App\Models\Owners\UnitOwner;
+use App\Models\Property\Property;
+use App\Models\Rooms\Room;
+use App\Models\Rooms\RoomType;
+use App\Models\User;
+use Laravel\Pennant\Feature;
+
+/**
+ * A live property with unit owners switched on, a staff owner and a few rooms that sell whole.
+ */
+final class OwnersTestHelper
+{
+    /**
+     * @return array{property: Property, staff: User, rooms: list<Room>}
+     */
+    public static function world(int $rooms = 3, bool $featureOn = true): array
+    {
+        $property = PropertyTestHelper::createProperty(live: true);
+
+        if ($featureOn) {
+            Feature::for($property)->activate(UnitOwners::class);
+        }
+
+        $type = RoomType::factory()->for($property)->create(['name' => 'Suite', 'sell_unit' => SellUnit::Room]);
+        $list = [];
+
+        for ($index = 1; $index <= $rooms; $index++) {
+            $list[] = Room::factory()->for($property)->for($type)->create(['number' => 'A-'.$index, 'position' => $index]);
+        }
+
+        return ['property' => $property, 'staff' => PropertyTestHelper::addStaff($property), 'rooms' => $list];
+    }
+
+    public static function owner(Property $property, string $name = 'Aisha Rahman'): UnitOwner
+    {
+        return UnitOwner::factory()->for($property)->create(['name' => $name]);
+    }
+
+    public static function contract(Property $property, UnitOwner $owner, Room $room, string $from = '2026-01-01', ?string $to = null, string $share = '70.00'): RoomOwnerContract
+    {
+        return RoomOwnerContract::factory()->create([
+            'property_id' => $property->id,
+            'room_id' => $room->id,
+            'unit_owner_id' => $owner->id,
+            'starts_on' => $from,
+            'ends_on' => $to,
+            'owner_share_percent' => $share,
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function individual(string $name = 'Aisha Rahman', ?string $loginEmail = null): array
+    {
+        return [
+            'kind' => 'individual',
+            'name' => $name,
+            'identity_number' => '900101-14-5555',
+            'gender' => 'female',
+            'phone' => '+60123456789',
+            'email' => 'aisha@example.test',
+            'address' => '12 Jalan Bukit, Kuala Lumpur',
+            'login_email' => $loginEmail,
+        ];
+    }
+}

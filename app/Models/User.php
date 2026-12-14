@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Models\Notifications\PropertyDatabaseNotification;
 use App\Models\Notifications\UserNotificationPreference;
+use App\Models\Owners\UnitOwnerUser;
 use App\Models\Staff\PropertyMembership;
 use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
@@ -34,6 +35,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property CarbonImmutable|null $deactivated_at
  * @property bool $email_device_check
  * @property bool $is_admin
+ * @property bool $is_unit_owner
  * @property string|null $remember_token
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
@@ -69,6 +71,14 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->morphMany(PropertyDatabaseNotification::class, 'notifiable')->latest();
     }
 
+    /**
+     * @return HasMany<UnitOwnerUser, $this>
+     */
+    public function unitOwnerLinks(): HasMany
+    {
+        return $this->hasMany(UnitOwnerUser::class);
+    }
+
     public function isDeactivated(): bool
     {
         return $this->deactivated_at !== null;
@@ -93,6 +103,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'deactivated_at' => 'immutable_datetime',
             'email_device_check' => 'boolean',
             'is_admin' => 'boolean',
+            'is_unit_owner' => 'boolean',
         ];
     }
 }

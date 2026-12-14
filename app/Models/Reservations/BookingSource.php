@@ -32,12 +32,14 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property BookingSourceIcon|null $badge_icon
  * @property string|null $badge_letters
  * @property SwatchColor $badge_color
+ * @property string $ota_commission_percent
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property CarbonImmutable|null $deleted_at
  */
 #[Fillable([
     'name', 'type', 'ota_channel_id', 'is_active', 'sort_order', 'badge_icon', 'badge_letters', 'badge_color',
+    'ota_commission_percent',
 ])]
 final class BookingSource extends Model
 {
@@ -54,6 +56,7 @@ final class BookingSource extends Model
             'is_system' => 'boolean',
             'is_active' => 'boolean',
             'sort_order' => 'integer',
+            'ota_commission_percent' => 'decimal:2',
             'badge_icon' => BookingSourceIcon::class,
             'badge_color' => SwatchColor::class,
         ];

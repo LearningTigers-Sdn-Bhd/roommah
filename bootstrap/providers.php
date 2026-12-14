@@ -9,6 +9,7 @@ use App\Providers\FortifyServiceProvider;
 use App\Providers\FrontDeskServiceProvider;
 use App\Providers\HorizonServiceProvider;
 use App\Providers\NightAuditServiceProvider;
+use App\Providers\OwnersServiceProvider;
 use App\Providers\RateLimitingServiceProvider;
 use App\Providers\ReportServiceProvider;
 use App\Providers\StayOperationsServiceProvider;
@@ -24,6 +25,7 @@ return [
     FrontDeskServiceProvider::class,
     HorizonServiceProvider::class,
     NightAuditServiceProvider::class,
+    OwnersServiceProvider::class,
     RateLimitingServiceProvider::class,
     ReportServiceProvider::class,
     StayOperationsServiceProvider::class,

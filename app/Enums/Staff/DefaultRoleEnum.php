@@ -88,6 +88,8 @@ enum DefaultRoleEnum: string
                 PermissionEnum::NightAuditReceiveReport,
                 PermissionEnum::ReportsView,
                 PermissionEnum::ChannelView,
+                PermissionEnum::OwnerStatementsView,
+                PermissionEnum::OwnerStatementsManage,
             ],
             self::FrontDesk => [
                 PermissionEnum::RoomsBlock,
@@ -143,6 +145,8 @@ enum DefaultRoleEnum: string
                 PermissionEnum::PaymentRefund,
                 PermissionEnum::PaymentRefundOtherMethod,
                 PermissionEnum::ReportsView,
+                PermissionEnum::OwnerStatementsView,
+                PermissionEnum::OwnerStatementsManage,
             ],
         };
     }
