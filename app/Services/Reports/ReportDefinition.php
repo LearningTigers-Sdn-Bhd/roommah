@@ -49,6 +49,11 @@ interface ReportDefinition
     public function defaultSort(): string;
 
     /**
+     * Whether the report keeps its own row order, so the headers do not sort it.
+     */
+    public function fixedOrder(): bool;
+
+    /**
      * The rows for the property and the filters, each with a stable `key`. With `$rowKeys`, only the rows with those
      * keys are returned; a key outside the filters is ignored.
      *

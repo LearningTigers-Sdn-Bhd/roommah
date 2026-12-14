@@ -94,6 +94,7 @@ final class ReportExportController extends Controller
                 $request->sortKey(),
                 $definition->defaultSort(),
                 $layout->visibleKeys(),
+                $definition->fixedOrder(),
             )[0],
         ];
     }

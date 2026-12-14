@@ -22,9 +22,9 @@ final class ReportPage
      * @param  list<string>  $columnKeys  The sort names that are allowed: the visible columns.
      * @return array{0: LengthAwarePaginator<int, ReportRow>, 1: string} The page and the sort that was used
      */
-    public function paginate(array $rows, string $sort, string $defaultSort, array $columnKeys, int $page, string $path): array
+    public function paginate(array $rows, string $sort, string $defaultSort, array $columnKeys, int $page, string $path, bool $fixedOrder = false): array
     {
-        [$sorted, $sort] = $this->sort($rows, $sort, $defaultSort, $columnKeys);
+        [$sorted, $sort] = $this->sort($rows, $sort, $defaultSort, $columnKeys, $fixedOrder);
 
         $paginator = new LengthAwarePaginator(
             Collection::make($sorted)->forPage($page, self::PER_PAGE)->values()->all(),
@@ -42,8 +42,12 @@ final class ReportPage
      * @param  list<string>  $columnKeys
      * @return array{0: list<ReportRow>, 1: string}
      */
-    public function sort(array $rows, string $sort, string $defaultSort, array $columnKeys): array
+    public function sort(array $rows, string $sort, string $defaultSort, array $columnKeys, bool $fixedOrder = false): array
     {
+        if ($fixedOrder) {
+            return [$rows, $defaultSort];
+        }
+
         $descending = str_starts_with($sort, '-');
         $key = ltrim($sort, '-');
 

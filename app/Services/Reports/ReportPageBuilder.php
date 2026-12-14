@@ -41,6 +41,7 @@ final class ReportPageBuilder
             columnKeys: $layout->visibleKeys(),
             page: $page,
             path: $request->url(),
+            fixedOrder: $report->fixedOrder(),
         );
 
         $totals = $report instanceof HasTotals ? $report->totals($rows) : null;

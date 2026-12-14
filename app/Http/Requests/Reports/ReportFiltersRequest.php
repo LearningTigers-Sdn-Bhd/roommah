@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Reports;
 
 use App\Data\Reports\ReportFilters;
+use App\Enums\Reports\GuestListTab;
 use App\Enums\Reports\ReportGroup;
 use App\Enums\Reports\ReportKey;
 use App\Models\Property\Property;
@@ -77,6 +78,10 @@ class ReportFiltersRequest extends FormRequest
 
         if ($report instanceof ReportKey) {
             return $report;
+        }
+
+        if ($this->routeIs('reports.guest-list')) {
+            return GuestListTab::fromQuery($this->query('tab'))->reportKey();
         }
 
         $key = ReportKey::tryFrom((string) $report);

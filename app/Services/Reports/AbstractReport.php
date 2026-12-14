@@ -30,4 +30,9 @@ abstract class AbstractReport implements ReportDefinition
     {
         return false;
     }
+
+    public function fixedOrder(): bool
+    {
+        return false;
+    }
 }
