@@ -20,6 +20,7 @@ use App\Models\Companies\Company;
 use App\Models\Folio\Folio;
 use App\Models\Reservations\Reservation;
 use App\Models\User;
+use App\Services\Folio\Contracts\CityLedgerSettlement;
 use App\Services\Folio\FolioBalance;
 use Brick\Math\BigDecimal;
 
@@ -31,6 +32,7 @@ final class GroupCheckOutSummaryBuilder
     public function __construct(
         private CheckOutSettlement $checkOutSettlement,
         private FolioBalance $folioBalance,
+        private CityLedgerSettlement $cityLedgerSettlement,
     ) {}
 
     public function openMaster(Reservation $reservation): ?Folio
@@ -56,7 +58,7 @@ final class GroupCheckOutSummaryBuilder
             balance: $this->folioBalance->forFolio($master),
             payerLabel: $company->name ?? $reservation->group_name ?? $master->number,
             companyName: $company?->name,
-            canSettleToCityLedger: false, // City ledger settlement belongs to Phase 19.
+            canSettleToCityLedger: $this->cityLedgerSettlement->canSettle($master),
         );
     }
 

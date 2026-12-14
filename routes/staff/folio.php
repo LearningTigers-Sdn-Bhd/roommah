@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\Staff\PermissionEnum;
+use App\Http\Controllers\CityLedger\ReservationSettlementController;
 use App\Http\Controllers\Reservations\ReservationFolioController;
 use App\Http\Controllers\Reservations\ReservationFolioLifecycleController;
 use App\Http\Controllers\Reservations\ReservationFolioVoucherController;
@@ -136,6 +137,9 @@ Route::prefix('p/{property:code}/reservations/{reservation}')
                 Route::post('void', [ReservationFolioLifecycleController::class, 'void'])
                     ->middleware('can:'.PermissionEnum::FolioClose->value)
                     ->name('void');
+                Route::post('city-ledger', [ReservationSettlementController::class, 'store'])
+                    ->middleware('can:'.PermissionEnum::CityLedgerInvoice->value)
+                    ->name('city-ledger');
                 Route::get('voucher', [ReservationFolioVoucherController::class, 'forFolio'])
                     ->middleware(['can:'.PermissionEnum::FolioPrintVoucher->value, ReadFolioSnapshot::class])
                     ->name('voucher');

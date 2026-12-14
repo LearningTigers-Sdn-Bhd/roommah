@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Actions\Folio;
 
+use App\Enums\Catalogues\SystemTransactionCode;
 use App\Enums\Catalogues\TransactionKind;
 use App\Enums\Folio\FolioStatus;
+use App\Models\Catalogues\TransactionCode;
 use App\Models\Folio\Folio;
 use App\Models\Folio\FolioLine;
 use App\Models\Platform\Activity;
@@ -71,7 +73,8 @@ final class ReverseLine
                 return PostingResult::refused(PostingResult::REFUSAL_LINE_IS_REVERSAL);
             }
 
-            if ($current->kind === TransactionKind::Payment || $current->payment()->exists()) {
+            // A city ledger line has no payment row. It only sits on an Open folio once its invoice is void.
+            if ($current->payment()->exists() || ($current->kind === TransactionKind::Payment && ! $this->isCityLedgerLine($current))) {
                 return PostingResult::refused(PostingResult::REFUSAL_PAYMENT_LINE);
             }
 
@@ -103,6 +106,14 @@ final class ReverseLine
 
             return PostingResult::posted($lines);
         });
+    }
+
+    private function isCityLedgerLine(FolioLine $line): bool
+    {
+        return TransactionCode::query()
+            ->whereKey($line->transaction_code_id)
+            ->where('system_key', SystemTransactionCode::DirectBillPayment->value)
+            ->exists();
     }
 
     /**

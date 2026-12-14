@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Actions\CityLedger\SettleToCityLedger;
 use App\Actions\Rates\AddRatePlanCompanies;
 use App\Actions\Rates\SetRatePlanCompanyAccess;
+use App\Actions\Reservations\UpdateReservationCompany;
 use App\Enums\Companies\CompanyAccess;
 use App\Enums\Rates\PricingBasis;
 use App\Exceptions\ActionRefused;
@@ -11,6 +13,7 @@ use App\Models\Rates\RatePlan;
 use App\Services\Rates\CompanyRateAccess;
 use App\Services\Rates\CompanyRatePlans;
 use Tests\Support\CityLedgerTestHelper;
+use Tests\Support\FrontDeskTestHelper;
 use Tests\Support\PropertyTestHelper;
 
 beforeEach(function (): void {
@@ -75,4 +78,30 @@ test('only a derived plan can be limited to selected companies', function (): vo
         $this->plan,
         CompanyAccess::Selected,
     ))->toThrow(ActionRefused::class);
+});
+
+test('changing a reservation company refuses while a live invoice exists', function (): void {
+    $setup = FrontDeskTestHelper::setupProperty();
+    $unit = FrontDeskTestHelper::createOvernightUnit(
+        $setup['property'],
+        $setup['roomType'],
+        $setup['ratePlan'],
+        $setup['source'],
+        '2026-06-10',
+        '2026-06-12',
+        $setup['room101'],
+    );
+    $owner = CityLedgerTestHelper::owner($setup['property']);
+    $company = CityLedgerTestHelper::company($setup['property']);
+    $other = CityLedgerTestHelper::company($setup['property'], ['name' => 'Other Co']);
+    $unit['reservation']->update(['company_id' => $company->id]);
+    $folio = CityLedgerTestHelper::companyFolio($setup['property'], $unit['reservation'], $company, '300.00');
+    app(SettleToCityLedger::class)($owner, $folio);
+
+    try {
+        app(UpdateReservationCompany::class)($owner, $unit['reservation']->refresh(), $other->id);
+        $this->fail('Changing the company must be refused.');
+    } catch (ActionRefused $refused) {
+        expect($refused->errorCode)->toBe('master_has_ar_invoice');
+    }
 });
