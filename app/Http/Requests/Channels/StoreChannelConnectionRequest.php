@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Channels;
 
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -19,7 +20,14 @@ final class StoreChannelConnectionRequest extends FormRequest
     {
         return [
             'input' => ['required', 'array', 'max:30'],
-            'input.*' => ['nullable', 'scalar', 'max:255'],
+            'input.*' => [
+                'nullable',
+                static function (string $attribute, mixed $value, Closure $fail): void {
+                    if (! is_scalar($value) || mb_strlen((string) $value) > 255) {
+                        $fail(__('Each connection setting must be a short scalar value.'));
+                    }
+                },
+            ],
         ];
     }
 

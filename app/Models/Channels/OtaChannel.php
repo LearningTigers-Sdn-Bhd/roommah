@@ -76,6 +76,14 @@ final class OtaChannel extends Model
     }
 
     /**
+     * Whether Channex supports importing pre-existing future bookings for this OTA.
+     */
+    public function canImportFutureBookings(): bool
+    {
+        return in_array($this->channex_code, ['BookingCom', 'Expedia'], true);
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

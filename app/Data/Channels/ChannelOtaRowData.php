@@ -28,5 +28,7 @@ final class ChannelOtaRowData extends Data
         public bool $canPause,
         public bool $canResume,
         public bool $canConnect,
+        public bool $canImport = false,
+        public int $bookings30d = 0,
     ) {}
 }
