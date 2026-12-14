@@ -30,6 +30,19 @@ return [
         'previous_webhook_secret' => env('CHANNEX_PREVIOUS_WEBHOOK_SECRET'),
     ],
 
+    'curlec' => [
+        'base_url' => env('CURLEC_BASE_URL', 'https://api.razorpay.com/v1'),
+        'account' => env('CURLEC_ACCOUNT', 'primary'),
+        'key_id' => env('CURLEC_KEY_ID'),
+        'key_secret' => env('CURLEC_KEY_SECRET'),
+        'webhook_secret' => env('CURLEC_WEBHOOK_SECRET'),
+        'test' => [
+            'key_id' => env('CURLEC_TEST_KEY_ID'),
+            'key_secret' => env('CURLEC_TEST_KEY_SECRET'),
+            'webhook_secret' => env('CURLEC_TEST_WEBHOOK_SECRET'),
+        ],
+    ],
+
     'millionsend' => [
         'base_url' => env('MILLIONSEND_BASE_URL'),
         'api_key' => env('MILLIONSEND_API_KEY'),

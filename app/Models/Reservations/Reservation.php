@@ -7,6 +7,7 @@ namespace App\Models\Reservations;
 use App\Enums\Reservations\BillingMode;
 use App\Enums\Reservations\CollectedTaxesPayer;
 use App\Enums\Reservations\ReservationStatus;
+use App\Models\BookingEngine\BookingHold;
 use App\Models\Companies\Company;
 use App\Models\Folio\Folio;
 use App\Models\Folio\FolioRoutingRule;
@@ -21,6 +22,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * One booking of a property containing one or more reservation units (a room or a bed each).
@@ -130,6 +132,14 @@ final class Reservation extends Model implements BillableReservation
     public function cancellationRequester(): BelongsTo
     {
         return $this->belongsTo(User::class, 'cancellation_requested_by');
+    }
+
+    /**
+     * @return HasOne<BookingHold, $this>
+     */
+    public function bookingHold(): HasOne
+    {
+        return $this->hasOne(BookingHold::class);
     }
 
     /**

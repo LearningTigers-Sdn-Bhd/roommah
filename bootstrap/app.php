@@ -3,13 +3,17 @@
 declare(strict_types=1);
 
 use App\Exceptions\ActionRefused;
+use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\EnsureBedsAreActive;
+use App\Http\Middleware\EnsureBookingClientReach;
+use App\Http\Middleware\EnsureBookingEngineIsActive;
 use App\Http\Middleware\EnsureChannelManagerIsActive;
 use App\Http\Middleware\EnsurePropertyAccess;
 use App\Http\Middleware\EnsurePropertyIsLive;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\LogoutDeactivatedUsers;
+use App\Http\Middleware\ReplayIdempotentRequest;
 use App\Http\Middleware\RequireAdminTwoFactor;
 use App\Http\Middleware\TrackSignInActivity;
 use App\Http\Responses\ApiError;
@@ -36,6 +40,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         then: function (): void {
@@ -47,6 +52,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'admin.2fa' => RequireAdminTwoFactor::class,
+            'api.token' => AuthenticateApiToken::class,
+            'api.booking.reach' => EnsureBookingClientReach::class,
+            'api.idempotent' => ReplayIdempotentRequest::class,
+            'booking.engine' => EnsureBookingEngineIsActive::class,
             'beds' => EnsureBedsAreActive::class,
             'channels' => EnsureChannelManagerIsActive::class,
             'property.access' => EnsurePropertyAccess::class,

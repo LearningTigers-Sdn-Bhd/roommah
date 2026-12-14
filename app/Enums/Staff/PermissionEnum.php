@@ -66,6 +66,10 @@ enum PermissionEnum: string
     case ReportsView = 'reports.view';
     case ChannelView = 'channel.view';
     case ChannelManage = 'channel.manage';
+    case BookingWebsiteManage = 'booking-website.manage';
+    case BookingWebsitePublish = 'booking-website.publish';
+    case BookingWebsiteApi = 'booking-website.api';
+    case BookingWebsitePaymentMode = 'booking-website.payment-mode';
 
     public function label(): string
     {
@@ -127,6 +131,10 @@ enum PermissionEnum: string
             self::ReportsView => __('View performance metrics and reports'),
             self::ChannelView => __('View channels and their status'),
             self::ChannelManage => __('Manage channels and their mappings'),
+            self::BookingWebsiteManage => __('Set up the booking website, except the API token'),
+            self::BookingWebsitePublish => __('Publish or unpublish the booking website'),
+            self::BookingWebsiteApi => __('Manage the booking API token and return addresses'),
+            self::BookingWebsitePaymentMode => __('Switch booking payments between Test and Live'),
         };
     }
 
@@ -189,6 +197,10 @@ enum PermissionEnum: string
             self::NightAuditReceiveReport => __('Night audit'),
             self::ChannelView, self::ChannelManage => __('Channels'),
             self::ReportsView => __('Reports'),
+            self::BookingWebsiteManage,
+            self::BookingWebsitePublish,
+            self::BookingWebsiteApi,
+            self::BookingWebsitePaymentMode => __('Booking website'),
         };
     }
 }

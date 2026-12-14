@@ -1,6 +1,7 @@
 <?php
 
 use App\Providers\AppServiceProvider;
+use App\Providers\BookingEngineServiceProvider;
 use App\Providers\ChannelServiceProvider;
 use App\Providers\FolioServiceProvider;
 use App\Providers\FortifyServiceProvider;
@@ -14,6 +15,7 @@ use App\Providers\TypeScriptTransformerServiceProvider;
 
 return [
     AppServiceProvider::class,
+    BookingEngineServiceProvider::class,
     ChannelServiceProvider::class,
     FolioServiceProvider::class,
     FortifyServiceProvider::class,

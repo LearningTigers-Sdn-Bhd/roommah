@@ -17,6 +17,10 @@ enum NotificationType: string
     case NightAuditFailed = 'night_audit_failed';
     case ChannelBookingReceived = 'channel_booking_received';
     case ChannelBookingCancelled = 'channel_booking_cancelled';
+    case OnlineBookingReceived = 'online_booking_received';
+    case OnlineBookingCancelled = 'online_booking_cancelled';
+    case OnlinePaymentNeedsAttention = 'online_payment_needs_attention';
+    case OnlineRefundNeedsAttention = 'online_refund_needs_attention';
 
     /**
      * @return list<NotificationChannel>
@@ -29,6 +33,10 @@ enum NotificationType: string
             self::PropertyWentLive,
             self::ChannelBookingReceived,
             self::ChannelBookingCancelled => [NotificationChannel::Database, NotificationChannel::Mail],
+            self::OnlineBookingReceived,
+            self::OnlineBookingCancelled,
+            self::OnlinePaymentNeedsAttention,
+            self::OnlineRefundNeedsAttention => [NotificationChannel::Database, NotificationChannel::Mail],
         };
     }
 
@@ -49,13 +57,10 @@ enum NotificationType: string
         }
 
         return match ($this) {
-            self::NightAuditCompleted,
-            self::NightAuditExceptions,
-            self::NightAuditFailed,
-            self::StaffJoined,
-            self::ChannelBookingReceived,
-            self::ChannelBookingCancelled => true,
-            self::PropertyWentLive => false,
+            self::NightAuditCompleted, self::NightAuditExceptions, self::NightAuditFailed, self::StaffJoined,
+            self::ChannelBookingReceived, self::ChannelBookingCancelled,
+            self::OnlineBookingReceived, self::OnlineBookingCancelled => true,
+            self::PropertyWentLive, self::OnlinePaymentNeedsAttention, self::OnlineRefundNeedsAttention => false,
         };
     }
 
@@ -67,6 +72,8 @@ enum NotificationType: string
             self::StaffJoined => PermissionEnum::StaffManage,
             self::ChannelBookingReceived, self::ChannelBookingCancelled => PermissionEnum::ReservationsManage,
             self::PropertyWentLive => null,
+            self::OnlineBookingReceived, self::OnlineBookingCancelled => PermissionEnum::ReservationsManage,
+            self::OnlinePaymentNeedsAttention, self::OnlineRefundNeedsAttention => PermissionEnum::PaymentRefund,
         };
     }
 
@@ -74,12 +81,10 @@ enum NotificationType: string
     {
         return match ($this) {
             self::PropertyWentLive => true,
-            self::NightAuditCompleted,
-            self::NightAuditExceptions,
-            self::NightAuditFailed,
-            self::StaffJoined,
-            self::ChannelBookingReceived,
-            self::ChannelBookingCancelled => false,
+            self::NightAuditCompleted, self::NightAuditExceptions, self::NightAuditFailed, self::StaffJoined,
+            self::ChannelBookingReceived, self::ChannelBookingCancelled,
+            self::OnlineBookingReceived, self::OnlineBookingCancelled,
+            self::OnlinePaymentNeedsAttention, self::OnlineRefundNeedsAttention => false,
         };
     }
 
@@ -93,6 +98,10 @@ enum NotificationType: string
             self::PropertyWentLive => __('Property went live'),
             self::ChannelBookingReceived => __('Channel booking received'),
             self::ChannelBookingCancelled => __('Channel booking cancelled'),
+            self::OnlineBookingReceived => __('Online booking received'),
+            self::OnlineBookingCancelled => __('Online booking cancelled'),
+            self::OnlinePaymentNeedsAttention => __('Online payment needs attention'),
+            self::OnlineRefundNeedsAttention => __('Online refund needs attention'),
         };
     }
 
@@ -106,6 +115,10 @@ enum NotificationType: string
             self::PropertyWentLive => __('Sent to property Owners when the property goes live.'),
             self::ChannelBookingReceived => __('Sent to staff who manage reservations when an OTA booking arrives.'),
             self::ChannelBookingCancelled => __('Sent to staff who manage reservations when an OTA booking is cancelled.'),
+            self::OnlineBookingReceived => __('A guest paid and a booking was made on the booking website.'),
+            self::OnlineBookingCancelled => __('A guest cancelled a booking made on the booking website.'),
+            self::OnlinePaymentNeedsAttention => __('A guest paid online and no booking could be made, or a payment matched nothing.'),
+            self::OnlineRefundNeedsAttention => __('A refund through Curlec failed or needs a person.'),
         };
     }
 
@@ -116,6 +129,10 @@ enum NotificationType: string
             self::ChannelBookingReceived, self::ChannelBookingCancelled => __('Reservations'),
             self::StaffJoined,
             self::PropertyWentLive => __('Account and setup'),
+            self::OnlineBookingReceived,
+            self::OnlineBookingCancelled,
+            self::OnlinePaymentNeedsAttention,
+            self::OnlineRefundNeedsAttention => __('Booking website'),
         };
     }
 
@@ -128,6 +145,10 @@ enum NotificationType: string
             self::PropertyWentLive => 'check-circle',
             self::ChannelBookingReceived => 'calendar-plus',
             self::ChannelBookingCancelled => 'calendar-x',
+            self::OnlineBookingReceived => 'calendar-check',
+            self::OnlineBookingCancelled => 'calendar-x',
+            self::OnlinePaymentNeedsAttention,
+            self::OnlineRefundNeedsAttention => 'alert-triangle',
         };
     }
 
@@ -141,6 +162,10 @@ enum NotificationType: string
             self::PropertyWentLive,
             self::ChannelBookingReceived,
             self::ChannelBookingCancelled => 'neutral',
+            self::OnlineBookingReceived,
+            self::OnlineBookingCancelled => 'neutral',
+            self::OnlinePaymentNeedsAttention,
+            self::OnlineRefundNeedsAttention => 'danger',
         };
     }
 }

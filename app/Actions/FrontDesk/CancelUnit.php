@@ -5,17 +5,16 @@ declare(strict_types=1);
 namespace App\Actions\FrontDesk;
 
 use App\Actions\Reservations\SyncReservationStatus;
-use App\Enums\Catalogues\SystemTransactionCode;
 use App\Enums\Reservations\StayType;
 use App\Enums\Reservations\UnitStatus;
 use App\Events\FrontDesk\StayCancelled;
 use App\Events\Reservations\ReservationChanged;
-use App\Models\Catalogues\RoomRevenuePolicy;
 use App\Models\Platform\Activity;
 use App\Models\Reservations\ReservationUnit;
 use App\Models\User;
 use App\Services\BusinessDates\CurrentBusinessDate;
 use App\Services\FrontDesk\UnitPolicyFeeQuote;
+use App\Services\Reservations\CancellationPolicy;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
 
@@ -28,6 +27,7 @@ final class CancelUnit
     public function __construct(
         private CurrentBusinessDate $currentBusinessDate,
         private UnitPolicyFeeQuote $policyFeeQuote,
+        private CancellationPolicy $cancellationPolicy,
         private PostUnitPolicyFee $postUnitPolicyFee,
         private RemoveUnpostedAddOns $removeUnpostedAddOns,
         private ReleaseUnitRooms $releaseUnitRooms,
@@ -61,11 +61,7 @@ final class CancelUnit
                 return UnitStayResult::refused(UnitStayResult::REFUSAL_REASON_REQUIRED);
             }
 
-            $policy = RoomRevenuePolicy::query()
-                ->where('property_id', $locked->property_id)
-                ->where('code', SystemTransactionCode::CancellationRevenue->value)
-                ->with('steps')
-                ->first();
+            $policy = $this->cancellationPolicy->forReservation($locked->property_id, $locked->reservation_id);
 
             if ($policy === null) {
                 return UnitStayResult::refused(UnitStayResult::REFUSAL_POLICY_NOT_FOUND);

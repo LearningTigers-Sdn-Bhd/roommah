@@ -12,6 +12,7 @@ require __DIR__.'/account.php';
 require __DIR__.'/admin.php';
 require __DIR__.'/guest.php';
 require __DIR__.'/settings.php';
+require __DIR__.'/staff/booking-website.php';
 require __DIR__.'/staff/business-dates.php';
 require __DIR__.'/staff/catalogues.php';
 require __DIR__.'/staff/channels.php';

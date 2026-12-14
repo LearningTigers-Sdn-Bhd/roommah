@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Actions\Fortify\RedirectIfTwoFactorOrNewDevice;
+use App\Models\BookingEngine\BookingClient;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
@@ -44,6 +45,22 @@ final class RateLimitingServiceProvider extends ServiceProvider
             return Limit::perMinute(10)->by(
                 ($request->input('credential.id') ?: $request->session()->getId()).'|'.$request->ip(),
             );
+        });
+
+        // The booking API: a busy hotel must not slow other microsites, so the limit counts per token and property.
+        RateLimiter::for('api-token', function (Request $request): Limit {
+            $client = $request->attributes->get('booking_client');
+            $scope = $request->route('code') ?? $request->route('slug') ?? 'none';
+            $key = $client instanceof BookingClient ? $client->id : $request->ip();
+
+            return Limit::perMinute(120)->by($key.'|'.$scope);
+        });
+
+        RateLimiter::for('api-booking-holds', function (Request $request): Limit {
+            $client = $request->attributes->get('booking_client');
+            $key = $client instanceof BookingClient ? $client->id : $request->ip();
+
+            return Limit::perMinute(30)->by($key.'|'.$request->route('code'));
         });
 
         RateLimiter::for('guest-registration-card', function (Request $request): Limit {

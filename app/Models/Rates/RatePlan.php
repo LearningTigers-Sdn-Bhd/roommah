@@ -43,6 +43,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $max_rooms
  * @property int|null $group_rate_plan_id
  * @property bool $needs_child_price_review
+ * @property bool $bookable_online
  * @property int $position
  * @property CarbonImmutable|null $archived_at
  * @property CarbonImmutable|null $created_at
@@ -70,6 +71,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'max_rooms',
     'group_rate_plan_id',
     'needs_child_price_review',
+    'bookable_online',
     'position',
     'archived_at',
 ])]
@@ -156,6 +158,22 @@ final class RatePlan extends Model
         $query->where('pricing_basis', PricingBasis::PerGuest);
     }
 
+    /**
+     * Plans a guest may book online: active, nightly and switched on for the booking website.
+     *
+     * @param  Builder<RatePlan>  $query
+     */
+    public function scopeBookableOnline(Builder $query): void
+    {
+        $query->offerableOnline()->where('bookable_online', true);
+    }
+
+    /** @param  Builder<RatePlan>  $query */
+    public function scopeOfferableOnline(Builder $query): void
+    {
+        $query->whereNull('archived_at')->where('pricing_basis', '<>', PricingBasis::DayUse->value);
+    }
+
     /** @param  Builder<RatePlan>  $query */
     public function scopeOrdered(Builder $query): void
     {
@@ -170,6 +188,7 @@ final class RatePlan extends Model
         return [
             'property_id' => 'integer',
             'is_complimentary' => 'boolean',
+            'bookable_online' => 'boolean',
             'pricing_basis' => PricingBasis::class,
             'extra_adult_amount' => 'decimal:2',
             'extra_child_amount' => 'decimal:2',

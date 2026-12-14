@@ -278,7 +278,8 @@ test('batch availability query count stays constant as inventory grows', functio
         return $count;
     };
 
-    expect($measure(2))->toBe(4)->and($measure(6))->toBe(4);
+    // Live booking holds add one grouped query regardless of inventory size.
+    expect($measure(2))->toBe(5)->and($measure(6))->toBe(5);
 });
 
 test('ClaimInventory rechecks availability inside the lock and refuses stale reads', function (): void {

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\BookingEngine\AdminBookingSiteController;
 use App\Http\Controllers\BusinessDates\AdminPropertyGoLiveController;
 use App\Http\Controllers\Notifications\AdminMailLogController;
 use App\Http\Controllers\Platform\AdminAmenityCategoryController;
@@ -49,6 +50,8 @@ Route::prefix('admin')
         Route::post('/properties/{property}/go-live', AdminPropertyGoLiveController::class)
             ->middleware('admin.2fa')
             ->name('properties.go-live');
+        Route::put('/properties/{property}/booking-engine-mode', [AdminBookingSiteController::class, 'mode'])
+            ->middleware('admin.2fa')->name('properties.booking-engine-mode.update');
         Route::get('/properties/{property}/owner', [AdminPropertyOwnerController::class, 'show'])
             ->name('properties.owner.show');
         Route::post('/properties/{property}/owner', [AdminPropertyOwnerController::class, 'invite'])

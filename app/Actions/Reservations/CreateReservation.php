@@ -64,7 +64,10 @@ final class CreateReservation
             return ReservationResult::refused(ReservationResult::REFUSAL_COMPANY_NOT_AVAILABLE);
         }
 
-        if ($data->bookingSource->property_id !== $property->id || ! $data->bookingSource->is_active || $data->bookingSource->type->isBookingEngine()) {
+        // Staff never pick the Booking Engine source; only a guest booking made without an actor may use the system one.
+        if ($data->bookingSource->property_id !== $property->id
+            || ! $data->bookingSource->is_active
+            || ($data->bookingSource->type->isBookingEngine() && ($actor !== null || ! $data->bookingSource->is_system))) {
             return ReservationResult::refused(ReservationResult::REFUSAL_BOOKING_SOURCE_NOT_AVAILABLE);
         }
 

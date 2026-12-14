@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Events\Availability;
 
 /**
- * Saleable inventory of one room type changed for a range of property-local nights, both ends included. Dispatched
- * inside the writing transaction so the channel outbox row commits or rolls back with the change. Phase 16 fires it for
- * hold creation, expiry and cancellation too.
+ * Sellable inventory changed for one room type over a range of property-local nights. Both dates are inclusive nights;
+ * for an overnight stay the last night is departure minus one day. It is synchronous so a listener can insert its outbox
+ * row inside the originating transaction. Queue network work only after commit.
  */
 final readonly class InventoryChanged
 {

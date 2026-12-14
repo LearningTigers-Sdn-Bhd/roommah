@@ -51,6 +51,7 @@ final class RefundPayment
         bool $void = false,
         ?string $notes = null,
         ?int $manualBatchId = null,
+        bool $confirmedByCurlec = false,
     ): PaymentResult {
         if ($actor !== null && ! $this->staffProperties->mayWorkAt($actor, $payment->property_id)) {
             return PaymentResult::refused(PaymentResult::REFUSAL_PAYMENT_NOT_FOUND);
@@ -60,7 +61,7 @@ final class RefundPayment
 
         try {
             return DB::transaction(fn (): PaymentResult => $this->refund(
-                $actor, $payment, $amount, $reference, $key, $serviceDate, $methodId, $reason, $void, $notes, $manualBatchId,
+                $actor, $payment, $amount, $reference, $key, $serviceDate, $methodId, $reason, $void, $notes, $manualBatchId, $confirmedByCurlec,
             ));
         } catch (UniqueConstraintViolationException) {
             return $this->replayExisting($payment->property_id, $payment->id, $key)
@@ -80,6 +81,7 @@ final class RefundPayment
         bool $void,
         ?string $notes,
         ?int $manualBatchId = null,
+        bool $confirmedByCurlec = false,
     ): PaymentResult {
         $propertyId = $payment->property_id;
         $businessDate = $this->openBusinessDate->lockForProperty($propertyId);
@@ -118,7 +120,7 @@ final class RefundPayment
             return PaymentResult::refused(PaymentResult::REFUSAL_NOT_REFUNDABLE);
         }
 
-        if ($current->paymentMethod->type === PaymentMethodType::Online) {
+        if ($current->paymentMethod->type === PaymentMethodType::Online && (! $confirmedByCurlec || $methodId !== null)) {
             return PaymentResult::refused(PaymentResult::REFUSAL_ONLINE_REFUND_ONLY);
         }
 

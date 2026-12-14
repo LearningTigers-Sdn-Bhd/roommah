@@ -14,7 +14,7 @@ final class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
-        $this->call(AmenitySeeder::class);
+        $this->call([AmenitySeeder::class, SiteTemplateSeeder::class]);
         $this->call(OtaChannelSeeder::class);
 
         User::factory()->create([
