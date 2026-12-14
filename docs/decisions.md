@@ -34,6 +34,7 @@ Add a row when you choose something another agent must know. Never edit an old r
 | D-027 | 2026-12-14 | Keep Roommah's RH codes when assigning a property to a partner. Partner access starts with an admin-issued invitation. | A partner transfer should not invalidate property links. Public registration remains closed under D-018. |
 | D-028 | 2026-12-14 | Require confirmed two-factor and owner consent for admin and partner support. Restrict access to read-only pages at one property and expire it after 30 minutes. Notify owners at the start. | Apply the SEC-17 controls equally and avoid giving a support actor write access to records or financial settings. |
 | D-029 | 2026-12-14 | Group reports total money independently for each currency. Support sessions cannot open group mode. | Preserve each property's accounting currency and the one-property support boundary. |
+| D-030 | 2026-12-14 | Admin booking search takes exact booking references and opens the support entry point. It exposes no guest details. | An admin can find the property without bypassing owner consent or support auditing. |
 
 | D-AI-01 | 2026-12-14 | Use session-bound JSON chat on the existing lobby and stay pages; send the last four text turns only. Staff handover happens on a guest's explicit request, not from a model tool. | Keeps write authority with the guest and keeps provider conversation storage off. |
 

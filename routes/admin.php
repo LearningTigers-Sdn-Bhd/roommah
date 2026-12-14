@@ -5,9 +5,9 @@ declare(strict_types=1);
 use App\Http\Controllers\BookingEngine\AdminBookingSiteController;
 use App\Http\Controllers\BusinessDates\AdminPropertyGoLiveController;
 use App\Http\Controllers\Notifications\AdminMailLogController;
+use App\Http\Controllers\Onboarding\AdminDashboardController;
 use App\Http\Controllers\Platform\AdminAmenityCategoryController;
 use App\Http\Controllers\Platform\AdminAmenityController;
-use App\Http\Controllers\Platform\AdminDashboardController;
 use App\Http\Controllers\Platform\PlatformAdminController;
 use App\Http\Controllers\Platform\PlatformSettingsController;
 use App\Http\Controllers\Property\AdminPropertyController;
@@ -22,6 +22,8 @@ Route::prefix('admin')
     ->middleware(['auth', 'can:admin'])
     ->group(function (): void {
         Route::get('/', AdminDashboardController::class)->name('dashboard');
+        Route::get('/search', [AdminDashboardController::class, 'search'])
+            ->middleware(['verified', 'admin.2fa', 'throttle:60,1'])->name('search');
 
         Route::get('/admins', [PlatformAdminController::class, 'index'])->name('admins.index');
         Route::post('/admins', [PlatformAdminController::class, 'store'])

@@ -9,6 +9,7 @@ use App\Enums\Property\PropertyType;
 use App\Models\Property\Property;
 use App\Support\SearchPattern;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
 
@@ -48,6 +49,15 @@ final class PropertyDirectory
         $this->applySort($query, $sort);
 
         return $query->paginate(self::PER_PAGE)->withQueryString();
+    }
+
+    /** @return Collection<int, Property> */
+    public function suggest(string $search): Collection
+    {
+        $query = Property::query();
+        $this->applySearch($query, $search);
+
+        return $query->orderBy('name')->orderBy('id')->limit(10)->get(['id', 'code', 'name']);
     }
 
     /**
