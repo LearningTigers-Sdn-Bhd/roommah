@@ -93,3 +93,23 @@ full suite, parallel                            1779 passed, 0 failed
 - **Not verified:** the pinned connection uses cURL's `CURLOPT_RESOLVE`. The tests fake the HTTP layer, so the pinning is not exercised on the network.
 - **Email to platform admins** when an endpoint is turned off. Not built.
 - **Events for other modules.** Not wired. See D-040.
+
+## Audit
+
+Verdict: merged, phase not closed. The built code passed the audit with one small fix. Two required parts of slice 2 are missing.
+
+Fixed during the audit:
+
+- The webhook DNS pin passed an IPv6 address to curl without brackets. curl then misreads the colons, so the pin may not apply. IPv6 addresses are now bracketed. Test: `WebhookTransportTest`, which fails without the fix.
+
+SEC-08 is closed. URLs are checked when saved and again after DNS resolution at send time, the connection is pinned to the checked address, redirects are off, and only https on port 443 is allowed.
+
+Checked: Pint, PHPStan, the Commissions, EInvoice, Webhooks, BookingEngine, SelfCheckIn and CityLedger feature tests, the Commissions unit tests, and `composer audit`. No `resources/js` or `resources/css` changes and no cut-list code. Every new route parameter answers 404, never 500, for `abc`, `99999999999999999999` and `1e99999999`. Commission entries and e-invoice submissions have unique keys and CHECK constraints, and a timeout from LHDN leaves the record pending rather than failed.
+
+Open before the phase can close:
+
+1. Version 1.1 signing (D-035). LHDN lists 1.1 as the current version and says the unsigned 1.0 will be retired on a date not yet announced.
+2. Credit notes on stays with tax. They are refused today. Most Malaysian stays carry SST, so most credit notes cannot be issued.
+3. The LHDN sandbox run with real credentials, by the owner.
+
+Accepted gaps: individual guest buyers go into the monthly summary (D-036). Only the e-invoice webhook events are wired (D-040). There is no guest e-mail, no rejection notice and no resubmit with a tax number.
