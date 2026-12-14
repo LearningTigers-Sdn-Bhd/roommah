@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\Platform;
+namespace App\Actions\Onboarding;
 
 use App\Enums\Platform\PartnerStatus;
 use App\Exceptions\ActionRefused;

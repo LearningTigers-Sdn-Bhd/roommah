@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Partner;
+namespace App\Http\Controllers\Onboarding;
 
-use App\Actions\Platform\AssignPropertyPartner;
-use App\Http\Requests\Partner\AssignPartnerRequest;
+use App\Actions\Onboarding\AssignPropertyPartner;
+use App\Http\Requests\Onboarding\AssignPartnerRequest;
 use App\Models\Property\Property;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;

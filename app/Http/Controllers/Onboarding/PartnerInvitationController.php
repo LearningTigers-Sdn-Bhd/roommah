@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Partner;
+namespace App\Http\Controllers\Onboarding;
 
 use App\Actions\Platform\AcceptPartnerInvitation;
-use App\Http\Requests\Partner\AcceptPartnerInvitationRequest;
+use App\Http\Requests\Onboarding\AcceptPartnerInvitationRequest;
 use App\Services\Platform\PartnerInvitationLookup;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

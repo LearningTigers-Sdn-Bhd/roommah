@@ -23,6 +23,8 @@ use Illuminate\Database\Eloquent\Model;
 #[Fillable(['property_id', 'submitted_by', 'submitted_at', 'decision', 'note', 'decided_by', 'decided_at', 'opening_date'])]
 final class GoLiveReview extends Model
 {
+    protected $dateFormat = 'Y-m-d H:i:sP';
+
     /** @return Builder<self> */
     public static function forProperty(Property $property): Builder
     {

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Partner;
+namespace App\Http\Controllers\Onboarding;
 
 use App\Data\Property\PropertySummaryData;
 use App\Http\Middleware\EnsurePartnerAccess;
 use App\Models\Platform\Partner;
-use App\Services\Platform\PartnerProperties;
+use App\Services\Onboarding\PartnerProperties;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;

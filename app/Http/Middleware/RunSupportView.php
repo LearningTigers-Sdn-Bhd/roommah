@@ -1,0 +1,81 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Middleware;
+
+use App\Actions\Onboarding\EndSupportAccess;
+use App\Actions\Onboarding\RecordSupportAccess;
+use App\Data\Onboarding\SupportAccessData;
+use App\Models\Platform\SupportAccessSession;
+use App\Models\Property\Property;
+use App\Models\User;
+use App\Services\Onboarding\SupportAccess;
+use App\Services\Staff\PropertyOwners;
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\URL;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
+
+final class RunSupportView
+{
+    public const string ACTOR = 'supportAccessActor';
+
+    public function __construct(
+        private readonly SupportAccess $access,
+        private readonly PropertyOwners $owners,
+        private readonly RecordSupportAccess $audit,
+        private readonly EndSupportAccess $end,
+    ) {}
+
+    /** @param Closure(Request): Response $next */
+    public function __invoke(Request $request, Closure $next, Property $property, User $actor, SupportAccessSession $session): Response
+    {
+        abort_unless($property->id === $session->property_id, 404);
+        $staff = $this->access->availableStaff($property, $actor)->find($session->staff_user_id);
+
+        if (! $this->access->isAllowed($actor, $property) || $staff === null) {
+            ($this->end)($actor, $session->id, 'revoked');
+            $request->session()->forget(SupportAccess::SESSION_KEY);
+            abort(403, __('Support access was withdrawn. Return to the property list.'));
+        }
+
+        $request->attributes->set(self::ACTOR, $actor);
+        $request->attributes->set(EnsurePropertyAccess::ACTIVE_PROPERTY_IDS, [$property->id]);
+        $request->attributes->set(EnsurePropertyAccess::ONBOARDING_OWNER, $this->owners->isOwner($property, $staff));
+        Inertia::share('supportAccess', new SupportAccessData($actor->name, $staff->name, $session->reason, $session->expires_at->toIso8601String()));
+        ($this->audit)($actor, $session, 'view-requested', $request->route()?->getName());
+
+        return $this->asStaff($request, $next, $property, $actor, $staff);
+    }
+
+    /** @param Closure(Request): Response $next */
+    private function asStaff(Request $request, Closure $next, Property $property, User $actor, User $staff): Response
+    {
+        $guard = Auth::guard('web');
+        $resolver = $request->getUserResolver();
+        $team = getPermissionsTeamId();
+        $previousDefaults = URL::getDefaultParameters();
+        setPermissionsTeamId($property->id);
+        URL::defaults(['property' => $property->code]);
+        $staff->unsetRelation('roles')->unsetRelation('permissions');
+        $guard->setUser($staff);
+        $request->setUserResolver(static fn (): User => $staff);
+
+        try {
+            $response = $next($request);
+            $response->headers->set('Cache-Control', 'private, no-store');
+
+            return $response;
+        } finally {
+            $guard->setUser($actor);
+            $request->setUserResolver($resolver);
+            $request->attributes->remove(self::ACTOR);
+            $actor->unsetRelation('roles')->unsetRelation('permissions');
+            setPermissionsTeamId($team);
+            URL::defaults(['property' => $previousDefaults['property'] ?? null]);
+        }
+    }
+}

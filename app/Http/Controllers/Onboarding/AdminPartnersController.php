@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Partner;
+namespace App\Http\Controllers\Onboarding;
 
 use App\Actions\Platform\IssuePartnerInvitation;
 use App\Actions\Platform\SetPartnerStatus;
 use App\Enums\Platform\PartnerStatus;
-use App\Http\Requests\Partner\InvitePartnerRequest;
+use App\Http\Requests\Onboarding\InvitePartnerRequest;
 use App\Models\Platform\Partner;
 use App\Models\User;
 use App\Services\Platform\PartnerDirectory;

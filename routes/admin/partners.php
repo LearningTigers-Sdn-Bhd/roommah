@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Http\Controllers\Partner\AdminAssignPartnerController;
-use App\Http\Controllers\Partner\AdminPartnersController;
+use App\Http\Controllers\Onboarding\AdminAssignPartnerController;
+use App\Http\Controllers\Onboarding\AdminPartnersController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/partners', [AdminPartnersController::class, 'index'])->name('partners.index');

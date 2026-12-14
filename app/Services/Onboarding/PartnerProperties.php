@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Services\Platform;
+namespace App\Services\Onboarding;
 
 use App\Models\Platform\Partner;
 use App\Models\Property\Property;

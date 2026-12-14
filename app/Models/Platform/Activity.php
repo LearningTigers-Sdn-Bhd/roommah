@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Models\Platform;
 
 use App\Models\Property\Property;
+use App\Observers\Platform\UseSupportActor;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\Activitylog\Models\Activity as SpatieActivity;
 
 /**
  * @property int|null $property_id
  */
+#[ObservedBy([UseSupportActor::class])]
 final class Activity extends SpatieActivity
 {
     /**

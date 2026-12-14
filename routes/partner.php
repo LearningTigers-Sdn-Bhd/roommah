@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Http\Controllers\Partner\PartnerInvitationController;
-use App\Http\Controllers\Partner\PartnerPropertiesController;
+use App\Http\Controllers\Onboarding\PartnerInvitationController;
+use App\Http\Controllers\Onboarding\PartnerPropertiesController;
 use App\Http\Middleware\EnsurePartnerAccess;
 use Illuminate\Support\Facades\Route;
 

@@ -6,7 +6,6 @@ namespace App\Services\Platform;
 
 use App\Enums\Platform\PartnerStatus;
 use App\Models\Platform\Partner;
-use App\Models\Property\Property;
 use App\Models\User;
 
 final class PartnerAccess
@@ -20,9 +19,9 @@ final class PartnerAccess
         return Partner::query()->where('user_id', $user->id)->where('status', PartnerStatus::Active)->first();
     }
 
-    public function mayAccess(User $user, Property $property): bool
+    public function mayAccess(User $user, ?int $partnerId): bool
     {
-        return $property->partner_id !== null && ! $user->isDeactivated()
-            && Partner::query()->whereKey($property->partner_id)->where('user_id', $user->id)->where('status', PartnerStatus::Active)->exists();
+        return $partnerId !== null && ! $user->isDeactivated()
+            && Partner::query()->whereKey($partnerId)->where('user_id', $user->id)->where('status', PartnerStatus::Active)->exists();
     }
 }

@@ -23,6 +23,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Hidden(['token_hash'])]
 final class PartnerInvitation extends Model
 {
+    protected $dateFormat = 'Y-m-d H:i:sP';
+
     /** @return BelongsTo<Partner, $this> */
     public function partner(): BelongsTo
     {

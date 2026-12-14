@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Enums\Property\PropertyStatus;
+use App\Models\Platform\SupportAccessSession;
 use App\Models\Property\Property;
 use App\Models\User;
+use App\Services\Onboarding\SupportAccess;
 use App\Services\Staff\PropertyOwners;
 use App\Services\Staff\StaffProperties;
 use Closure;
@@ -29,6 +31,7 @@ final class EnsurePropertyAccess
     public function __construct(
         private readonly StaffProperties $staffProperties,
         private readonly PropertyOwners $owners,
+        private readonly RunSupportView $runSupportView,
     ) {}
 
     /**
@@ -46,7 +49,11 @@ final class EnsurePropertyAccess
 
         abort_unless($property instanceof Property, 404);
 
-        // Platform admins do not have automatic /p/ access; view-as arrives in phase 20.
+        $support = $request->attributes->get(SupportAccess::ATTRIBUTE);
+        if ($support instanceof SupportAccessSession) {
+            return ($this->runSupportView)($request, $next, $property, $user, $support);
+        }
+
         $propertyIds = $this->staffProperties->activePropertyIds($user);
         $request->attributes->set(self::ACTIVE_PROPERTY_IDS, $propertyIds);
 
