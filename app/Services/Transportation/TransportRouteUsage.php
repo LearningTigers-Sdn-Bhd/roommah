@@ -20,7 +20,8 @@ final class TransportRouteUsage
     {
         return UnitTransportLeg::query()
             ->where('property_id', $route->property_id)
-            ->where('transport_route_id', $route->id)
+            ->where(fn ($legs) => $legs->where('transport_route_id', $route->id)
+                ->orWhereHas('departure', fn ($departures) => $departures->where('property_id', $route->property_id)->where('transport_route_id', $route->id)))
             ->whereHas('unit', fn ($units) => $units->whereIn('status', [UnitStatus::Confirmed, UnitStatus::CheckedIn]))
             ->exists();
     }

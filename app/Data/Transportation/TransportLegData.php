@@ -24,5 +24,7 @@ final readonly class TransportLegData
         public ?int $bags = null,
         public ?string $note = null,
         public ?string $handoverNote = null,
+        public ?int $departureId = null,
+        public ?int $runId = null,
     ) {}
 }

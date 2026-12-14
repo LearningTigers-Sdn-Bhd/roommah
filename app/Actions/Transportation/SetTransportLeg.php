@@ -25,6 +25,7 @@ final class SetTransportLeg
     public function __construct(
         private readonly TransportLegAccess $access,
         private readonly SyncLegCharge $syncCharge,
+        private readonly ReserveBoatSeats $reserveBoatSeats,
     ) {}
 
     /**
@@ -43,9 +44,15 @@ final class SetTransportLeg
                 throw ActionRefused::because(__('This charge type is not offered for :mode.', ['mode' => $data->mode->label()]), 'charge_type');
             }
 
-            $route = $this->route($locked, $data);
-            $time = $this->time($data);
             $this->checkPart($locked, $data);
+            $route = $this->route($locked, $data);
+            $departure = null;
+            $runId = null;
+            if ($data->mode === TransportMode::Boat && $data->chargeType === TransportChargeType::PerPerson) {
+                [$departure, $runId, $time] = ($this->reserveBoatSeats)($locked, $data->direction, $data->departureId, $data->runId);
+            } else {
+                $time = $this->time($data);
+            }
 
             $leg = UnitTransportLeg::query()
                 ->where('property_id', $locked->property_id)
@@ -56,7 +63,9 @@ final class SetTransportLeg
                 ->lockForUpdate()
                 ->first() ?? new UnitTransportLeg;
 
-            $chargeChanged = ! $leg->exists || $leg->charge_type !== $data->chargeType || $leg->transport_route_id !== $route?->id;
+            $chargeChanged = ! $leg->exists || $leg->charge_type !== $data->chargeType
+                || $leg->transport_route_id !== $route?->id || $leg->transport_departure_id !== $departure?->id;
+            $moved = $chargeChanged || $leg->transport_run_id !== $runId;
 
             $leg->fill([
                 'mode' => $data->mode,
@@ -72,8 +81,10 @@ final class SetTransportLeg
             ]);
             $leg->property_id = $locked->property_id;
             $leg->reservation_unit_id = $locked->id;
+            $leg->transport_departure_id = $departure?->id;
+            $leg->transport_run_id = $runId;
 
-            if ($leg->exists && $chargeChanged) {
+            if ($leg->exists && $moved) {
                 // A tick says the guests arrived or left on the old trip, so it no longer says anything.
                 $leg->ticked_at = null;
                 $leg->ticked_by = null;
@@ -91,7 +102,8 @@ final class SetTransportLeg
                 $locked->forceFill([$timeField => $time])->save();
             }
 
-            $postedKept = $chargeChanged && ($this->syncCharge)($actor, $locked, $leg->setRelation('route', $route));
+            $leg->setRelation('route', $route)->setRelation('departure', $departure);
+            $postedKept = $chargeChanged && ($this->syncCharge)($actor, $locked, $leg);
 
             activity()
                 ->performedOn($locked->reservation)
@@ -112,7 +124,7 @@ final class SetTransportLeg
                 ->log($data->direction->label($data->mode).': '.$data->chargeType->label($data->mode));
 
             return new TransportLegResult($leg, $postedKept);
-        });
+        }, 3);
     }
 
     private function route(ReservationUnit $unit, TransportLegData $data): ?TransportRoute

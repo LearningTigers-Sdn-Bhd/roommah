@@ -39,7 +39,7 @@ enum TransportMode: string
     public function chargeTypes(): array
     {
         return match ($this) {
-            self::Boat => [TransportChargeType::Private, TransportChargeType::Own],
+            self::Boat => [TransportChargeType::PerPerson, TransportChargeType::Private, TransportChargeType::Own],
             self::Road => [TransportChargeType::PerPerson, TransportChargeType::Private, TransportChargeType::Included],
         };
     }

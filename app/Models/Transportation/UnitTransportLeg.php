@@ -29,6 +29,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * @property int $part
  * @property TransportChargeType $charge_type
  * @property int|null $transport_route_id
+ * @property int|null $transport_departure_id
+ * @property int|null $transport_run_id Null on a scheduled leg means the main sailing, implicit if no run exists.
  * @property string|null $pickup_time Road legs only, HH:MM:SS.
  * @property string|null $flight_number
  * @property int|null $bags
@@ -40,7 +42,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * @property CarbonImmutable|null $updated_at
  */
 #[Fillable([
-    'mode', 'direction', 'part', 'charge_type', 'transport_route_id', 'pickup_time', 'flight_number', 'bags', 'note', 'handover_note',
+    'mode', 'direction', 'part', 'charge_type', 'transport_route_id', 'transport_departure_id', 'transport_run_id',
+    'pickup_time', 'flight_number', 'bags', 'note', 'handover_note',
 ])]
 final class UnitTransportLeg extends Model
 {
@@ -76,6 +79,18 @@ final class UnitTransportLeg extends Model
     public function route(): BelongsTo
     {
         return $this->belongsTo(TransportRoute::class, 'transport_route_id')->withTrashed();
+    }
+
+    /** @return BelongsTo<TransportDeparture, $this> */
+    public function departure(): BelongsTo
+    {
+        return $this->belongsTo(TransportDeparture::class, 'transport_departure_id');
+    }
+
+    /** @return BelongsTo<TransportRun, $this> */
+    public function run(): BelongsTo
+    {
+        return $this->belongsTo(TransportRun::class, 'transport_run_id');
     }
 
     /**

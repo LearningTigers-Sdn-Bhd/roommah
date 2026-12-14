@@ -20,6 +20,7 @@ final class MealInclusionData extends Data
         public string $mealPeriodStartsAt,
         public InclusionStart $startsOn,
         public InclusionEnd $endsOn,
+        public ?string $mealPeriodEndsAt = null,
     ) {}
 
     /**
@@ -29,6 +30,6 @@ final class MealInclusionData extends Data
     {
         $period = $inclusion->mealPeriod;
 
-        return new self($period->id, $period->name, $period->starts_at, $inclusion->starts_on, $inclusion->ends_on);
+        return new self($period->id, $period->name, $period->starts_at, $inclusion->starts_on, $inclusion->ends_on, $period->ends_at);
     }
 }

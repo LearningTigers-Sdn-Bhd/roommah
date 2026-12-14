@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Services\BusinessDates\CurrentBusinessDate;
 use App\Services\FrontDesk\UnitPolicyFeeQuote;
 use App\Services\Reservations\CancellationPolicy;
+use App\Services\Reservations\StayExtras;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
 
@@ -32,6 +33,7 @@ final class CancelUnit
         private RemoveUnpostedAddOns $removeUnpostedAddOns,
         private ReleaseUnitRooms $releaseUnitRooms,
         private SyncReservationStatus $syncReservationStatus,
+        private StayExtras $stayExtras,
     ) {}
 
     public function __invoke(
@@ -96,6 +98,7 @@ final class CancelUnit
             }
 
             $removedAddOnIds = $removeAddOns ? ($this->removeUnpostedAddOns)($actor, $locked) : [];
+            $this->stayExtras->cancelled($actor, $locked);
             $released = ($this->releaseUnitRooms)($locked);
 
             $locked->status = UnitStatus::Cancelled;

@@ -3,6 +3,12 @@
 declare(strict_types=1);
 
 use App\Enums\Staff\PermissionEnum;
+use App\Http\Controllers\Reports\BoatBoardController;
+use App\Http\Controllers\Reports\BoatManifestController;
+use App\Http\Controllers\Transportation\BoatDepartureController;
+use App\Http\Controllers\Transportation\BoatSailingController;
+use App\Http\Controllers\Transportation\BoatTripController;
+use App\Http\Controllers\Transportation\IndependentBoatRunController;
 use App\Http\Controllers\Transportation\ReservationTransportController;
 use App\Http\Controllers\Transportation\TransportCrewController;
 use App\Http\Controllers\Transportation\TransportFareController;
@@ -21,6 +27,12 @@ Route::prefix('p/{property:code}/settings/transportation')
         Route::put('routes/{transportRoute}', [TransportRouteController::class, 'update'])->name('routes.update');
         Route::put('routes/{transportRoute}/available', [TransportRouteController::class, 'available'])->name('routes.available');
         Route::delete('routes/{transportRoute}', [TransportRouteController::class, 'destroy'])->name('routes.destroy');
+        Route::prefix('routes/{transportRoute}/departures')->middleware('transportation:boat')->name('departures.')
+            ->group(function (): void {
+                Route::get('/', [BoatDepartureController::class, 'index'])->name('index');
+                Route::post('/', [BoatDepartureController::class, 'store'])->name('store');
+                Route::put('{transportDeparture}', [BoatDepartureController::class, 'update'])->name('update');
+            });
 
         Route::get('fares', [TransportFareController::class, 'index'])->name('fares.index');
         Route::post('fares', [TransportFareController::class, 'store'])->name('fares.store');
@@ -52,4 +64,25 @@ Route::prefix('p/{property:code}/reservations/{reservation}')
             ->middleware('can:'.PermissionEnum::ReservationsManage->value)
             ->whereIn('mode', ['boat', 'road'])->whereIn('direction', ['in', 'out'])
             ->name('units.transport.clear');
+    });
+
+Route::prefix('p/{property:code}/boats')->name('boats.')
+    ->middleware(['auth', 'property.access', 'transportation:boat'])
+    ->group(function (): void {
+        Route::get('/', [BoatBoardController::class, 'index'])->middleware('can:'.PermissionEnum::ReservationsView->value)->name('index');
+        Route::get('manifest', BoatManifestController::class)->middleware('can:'.PermissionEnum::ReservationsView->value)->name('manifest');
+        Route::patch('trips/{leg}', BoatTripController::class)->whereNumber('leg')
+            ->middleware('can:'.PermissionEnum::ReservationsManage->value)->name('trips.update');
+        Route::post('runs', [IndependentBoatRunController::class, 'store'])
+            ->middleware('can:'.PermissionEnum::ReservationsManage->value)->name('runs.store');
+        Route::put('runs/{run}', [IndependentBoatRunController::class, 'update'])->whereNumber('run')
+            ->middleware('can:'.PermissionEnum::ReservationsManage->value)->name('runs.update');
+        Route::prefix('departures/{transportDeparture}/sailings/{date}')
+            ->where(['date' => '[0-9]{4}-[0-9]{2}-[0-9]{2}'])
+            ->middleware('can:'.PermissionEnum::ReservationsManage->value)
+            ->group(function (): void {
+                Route::post('/', [BoatSailingController::class, 'store'])->name('sailings.store');
+                Route::put('{run}', [BoatSailingController::class, 'update'])->whereNumber('run')->name('sailings.update');
+                Route::delete('{run?}', [BoatSailingController::class, 'destroy'])->whereNumber('run')->name('sailings.destroy');
+            });
     });

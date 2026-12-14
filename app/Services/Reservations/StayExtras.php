@@ -7,6 +7,7 @@ namespace App\Services\Reservations;
 use App\Models\Reservations\ReservationUnit;
 use App\Models\User;
 use App\Services\Reservations\Contracts\StayExtraSync;
+use Carbon\CarbonImmutable;
 use Illuminate\Container\Attributes\Tag;
 
 /**
@@ -23,6 +24,20 @@ final class StayExtras
     {
         foreach ($this->syncs as $sync) {
             $sync->partyChanged($actor, $unit);
+        }
+    }
+
+    public function datesChanged(?User $actor, ReservationUnit $unit, CarbonImmutable $oldArrival, CarbonImmutable $oldDeparture): void
+    {
+        foreach ($this->syncs as $sync) {
+            $sync->datesChanged($actor, $unit, $oldArrival, $oldDeparture);
+        }
+    }
+
+    public function cancelled(?User $actor, ReservationUnit $unit): void
+    {
+        foreach ($this->syncs as $sync) {
+            $sync->cancelled($actor, $unit);
         }
     }
 }

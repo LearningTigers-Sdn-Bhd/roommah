@@ -39,6 +39,7 @@ Add a row when you choose something another agent must know. Never edit an old r
 
 | D-026 | 2026-12-14 | Transportation stores its enabled modes under a single property flag. | Boat and road share routes, fares, vehicles and crew; either mode can be disabled without deleting its data. |
 | D-027 | 2026-12-14 | Reservation extras that must roll back with a stay edit use a synchronous hook owned by Reservations. | An after-commit listener cannot undo a stay edit if an extra refuses the change. |
+| D-028 | 2026-12-14 | Boat capacity is a hard limit for a dated sailing; infants take a seat. An implicit main sailing locks its departure before counting. | Prevents two bookings from taking the same last seat without having to precreate runs for every date. |
 
 | D-AI-01 | 2026-12-14 | Use session-bound JSON chat on the existing lobby and stay pages; send the last four text turns only. Staff handover happens on a guest's explicit request, not from a model tool. | Keeps write authority with the guest and keeps provider conversation storage off. |
 

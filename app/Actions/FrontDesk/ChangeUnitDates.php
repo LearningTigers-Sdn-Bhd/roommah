@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Services\BusinessDates\CurrentBusinessDate;
 use App\Services\FrontDesk\CarriedRooms;
 use App\Services\FrontDesk\StayDateChangePlan;
+use App\Services\Reservations\StayExtras;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
@@ -35,6 +36,7 @@ final class ChangeUnitDates
         private ProcessEarlyDeparture $processEarlyDeparture,
         private AddNightlyAddOnRows $addNightlyAddOnRows,
         private SyncReservationStatus $syncReservationStatus,
+        private StayExtras $stayExtras,
     ) {}
 
     public function __invoke(
@@ -113,6 +115,8 @@ final class ChangeUnitDates
                     'over_capacity' => $locked->over_capacity || $plan->overCapacity,
                 ])->save();
 
+                $this->stayExtras->datesChanged($actor, $locked, $oldArrival, $oldDeparture);
+
                 if ($plan->overCapacity) {
                     activity()
                         ->performedOn($locked->reservation)
@@ -186,7 +190,7 @@ final class ChangeUnitDates
                 );
 
                 return StayDatesResult::done($locked, $fee, $feePosted, $unassigned);
-            });
+            }, 3);
         } catch (UnitStayRefused $refused) {
             return StayDatesResult::refused((string) $refused->result->refusal);
         }

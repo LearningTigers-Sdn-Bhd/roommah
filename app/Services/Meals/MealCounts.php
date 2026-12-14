@@ -8,10 +8,14 @@ use App\Data\Meals\MealCountRowData;
 use App\Data\Meals\MealInclusionData;
 use App\Enums\Reservations\StayType;
 use App\Enums\Reservations\UnitStatus;
+use App\Enums\Transportation\TransportDirection;
+use App\Enums\Transportation\TransportMode;
+use App\Features\Transportation;
 use App\Models\Meals\MealPeriod;
 use App\Models\Property\Property;
 use App\Models\Rates\RatePlanInclusion;
 use App\Models\Reservations\ReservationUnit;
+use App\Models\Transportation\UnitTransportLeg;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -53,7 +57,13 @@ final class MealCounts
             ->where('stay_type', '!=', StayType::DayUse)
             ->whereDate('arrival_date', '<=', $to->toDateString())
             ->whereDate('departure_date', '>=', $from->toDateString())
-            ->get(['id', 'rate_plan_id', 'arrival_date', 'departure_date', 'adults', 'children']);
+            ->get(['id', 'rate_plan_id', 'arrival_date', 'departure_date', 'arrival_time', 'departure_time', 'adults', 'children']);
+
+        $boatDirections = Transportation::allows($property, TransportMode::Boat) && $units->isNotEmpty()
+            ? UnitTransportLeg::query()->where('property_id', $property->id)->where('mode', TransportMode::Boat)
+                ->whereIn('reservation_unit_id', $units->modelKeys())->get(['reservation_unit_id', 'direction'])
+                ->groupBy('reservation_unit_id')->map(fn (Collection $legs): array => $legs->pluck('direction')->all())
+            : collect();
 
         $first = $from->toDateString();
         $last = $to->toDateString();
@@ -62,11 +72,14 @@ final class MealCounts
         $totals = [];
 
         foreach ($units as $unit) {
+            $directions = $boatDirections->get($unit->id, []);
             $entitlements = $this->resolver->resolve(
                 CarbonImmutable::parse($unit->arrival_date->toDateString()),
                 CarbonImmutable::parse($unit->departure_date->toDateString()),
                 $unit->adults + $unit->children,
                 $inclusions->get($unit->rate_plan_id, []),
+                in_array(TransportDirection::In, $directions, true) ? $unit->arrival_time : null,
+                in_array(TransportDirection::Out, $directions, true) ? $unit->departure_time : null,
             );
 
             foreach ($entitlements as $entitlement) {

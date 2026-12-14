@@ -81,6 +81,10 @@ final class SyncLegCharge
             return null;
         }
 
+        if ($leg->departure !== null) {
+            return $leg->departure->charge_item_id ?? $leg->departure->route->per_person_charge_item_id;
+        }
+
         $route = $leg->route;
 
         return $leg->charge_type === TransportChargeType::PerPerson

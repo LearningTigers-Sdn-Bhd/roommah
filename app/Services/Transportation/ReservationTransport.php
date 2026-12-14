@@ -31,7 +31,7 @@ final class ReservationTransport
         $legs = UnitTransportLeg::query()
             ->where('property_id', $reservation->property_id)
             ->whereIn('reservation_unit_id', $units->modelKeys())
-            ->with('route')
+            ->with(['route', 'departure.route'])
             ->orderBy('part')
             ->get()
             ->groupBy(fn (UnitTransportLeg $leg): string => $leg->reservation_unit_id.'|'.$leg->mode->value.'|'.$leg->direction->value);

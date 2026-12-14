@@ -32,15 +32,18 @@ final class TransportLegRowData extends Data
         public ?string $note,
         public ?string $handoverNote,
         public bool $canChange,
+        public ?int $departureId = null,
+        public ?int $runId = null,
     ) {}
 
     public static function fromLeg(UnitTransportLeg $leg, ?string $unitTime, bool $canChange): self
     {
         return new self(
             $leg->reservation_unit_id, $leg->mode, $leg->direction, $leg->part, $leg->id, $leg->charge_type,
-            $leg->transport_route_id, $leg->route?->name,
+            $leg->transport_route_id ?? $leg->departure?->transport_route_id, $leg->route->name ?? $leg->departure?->route->name,
             $leg->mode === TransportMode::Road ? self::hhmm($leg->pickup_time) : self::hhmm($unitTime),
             $leg->flight_number, $leg->bags, $leg->note, $leg->handover_note, $canChange,
+            $leg->transport_departure_id, $leg->transport_run_id,
         );
     }
 

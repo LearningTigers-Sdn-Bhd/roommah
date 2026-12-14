@@ -6,6 +6,7 @@ namespace App\Services\Reservations\Contracts;
 
 use App\Models\Reservations\ReservationUnit;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 
 /**
  * Keeps what a stay carries (transport legs, activities, charges) in step when the stay changes. Owned by
@@ -18,4 +19,8 @@ interface StayExtraSync
      * The guests of the unit changed. Per guest charges must follow.
      */
     public function partyChanged(User $actor, ReservationUnit $unit): void;
+
+    public function datesChanged(?User $actor, ReservationUnit $unit, CarbonImmutable $oldArrival, CarbonImmutable $oldDeparture): void;
+
+    public function cancelled(?User $actor, ReservationUnit $unit): void;
 }
