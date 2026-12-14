@@ -49,11 +49,11 @@ final class CalendarRequest extends FormRequest
 
     public function from(): CarbonImmutable
     {
-        return CarbonImmutable::parse((string) $this->input('from'))->startOfDay();
+        return CarbonImmutable::parse((string) $this->validated('from'))->startOfDay();
     }
 
     public function to(): CarbonImmutable
     {
-        return CarbonImmutable::parse((string) $this->input('to'))->startOfDay();
+        return CarbonImmutable::parse((string) $this->validated('to'))->startOfDay();
     }
 }

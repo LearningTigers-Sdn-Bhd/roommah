@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\BookingEngine;
+namespace App\Actions\Payments;
 
 use App\Enums\Staff\PermissionEnum;
 use App\Models\Payments\GatewayEvent;
 use App\Models\Payments\GatewayPayment;
 use App\Models\User;
-use App\Notifications\BookingEngine\OnlinePaymentNeedsAttentionNotification;
-use App\Notifications\BookingEngine\UnmatchedGatewayPaymentNotification;
+use App\Notifications\Payments\OnlinePaymentNeedsAttentionNotification;
+use App\Notifications\Payments\UnmatchedGatewayPaymentNotification;
 use App\Services\Notifications\NotificationRecipients;
 use Illuminate\Support\Facades\Notification;
 

@@ -19,6 +19,15 @@ enum GatewayRefundStatus: string
         };
     }
 
+    public function tone(): string
+    {
+        return match ($this) {
+            self::Pending => 'warning',
+            self::Processed => 'success',
+            self::Failed => 'danger',
+        };
+    }
+
     public function canTransitionTo(self $status): bool
     {
         return in_array($status, match ($this) {

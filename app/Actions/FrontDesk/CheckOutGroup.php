@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Services\BusinessDates\CurrentBusinessDate;
 use App\Services\FrontDesk\CheckOutSettlement;
 use App\Services\FrontDesk\GroupCheckOutClassifier;
+use App\Services\Payments\OnlineRefundLedger;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +38,7 @@ final class CheckOutGroup
         private GroupCheckOutOnePayment $onePaymentExecutor,
         private CheckOutUnit $checkOutUnit,
         private CloseFolio $closeFolio,
+        private OnlineRefundLedger $onlineRefundLedger,
     ) {}
 
     /**
@@ -199,9 +201,13 @@ final class CheckOutGroup
 
     private function closeSettledOpenUnitFolios(User $actor, Reservation $reservation, ReservationUnit $unit): void
     {
-        $openFolios = $this->checkOutSettlement->folios($unit)->where('status', FolioStatus::Open);
+        $openFolios = $this->checkOutSettlement->folios($unit, lockOpen: true);
 
         foreach ($openFolios as $folio) {
+            if ($this->onlineRefundLedger->pendingOnFolio($folio)->isPositive()) {
+                continue;
+            }
+
             if (! $this->checkOutSettlement->settledBalance($folio)->isZero()) {
                 throw new GroupCheckOutRefused(GroupCheckOutResult::refused(GroupCheckOutResult::REFUSAL_CHECK_OUT_FAILED, $unit->id));
             }

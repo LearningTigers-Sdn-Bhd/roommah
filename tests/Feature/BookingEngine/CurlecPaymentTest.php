@@ -2,22 +2,27 @@
 
 declare(strict_types=1);
 
-use App\Actions\BookingEngine\RequestOnlineRefund;
+use App\Actions\Payments\RequestOnlineRefund;
+use App\Enums\BookingEngine\BookingHoldStatus;
+use App\Enums\Catalogues\SystemTransactionCode;
 use App\Enums\Payments\GatewayPaymentStatus;
 use App\Enums\Payments\GatewayRefundStatus;
 use App\Enums\Payments\PaymentMode;
 use App\Integrations\Curlec\CurlecRefundRefused;
 use App\Integrations\Curlec\CurlecRequestFailed;
+use App\Models\BookingEngine\BookingHold;
 use App\Models\BusinessDates\BusinessDate;
+use App\Models\Catalogues\RoomRevenuePolicy;
 use App\Models\Payments\GatewayEvent;
 use App\Models\Payments\GatewayPayment;
 use App\Models\Payments\GatewayRefund;
+use App\Models\Payments\GatewayRefundPart;
 use App\Models\Payments\Payment;
 use App\Models\User;
 use App\Notifications\BookingEngine\OnlineBookingReceivedNotification;
-use App\Notifications\BookingEngine\OnlinePaymentNeedsAttentionNotification;
-use App\Notifications\BookingEngine\OnlineRefundNeedsAttentionNotification;
-use App\Notifications\BookingEngine\UnmatchedGatewayPaymentNotification;
+use App\Notifications\Payments\OnlinePaymentNeedsAttentionNotification;
+use App\Notifications\Payments\OnlineRefundNeedsAttentionNotification;
+use App\Notifications\Payments\UnmatchedGatewayPaymentNotification;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\BookingEngine\BookingFixture;
@@ -286,4 +291,70 @@ test('a refund larger than the payment is refused', function (): void {
 
     expect($result->isRefused())->toBeTrue()
         ->and(GatewayRefund::query()->count())->toBe(0);
+});
+
+test('test and live gateway modes stay isolated and distinct events for one paid order create one booking', function (): void {
+    Notification::fake();
+    $setup = BookingFixture::make();
+    [, $token] = paymentPlaceHold($setup);
+    $orderId = (string) paymentStart($setup, $token)->assertOk()->json('order_id');
+    $payload = paidOrderPayload($orderId);
+
+    // Live-signed webhook never confirms a Test order.
+    paymentWebhook(PaymentMode::Live, 'order.paid', $payload, 'evt_wrong_mode')->assertOk();
+    expect(GatewayPayment::query()->sole()->status)->toBe(GatewayPaymentStatus::Created)
+        ->and($setup['property']->reservations()->count())->toBe(0);
+
+    // Two distinct event IDs for the same paid order produce one payment and one booking.
+    paymentWebhook(PaymentMode::Test, 'order.paid', $payload, 'evt_order_a')->assertOk();
+    paymentWebhook(PaymentMode::Test, 'order.paid', $payload, 'evt_order_b')->assertOk();
+
+    expect($setup['property']->reservations()->count())->toBe(1)
+        ->and(Payment::query()->count())->toBe(1)
+        ->and(BookingHold::query()->sole()->status)->toBe(BookingHoldStatus::Confirmed);
+
+    // Switching the website to Live afterwards still refunds the historical Test payment with Test keys.
+    $setup['site']->update(['payment_mode' => PaymentMode::Live]);
+    app(RequestOnlineRefund::class)(null, GatewayPayment::query()->sole(), [], '100.00', 'mode-test-refund');
+    expect($setup['gateway']->refunds[0]['mode'])->toBe(PaymentMode::Test->value);
+});
+
+test('cancelling a multi-unit booking creates one GatewayRefund with one part per unit and posts each unit refund on confirmation', function (): void {
+    Notification::fake();
+    $setup = BookingFixture::make(rooms: 2);
+    $body = BookingFixture::holdPayload($setup['roomType'], $setup['plan']);
+    $body['lines'] = [$body['lines'][0], $body['lines'][0]];
+    $body['total'] = '800.00';
+
+    $token = (string) $this->postJson("/api/booking/v1/properties/{$setup['property']->code}/holds", $body, [
+        'Authorization' => 'Bearer '.$setup['token'],
+        'Idempotency-Key' => 'multi-hold',
+        'X-Guest-IP' => '203.0.113.55',
+    ])->assertCreated()->json('token');
+
+    $orderId = (string) paymentStart($setup, $token, 'multi-pay')->assertOk()->json('order_id');
+    paymentWebhook(PaymentMode::Test, 'order.paid', paidOrderPayload($orderId, 'pay_multi', 80000))->assertOk();
+
+    $policy = RoomRevenuePolicy::query()->where('property_id', $setup['property']->id)
+        ->where('code', SystemTransactionCode::CancellationRevenue->value)->firstOrFail();
+    $policy->steps()->update(['percent' => '0.00']);
+
+    $this->postJson("/api/booking/v1/bookings/{$token}/cancellation", ['expected_refund' => '800.00'], [
+        'Authorization' => 'Bearer '.$setup['token'],
+        'Idempotency-Key' => 'multi-cancel',
+    ])->assertOk()->assertJsonPath('refund', '800.00');
+
+    $gatewayRefund = GatewayRefund::query()->sole();
+    expect($gatewayRefund->amount)->toBe('800.00')
+        ->and(GatewayRefundPart::query()->where('gateway_refund_id', $gatewayRefund->id)->count())->toBe(2);
+
+    paymentWebhook(PaymentMode::Test, 'refund.processed', ['payload' => ['refund' => ['entity' => [
+        'id' => (string) $gatewayRefund->gateway_refund_id,
+        'payment_id' => 'pay_multi',
+        'amount' => 80000,
+        'currency' => 'MYR',
+        'notes' => ['app' => 'roommah', 'refund' => (string) $gatewayRefund->id],
+    ]]]], 'evt_multi_rfnd')->assertOk();
+
+    expect(Payment::query()->whereNotNull('refund_of_id')->count())->toBe(2);
 });

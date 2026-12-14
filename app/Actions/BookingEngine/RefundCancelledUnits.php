@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\BookingEngine;
 
+use App\Actions\Payments\RequestOnlineRefund;
 use App\Data\BookingEngine\CancelledUnitsRefundResult;
 use App\Models\Reservations\Reservation;
 use App\Models\Reservations\ReservationUnit;

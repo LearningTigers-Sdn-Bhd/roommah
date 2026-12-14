@@ -93,6 +93,10 @@ Route::prefix('p/{property:code}/reservations/{reservation}')
                 Route::post('refund-credit', [ReservationPaymentController::class, 'refundCredit'])
                     ->middleware('can:'.PermissionEnum::PaymentRefund->value)
                     ->name('refund-credit.store');
+                Route::post('online-refunds/{gatewayRefund}/retry', [ReservationPaymentController::class, 'retryOnlineRefund'])
+                    ->whereNumber('gatewayRefund')
+                    ->middleware('can:'.PermissionEnum::PaymentRefund->value)
+                    ->name('online-refunds.retry');
 
                 Route::post('lines/{line}/taxes', [ReservationTaxController::class, 'addLineTax'])
                     ->middleware('can:'.PermissionEnum::FolioManual->value)

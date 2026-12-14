@@ -8,6 +8,7 @@ use App\Actions\Folio\ManualBatchResult;
 use App\Actions\Folio\PostingResult;
 use App\Actions\Payments\PaymentResult;
 use App\Data\Reservations\ManualRowData;
+use App\Enums\Catalogues\PaymentMethodType;
 use App\Enums\Catalogues\TransactionKind;
 use App\Enums\Folio\FolioStatus;
 use App\Enums\Folio\FolioType;
@@ -25,6 +26,7 @@ use App\Services\Folio\Contracts\StayLedgerRepository;
 use App\Services\Folio\FolioRouter;
 use App\Services\Folio\ServiceDateRange;
 use App\Services\Payments\AvailablePaymentMethod;
+use App\Services\Payments\OnlineRefundLedger;
 use App\Services\Payments\PaymentQuote;
 use Brick\Math\BigDecimal;
 use Brick\Money\Money;
@@ -44,6 +46,7 @@ final class ManualFolioPreviewLines
         private PaymentQuote $paymentQuote,
         private FolioRouter $folioRouter,
         private StayLedgerRepository $stays,
+        private OnlineRefundLedger $onlineRefundLedger,
     ) {}
 
     /**
@@ -217,14 +220,20 @@ final class ManualFolioPreviewLines
             ->where('folio_id', $folio->id)
             ->whereNull('refund_of_id')
             ->where('status', PaymentStatus::Completed->value)
+            ->with('paymentMethod')
             ->find($row->paymentId);
 
         if ($payment === null) {
             return $this->refusedRow($row, PaymentResult::REFUSAL_NOT_REFUNDABLE);
         }
 
+        if ($payment->paymentMethod->type === PaymentMethodType::Online) {
+            return $this->refusedRow($row, PaymentResult::REFUSAL_ONLINE_REFUND_ONLY);
+        }
+
         $refunded = Money::of((string) ($payment->refunds()->sum('amount') ?: '0'), $currency);
-        $left = Money::of((string) $payment->amount, $currency)->minus($refunded);
+        $pending = Money::of((string) $this->onlineRefundLedger->pendingOnPayment($payment)->toScale(2), $currency);
+        $left = Money::of((string) $payment->amount, $currency)->minus($refunded)->minus($pending);
         $wanted = Money::of($row->amount, $currency);
 
         if ($wanted->isGreaterThan($left)) {

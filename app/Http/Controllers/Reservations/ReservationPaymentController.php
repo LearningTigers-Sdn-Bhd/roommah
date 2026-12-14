@@ -8,6 +8,7 @@ use App\Actions\Payments\PaymentResult;
 use App\Actions\Payments\RecordPayment;
 use App\Actions\Payments\RefundFolioCredit;
 use App\Actions\Payments\RefundHeldPayment;
+use App\Actions\Payments\RetryOnlineRefund;
 use App\Actions\Payments\VoidPayment;
 use App\Data\Payments\NewPaymentData;
 use App\Enums\Payments\PaymentPurpose;
@@ -18,6 +19,7 @@ use App\Http\Requests\Payments\StorePaymentRequest;
 use App\Http\Requests\Payments\StoreRefundRequest;
 use App\Http\Requests\Payments\VoidPaymentRequest;
 use App\Models\Folio\Folio;
+use App\Models\Payments\GatewayRefund;
 use App\Models\Payments\Payment;
 use App\Models\Property\Property;
 use App\Models\Reservations\Reservation;
@@ -28,6 +30,7 @@ use App\Services\Payments\PaymentQuote;
 use App\Services\Payments\PaymentRefusals;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 /**
  * Handles payment quoting, recording, refunding, voiding, and folio credit refunds on a reservation.
@@ -146,6 +149,10 @@ final class ReservationPaymentController extends Controller
             return back()->withErrors($refusals->errors((string) $result->refusal, $result->message));
         }
 
+        if ($result->requested) {
+            return back()->with('status', __('Refund sent to Curlec. It posts on the folio when Curlec confirms it.'));
+        }
+
         return back()->with('status', __('Refund recorded.'));
     }
 
@@ -194,6 +201,37 @@ final class ReservationPaymentController extends Controller
             return back()->withErrors($refusals->errors((string) $result->refusal, $result->message));
         }
 
+        if ($result->requested) {
+            return back()->with('status', __('Refund sent to Curlec. It posts on the folio when Curlec confirms it.'));
+        }
+
         return back()->with('status', __('Folio credit refunded.'));
+    }
+
+    public function retryOnlineRefund(
+        Request $request,
+        Property $property,
+        Reservation $reservation,
+        Folio $folio,
+        int $gatewayRefund,
+        RetryOnlineRefund $retryOnlineRefund,
+        PaymentRefusals $refusals,
+    ): RedirectResponse {
+        /** @var User $user */
+        $user = $request->user();
+        $refund = GatewayRefund::query()
+            ->where('property_id', $property->id)
+            ->whereHas('parts.payment', static fn ($query) => $query
+                ->where('property_id', $property->id)
+                ->where('folio_id', $folio->id))
+            ->findOrFail($gatewayRefund);
+
+        $result = $retryOnlineRefund($user, $refund);
+
+        if ($result->isRefused()) {
+            return back()->withErrors($refusals->errors((string) $result->refusal));
+        }
+
+        return back()->with('status', __('Refund of :amount sent to Curlec again.', ['amount' => $refund->amount]));
     }
 }

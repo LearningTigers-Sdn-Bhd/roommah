@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Notifications\BookingEngine;
+namespace App\Notifications\Payments;
 
 use App\Enums\Notifications\NotificationType;
 use App\Models\Property\Property;

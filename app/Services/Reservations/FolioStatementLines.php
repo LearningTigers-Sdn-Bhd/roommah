@@ -12,6 +12,7 @@ use App\Models\Payments\Payment;
 use App\Models\Property\Property;
 use App\Models\Reservations\Reservation;
 use App\Models\Reservations\UnitGuest;
+use App\Services\Payments\OnlineRefundLedger;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 
@@ -96,6 +97,7 @@ final class FolioStatementLines
             ->where('property_id', $folio->property_id)
             ->where('folio_id', $folio->id)
             ->withSum('refunds', 'amount')
+            ->withSum([OnlineRefundLedger::PENDING_SUM_RELATION => OnlineRefundLedger::pendingParts(...)], 'amount')
             ->with('paymentMethod:id,name,type')
             ->get()
             ->keyBy('folio_line_id');

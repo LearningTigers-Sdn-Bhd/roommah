@@ -31,6 +31,7 @@ final class FolioStatement
         private FolioStatementTotals $totals,
         private CollectedTaxRows $collectedTaxRows,
         private CurrentBusinessDate $currentBusinessDate,
+        private FolioOnlineRefunds $onlineRefunds,
     ) {}
 
     /**
@@ -235,6 +236,7 @@ final class FolioStatement
             paymentUnitId: $folio === null ? $entry['unit'] : null,
             payerCompanyName: $folio?->payerCompany?->name,
             collectedTaxNote: $this->collectedTaxRows->note($allRows, $foliosById),
+            onlineRefunds: $this->onlineRefunds->for($folio, $isOpen && ($can['refund'] ?? false), $postedRows),
         );
     }
 

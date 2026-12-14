@@ -15,6 +15,7 @@ use App\Models\Folio\FolioLine;
 use App\Models\Payments\Payment;
 use App\Models\Reservations\ReservationUnit;
 use App\Services\Folio\FolioBalance;
+use App\Services\Payments\OnlineRefundLedger;
 use App\Services\Reservations\LineSourceUnits;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -30,6 +31,7 @@ final class CheckOutSettlement
         private LineSourceUnits $lineSourceUnits,
         private IncomingScheduledCharges $incomingScheduledCharges,
         private CheckOutRefundPool $refundPool,
+        private OnlineRefundLedger $onlineRefundLedger,
     ) {}
 
     /**
@@ -159,7 +161,7 @@ final class CheckOutSettlement
 
     public function settledBalance(Folio $folio): BigDecimal
     {
-        return BigDecimal::of($this->folioBalance->forFolio($folio));
+        return BigDecimal::of($this->folioBalance->forFolio($folio))->plus($this->onlineRefundLedger->pendingOnFolio($folio));
     }
 
     /**
@@ -267,13 +269,16 @@ final class CheckOutSettlement
     /**
      * @return EloquentCollection<int, Folio>
      */
-    public function folios(ReservationUnit $unit): EloquentCollection
+    public function folios(ReservationUnit $unit, bool $lockOpen = false): EloquentCollection
     {
         return Folio::query()
             ->where('property_id', $unit->property_id)
             ->where('reservation_unit_id', $unit->id)
             ->where('type', FolioType::Unit->value)
-            ->where('status', '!=', FolioStatus::Voided->value)
+            ->when($lockOpen,
+                static fn ($query) => $query->where('status', FolioStatus::Open->value)->lockForUpdate(),
+                static fn ($query) => $query->where('status', '!=', FolioStatus::Voided->value),
+            )
             ->orderBy('id')
             ->get();
     }

@@ -2,9 +2,8 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\BookingEngine;
+namespace App\Actions\Payments;
 
-use App\Actions\Payments\RefundPayment;
 use App\Enums\Payments\GatewayRefundStatus;
 use App\Models\Payments\GatewayRefund;
 use Illuminate\Support\Facades\DB;

@@ -26,20 +26,20 @@ class StayRequest extends FormRequest
             'arrival' => ['required', 'date_format:Y-m-d'],
             'departure' => ['required', 'date_format:Y-m-d', 'after:arrival'],
             'adults' => ['required', 'integer', 'min:1', 'max:50'],
-            'child_ages' => ['sometimes', 'array', 'max:20'],
+            'child_ages' => ['sometimes', 'array', 'list', 'max:20'],
             'child_ages.*' => ['integer', 'min:0', 'max:17'],
-            'nationality' => ['sometimes', 'nullable', 'string', 'size:2', 'alpha'],
+            'nationality' => ['sometimes', 'nullable', 'string', 'size:2', 'alpha:ascii'],
         ];
     }
 
     public function arrival(): CarbonImmutable
     {
-        return CarbonImmutable::parse((string) $this->input('arrival'))->startOfDay();
+        return CarbonImmutable::parse((string) $this->validated('arrival'))->startOfDay();
     }
 
     public function departure(): CarbonImmutable
     {
-        return CarbonImmutable::parse((string) $this->input('departure'))->startOfDay();
+        return CarbonImmutable::parse((string) $this->validated('departure'))->startOfDay();
     }
 
     /**
@@ -47,12 +47,12 @@ class StayRequest extends FormRequest
      */
     public function childAges(): array
     {
-        return array_values(array_map(intval(...), (array) $this->input('child_ages', [])));
+        return array_values(array_map(intval(...), (array) $this->validated('child_ages', [])));
     }
 
     public function nationality(): ?string
     {
-        $value = $this->input('nationality');
+        $value = $this->validated('nationality');
 
         return is_string($value) && $value !== '' ? mb_strtoupper($value) : null;
     }

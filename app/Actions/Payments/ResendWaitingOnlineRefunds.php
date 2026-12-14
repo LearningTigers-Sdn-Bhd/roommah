@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\BookingEngine;
+namespace App\Actions\Payments;
 
 use App\Enums\Payments\GatewayRefundStatus;
-use App\Jobs\BookingEngine\SendOnlineRefundJob;
+use App\Jobs\Payments\SendOnlineRefundJob;
 use App\Models\Payments\GatewayRefund;
 
 /**

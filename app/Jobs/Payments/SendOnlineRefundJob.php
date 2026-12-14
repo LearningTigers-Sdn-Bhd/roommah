@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Jobs\BookingEngine;
+namespace App\Jobs\Payments;
 
-use App\Actions\BookingEngine\SendOnlineRefund;
+use App\Actions\Payments\SendOnlineRefund;
 use App\Models\Payments\GatewayRefund;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;

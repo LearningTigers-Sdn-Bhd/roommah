@@ -12,10 +12,13 @@ use App\Enums\Payments\PaymentStatus;
 use App\Exceptions\ActionRefused;
 use App\Models\Folio\Folio;
 use App\Models\Folio\FolioLine;
+use App\Models\Payments\GatewayRefund;
+use App\Models\Payments\GatewayRefundPart;
 use App\Models\Payments\Payment;
 use App\Models\User;
 use App\Services\Folio\FolioBalance;
 use App\Services\Folio\OpenBusinessDate;
+use App\Services\Payments\OnlineRefundLedger;
 use App\Services\Staff\StaffProperties;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +33,7 @@ final class RefundFolioCredit
         private OpenBusinessDate $openBusinessDate,
         private FolioBalance $folioBalance,
         private RefundHeldPayment $refundHeldPayment,
+        private OnlineRefundLedger $onlineRefundLedger,
         private StaffProperties $staffProperties,
     ) {}
 
@@ -99,6 +103,12 @@ final class RefundFolioCredit
                     return PaymentResult::replayed($replayed);
                 }
             }
+
+            $onlineKeys = $payments->map(static fn (Payment $p): string => $idempotencyKey.':'.$p->id)->all();
+
+            if (GatewayRefund::query()->where('property_id', $propertyId)->whereIn('idempotency_key', $onlineKeys)->exists()) {
+                return PaymentResult::requested();
+            }
         }
 
         if ($locked->status !== FolioStatus::Open) {
@@ -120,7 +130,7 @@ final class RefundFolioCredit
             return PaymentResult::refused(PaymentResult::REFUSAL_CREDIT_NOT_REFUNDABLE);
         }
 
-        $balance = BigDecimal::of($this->folioBalance->forFolio($locked));
+        $balance = BigDecimal::of($this->folioBalance->forFolio($locked))->plus($this->onlineRefundLedger->pendingOnFolio($locked));
         $credit = $balance->isNegative() ? $balance->negated() : BigDecimal::zero();
         $wanted = BigDecimal::of($amount);
 
@@ -131,9 +141,19 @@ final class RefundFolioCredit
             ->selectRaw('refund_of_id, SUM(amount)::numeric(14,2) as total')
             ->pluck('total', 'refund_of_id');
 
+        $pendingQuery = GatewayRefundPart::query()
+            ->whereIn('payment_id', $payments->modelKeys());
+        OnlineRefundLedger::pendingParts($pendingQuery);
+        $pendingByPayment = $pendingQuery
+            ->groupBy('payment_id')
+            ->selectRaw('payment_id, SUM(amount)::numeric(14,2) as total')
+            ->pluck('total', 'payment_id');
+
         $pool = $payments
-            ->map(static function (Payment $p) use ($refundedByPayment): array {
-                $left = BigDecimal::of((string) $p->amount)->minus((string) ($refundedByPayment->get($p->id) ?? '0'));
+            ->map(static function (Payment $p) use ($refundedByPayment, $pendingByPayment): array {
+                $left = BigDecimal::of((string) $p->amount)
+                    ->minus((string) ($refundedByPayment->get($p->id) ?? '0'))
+                    ->minus((string) ($pendingByPayment->get($p->id) ?? '0'));
 
                 return ['payment' => $p, 'available' => $left];
             })
@@ -155,6 +175,7 @@ final class RefundFolioCredit
 
         $left = $wanted;
         $first = null;
+        $requested = false;
 
         foreach ($pool as $item) {
             if ($left->isZero()) {
@@ -182,11 +203,16 @@ final class RefundFolioCredit
             }
 
             $first ??= $result->payment;
+            $requested = $requested || $result->requested;
             $left = $left->minus($part);
         }
 
-        return $first === null
-            ? PaymentResult::refused(PaymentResult::REFUSAL_CREDIT_NOT_REFUNDABLE)
-            : PaymentResult::recorded($first, []);
+        if ($first !== null) {
+            return PaymentResult::recorded($first, []);
+        }
+
+        return $requested
+            ? PaymentResult::requested()
+            : PaymentResult::refused(PaymentResult::REFUSAL_CREDIT_NOT_REFUNDABLE);
     }
 }

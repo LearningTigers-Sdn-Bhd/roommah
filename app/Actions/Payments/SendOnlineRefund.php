@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\BookingEngine;
+namespace App\Actions\Payments;
 
 use App\Enums\Payments\GatewayRefundStatus;
 use App\Enums\Payments\PaymentMode;
@@ -56,7 +56,7 @@ final class SendOnlineRefund
             return;
         } catch (CurlecRequestFailed $failed) {
             $isFirstProblem = $current->failure_reason === null;
-            $current->update(['failure_reason' => $failed->getMessage()]);
+            $current->forceFill(['failure_reason' => mb_substr($failed->getMessage(), 0, 255), 'updated_at' => now()])->save();
 
             if ($isFirstProblem) {
                 ($this->alert)($current, __('A refund of :amount could not reach Curlec (:problem). It will be tried again.', [

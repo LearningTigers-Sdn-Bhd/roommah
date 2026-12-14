@@ -14,6 +14,7 @@ use App\Models\Reservations\Reservation;
 use App\Models\User;
 use App\Services\BusinessDates\NextDocumentNumber;
 use App\Services\Folio\FolioBalance;
+use App\Services\Payments\OnlineRefundLedger;
 use App\Services\Reservations\FolioCloseGuard;
 use Illuminate\Support\Facades\DB;
 
@@ -28,6 +29,7 @@ final class CloseFolio
         private FolioBalance $folioBalance,
         private FolioCloseGuard $closeGuard,
         private NextDocumentNumber $nextDocumentNumber,
+        private OnlineRefundLedger $onlineRefundLedger,
     ) {}
 
     public function __invoke(User $actor, Property $property, Reservation $reservation, Folio $folio): FolioStatusResult
@@ -50,6 +52,10 @@ final class CloseFolio
 
             if ($this->closeGuard->receivesIncomingScheduledCharges($property, $reservation, $locked)) {
                 return FolioStatusResult::refused(FolioStatusResult::REFUSAL_RECEIVES_SCHEDULED);
+            }
+
+            if ($this->onlineRefundLedger->pendingOnFolio($locked)->isPositive()) {
+                return FolioStatusResult::refused(FolioStatusResult::REFUSAL_ONLINE_REFUND_PENDING);
             }
 
             if ($this->folioBalance->forFolio($locked) !== '0.00') {

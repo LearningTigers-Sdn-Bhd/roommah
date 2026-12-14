@@ -16,6 +16,7 @@ final class FolioData extends Data
      * @param  list<PostFolioOptionData>  $postFolios
      * @param  list<FolioOptionData>  $postRooms
      * @param  list<array{code: string, message: string, unit_id: int|null, source_key: string|null}>  $projectionProblems
+     * @param  list<OnlineRefundData>  $onlineRefunds
      */
     public function __construct(
         public string $key,
@@ -46,5 +47,6 @@ final class FolioData extends Data
         public ?int $paymentUnitId,
         public ?string $payerCompanyName,
         public ?CollectedTaxNoteData $collectedTaxNote = null,
+        public array $onlineRefunds = [],
     ) {}
 }

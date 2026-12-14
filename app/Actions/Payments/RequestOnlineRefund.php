@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\BookingEngine;
+namespace App\Actions\Payments;
 
-use App\Actions\Payments\PaymentResult;
-use App\Data\BookingEngine\OnlineRefundResult;
+use App\Data\Payments\OnlineRefundResult;
 use App\Enums\Catalogues\PaymentMethodType;
 use App\Enums\Folio\FolioStatus;
 use App\Enums\Payments\GatewayPaymentStatus;
 use App\Enums\Payments\GatewayRefundStatus;
 use App\Enums\Payments\PaymentStatus;
-use App\Jobs\BookingEngine\SendOnlineRefundJob;
+use App\Jobs\Payments\SendOnlineRefundJob;
 use App\Models\Folio\Folio;
 use App\Models\Payments\GatewayPayment;
 use App\Models\Payments\GatewayRefund;
 use App\Models\Payments\Payment;
 use App\Models\Platform\Activity;
 use App\Models\User;
+use App\Services\Payments\OnlineRefundLedger;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -30,6 +30,8 @@ use InvalidArgumentException;
  */
 final class RequestOnlineRefund
 {
+    public function __construct(private OnlineRefundLedger $ledger) {}
+
     /**
      * @param  list<array{payment: Payment, amount: string}>  $parts
      */
@@ -141,9 +143,7 @@ final class RequestOnlineRefund
                 return PaymentResult::REFUSAL_FOLIO_NOT_OPEN;
             }
 
-            $left = BigDecimal::of((string) $payment->amount)->minus((string) ($payment->refunds()->sum('amount') ?: '0'));
-
-            if ($left->isLessThan($part['amount'])) {
+            if ($this->ledger->leftOnPayment($payment)->isLessThan($part['amount'])) {
                 return PaymentResult::REFUSAL_REFUND_EXCEEDS_PAYMENT;
             }
         }

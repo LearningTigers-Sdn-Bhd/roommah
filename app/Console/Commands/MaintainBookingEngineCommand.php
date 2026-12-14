@@ -6,7 +6,7 @@ namespace App\Console\Commands;
 
 use App\Actions\BookingEngine\ExpireBookingHolds;
 use App\Actions\BookingEngine\PurgeBookingHoldGuestDetails;
-use App\Actions\BookingEngine\ResendWaitingOnlineRefunds;
+use App\Actions\Payments\ResendWaitingOnlineRefunds;
 use Illuminate\Console\Command;
 
 final class MaintainBookingEngineCommand extends Command

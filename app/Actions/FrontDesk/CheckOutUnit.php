@@ -7,8 +7,6 @@ namespace App\Actions\FrontDesk;
 use App\Actions\Folio\FolioStatusResult;
 use App\Actions\Reservations\CloseFolio;
 use App\Actions\Reservations\SyncReservationStatus;
-use App\Enums\Folio\FolioStatus;
-use App\Enums\Folio\FolioType;
 use App\Enums\Reservations\StayType;
 use App\Enums\Reservations\UnitStatus;
 use App\Enums\Rooms\HousekeepingStatus;
@@ -25,8 +23,8 @@ use App\Models\User;
 use App\Services\BusinessDates\CurrentBusinessDate;
 use App\Services\FrontDesk\CheckOutSettlement;
 use App\Services\FrontDesk\StayDay;
+use App\Services\Payments\OnlineRefundLedger;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
 
@@ -45,6 +43,7 @@ final class CheckOutUnit
         private CheckOutSettlement $checkOutSettlement,
         private StayDay $stayDay,
         private PostPendingNight $postPendingNight,
+        private OnlineRefundLedger $onlineRefundLedger,
     ) {}
 
     public function __invoke(
@@ -123,7 +122,11 @@ final class CheckOutUnit
         $this->vacateDayUse($locked, $property->settings->time_zone ?? (string) config('app.timezone'));
 
         if (! $skipBalanceCheck && $actor !== null) {
-            foreach ($this->openUnitFolios($locked) as $folio) {
+            foreach ($this->checkOutSettlement->folios($locked, lockOpen: true) as $folio) {
+                if ($this->onlineRefundLedger->pendingOnFolio($folio)->isPositive()) {
+                    continue;
+                }
+
                 $closed = ($this->closeFolio)($actor, $property, $locked->reservation, $folio);
 
                 if ($closed->refusal === FolioStatusResult::REFUSAL_RECEIVES_SCHEDULED) {
@@ -167,21 +170,6 @@ final class CheckOutUnit
         }
 
         return UnitStayResult::done($locked);
-    }
-
-    /**
-     * @return Collection<int, Folio>
-     */
-    private function openUnitFolios(ReservationUnit $unit): Collection
-    {
-        return Folio::query()
-            ->where('property_id', $unit->property_id)
-            ->where('reservation_unit_id', $unit->id)
-            ->where('type', FolioType::Unit->value)
-            ->where('status', FolioStatus::Open->value)
-            ->orderBy('id')
-            ->lockForUpdate()
-            ->get();
     }
 
     private function markRoomAfterCheckOut(?User $actor, ?int $roomId, ?int $bedId, string $today, bool $autoClean): void

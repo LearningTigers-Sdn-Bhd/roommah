@@ -2,8 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Enums\Payments\PaymentMode;
 use App\Models\BookingEngine\BookingHold;
+use App\Models\BookingEngine\BookingReturnAddress;
 use App\Models\User;
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\BookingEngine\BookingFixture;
 
@@ -163,4 +168,85 @@ test('failed authentication is throttled', function (): void {
     $this->getJson('/api/booking/v1/properties', ['Authorization' => 'Bearer wrong'])
         ->assertStatus(429)
         ->assertJsonPath('error.code', 'rate_limited');
+});
+
+test('SEC-06: payment start and online cancellation also require idempotency keys and return 409 on body mismatch', function (): void {
+    Notification::fake();
+    $setup = BookingFixture::make();
+    $holdToken = (string) bookingHoldRequest(
+        $setup['property']->code,
+        BookingFixture::holdPayload($setup['roomType'], $setup['plan']),
+        $setup['token'],
+        'sec06-hold',
+        ['X-Guest-IP' => '203.0.113.61'],
+    )->assertCreated()->json('token');
+
+    $this->postJson("/api/booking/v1/holds/{$holdToken}/payment", [], bookingApiHeaders($setup['token']))
+        ->assertUnprocessable()->assertJsonPath('error.code', 'idempotency_key_required');
+
+    $apiOnly = BookingFixture::make(mode: 'api-only');
+    $apiHoldToken = (string) bookingHoldRequest(
+        $apiOnly['property']->code,
+        BookingFixture::holdPayload($apiOnly['roomType'], $apiOnly['plan']),
+        $apiOnly['token'],
+        'sec06-api-hold',
+    )->assertCreated()->json('token');
+    BookingReturnAddress::factory()->for($apiOnly['property'])->create(['url' => 'https://a.example.com/1']);
+    BookingReturnAddress::factory()->for($apiOnly['property'])->create(['url' => 'https://a.example.com/2']);
+
+    $this->postJson("/api/booking/v1/holds/{$apiHoldToken}/payment", ['return_url' => 'https://a.example.com/1'], [...bookingApiHeaders($apiOnly['token']), 'Idempotency-Key' => 'sec06-pay'])
+        ->assertOk();
+    $this->postJson("/api/booking/v1/holds/{$apiHoldToken}/payment", ['return_url' => 'https://a.example.com/2'], [...bookingApiHeaders($apiOnly['token']), 'Idempotency-Key' => 'sec06-pay'])
+        ->assertConflict()->assertJsonPath('error.code', 'idempotency_key_reused');
+
+    // Also confirm a booking and check cancellation idempotency requirement & 409 conflict.
+    $orderId = (string) $this->postJson("/api/booking/v1/holds/{$holdToken}/payment", [], [...bookingApiHeaders($setup['token']), 'Idempotency-Key' => 'sec06-micro-pay'])
+        ->assertOk()->json('order_id');
+    [$raw, $webhookHeaders] = BookingFixture::webhook(PaymentMode::Test, 'order.paid', [
+        'payload' => [
+            'order' => ['entity' => ['id' => $orderId]],
+            'payment' => ['entity' => ['id' => 'pay_sec06', 'order_id' => $orderId, 'amount' => 40000, 'currency' => 'MYR', 'status' => 'captured', 'captured' => true]],
+        ],
+    ], 'evt_sec06');
+    $this->call('POST', '/webhooks/curlec/test', [], [], [], $webhookHeaders, $raw)->assertOk();
+
+    $cancelUrl = "/api/booking/v1/bookings/{$holdToken}/cancellation";
+    $this->postJson($cancelUrl, ['expected_refund' => '400.00'], bookingApiHeaders($setup['token']))
+        ->assertUnprocessable()->assertJsonPath('error.code', 'idempotency_key_required');
+    $this->postJson($cancelUrl, ['expected_refund' => '400.00'], [...bookingApiHeaders($setup['token']), 'Idempotency-Key' => 'sec06-cancel'])
+        ->assertOk();
+    $this->postJson($cancelUrl, ['expected_refund' => '200.00'], [...bookingApiHeaders($setup['token']), 'Idempotency-Key' => 'sec06-cancel'])
+        ->assertConflict()->assertJsonPath('error.code', 'idempotency_key_reused');
+});
+
+test('SEC-10: unhandled exceptions and AuthenticationException on /api/* render the shared JSON error shape', function (): void {
+    Route::get('/api/_test/unauth', static fn () => throw new AuthenticationException('Unauthenticated.'));
+    Route::get('/api/_test/crash', static fn () => throw new RuntimeException('secret database details'));
+
+    $this->getJson('/api/_test/unauth')
+        ->assertStatus(401)
+        ->assertExactJson(['error' => ['code' => 'unauthenticated', 'message' => 'Sign in to continue.']]);
+
+    $this->getJson('/api/_test/crash')
+        ->assertStatus(500)
+        ->assertExactJson(['error' => ['code' => 'server_error', 'message' => 'The server could not complete this request. Try again later.']])
+        ->assertDontSee('secret database details');
+});
+
+test('SEC-19: api-only clients cannot bypass booking lookup lockout by spoofing X-Guest-IP', function (): void {
+    $setup = BookingFixture::make(mode: 'api-only');
+    $url = "/api/booking/v1/properties/{$setup['property']->code}/bookings/find";
+    $headers = bookingApiHeaders($setup['token']);
+
+    for ($attempt = 0; $attempt < 10; $attempt++) {
+        $this->postJson($url, ['short_code' => 'NOPE', 'email' => 'a@example.com'], [
+            ...$headers,
+            'X-Guest-IP' => '198.51.100.'.($attempt + 1),
+        ])->assertNotFound();
+    }
+
+    $this->postJson($url, ['short_code' => 'NOPE', 'email' => 'a@example.com'], [
+        ...$headers,
+        'X-Guest-IP' => '198.51.100.250',
+    ])->assertTooManyRequests()->assertJsonPath('error.code', 'rate_limited');
 });

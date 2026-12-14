@@ -26,6 +26,6 @@ final class CancelOnlineBookingRequest extends FormRequest
 
     public function expectedRefund(): string
     {
-        return (string) $this->input('expected_refund');
+        return (string) $this->validated('expected_refund');
     }
 }

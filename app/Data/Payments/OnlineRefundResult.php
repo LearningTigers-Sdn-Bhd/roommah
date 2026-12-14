@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Data\BookingEngine;
+namespace App\Data\Payments;
 
 use App\Models\Payments\GatewayRefund;
 
 /**
- * A saved refund, or the refusal that wrote nothing.
+ * A saved online refund, or the refusal that wrote nothing.
  */
 final readonly class OnlineRefundResult
 {

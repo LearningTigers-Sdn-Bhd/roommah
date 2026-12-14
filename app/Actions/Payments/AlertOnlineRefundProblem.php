@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\BookingEngine;
+namespace App\Actions\Payments;
 
 use App\Enums\Staff\PermissionEnum;
 use App\Models\Payments\GatewayRefund;
-use App\Notifications\BookingEngine\OnlineRefundNeedsAttentionNotification;
+use App\Notifications\Payments\OnlineRefundNeedsAttentionNotification;
 use App\Services\Notifications\NotificationRecipients;
 use Illuminate\Support\Facades\Notification;
 

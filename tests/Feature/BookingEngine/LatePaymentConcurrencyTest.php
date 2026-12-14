@@ -22,6 +22,9 @@ final class LatePaymentConcurrencyTest extends TestCase
 {
     use DatabaseTruncation;
 
+    /** @var list<string> */
+    protected array $exceptTables = ['platform_settings', 'permissions'];
+
     public function test_two_captured_orders_for_the_last_room_make_one_booking_and_one_refund(): void
     {
         try {
@@ -128,6 +131,8 @@ final class LatePaymentConcurrencyTest extends TestCase
             PHP;
 
         return new Process([PHP_BINARY, '-r', $script, $label, (string) $id], base_path(), [
+            'APP_KEY' => (string) config('app.key'),
+            'GUEST_INDEX_KEY' => (string) config('guests.index_key'),
             'DB_CONNECTION' => 'pgsql', 'DB_DATABASE' => DB::connection()->getDatabaseName(), 'DB_URL' => '',
             'DB_HOST' => (string) DB::connection()->getConfig('host'), 'DB_PORT' => (string) DB::connection()->getConfig('port'),
             'DB_USERNAME' => (string) DB::connection()->getConfig('username'), 'DB_PASSWORD' => (string) DB::connection()->getConfig('password'),

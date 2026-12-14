@@ -25,6 +25,8 @@ final readonly class FolioStatusResult
 
     public const string REFUSAL_FOLIO_HAS_LINES = 'folio_has_lines';
 
+    public const string REFUSAL_ONLINE_REFUND_PENDING = 'online_refund_pending';
+
     private function __construct(
         public ?Folio $folio,
         public ?string $refusal,

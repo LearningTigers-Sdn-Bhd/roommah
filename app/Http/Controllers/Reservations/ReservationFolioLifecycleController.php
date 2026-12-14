@@ -122,6 +122,7 @@ final class ReservationFolioLifecycleController extends Controller
             FolioStatusResult::REFUSAL_RECEIVES_SCHEDULED => __('Resolve incomplete projections or incoming charges before closing this folio.'),
             FolioStatusResult::REFUSAL_FOLIO_LOCKED => $result->reason ?? __('This folio is locked by a fiscal document and cannot be reopened.'),
             FolioStatusResult::REFUSAL_FOLIO_HAS_LINES => __('Only an empty folio with no posted lines can be voided.'),
+            FolioStatusResult::REFUSAL_ONLINE_REFUND_PENDING => __('An online refund is waiting on Curlec. Wait for it to finish before closing this folio.'),
             default => __('This folio action cannot be completed in its current state.'),
         };
     }

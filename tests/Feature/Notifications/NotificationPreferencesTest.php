@@ -48,7 +48,7 @@ test('property notification settings enforce settings.manage and property scope'
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('property/settings/notifications')
-            ->has('rows', 7)
+            ->has('rows', count(NotificationType::cases()))
         );
 });
 
@@ -130,6 +130,7 @@ test('user account notification page shows only types the user can receive at ac
     $owner = PropertyTestHelper::addStaff($property, DefaultRoleEnum::Owner);
     $manager = PropertyTestHelper::addStaff($property, DefaultRoleEnum::Manager);
     $frontDesk = PropertyTestHelper::addStaff($property, DefaultRoleEnum::FrontDesk);
+    $housekeeping = PropertyTestHelper::addStaff($property, DefaultRoleEnum::Housekeeping);
     $admin = User::factory()->admin()->create();
 
     $this->get(route('account.notifications.edit'))->assertRedirect(route('login'));
@@ -139,21 +140,26 @@ test('user account notification page shows only types the user can receive at ac
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('account/notifications')
-            ->has('rows', 7)
+            ->has('rows', 11)
         );
 
     $this->actingAs($manager)
         ->get(route('account.notifications.edit'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->has('rows', 6)
+            ->has('rows', 10)
             ->where('rows.0.type', NotificationType::StaffJoined->value)
         );
 
     $this->actingAs($frontDesk)
         ->get(route('account.notifications.edit'))
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->has('rows', 2));
+        ->assertInertia(fn (Assert $page) => $page->has('rows', 6));
+
+    $this->actingAs($housekeeping)
+        ->get(route('account.notifications.edit'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->has('rows', 0));
 
     $this->actingAs($admin)
         ->get(route('account.notifications.edit'))
@@ -246,7 +252,7 @@ test('the account notification page runs the same number of queries for one prop
         $queries = count(DB::getQueryLog());
         DB::disableQueryLog();
 
-        expect($rows)->toHaveCount(7);
+        expect($rows)->toHaveCount(count(NotificationType::cases()));
 
         return $queries;
     };

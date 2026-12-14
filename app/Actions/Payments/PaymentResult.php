@@ -65,6 +65,7 @@ final readonly class PaymentResult
         public bool $replayed,
         public ?string $refusal,
         public ?string $message = null,
+        public bool $requested = false,
     ) {}
 
     /**
@@ -73,6 +74,11 @@ final readonly class PaymentResult
     public static function recorded(Payment $payment, array $lines): self
     {
         return new self($payment, $lines, false, null);
+    }
+
+    public static function requested(): self
+    {
+        return new self(null, [], false, null, requested: true);
     }
 
     public static function replayed(Payment $payment): self

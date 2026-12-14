@@ -12,6 +12,7 @@ use App\Enums\Payments\PaymentStatus;
 use App\Models\Folio\Folio;
 use App\Models\Folio\FolioLine;
 use App\Models\Payments\Payment;
+use App\Services\Payments\OnlineRefundLedger;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Collection;
 
@@ -98,6 +99,7 @@ final class CheckOutRefundPool
             ->whereNull('refund_of_id')
             ->where('status', PaymentStatus::Completed->value)
             ->withSum('refunds', 'amount')
+            ->withSum([OnlineRefundLedger::PENDING_SUM_RELATION => OnlineRefundLedger::pendingParts(...)], 'amount')
             ->with('paymentMethod')
             ->orderBy('id')
             ->get()
@@ -123,6 +125,7 @@ final class CheckOutRefundPool
             ->where('purpose', PaymentPurpose::SecurityDeposit->value)
             ->where('status', PaymentStatus::Completed->value)
             ->withSum('refunds', 'amount')
+            ->withSum([OnlineRefundLedger::PENDING_SUM_RELATION => OnlineRefundLedger::pendingParts(...)], 'amount')
             ->with('paymentMethod')
             ->orderBy('id')
             ->get()
@@ -169,7 +172,8 @@ final class CheckOutRefundPool
     public function refundable(Payment $payment): BigDecimal
     {
         $refunded = (string) ($payment->getAttribute('refunds_sum_amount') ?? '0');
+        $pending = (string) ($payment->getAttribute('pending_refunds_sum_amount') ?? '0');
 
-        return BigDecimal::of((string) $payment->amount)->minus($refunded);
+        return BigDecimal::of((string) $payment->amount)->minus($refunded)->minus($pending);
     }
 }

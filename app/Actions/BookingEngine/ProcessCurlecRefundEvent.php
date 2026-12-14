@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Actions\BookingEngine;
 
+use App\Actions\Payments\AlertOnlinePaymentProblem;
+use App\Actions\Payments\AlertOnlineRefundProblem;
+use App\Actions\Payments\CompleteOnlineRefund;
+use App\Actions\Payments\FailOnlineRefund;
 use App\Models\Payments\GatewayEvent;
 use App\Models\Payments\GatewayPayment;
 use App\Models\Payments\GatewayRefund;
@@ -45,7 +49,8 @@ final class ProcessCurlecRefundEvent
         $currency = $refund->property->settings->currency;
 
         if (data_get($entity, 'amount') !== Money::of($refund->amount, $currency)->getMinorAmount()->toInt()
-            || data_get($entity, 'currency') !== $currency) {
+            || ! is_string(data_get($entity, 'currency'))
+            || mb_strtoupper((string) data_get($entity, 'currency')) !== mb_strtoupper($currency)) {
             ($this->alertRefund)($refund, __('Curlec reported a different refund amount or currency. Nothing was posted.'));
 
             return true;

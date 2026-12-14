@@ -27,7 +27,7 @@ final class FakeCurlecGateway implements CurlecGateway
 
     public function keyId(PaymentMode $mode): string
     {
-        return 'rzp_test_key';
+        return $mode === PaymentMode::Test ? 'rzp_test_key' : 'rzp_live_key';
     }
 
     public function account(): string

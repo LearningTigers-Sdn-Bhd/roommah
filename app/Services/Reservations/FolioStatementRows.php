@@ -105,7 +105,8 @@ final class FolioStatementRows
                 $tags[] = FolioRowTag::Refund;
             } elseif ($payment !== null) {
                 $refundedSum = (string) ($payment->getAttribute('refunds_sum_amount') ?? '0');
-                $refundable = (string) BigDecimal::of((string) $payment->amount)->minus($refundedSum)->toScale(2);
+                $pendingSum = (string) ($payment->getAttribute('pending_refunds_sum_amount') ?? '0');
+                $refundable = (string) BigDecimal::of((string) $payment->amount)->minus($refundedSum)->minus($pendingSum)->toScale(2);
                 $canTakeBack = $options['canRefund']
                     && $payment->status === PaymentStatus::Completed
                     && BigDecimal::of($refundable)->isPositive();

@@ -12,6 +12,7 @@ use App\Notifications\BookingEngine\OnlineBookingConfirmedNotification;
 use App\Notifications\BookingEngine\OnlineBookingReceivedNotification;
 use App\Services\BookingEngine\BookingManageLink;
 use App\Services\Notifications\NotificationRecipients;
+use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\Notification;
 
 /**
@@ -30,7 +31,11 @@ final class NotifyOnlineBooking
         $hold->loadMissing(['property.settings', 'lines.roomType']);
         $property = $hold->property;
         $currency = $property->settings->currency;
-        $amount = $currency.' '.number_format((float) $hold->lines->sum('amount'), 2);
+        $total = $hold->lines->reduce(
+            static fn (BigDecimal $sum, BookingHoldLine $line): BigDecimal => $sum->plus((string) $line->amount),
+            BigDecimal::zero(),
+        );
+        $amount = $currency.' '.$total->toScale(2);
 
         if (filled($hold->guest_email)) {
             Notification::route('mail', (string) $hold->guest_email)->notify(new OnlineBookingConfirmedNotification(

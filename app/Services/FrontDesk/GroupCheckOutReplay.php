@@ -7,6 +7,7 @@ namespace App\Services\FrontDesk;
 use App\Enums\Catalogues\TransactionKind;
 use App\Models\Folio\Folio;
 use App\Models\Folio\FolioLine;
+use App\Models\Payments\GatewayRefund;
 use App\Models\Payments\Payment;
 use App\Models\Reservations\Reservation;
 use Brick\Math\BigDecimal;
@@ -152,6 +153,26 @@ final class GroupCheckOutReplay
             ->get();
 
         if ($lines->isEmpty()) {
+            $onlineKeys = array_map(static fn (int $id): string => $scopedKey.':'.$id, $heldPaymentIds);
+
+            if ($onlineKeys !== []) {
+                $pending = GatewayRefund::query()
+                    ->where('property_id', $propertyId)
+                    ->whereIn('idempotency_key', $onlineKeys)
+                    ->get();
+
+                if ($pending->isNotEmpty()) {
+                    $pendingTotal = $pending->reduce(
+                        static fn (BigDecimal $sum, GatewayRefund $r): BigDecimal => $sum->plus((string) $r->amount),
+                        BigDecimal::zero(),
+                    );
+
+                    return $pendingTotal->isEqualTo($expectedAmount)
+                        ? ['status' => 'replay', 'refundedTotal' => $pendingTotal]
+                        : ['status' => 'conflict', 'refundedTotal' => BigDecimal::zero()];
+                }
+            }
+
             return ['status' => 'none', 'refundedTotal' => BigDecimal::zero()];
         }
 
