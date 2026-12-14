@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  ci:
+  checks:
     runs-on: ubuntu-latest
 
     services:
@@ -24,6 +24,68 @@ jobs:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: dev_db_roommah
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DB_PASSWORD: postgres
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.5'
+          tools: composer:v2
+          extensions: pgsql, pdo_pgsql, redis, sodium
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Setup Application
+        run: composer setup
+
+      - name: Frontend checks
+        run: |
+          npm run check
+          npm run types:check
+
+      - name: PHP style and static analysis
+        run: |
+          composer lint:check
+          composer types:check
+
+      - name: Audit dependencies
+        run: composer audit
+
+  tests:
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: dev_db_roommah_test
         ports:
           - 5432:5432
         options: >-
@@ -59,21 +121,15 @@ jobs:
           extensions: pgsql, pdo_pgsql, redis, sodium
           coverage: none
 
-      - name: Setup Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '22'
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
 
-      - name: Setup Application
-        run: composer setup
+      - name: Prepare application
+        run: |
+          cp .env.example .env
+          php artisan key:generate
 
-      - name: Create test database
-        run: psql -h 127.0.0.1 -U postgres -c 'CREATE DATABASE dev_db_roommah_test'
-        env:
-          PGPASSWORD: postgres
-
-      - name: Run CI Checks
-        run: composer ci:check
-
-      - name: Audit dependencies
-        run: composer audit
+      # Tests fake Vite, so a shard needs no frontend build. Each shard runs its slice of the suite on every core, and
+      # Laravel gives each worker its own database.
+      - name: Run tests (shard ${{ matrix.shard }} of 8)
+        run: php artisan test --compact --parallel --processes="$(nproc)" --shard=${{ matrix.shard }}/8
