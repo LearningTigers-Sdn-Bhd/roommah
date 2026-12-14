@@ -43,7 +43,7 @@ Agents may suggest [optional parallel development with pull requests](parallel-w
 | 17  | [Unit owners and statements](phases/17-owners.md)                          | 14       | M    | Passed          |
 | 18  | [Door locks and self check-in](phases/18-self-check-in.md)                 | 16       | L    | Staging pending |
 | 19  | [City ledger and company portal](phases/19-city-ledger.md)                 | 14       | L    | Done            |
-| 20  | [Onboarding, partners, support, groups](phases/20-onboarding-groups.md)    | 14       | L    | Not started     |
+| 20  | [Onboarding, partners, support, groups](phases/20-onboarding-groups.md)    | 14       | L    | Passed          |
 | 21  | [Commissions, e-invoice, webhooks](phases/21-finance-compliance.md)        | 16, 19   | L    | Not started     |
 | 22  | [AI assistant](phases/22-ai-assistant.md)                                  | 18       | M    | Passed          |
 | 23  | [Meals, transport, facilities, packages](phases/23-hotel-extras.md)        | 14       | XL   | Not started     |

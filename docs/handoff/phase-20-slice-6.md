@@ -65,3 +65,18 @@ Wayfinder generation and TypeScript passed with generated files outside the work
 ## Open
 
 The owner builds the dashboard and search interface. The independent phase audit is pending.
+
+## Audit
+
+Verdict: PASS, after one small fix made during the audit.
+
+- `/admin/partners/{partner}/resend` and `/admin/partners/{partner}/status/{status}` answered 500 for `abc`, `99999999999999999999` or `1e99999999`. PostgreSQL refused the text as a bigint. `partner` now uses the numeric route pattern, so these answer 404. Test: `PartnerAccessTest` malformed partner id, which fails without the fix.
+
+SEC-17 is closed. Support access needs confirmed two-factor, owner consent, a reason and an active Owner to notify. It is read-only by route allowlist and safe methods, ends after 30 minutes or when the partner loses the property, and every audit entry names the real person.
+
+Checked: Pint, PHPStan, the Onboarding, Platform, Partner, SupportAccess, Group, Notifications, Property, Staff, Reservations, BusinessDates and Arch tests, and `composer audit`. No `resources/js` or `resources/css` changes and no cut-list code. Each new route got bad ids and lists where text belongs. Only the partner routes failed.
+
+Open, not blocking:
+
+- An admin can approve go-live with any past opening date. estatell has the same rule. A lower limit is an owner decision.
+- Group timeline, consolidated exports and the booking preview remain follow-ups, as the executor reported.
