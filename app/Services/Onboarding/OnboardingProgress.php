@@ -12,6 +12,7 @@ use App\Enums\Onboarding\StepState;
 use App\Enums\Registration\TermsDocumentKind;
 use App\Enums\Rooms\SellUnit;
 use App\Enums\Staff\DefaultRoleEnum;
+use App\Models\Companies\Company;
 use App\Models\Property\Property;
 use App\Models\Registration\TermsDocument;
 use App\Models\User;
@@ -78,6 +79,7 @@ final class OnboardingProgress
             Step::Taxes => $this->doneWhen($skipped || $property->taxes()->enabled()->exists()),
             Step::PaymentMethods => $this->doneWhen($property->paymentMethods()->active()
                 ->whereIn('type', PaymentMethodType::addableCases())->exists()),
+            Step::Companies => $this->doneWhen(Company::query()->where('property_id', $property->id)->active()->exists()),
             Step::Team => $this->doneWhen($this->hasTeam($property)),
             Step::ChargeItems => $this->doneWhen($property->chargeItems()->active()->whereNotNull('default_amount')->exists()),
             Step::Discounts => $this->doneWhen($property->discounts()->active()->exists()),

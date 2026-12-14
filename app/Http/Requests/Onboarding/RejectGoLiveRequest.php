@@ -15,7 +15,7 @@ final class RejectGoLiveRequest extends FormRequest
     {
         return [
             'note' => ['required', 'string', 'max:2000'],
-            'flags' => ['sometimes', 'array', 'list', 'max:10'],
+            'flags' => ['sometimes', 'array', 'list', 'max:11'],
             'flags.*' => ['required', 'string', 'distinct', Rule::enum(Step::class)->except(Step::Review)],
         ];
     }

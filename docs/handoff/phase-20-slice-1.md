@@ -22,7 +22,7 @@ Source revision `352deaf75`. The paths below are relative to each repository.
 ## Left out
 
 - Go-live requests, business date opening, partner and support access, group mode and the admin onboarding board belong to later slices.
-- Companies has no setup route on the base revision. City ledger is on its own branch. Channel manager is an existing separately managed integration. The estatell credential collection, Wastays imports, public registration and temporary passwords are out of scope.
+- Channel manager is an existing separately managed integration. The estatell credential collection, Wastays imports, public registration and temporary passwords are out of scope.
 
 ## Fixed while porting
 
@@ -99,6 +99,10 @@ php artisan test --compact --parallel --processes=3
 composer audit
 No security vulnerability advisories found.
 ```
+
+## Integration after rebase
+
+City ledger is now available on the base. The optional Companies step reads active company records and links to `finance.city-ledger.companies.index`. Wizard `POST /p/{property:code}/onboarding/companies` and `PUT /p/{property:code}/onboarding/companies/{company}` use `property.onboarding.companies.store` and `property.onboarding.companies.update`. They use `company.manage`, the Basics prerequisite and the existing City Ledger company request and Actions. The form accepts the same company details as City Ledger, including optional portal email on create. A foreign company ID returns 404. Skipped Companies appears in post-opening recommendations. The focused suite passed with 14 tests and 262 assertions after rebase.
 
 ## Open
 

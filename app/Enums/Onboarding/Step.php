@@ -16,6 +16,7 @@ enum Step: string
     case Rooms = 'rooms';
     case Taxes = 'taxes';
     case PaymentMethods = 'payment-methods';
+    case Companies = 'companies';
     case BasicRate = 'basic-rate';
     case ChargeItems = 'charge-items';
     case Discounts = 'discounts';
@@ -31,6 +32,7 @@ enum Step: string
             self::Rooms => __('Rooms'),
             self::Taxes => __('Taxes'),
             self::PaymentMethods => __('Payment methods'),
+            self::Companies => __('Companies'),
             self::BasicRate => __('Basic rate'),
             self::ChargeItems => __('Charge items'),
             self::Discounts => __('Discounts'),
@@ -75,6 +77,7 @@ enum Step: string
             self::Rooms => ['rooms.rooms.index'],
             self::Taxes => ['catalogues.taxes.index', 'catalogues.room-revenue.index'],
             self::PaymentMethods => ['catalogues.payment-methods.index'],
+            self::Companies => ['finance.city-ledger.companies.index'],
             self::BasicRate => ['settings.rate-plans.index', 'rates.calendar.bulk'],
             self::ChargeItems => ['catalogues.charge-items.index'],
             self::Discounts => ['catalogues.discounts.index'],

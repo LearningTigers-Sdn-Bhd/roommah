@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Actions\Registration\SeedRegistrationTerms;
 use App\Enums\Onboarding\Step;
 use App\Enums\Staff\DefaultRoleEnum;
+use App\Models\Companies\Company;
 use App\Models\Rates\Rate;
 use App\Models\Rates\RatePlan;
 use App\Models\Rooms\Room;
@@ -180,4 +181,21 @@ test('review reflects current inventory and thirty days of pricing with bounded 
     $this->get($url)->assertInertia(fn (Assert $page) => $page->where('progress.current', 'rooms')->where('progress.requiredDone', 5));
     expect(count(DB::getQueryLog()))->toBeLessThanOrEqual($baseline);
     DB::disableQueryLog();
+});
+
+test('company setup uses the city ledger settings action and keeps companies property scoped', function (): void {
+    $property = PropertyTestHelper::createProperty();
+    $other = PropertyTestHelper::createProperty();
+    $owner = PropertyTestHelper::addStaff($property);
+    $foreign = Company::factory()->for($other)->create();
+    $url = route('property.onboarding.companies.store', $property);
+    $input = ['name' => 'Regional Travel', 'type' => 'travel_agent', 'direct_bill_enabled' => false, 'pays_collected_taxes' => false, 'payment_schedule_enabled' => false];
+
+    $this->actingAs($owner)->postJson($url, $input)->assertUnprocessable()->assertJsonPath('error.code', 'step_locked');
+    $property->update(['address_line1' => '12 Beach Road']);
+    $this->post($url, $input)->assertRedirect(route('property.onboarding.show', ['property' => $property, 'step' => Step::Companies]));
+    $this->putJson(route('property.onboarding.companies.update', ['property' => $property, 'company' => $foreign]), $input)->assertNotFound();
+    $this->get(route('property.onboarding.show', $property))->assertInertia(fn (Assert $page) => $page
+        ->where('progress.steps.7.step', 'companies')->where('progress.steps.7.state', 'done'));
+    $this->post(route('property.onboarding.skip', ['property' => $property, 'step' => Step::Companies]))->assertRedirect();
 });

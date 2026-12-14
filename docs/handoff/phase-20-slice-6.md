@@ -42,6 +42,26 @@ No writes. Search takes a term between 2 and 100 characters. Unauthorized admin 
 
 Pint and PHPStan passed. Focused platform tests passed with 30 tests and 321 assertions on the isolated database. Composer audit reported no security vulnerability advisories.
 
+The final branch was rebased onto `ffe7ecc4ed92597a2797e7fb54aeca2a2feb1689`, which includes city ledger and the AI assistant. The shared notification preferences and scheduled jobs retain both branches' behavior.
+
+Phase verification on the rebased code:
+
+```text
+vendor/bin/pint --dirty --format agent
+{"tool":"pint","result":"passed"}
+
+vendor/bin/phpstan analyse --memory-limit=1G
+[OK] No errors
+
+php artisan test --compact --parallel --processes=3
+{"tool":"pest","result":"passed","tests":1710,"passed":1710,"assertions":14309}
+
+composer audit
+No security vulnerability advisories found.
+```
+
+Wayfinder generation and TypeScript passed with generated files outside the worktree. All nine phase migrations applied, rolled back by explicit paths and reapplied on `roommah_onboarding_migrations_test`.
+
 ## Open
 
 The owner builds the dashboard and search interface. The independent phase audit is pending.

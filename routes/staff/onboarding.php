@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Onboarding\CompanySetupController;
 use App\Http\Controllers\Onboarding\FinanceSetupController;
 use App\Http\Controllers\Onboarding\InventorySetupController;
 use App\Http\Controllers\Onboarding\OwnerGoLiveController;
@@ -9,6 +10,7 @@ use App\Http\Controllers\Onboarding\PricingSetupController;
 use App\Http\Controllers\Onboarding\PropertySetupController;
 use App\Http\Controllers\Onboarding\RecommendedSetupController;
 use App\Http\Controllers\Onboarding\WizardController;
+use App\Http\Middleware\EnsureCityLedgerScope;
 use App\Http\Middleware\EnsureOnboardingOwner;
 use App\Http\Middleware\RequireUnlockedOnboardingStep;
 use Illuminate\Support\Facades\Route;
@@ -53,6 +55,10 @@ Route::prefix('p/{property:code}/onboarding')
             ->middleware(['can:settings.manage', $unlocked.':payment-methods'])->name('payment-methods.store');
         Route::put('/payment-methods/{paymentMethod}', [FinanceSetupController::class, 'updatePaymentMethod'])
             ->middleware(['can:settings.manage', $unlocked.':payment-methods'])->name('payment-methods.update');
+        Route::post('/companies', [CompanySetupController::class, 'store'])
+            ->middleware(['can:company.manage', $unlocked.':companies'])->name('companies.store');
+        Route::put('/companies/{company}', [CompanySetupController::class, 'update'])
+            ->withoutScopedBindings()->middleware([EnsureCityLedgerScope::class, 'can:company.manage', $unlocked.':companies'])->name('companies.update');
         Route::post('/basic-rate/plans', [PricingSetupController::class, 'createRatePlan'])
             ->middleware(['can:settings.manage', $unlocked.':basic-rate'])->name('basic-rate.plans.store');
         Route::put('/basic-rate', [PricingSetupController::class, 'saveRates'])

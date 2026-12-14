@@ -30,7 +30,7 @@ final class RecommendedSetup
         ];
 
         $skips = DB::table('onboarding_skips')->where('property_id', $property->id)->pluck('step')->all();
-        foreach ([Step::Team, Step::ChargeItems, Step::Discounts] as $step) {
+        foreach ([Step::Team, Step::Companies, Step::ChargeItems, Step::Discounts] as $step) {
             if (in_array($step->value, $skips, true)) {
                 $items['skipped:'.$step->value] = [
                     $step->label(), $step->settingsRoutes()[0],

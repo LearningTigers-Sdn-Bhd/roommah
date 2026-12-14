@@ -50,6 +50,7 @@ final class TrackOnboardingSettings
             'property.settings.registration-card.*', 'property.settings.staff.invitations.*',
             'rooms.room-types.*', 'rooms.rooms.*', 'rooms.room-groups.*',
             'catalogues.taxes.*', 'catalogues.room-revenue.*', 'catalogues.payment-methods.*',
+            'finance.city-ledger.companies.store', 'finance.city-ledger.companies.update', 'finance.city-ledger.companies.bulk.store',
             'catalogues.charge-items.*', 'catalogues.discounts.*', 'settings.rate-plans.*', 'rates.calendar.*',
         ) && ! $request->routeIs('*.preview');
     }
