@@ -19,6 +19,8 @@ Schedule::command('night-audit:dispatch-scheduled')->everyFiveMinutes()->without
 Schedule::command(DispatchChannelFullSyncs::class)->dailyAt('03:00')->timezone('Asia/Kuala_Lumpur')->onOneServer();
 Schedule::command(DispatchChannelRevisionPulls::class)->everyFiveMinutes()->onOneServer();
 
+Schedule::command('door-locks:maintain')->everyMinute()->withoutOverlapping()->onOneServer();
+
 Schedule::command('booking-engine:maintain expire')->everyMinute()->withoutOverlapping()->onOneServer();
 Schedule::command('booking-engine:maintain purge')->dailyAt('03:10')->withoutOverlapping()->onOneServer();
 Schedule::command('booking-engine:maintain retry-refunds')->everyFifteenMinutes()->withoutOverlapping()->onOneServer();

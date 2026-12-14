@@ -3,6 +3,7 @@
 use App\Providers\AppServiceProvider;
 use App\Providers\BookingEngineServiceProvider;
 use App\Providers\ChannelServiceProvider;
+use App\Providers\DoorLockServiceProvider;
 use App\Providers\FolioServiceProvider;
 use App\Providers\FortifyServiceProvider;
 use App\Providers\FrontDeskServiceProvider;
@@ -17,6 +18,7 @@ return [
     AppServiceProvider::class,
     BookingEngineServiceProvider::class,
     ChannelServiceProvider::class,
+    DoorLockServiceProvider::class,
     FolioServiceProvider::class,
     FortifyServiceProvider::class,
     FrontDeskServiceProvider::class,

@@ -14,12 +14,12 @@ use App\Models\Rooms\Room;
 use App\Models\Rooms\RoomType;
 use App\Models\User;
 use App\Services\Availability\FreeUnits;
+use App\Services\FrontDesk\Contracts\RoomAssignmentPriority;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Assigns the first free room or bed for an overnight unit's full stay in deterministic preference order:
- * clean/inspected before dirty, then room group position, room position/id, and bed position/id.
- * Door-lock prioritization is deferred to Phase 18.
+ * eligible preferred rooms first, then cleanliness, room group, room and bed position.
  */
 final class AutoAssignRooms
 {
@@ -27,6 +27,7 @@ final class AutoAssignRooms
         private FreeUnits $freeUnits,
         private AssignRoom $assignRoom,
         private AssignBed $assignBed,
+        private RoomAssignmentPriority $roomPriority,
     ) {}
 
     public function __invoke(?User $actor, ReservationUnit $unit): AssignmentResult
@@ -82,6 +83,13 @@ final class AutoAssignRooms
                 ->select('beds.id');
         } else {
             $query->whereIn('rooms.id', $unitIds)->select('rooms.id');
+        }
+
+        $preferred = $this->roomPriority->preferredRoomIds($propertyId);
+
+        if ($preferred !== []) {
+            $placeholders = implode(',', array_fill(0, count($preferred), '?'));
+            $query->orderByRaw("CASE WHEN rooms.id IN ({$placeholders}) THEN 0 ELSE 1 END", $preferred);
         }
 
         return array_values($query
