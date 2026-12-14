@@ -21,6 +21,8 @@ return new class extends Migration
             $table->text('account_number');
             $table->string('swift_code', 11)->nullable();
             $table->timestamps();
+
+            $table->index('property_id');
         });
 
         DB::statement('ALTER TABLE unit_owner_bank_accounts ADD CONSTRAINT unit_owner_bank_accounts_owner_foreign FOREIGN KEY (unit_owner_id, property_id) REFERENCES unit_owners (id, property_id) ON DELETE RESTRICT');

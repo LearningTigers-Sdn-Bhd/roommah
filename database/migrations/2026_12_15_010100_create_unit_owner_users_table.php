@@ -35,6 +35,7 @@ return new class extends Migration
 
             $table->index('user_id');
             $table->index('unit_owner_id');
+            $table->index('invited_by');
         });
 
         DB::statement('ALTER TABLE unit_owner_users ADD CONSTRAINT unit_owner_users_owner_foreign FOREIGN KEY (unit_owner_id, property_id) REFERENCES unit_owners (id, property_id) ON DELETE RESTRICT');

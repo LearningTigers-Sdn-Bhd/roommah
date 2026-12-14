@@ -101,6 +101,6 @@ Run in worktree `/Users/sienz/.codex/worktrees/roommah-owners/roommah` against `
 
 ## Open
 
-- The invitation email links to `owner.invitations.show` and `owner.index`. Those routes arrive in slice 4. Until then a queued invitation for a new login would fail to render. Tests fake notifications.
-- Query-count test covers the staff directory only. Portal pages arrive in slice 4.
-- Changing a share after a statement exists is not blocked yet. Slice 3 adds that guard where statements exist.
+- The invitation email links to `owner.invitations.show` and `owner.index`, which slice 4 adds.
+- The staff directory has a query-count test. The portal pages have their own in slice 4.
+- A share used by an issued statement cannot be changed. Slice 3 adds that guard (`SetOwnershipShare`).

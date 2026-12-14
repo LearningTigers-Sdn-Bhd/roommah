@@ -44,7 +44,7 @@ final class OwnerPortalStatementController extends OwnerPortalController
     }
 
     /**
-     * The forecast follows the property's setting for amounts, as in estatell: with amounts hidden it answers 404.
+     * The forecast follows the property's setting for amounts: with amounts hidden it answers 404.
      */
     public function forecast(Request $request, OwnerForecast $forecast): Response
     {

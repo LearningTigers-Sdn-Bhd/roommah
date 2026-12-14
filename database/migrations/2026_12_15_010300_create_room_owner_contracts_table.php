@@ -26,6 +26,7 @@ return new class extends Migration
             $table->unique(['id', 'property_id'], 'room_owner_contracts_id_property_id_unique');
             $table->index(['property_id', 'unit_owner_id']);
             $table->index(['property_id', 'room_id']);
+            $table->index('unit_owner_id');
         });
 
         // Room and owner must belong to the contract's property, not only exist.

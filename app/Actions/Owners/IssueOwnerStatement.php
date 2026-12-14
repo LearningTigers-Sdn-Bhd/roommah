@@ -86,20 +86,33 @@ final class IssueOwnerStatement
             throw ActionRefused::because(__('This owner held no units in this month.'), 'statement_no_units');
         }
 
-        $figures = $this->calculator->forOwner($owner, $month, $context);
-        $currency = $property->settings->currency;
         $issuedAt = $businessDate->setTimeFrom(now());
 
         if ($latest?->status === OwnerStatementStatus::Issued) {
             $latest->forceFill(['status' => OwnerStatementStatus::Superseded, 'superseded_at' => $issuedAt])->save();
         }
 
+        $statement = $this->store($actor, $property, $owner, $month, $current + 1, $issuedAt, $context);
+
+        ($this->log)($owner, $actor, $property->id, $current === 0 ? 'owner-statement.issued' : 'owner-statement.reissued', $current === 0 ? 'Owner statement issued' : 'Owner statement reissued', [
+            'month' => $month->format('Y-m'),
+            'revision' => $statement->revision,
+        ]);
+
+        return $statement;
+    }
+
+    private function store(User $actor, Property $property, UnitOwner $owner, CarbonImmutable $month, int $revision, CarbonImmutable $issuedAt, ?StatementContext $context): OwnerStatement
+    {
+        $figures = $this->calculator->forOwner($owner, $month, $context);
+        $currency = $property->settings->currency;
+
         $statement = new OwnerStatement([]);
         $statement->forceFill([
             'property_id' => $property->id,
             'unit_owner_id' => $owner->id,
             'month' => $month->toDateString(),
-            'revision' => $current + 1,
+            'revision' => $revision,
             'status' => OwnerStatementStatus::Issued,
             'revenue_base' => $figures->revenueBase,
             'total_revenue' => $figures->revenue,
@@ -112,11 +125,6 @@ final class IssueOwnerStatement
             'issued_at' => $issuedAt,
             'issued_by' => $actor->id,
         ])->save();
-
-        ($this->log)($owner, $actor, $property->id, $current === 0 ? 'owner-statement.issued' : 'owner-statement.reissued', $current === 0 ? 'Owner statement issued' : 'Owner statement reissued', [
-            'month' => $month->format('Y-m'),
-            'revision' => $statement->revision,
-        ]);
 
         return $statement;
     }

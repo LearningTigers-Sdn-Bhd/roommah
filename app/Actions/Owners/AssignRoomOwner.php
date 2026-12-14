@@ -52,28 +52,33 @@ final class AssignRoomOwner
                     throw $this->overlap();
                 }
 
-                $contract = new RoomOwnerContract([
-                    'room_id' => $room->id,
-                    'unit_owner_id' => $owner->id,
-                    'starts_on' => $startsOn,
-                    'ends_on' => $endsOn,
-                    'owner_share_percent' => $share,
-                ]);
-                $contract->property_id = $property->id;
-                $contract->save();
-
-                ($this->log)($owner, $actor, $property->id, 'unit-owner.room-assigned', 'Unit assigned to unit owner', [
-                    'room_id' => $room->id,
-                    'contract_id' => $contract->id,
-                    'starts_on' => $startsOn->toDateString(),
-                    'owner_share_percent' => $contract->owner_share_percent,
-                ]);
-
-                return $contract;
+                return $this->create($property, $actor, $owner, $room, $startsOn, $endsOn, $share);
             });
         } catch (QueryException $exception) {
             throw ($exception->errorInfo[0] ?? null) === '23P01' ? $this->overlap() : $exception;
         }
+    }
+
+    private function create(Property $property, User $actor, UnitOwner $owner, Room $room, CarbonImmutable $startsOn, ?CarbonImmutable $endsOn, string $share): RoomOwnerContract
+    {
+        $contract = new RoomOwnerContract([
+            'room_id' => $room->id,
+            'unit_owner_id' => $owner->id,
+            'starts_on' => $startsOn,
+            'ends_on' => $endsOn,
+            'owner_share_percent' => $share,
+        ]);
+        $contract->property_id = $property->id;
+        $contract->save();
+
+        ($this->log)($owner, $actor, $property->id, 'unit-owner.room-assigned', 'Unit assigned to unit owner', [
+            'room_id' => $room->id,
+            'contract_id' => $contract->id,
+            'starts_on' => $startsOn->toDateString(),
+            'owner_share_percent' => $contract->owner_share_percent,
+        ]);
+
+        return $contract;
     }
 
     private function overlaps(Room $room, CarbonImmutable $startsOn, ?CarbonImmutable $endsOn): bool

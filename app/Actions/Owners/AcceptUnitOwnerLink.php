@@ -26,7 +26,7 @@ final class AcceptUnitOwnerLink
         DB::transaction(function () use ($user, $pending): void {
             $link = UnitOwnerUser::query()->where('user_id', $user->id)->with(['property', 'unitOwner'])->lockForUpdate()->find($pending->id);
 
-            if (! $link instanceof UnitOwnerUser || $link->status !== UnitOwnerLinkStatus::Pending
+            if (! $link instanceof UnitOwnerUser || ! $link->status->canTransitionTo(UnitOwnerLinkStatus::Active)
                 || ! $user->is_unit_owner || $user->isDeactivated()
                 || $link->unitOwner->archived_at !== null
                 || $link->property->status !== PropertyStatus::Live

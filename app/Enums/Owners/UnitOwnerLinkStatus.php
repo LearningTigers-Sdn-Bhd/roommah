@@ -22,11 +22,6 @@ enum UnitOwnerLinkStatus: string
         };
     }
 
-    public function isOpen(): bool
-    {
-        return $this !== self::Revoked;
-    }
-
     public function canTransitionTo(self $next): bool
     {
         return match ($this) {

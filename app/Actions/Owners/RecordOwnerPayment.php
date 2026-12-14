@@ -50,25 +50,7 @@ final class RecordOwnerPayment
 
             $this->check($statement, $property, $status, $data, $current);
 
-            $entry = new OwnerPayment;
-            $entry->forceFill([
-                'property_id' => $property->id,
-                'unit_owner_id' => $owner->id,
-                'month' => $month->toDateString(),
-                'status' => $status,
-                'amount' => $data['amount'],
-                'paid_on' => $data['paid_on']?->toDateString(),
-                'method' => $data['method'],
-                'reference' => $data['reference'],
-                'note' => $data['note'],
-                // The number is masked here, so no later bank change and no full number reaches a payment row.
-                'bank_snapshot' => $status->holdsMoney() && $owner->bankAccount !== null ? [
-                    'bank_name' => $owner->bankAccount->bank_name,
-                    'account_name' => $owner->bankAccount->account_name,
-                    'account_number' => $owner->bankAccount->masked(),
-                ] : null,
-                'recorded_by' => $actor->id,
-            ]);
+            $entry = $this->entry($actor, $property, $owner, $month, $status, $data);
 
             if ($current instanceof OwnerPayment && $this->repeats($current, $entry)) {
                 return false;
@@ -107,6 +89,34 @@ final class RecordOwnerPayment
         if ($data['paid_on'] !== null && $data['paid_on']->greaterThan($this->propertyToday->date($property))) {
             throw ActionRefused::because(__('The payment date cannot be in the future.'), 'payment_future');
         }
+    }
+
+    /**
+     * @param  array{status: OwnerPaymentStatus, amount: ?string, paid_on: ?CarbonImmutable, method: ?string, reference: ?string, note: ?string}  $data
+     */
+    private function entry(User $actor, Property $property, UnitOwner $owner, CarbonImmutable $month, OwnerPaymentStatus $status, array $data): OwnerPayment
+    {
+        $entry = new OwnerPayment;
+        $entry->forceFill([
+            'property_id' => $property->id,
+            'unit_owner_id' => $owner->id,
+            'month' => $month->toDateString(),
+            'status' => $status,
+            'amount' => $data['amount'],
+            'paid_on' => $data['paid_on']?->toDateString(),
+            'method' => $data['method'],
+            'reference' => $data['reference'],
+            'note' => $data['note'],
+            // The number is masked here, so no later bank change and no full number reaches a payment row.
+            'bank_snapshot' => $status->holdsMoney() && $owner->bankAccount !== null ? [
+                'bank_name' => $owner->bankAccount->bank_name,
+                'account_name' => $owner->bankAccount->account_name,
+                'account_number' => $owner->bankAccount->masked(),
+            ] : null,
+            'recorded_by' => $actor->id,
+        ]);
+
+        return $entry;
     }
 
     private function repeats(OwnerPayment $current, OwnerPayment $entry): bool

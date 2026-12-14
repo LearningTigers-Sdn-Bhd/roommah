@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Owners;
 
-use App\Enums\Owners\OwnerRevenueBase;
 use App\Enums\Owners\OwnerStatementRowStatus;
 use App\Enums\Owners\OwnerStatementStatus;
 use App\Models\Owners\OwnerStatement;
@@ -46,10 +45,5 @@ final class StatementDifferences
             $latest?->status === OwnerStatementStatus::Voided => OwnerStatementRowStatus::Voided,
             default => OwnerStatementRowStatus::NotIssued,
         };
-    }
-
-    public static function baseOf(OwnerStatement $statement): OwnerRevenueBase
-    {
-        return $statement->revenue_base;
     }
 }

@@ -6,7 +6,6 @@ namespace App\Models;
 
 use App\Models\Notifications\PropertyDatabaseNotification;
 use App\Models\Notifications\UserNotificationPreference;
-use App\Models\Owners\UnitOwnerUser;
 use App\Models\Staff\PropertyMembership;
 use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
@@ -69,14 +68,6 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function notifications(): MorphMany
     {
         return $this->morphMany(PropertyDatabaseNotification::class, 'notifiable')->latest();
-    }
-
-    /**
-     * @return HasMany<UnitOwnerUser, $this>
-     */
-    public function unitOwnerLinks(): HasMany
-    {
-        return $this->hasMany(UnitOwnerUser::class);
     }
 
     public function isDeactivated(): bool

@@ -21,8 +21,8 @@ use Illuminate\Support\Facades\DB;
  *  2. A room's part is split across the days of the month: each ownership by the days it held, and the operator by the
  *     days nobody held. Ownerships are ordered by start date, then ID, and the operator comes last.
  *
- * Owner parts plus the operator part are therefore exactly the cost. estatell rounded each ownership line on its own
- * and accepted a drift of a sen. Roommah does not.
+ * Owner parts plus the operator part are therefore exactly the cost. Rounding each ownership line on its own can drift
+ * by a sen, so no line is rounded alone.
  */
 final class CostAllocator
 {
