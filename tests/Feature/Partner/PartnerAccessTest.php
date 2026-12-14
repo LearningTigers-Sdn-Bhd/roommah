@@ -1,0 +1,120 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Enums\Platform\PartnerStatus;
+use App\Models\Platform\Partner;
+use App\Models\User;
+use App\Notifications\Platform\PartnerInvitationNotice;
+use Illuminate\Support\Facades\Notification;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Support\PropertyTestHelper;
+
+test('a verified partner sees and opens only properties assigned to them', function (): void {
+    $partner = Partner::factory()->active()->create();
+    $otherPartner = Partner::factory()->active()->create();
+    $own = PropertyTestHelper::createProperty();
+    $other = PropertyTestHelper::createProperty();
+    $direct = PropertyTestHelper::createProperty();
+    $own->forceFill(['partner_id' => $partner->id])->save();
+    $other->forceFill(['partner_id' => $otherPartner->id])->save();
+
+    $this->actingAs($partner->user)->get(route('dashboard'))->assertRedirect(route('partner.index'));
+    $this->get(route('partner.index'))->assertInertia(fn (Assert $page) => $page
+        ->component('partner/properties/index')->has('properties.data', 1)->where('properties.data.0.code', $own->code));
+    $this->get(route('partner.properties.show', $own->code))->assertOk();
+    $this->get(route('partner.properties.show', $other->code))->assertNotFound();
+    $this->get(route('partner.properties.show', $direct->code))->assertNotFound();
+    $this->get(route('property.dashboard', $own))->assertNotFound();
+    $this->get(route('admin.partners.index'))->assertNotFound();
+});
+
+test('admin partner assignment preserves the property code and revokes prior partner access', function (): void {
+    $admin = User::factory()->admin()->withTwoFactor()->create();
+    $former = Partner::factory()->active()->create();
+    $next = Partner::factory()->active()->create();
+    $property = PropertyTestHelper::createProperty();
+    $code = $property->code;
+    $property->forceFill(['partner_id' => $former->id])->save();
+    $route = route('admin.properties.partner.update', $property);
+
+    $this->actingAs($former->user)->putJson($route, ['partner_id' => $next->id])->assertNotFound();
+    $this->actingAs($admin)->put($route, ['partner_id' => $next->id])->assertRedirect();
+    expect($property->refresh()->code)->toBe($code);
+
+    $this->actingAs($former->user)->get(route('partner.properties.show', $code))->assertNotFound();
+    $this->actingAs($next->user)->get(route('partner.properties.show', $code))->assertOk();
+    $this->actingAs($admin)->put($route, ['partner_id' => null])->assertRedirect();
+    $this->actingAs($next->user)->get(route('partner.properties.show', $code))->assertNotFound();
+});
+
+test('accepting a renewed invitation creates one verified partner and retires its token', function (): void {
+    Notification::fake();
+    $admin = User::factory()->admin()->withTwoFactor()->create();
+    $this->actingAs($admin)->post(route('admin.partners.invite'), ['name' => 'North Partners', 'email' => 'North@partner.test'])->assertRedirect();
+    $partner = Partner::query()->sole();
+    $this->postJson(route('admin.partners.invite'), ['name' => 'Another Partner', 'email' => 'north@partner.test'])->assertUnprocessable();
+    $original = $partner->invitation()->sole()->token_hash;
+
+    $this->post(route('admin.partners.resend', $partner))->assertRedirect();
+    expect($partner->invitation()->sole()->token_hash)->not->toBe($original);
+
+    $token = '';
+    Notification::assertSentOnDemand(PartnerInvitationNotice::class, function (PartnerInvitationNotice $notice) use (&$token, $partner): bool {
+        $valid = hash('sha256', $notice->token) === $partner->invitation()->sole()->token_hash;
+        if ($valid) {
+            $token = $notice->token;
+        }
+
+        return $valid;
+    });
+
+    auth()->logout();
+    $this->get(route('partner-invitations.show', $token))->assertOk()->assertHeader('Referrer-Policy', 'no-referrer');
+    $accept = route('partner-invitations.accept', $token);
+    $fields = ['name' => 'Partner Operator', 'password' => 'Partner-password-test-2026', 'password_confirmation' => 'Partner-password-test-2026'];
+    $this->post($accept, $fields)->assertRedirect(route('partner.index'));
+    expect($partner->refresh()->status)->toBe(PartnerStatus::Active)
+        ->and($partner->user?->hasVerifiedEmail())->toBeTrue()
+        ->and($partner->user?->email)->toBe('north@partner.test');
+
+    auth()->logout();
+    $this->postJson($accept, $fields)->assertUnprocessable();
+});
+
+test('suspending a partner ends their web access while keeping properties assigned', function (): void {
+    $admin = User::factory()->admin()->withTwoFactor()->create();
+    $partner = Partner::factory()->active()->create();
+    $property = PropertyTestHelper::createProperty(live: true);
+    $property->forceFill(['partner_id' => $partner->id])->save();
+
+    $this->actingAs($admin)->put(route('admin.partners.status', ['partner' => $partner, 'status' => 'suspended']))->assertRedirect();
+    $this->actingAs($partner->user)->get(route('partner.index'))->assertRedirect(route('login'));
+    expect($property->refresh()->partner_id)->toBe($partner->id);
+    $this->actingAs($admin)->put(route('admin.partners.status', ['partner' => $partner, 'status' => 'active']))->assertRedirect();
+    $this->actingAs($partner->user()->sole())->get(route('partner.index'))->assertOk();
+});
+
+test('expired partner invitations can be renewed and revoked invitations cannot be accepted', function (): void {
+    Notification::fake();
+    $admin = User::factory()->admin()->withTwoFactor()->create();
+    $this->actingAs($admin)->post(route('admin.partners.invite'), ['name' => 'North Partners', 'email' => 'north@partner.test'])->assertRedirect();
+    $partner = Partner::query()->sole();
+
+    $token = '';
+    Notification::assertSentOnDemand(PartnerInvitationNotice::class, function (PartnerInvitationNotice $notice) use (&$token): bool {
+        $token = $notice->token;
+
+        return true;
+    });
+
+    $this->travel(8)->days();
+    auth()->logout();
+    $this->get(route('partner-invitations.show', $token))->assertInertia(fn (Assert $page) => $page->component('auth/partner-invitation-unavailable'));
+
+    $this->actingAs($admin)->post(route('admin.partners.resend', $partner))->assertRedirect();
+    expect($partner->invitation()->sole()->expires_at->isFuture())->toBeTrue();
+    $this->put(route('admin.partners.status', ['partner' => $partner, 'status' => 'revoked']))->assertRedirect();
+    expect($partner->refresh()->status)->toBe(PartnerStatus::Revoked)->and($partner->invitation()->sole()->closed_at)->not->toBeNull();
+    $this->postJson(route('admin.partners.resend', $partner))->assertUnprocessable();
+});

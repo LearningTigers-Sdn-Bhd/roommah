@@ -44,6 +44,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
 /**
  * @property int $id
  * @property string $code
+ * @property int|null $partner_id
  * @property int|null $property_group_id
  * @property string|null $document_prefix
  * @property string $name
@@ -113,11 +114,7 @@ final class Property extends Model implements HasMedia
     {
         $column = $field ?? $this->getRouteKeyName();
 
-        if ($column === 'code' && is_string($value)) {
-            $value = Str::upper(trim($value));
-        }
-
-        return $this->where($column, $value)->first();
+        return $this->where($column, $column === 'code' && is_string($value) ? Str::upper(trim($value)) : $value)->first();
     }
 
     public function registerMediaCollections(): void
@@ -128,8 +125,7 @@ final class Property extends Model implements HasMedia
             ->singleFile()
             ->useDisk($disk);
 
-        $this->addMediaCollection(self::PHOTOS)
-            ->useDisk($disk);
+        $this->addMediaCollection(self::PHOTOS)->useDisk($disk);
     }
 
     /** @return HasMany<PropertyNotificationSetting, $this> */
@@ -286,6 +282,7 @@ final class Property extends Model implements HasMedia
     protected function casts(): array
     {
         return [
+            'partner_id' => 'integer',
             'property_group_id' => 'integer',
             'type' => PropertyType::class,
             'status' => PropertyStatus::class,

@@ -16,6 +16,7 @@ require __DIR__.'/self-check-in.php';
 require __DIR__.'/ai-assistant.php';
 require __DIR__.'/owner.php';
 require __DIR__.'/portal.php';
+require __DIR__.'/partner.php';
 require __DIR__.'/settings.php';
 require __DIR__.'/staff/booking-website.php';
 require __DIR__.'/staff/business-dates.php';
