@@ -32,12 +32,16 @@ final class CloseFolio
         private OnlineRefundLedger $onlineRefundLedger,
     ) {}
 
-    public function __invoke(?User $actor, Property $property, Reservation $reservation, Folio $folio): FolioStatusResult
+    public function __invoke(?User $actor, Property $property, ?Reservation $reservation, Folio $folio): FolioStatusResult
     {
         return DB::transaction(function () use ($actor, $property, $reservation, $folio): FolioStatusResult {
             $locked = Folio::query()
                 ->where('property_id', $property->id)
-                ->where('reservation_id', $reservation->id)
+                ->when(
+                    $reservation !== null,
+                    static fn ($query) => $query->where('reservation_id', $reservation->id),
+                    static fn ($query) => $query->whereNotNull('event_id'),
+                )
                 ->whereKey($folio->id)
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -50,7 +54,7 @@ final class CloseFolio
                 return FolioStatusResult::refused(FolioStatusResult::REFUSAL_UNITS_IN_HOUSE);
             }
 
-            if ($this->closeGuard->receivesIncomingScheduledCharges($property, $reservation, $locked)) {
+            if ($reservation !== null && $this->closeGuard->receivesIncomingScheduledCharges($property, $reservation, $locked)) {
                 return FolioStatusResult::refused(FolioStatusResult::REFUSAL_RECEIVES_SCHEDULED);
             }
 

@@ -7,6 +7,7 @@ namespace App\Models\Facilities;
 use App\Enums\Facilities\FacilityBookedBy;
 use App\Enums\Facilities\FacilityBookingStatus;
 use App\Enums\Facilities\FacilityRateBasis;
+use App\Models\Events\Event;
 use App\Models\Folio\Folio;
 use App\Models\Property\Property;
 use App\Models\Rates\RatePlan;
@@ -28,7 +29,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * @property int $id
  * @property int $property_id
- * @property int $reservation_id
+ * @property int|null $reservation_id
+ * @property int|null $event_id
  * @property int|null $reservation_unit_id
  * @property int $facility_id
  * @property int $folio_id
@@ -94,6 +96,12 @@ final class FacilityBooking extends Model
     public function reservation(): BelongsTo
     {
         return $this->belongsTo(Reservation::class);
+    }
+
+    /** @return BelongsTo<Event, $this> */
+    public function event(): BelongsTo
+    {
+        return $this->belongsTo(Event::class);
     }
 
     /** @return BelongsTo<ReservationUnit, $this> */

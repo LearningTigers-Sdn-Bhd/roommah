@@ -29,6 +29,8 @@ enum PermissionEnum: string
     case ReservationsManage = 'reservations.manage';
     case ReservationsChangePrice = 'reservations.change-price';
     case FacilitiesBook = 'facilities.book';
+    case EventsView = 'events.view';
+    case EventsManage = 'events.manage';
     case FolioPostCharge = 'folio.post-charge';
     case FolioReverse = 'folio.reverse';
     case FolioTransfer = 'folio.transfer';
@@ -108,6 +110,8 @@ enum PermissionEnum: string
             self::ReservationsManage => __('Create and edit reservations'),
             self::ReservationsChangePrice => __('Change reservation prices'),
             self::FacilitiesBook => __('Book facilities and assign activity crew'),
+            self::EventsView => __('View events'),
+            self::EventsManage => __('Create and edit events'),
             self::FolioPostCharge => __('Post charges to folios'),
             self::FolioReverse => __('Reverse folio lines'),
             self::FolioTransfer => __('Transfer folio lines and manage routing'),
@@ -189,7 +193,9 @@ enum PermissionEnum: string
             self::ReservationsView,
             self::ReservationsManage,
             self::ReservationsChangePrice,
-            self::FacilitiesBook => __('Reservations'),
+            self::FacilitiesBook,
+            self::EventsView,
+            self::EventsManage => __('Reservations'),
             self::FolioPostCharge,
             self::FolioReverse,
             self::FolioTransfer,

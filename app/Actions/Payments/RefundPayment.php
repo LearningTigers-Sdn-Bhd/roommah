@@ -205,7 +205,7 @@ final class RefundPayment
 
         $folio->loadMissing('reservation');
 
-        if ($serviceDate !== null && ! $this->serviceDateRange->allows($property, $folio->reservation, $businessDate, $serviceDate)) {
+        if ($serviceDate !== null && $folio->reservation !== null && ! $this->serviceDateRange->allows($property, $folio->reservation, $businessDate, $serviceDate)) {
             return PaymentResult::refused(PaymentResult::REFUSAL_SERVICE_DATE_INVALID);
         }
 
@@ -254,7 +254,7 @@ final class RefundPayment
         $refund->save();
 
         activity()
-            ->performedOn($folio->reservation)
+            ->performedOn($folio->auditSubject())
             ->causedBy($actor)
             ->event($void ? 'payment.voided' : 'payment.refunded')
             ->withProperties([

@@ -87,7 +87,7 @@ final class ReverseLine
             $lines = $this->post($actor, $current, $businessDate->toDateString(), null);
 
             activity()
-                ->performedOn($folio->loadMissing('reservation')->reservation)
+                ->performedOn($folio->auditSubject())
                 ->causedBy($actor)
                 ->event('folio.line_reversed')
                 ->withProperties([

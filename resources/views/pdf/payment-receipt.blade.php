@@ -22,7 +22,7 @@
 
     <p>
         <strong>Received from:</strong> {{ $payerName }} ·
-        <strong>Reservation:</strong> {{ $reservationReference }} ·
+        <strong>{{ $referenceLabel ?? 'Reservation' }}:</strong> {{ $reservationReference }} ·
         <strong>Folio:</strong> {{ $folioNumber }}
     </p>
     <p>

@@ -33,7 +33,7 @@
         <strong>Invoice No.:</strong> {{ $invoiceNumber }} ·
         <strong>Date:</strong> {{ $closedAt }} ·
         <strong>Folio:</strong> {{ $folioNumber }} ·
-        <strong>Reservation:</strong> {{ $reservationReference }}
+        <strong>{{ $referenceLabel ?? 'Reservation' }}:</strong> {{ $reservationReference }}
     </p>
     <p><strong>Bill to:</strong> {{ $billTo }}@if($externalReference) · <strong>Your ref:</strong> {{ $externalReference }}@endif</p>
 

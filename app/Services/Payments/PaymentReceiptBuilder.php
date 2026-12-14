@@ -29,6 +29,7 @@ final class PaymentReceiptBuilder
         $property->loadMissing('settings');
         $payment->loadMissing([
             'folio.reservation.booker',
+            'folio.event',
             'folio.payerGuest',
             'folio.payerCompany',
             'paymentMethod',
@@ -49,7 +50,8 @@ final class PaymentReceiptBuilder
 
         $payerName = $folio->payerCompany->name
             ?? $folio->payerGuest->full_name
-            ?? $folio->reservation->booker->full_name;
+            ?? $folio->reservation?->booker->full_name
+            ?? '';
 
         return [
             'receiptNumber' => $payment->receipt_number,
@@ -59,7 +61,8 @@ final class PaymentReceiptBuilder
                 ? null
                 : $payment->received_on->format('j M Y'),
             'payerName' => $payerName,
-            'reservationReference' => $folio->reservation->reference,
+            'referenceLabel' => $folio->reservation_id === null ? __('Event') : __('Reservation'),
+            'reservationReference' => $folio->reservation?->reference ?? $folio->event?->number,
             'folioNumber' => $folio->number,
             'method' => $payment->paymentMethod->name,
             'reference' => $payment->reference,

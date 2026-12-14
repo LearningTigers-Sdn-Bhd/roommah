@@ -55,9 +55,9 @@ final class SettleToCityLedger
                 return ArInvoiceResult::refused(ArInvoiceResult::REFUSAL_UNITS_IN_HOUSE, $this->inHouseRoomNumbers($locked));
             }
 
-            $reservation = $locked->reservation()->firstOrFail();
+            $reservation = $locked->reservation()->first();
 
-            if ($this->closeGuard->receivesIncomingScheduledCharges($reservation->property, $reservation, $locked)) {
+            if ($reservation !== null && $this->closeGuard->receivesIncomingScheduledCharges($reservation->property, $reservation, $locked)) {
                 return ArInvoiceResult::refused(ArInvoiceResult::REFUSAL_RECEIVES_SCHEDULED_CHARGES);
             }
 
@@ -90,7 +90,7 @@ final class SettleToCityLedger
 
             $this->postSettlementLine($locked, $balance, $businessDate->toDateString(), $actor);
 
-            $closed = ($this->closeFolio)($actor, $reservation->property, $reservation, $locked);
+            $closed = ($this->closeFolio)($actor, $locked->property, $reservation, $locked);
 
             if ($closed->isRefused() || ! $closed->folio instanceof Folio) {
                 throw new RuntimeException('A folio brought to zero must close: '.$closed->refusal);

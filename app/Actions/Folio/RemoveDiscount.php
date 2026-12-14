@@ -80,7 +80,7 @@ final class RemoveDiscount
             $propertyId = $folio->property_id;
 
             activity()
-                ->performedOn($folio->loadMissing('reservation')->reservation)
+                ->performedOn($folio->auditSubject())
                 ->causedBy($actor)
                 ->event('folio.discount_removed')
                 ->withProperties([

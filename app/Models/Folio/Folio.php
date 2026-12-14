@@ -7,6 +7,7 @@ namespace App\Models\Folio;
 use App\Enums\Folio\FolioStatus;
 use App\Enums\Folio\FolioType;
 use App\Models\Companies\Company;
+use App\Models\Events\Event;
 use App\Models\Guests\Guest;
 use App\Models\Payments\Payment;
 use App\Models\Property\Property;
@@ -22,12 +23,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * The bill for a reservation, one of its units, or a third-party payer.
+ * The bill for a reservation, one of its units, a third-party payer, or an event.
  * Balance is always calculated from folio_lines, never stored.
  *
  * @property int $id
  * @property int $property_id
- * @property int $reservation_id
+ * @property int|null $reservation_id
+ * @property int|null $event_id
  * @property int|null $reservation_unit_id
  * @property string $number
  * @property FolioType $type
@@ -42,7 +44,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable|null $updated_at
  */
 #[Fillable([
-    'reservation_id', 'reservation_unit_id', 'number', 'type', 'status',
+    'reservation_id', 'event_id', 'reservation_unit_id', 'number', 'type', 'status',
     'payer_guest_id', 'payer_company_id', 'invoice_number', 'legacy_number', 'closed_at', 'closed_by',
 ])]
 final class Folio extends Model
@@ -76,6 +78,22 @@ final class Folio extends Model
     public function reservation(): BelongsTo
     {
         return $this->belongsTo(Reservation::class);
+    }
+
+    /**
+     * @return BelongsTo<Event, $this>
+     */
+    public function event(): BelongsTo
+    {
+        return $this->belongsTo(Event::class);
+    }
+
+    /** The record an activity about this folio belongs to: its reservation, or its event. */
+    public function auditSubject(): Model
+    {
+        $this->loadMissing(['reservation', 'event']);
+
+        return $this->reservation ?? $this->event ?? $this;
     }
 
     /**

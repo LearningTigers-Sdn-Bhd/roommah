@@ -21,12 +21,13 @@ final class FacilityTimelineDay
             ->with([
                 'reservation' => fn ($relation) => $relation->where('property_id', $propertyId)->select('id', 'reference', 'booker_guest_id'),
                 'unit' => fn ($relation) => $relation->where('property_id', $propertyId)->select('id', 'arrival_date', 'departure_date', 'status'),
+                'event' => fn ($relation) => $relation->where('property_id', $propertyId)->select('id', 'number', 'name'),
             ]);
         if ($canViewGuests) {
             $query->with(['reservation.booker' => fn ($relation) => $relation->where('property_id', $propertyId)->select('id', 'full_name', 'phone')]);
         }
         $bookings = $query->get([
-            'id', 'reservation_id', 'reservation_unit_id', 'starts_at', 'ends_at', 'quantity', 'children',
+            'id', 'reservation_id', 'event_id', 'reservation_unit_id', 'starts_at', 'ends_at', 'quantity', 'children',
             'private', 'included_in_package', 'status', ...($canViewGuests ? ['notes'] : []),
         ]);
         $rowsByTime = [];
@@ -50,7 +51,9 @@ final class FacilityTimelineDay
         return [
             'id' => $booking->id,
             'reservationId' => $booking->reservation?->id,
-            'reference' => $booking->reservation?->reference,
+            'reference' => $booking->reservation?->reference ?? $booking->event?->number,
+            'eventId' => $booking->event?->id,
+            'eventName' => $booking->event?->name,
             'guestName' => $guest?->full_name,
             'phone' => $guest?->phone,
             'startsAt' => substr($booking->starts_at, 0, 5),

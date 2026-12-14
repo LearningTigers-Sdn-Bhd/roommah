@@ -173,7 +173,7 @@ final class RecordPayment
 
         $target ??= ($this->createFolio)($reservation, $lockedUnit);
 
-        return ($this->writeLedger)($actor, $reservation, $property, $target, $method, $quote, $data, $key, $reference, $postingDate, $serviceDate, $receivedOn);
+        return ($this->writeLedger)($actor, $reservation->asModel(), $property, $target, $method, $quote, $data, $key, $reference, $postingDate, $serviceDate, $receivedOn);
     }
 
     private function replayExisting(int $propertyId, int $reservationId, string $key, ?int $folioId, ?int $unitId): ?PaymentResult

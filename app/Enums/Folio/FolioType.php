@@ -12,6 +12,7 @@ enum FolioType: string
     case Master = 'master';
     case Unit = 'unit';
     case ThirdParty = 'third_party';
+    case Event = 'event';
 
     public function label(): string
     {
@@ -19,6 +20,7 @@ enum FolioType: string
             self::Master => __('Master'),
             self::Unit => __('Unit'),
             self::ThirdParty => __('Third party'),
+            self::Event => __('Event'),
         };
     }
 

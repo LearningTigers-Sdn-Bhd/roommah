@@ -17,9 +17,9 @@ use App\Models\Platform\Activity;
 use App\Models\Property\Property;
 use App\Models\User;
 use App\Services\BusinessDates\NextDocumentNumber;
-use App\Services\Folio\Contracts\BillableReservation;
 use App\Services\Payments\PaymentQuoteResult;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 /**
@@ -34,7 +34,7 @@ final class WritePaymentLedger
 
     public function __invoke(
         ?User $actor,
-        BillableReservation $reservation,
+        Model $subject,
         Property $property,
         Folio $target,
         PaymentMethod $method,
@@ -114,7 +114,7 @@ final class WritePaymentLedger
         $propertyId = $property->id;
 
         activity()
-            ->performedOn($reservation->asModel())
+            ->performedOn($subject)
             ->causedBy($actor)
             ->event('payment.recorded')
             ->withProperties([

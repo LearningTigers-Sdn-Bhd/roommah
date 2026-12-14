@@ -20,7 +20,7 @@ final class FolioCloseGuard
 
     public function hasApplicableInHouseUnits(Folio $folio): bool
     {
-        if ($folio->type === FolioType::ThirdParty) {
+        if ($folio->type === FolioType::ThirdParty || $folio->type === FolioType::Event) {
             return false;
         }
 

@@ -15,10 +15,12 @@ final class FacilityBookingTerms
 {
     public function __construct(private readonly FacilityAvailability $availability, private readonly PropertyBusinessDate $date) {}
 
-    /** @param array<string, mixed> $input
+    /** A hold (Tentative booking) only checks the facility's own size, never other bookings.
+     *
+     * @param  array<string, mixed>  $input
      * @return array<string, mixed>
      */
-    public function prepare(Facility $facility, array $input, ?FacilityBooking $booking = null): array
+    public function prepare(Facility $facility, array $input, ?FacilityBooking $booking = null, bool $hold = false): array
     {
         $date = (string) ($input['booking_date'] ?? $booking?->booking_date->toDateString());
         $starts = substr((string) ($input['starts_at'] ?? $booking?->starts_at), 0, 5).':00';
@@ -40,7 +42,7 @@ final class FacilityBookingTerms
             throw ActionRefused::because(__('End time must be after start time.'), 'facility_booking_times');
         }
         $this->assertSession($facility, $starts, $ends);
-        $this->assertCapacity($facility, $date, $starts, $ends, $quantity, $private, $booking);
+        $this->assertCapacity($facility, $date, $starts, $ends, $quantity, $private, $booking, $hold);
         $list = $private ? $facility->private_amount : $facility->chargeItem->default_amount;
         $amount = $booking?->included_in_package || $list === null ? null
             : ($input['unit_amount'] ?? ($booking !== null && $booking->private === $private ? $booking->unit_amount : $list));
@@ -61,12 +63,12 @@ final class FacilityBookingTerms
         }
     }
 
-    private function assertCapacity(Facility $facility, string $date, string $starts, string $ends, int $quantity, bool $private, ?FacilityBooking $booking): void
+    private function assertCapacity(Facility $facility, string $date, string $starts, string $ends, int $quantity, bool $private, ?FacilityBooking $booking, bool $hold): void
     {
         if ($private && $facility->private_amount === null) {
             throw ActionRefused::because(__('This facility does not offer private bookings.'), 'facility_private_not_offered');
         }
-        $available = $booking?->status === FacilityBookingStatus::Tentative ? $facility->capacity
+        $available = $hold || $booking?->status === FacilityBookingStatus::Tentative ? $facility->capacity
             : $this->availability->placesLeft($facility, $date, $starts, $ends, $booking?->id);
         if ($quantity < 1 || $quantity > $available || ($private && $available < $facility->capacity)) {
             throw ActionRefused::because(__('Not enough places at this time. Pick another session.'), 'facility_full');

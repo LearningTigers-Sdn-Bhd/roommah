@@ -98,7 +98,7 @@ final class ApplyDiscount
             $propertyId = $locked->property_id;
 
             activity()
-                ->performedOn($locked->loadMissing('reservation')->reservation)
+                ->performedOn($locked->auditSubject())
                 ->causedBy($actor)
                 ->event('folio.discount_applied')
                 ->withProperties([

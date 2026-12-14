@@ -32,6 +32,7 @@ const MODULE_LEVELS = [
     'Packages' => 8,
     'Boats' => 8,
     'Facilities' => 8,
+    'Events' => 8,
     'Transfers' => 8,
     'Transportation' => 8,
     'Kiosk' => 8,

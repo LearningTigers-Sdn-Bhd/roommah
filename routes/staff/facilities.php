@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\Facilities\FacilityKind;
 use App\Enums\Staff\PermissionEnum;
+use App\Http\Controllers\Events\EventFacilityBookingController;
 use App\Http\Controllers\Facilities\ActivityCalendarController;
 use App\Http\Controllers\Facilities\FacilityBoatController;
 use App\Http\Controllers\Facilities\FacilityBookingController;
@@ -55,4 +56,9 @@ Route::prefix('p/{property:code}')->middleware(['auth', 'property.access', 'faci
     Route::post('facility-bookings/{facilityBooking}/post', [FacilityBookingController::class, 'post'])
         ->middleware([$book, 'can:'.PermissionEnum::FolioPostCharge->value])->name('facility-bookings.post');
     Route::delete('facility-bookings/{facilityBooking}', [FacilityBookingController::class, 'cancel'])->middleware($book)->name('facility-bookings.cancel');
+
+    Route::post('events/{event}/facility-bookings', [EventFacilityBookingController::class, 'store'])
+        ->middleware([$book, 'can:'.PermissionEnum::EventsManage->value])->name('events.facility-bookings.store');
+    Route::put('events/{event}/facility-bookings/{facilityBooking}', [EventFacilityBookingController::class, 'update'])
+        ->middleware([$book, 'can:'.PermissionEnum::EventsManage->value])->name('events.facility-bookings.update');
 });

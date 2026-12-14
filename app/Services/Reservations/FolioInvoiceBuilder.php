@@ -25,11 +25,11 @@ final class FolioInvoiceBuilder
     /**
      * @return array<string, mixed>
      */
-    public function build(Property $property, Reservation $reservation, Folio $folio): array
+    public function build(Property $property, ?Reservation $reservation, Folio $folio): array
     {
         $property->loadMissing('settings');
-        $reservation->loadMissing(['booker', 'company']);
-        $folio->loadMissing(['payerGuest', 'payerCompany']);
+        $reservation?->loadMissing(['booker', 'company']);
+        $folio->loadMissing(['payerGuest', 'payerCompany', 'event']);
 
         $print = PrintSetting::forProperty($property);
         $currency = $property->settings->currency ?? '';
@@ -76,7 +76,7 @@ final class FolioInvoiceBuilder
         $paymentSummary = $this->paymentRows->for(
             $property->id,
             collect([$folio->id => $folio]),
-            $reservation->company?->name,
+            $reservation?->company?->name,
         );
 
         $balance = $chargesTotal->minus($paymentSummary['paid'])->minus($paymentSummary['billed']);
@@ -92,8 +92,9 @@ final class FolioInvoiceBuilder
             'invoiceNumber' => (string) $folio->invoice_number,
             'folioNumber' => $folio->number,
             'closedAt' => ($folio->closed_at ?? now())->setTimezone($timeZone)->format('j M Y'),
-            'reservationReference' => $reservation->reference,
-            'externalReference' => $reservation->external_reference,
+            'referenceLabel' => $reservation === null ? __('Event') : __('Reservation'),
+            'reservationReference' => $reservation?->reference ?? $folio->event?->number,
+            'externalReference' => $reservation?->external_reference,
             'billTo' => $this->billTo($folio, $reservation),
             'currency' => $currency,
             'property' => $this->propertyHeader($property, $print),
@@ -142,7 +143,7 @@ final class FolioInvoiceBuilder
         return $cancelled;
     }
 
-    private function billTo(Folio $folio, Reservation $reservation): string
+    private function billTo(Folio $folio, ?Reservation $reservation): string
     {
         if ($folio->payerCompany !== null) {
             return $folio->payerCompany->name;
@@ -152,7 +153,7 @@ final class FolioInvoiceBuilder
             return $folio->payerGuest->full_name;
         }
 
-        return $reservation->booker->full_name;
+        return $reservation?->booker->full_name ?? '';
     }
 
     /**

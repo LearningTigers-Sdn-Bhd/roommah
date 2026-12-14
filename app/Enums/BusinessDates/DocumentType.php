@@ -15,6 +15,7 @@ enum DocumentType: string
     case Receipt = 'receipt';
     case Invoice = 'invoice';
     case CreditNote = 'credit_note';
+    case Event = 'event';
 
     public function code(): int
     {
@@ -25,6 +26,7 @@ enum DocumentType: string
             self::Receipt => 5,
             self::Invoice => 7,
             self::CreditNote => 8,
+            self::Event => 9,
         };
     }
 }
