@@ -8,6 +8,7 @@ use App\Http\Middleware\EnsureBedsAreActive;
 use App\Http\Middleware\EnsureBookingClientReach;
 use App\Http\Middleware\EnsureBookingEngineIsActive;
 use App\Http\Middleware\EnsureChannelManagerIsActive;
+use App\Http\Middleware\EnsureCityLedgerScope;
 use App\Http\Middleware\EnsurePropertyAccess;
 use App\Http\Middleware\EnsurePropertyIsLive;
 use App\Http\Middleware\EnsureUnitOwnerAccess;
@@ -74,6 +75,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToPriorityList(EnsurePropertyAccess::class, EnsurePropertyIsLive::class);
         $middleware->prependToPriorityList(SubstituteBindings::class, ThrottleStayAccess::class);
         $middleware->appendToPriorityList(SubstituteBindings::class, EnsureUnitOwnerAccess::class);
+        $middleware->appendToPriorityList(EnsurePropertyIsLive::class, EnsureCityLedgerScope::class);
 
         $middleware->web(append: [
             LogoutDeactivatedUsers::class,

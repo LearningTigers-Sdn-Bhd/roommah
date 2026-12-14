@@ -27,6 +27,7 @@ use App\Services\BusinessDates\CurrentBusinessDate;
 use App\Services\BusinessDates\PropertyToday;
 use App\Services\Rates\RateQuote;
 use App\Services\Rates\RateQuoteService;
+use App\Services\Reservations\UnitPlanEligibility;
 use Brick\Money\Money;
 use Illuminate\Support\Facades\DB;
 
@@ -46,6 +47,7 @@ final class AddUnit
         private PropertyToday $propertyToday,
         private AddUnitAddOn $addUnitAddOn,
         private AddDayUseUnit $addDayUseUnit,
+        private UnitPlanEligibility $planEligibility,
     ) {}
 
     public function __invoke(
@@ -94,8 +96,8 @@ final class AddUnit
             return $refuse(ReservationResult::REFUSAL_ROOM_TYPE_NOT_FOUND);
         }
 
-        if (! $ratePlan->roomTypes()->whereKey($roomType->id)->exists()) {
-            return $refuse(ReservationResult::REFUSAL_RATE_PLAN_NOT_LINKED);
+        if (($planRefusal = $this->planEligibility->refusal($ratePlan, $roomType, $reservation->company_id, $fromChannel)) !== null) {
+            return $refuse($planRefusal);
         }
 
         if ($data->stayType === StayType::DayUse) {

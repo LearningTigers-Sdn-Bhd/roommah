@@ -20,6 +20,7 @@ require __DIR__.'/staff/business-dates.php';
 require __DIR__.'/staff/catalogues.php';
 require __DIR__.'/staff/channels.php';
 require __DIR__.'/staff/door-locks.php';
+require __DIR__.'/staff/city-ledger.php';
 require __DIR__.'/staff/folio.php';
 require __DIR__.'/staff/front-desk.php';
 require __DIR__.'/staff/guest-requests.php';

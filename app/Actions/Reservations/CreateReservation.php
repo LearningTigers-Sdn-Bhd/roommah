@@ -25,6 +25,7 @@ use App\Models\User;
 use App\Services\Availability\FreeUnits;
 use App\Services\BusinessDates\NextDocumentNumber;
 use App\Services\Reservations\MarketSegments;
+use App\Services\Reservations\ReservationCreditGuard;
 use App\Services\Reservations\ReservationShortCode;
 use App\Services\Reservations\SalesPeople;
 use Brick\Money\Money;
@@ -48,6 +49,8 @@ final class CreateReservation
         private MarketSegments $marketSegments,
         private FreeUnits $freeUnits,
         private AssignBed $assignBed,
+        private ReservationCreditGuard $creditGuard,
+        private SetReservationPaymentSchedule $paymentSchedule,
     ) {}
 
     public function __invoke(?User $actor, Property $property, NewReservationData $data): ReservationResult
@@ -88,6 +91,16 @@ final class CreateReservation
         $isDayUse = $stayTypes === [StayType::DayUse->value];
 
         $execute = function (Collection $roomTypes) use ($actor, $property, $data, $isDayUse): ReservationResult {
+            if ($data->companyId !== null) {
+                // Held until commit so a second booking cannot price against the same headroom.
+                $company = Company::query()->where('property_id', $property->id)->lockForUpdate()->find($data->companyId);
+
+                // Suspension can commit between the first check and this lock.
+                if ($company?->status !== CompanyStatus::Active) {
+                    throw new ReservationRefused(ReservationResult::refused(ReservationResult::REFUSAL_COMPANY_NOT_AVAILABLE));
+                }
+            }
+
             $reservation = new Reservation([
                 'booker_guest_id' => $data->bookerGuestId,
                 'company_id' => $data->companyId,
@@ -133,6 +146,23 @@ final class CreateReservation
             }
 
             ($this->syncRoutingRules)($reservation);
+
+            if ($data->companyId !== null && $actor !== null) {
+                $company = Company::query()->where('property_id', $property->id)->findOrFail($data->companyId);
+                $refusal = $this->creditGuard->check(
+                    $actor,
+                    $reservation,
+                    $company,
+                    $data->creditOverrideReason,
+                    'reservation_created',
+                );
+
+                if ($refusal !== null) {
+                    throw new ReservationRefused(ReservationResult::refused($refusal));
+                }
+
+                ($this->paymentSchedule)($reservation);
+            }
 
             activity()
                 ->performedOn($reservation)

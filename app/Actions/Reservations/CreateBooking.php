@@ -77,6 +77,7 @@ final class CreateBooking
                     notes: $data->notes,
                     salesPersonId: $data->salesPersonId,
                     marketSegmentId: $data->marketSegmentId,
+                    creditOverrideReason: $data->creditOverrideReason,
                     remarks: $data->remarks,
                 ));
 

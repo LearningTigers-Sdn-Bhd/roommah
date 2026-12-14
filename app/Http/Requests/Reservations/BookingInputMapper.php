@@ -103,6 +103,7 @@ final class BookingInputMapper
             notes: $validated['notes'] ?? null,
             salesPersonId: isset($validated['sales_person_id']) ? (int) $validated['sales_person_id'] : null,
             marketSegmentId: isset($validated['market_segment_id']) ? (int) $validated['market_segment_id'] : null,
+            creditOverrideReason: isset($validated['credit_override_reason']) ? (string) $validated['credit_override_reason'] : null,
         );
     }
 

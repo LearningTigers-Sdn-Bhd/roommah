@@ -29,6 +29,7 @@ final readonly class NewBookingData
         public ?string $notes = null,
         public ?int $salesPersonId = null,
         public ?int $marketSegmentId = null,
+        public ?string $creditOverrideReason = null,
         public array $remarks = [],
     ) {}
 }

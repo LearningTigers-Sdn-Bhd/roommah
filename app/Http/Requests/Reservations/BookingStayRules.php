@@ -38,6 +38,7 @@ final class BookingStayRules
             'billing_mode' => ['nullable', 'string', Rule::enum(BillingMode::class)],
             'collected_taxes_payer' => ['nullable', 'string', Rule::enum(CollectedTaxesPayer::class)],
             'notes' => ['nullable', 'string', 'max:2000'],
+            'credit_override_reason' => ['nullable', 'string', 'max:500'],
         ];
     }
 

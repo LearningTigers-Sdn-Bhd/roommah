@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Rates\RateBulkController;
 use App\Http\Controllers\Rates\RateCalendarController;
 use App\Http\Controllers\Rates\RatePlanChildPriceController;
+use App\Http\Controllers\Rates\RatePlanCompanyController;
 use App\Http\Controllers\Rates\RatePlanController;
 use App\Http\Controllers\Rates\RatePlanDerivationController;
 use App\Http\Controllers\Rates\RatePlanPricingController;
@@ -35,6 +36,9 @@ Route::prefix('p/{property:code}/settings/rate-plans')
         Route::get('{ratePlan}/saved-prices', [RateCalendarController::class, 'savedPrices'])->name('saved-prices.show');
         Route::post('{ratePlan}/derived', [RatePlanDerivationController::class, 'storeDerived'])->name('derived.store');
         Route::post('{ratePlan}/derived/preview', [RatePlanDerivationController::class, 'previewDerived'])->name('derived.preview');
+        Route::get('{ratePlan}/companies', [RatePlanCompanyController::class, 'show'])->name('companies.show');
+        Route::put('{ratePlan}/companies', [RatePlanCompanyController::class, 'update'])->name('companies.update');
+        Route::put('{ratePlan}/companies/{company}', [RatePlanCompanyController::class, 'switchCompany'])->name('companies.switch');
         Route::get('{ratePlan}/child-prices', [RatePlanChildPriceController::class, 'edit'])->name('child-prices.edit');
         Route::put('{ratePlan}/child-prices', [RatePlanChildPriceController::class, 'update'])->name('child-prices.update');
         Route::get('{ratePlan}/discounts', [RatePlanStayDiscountController::class, 'edit'])->name('discounts.edit');

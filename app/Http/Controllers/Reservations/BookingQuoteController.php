@@ -4,17 +4,22 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Reservations;
 
+use App\Actions\Reservations\ReservationResult;
+use App\Data\Reservations\BookingQuoteData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Reservations\DayUseOffersRequest;
 use App\Http\Requests\Reservations\FreeUnitsRequest;
 use App\Http\Requests\Reservations\QuoteBookingLineRequest;
+use App\Models\Companies\Company;
 use App\Models\Property\Property;
 use App\Models\Rates\RatePlan;
 use App\Models\Rooms\RoomType;
 use App\Services\Availability\DayUseAvailability;
 use App\Services\Availability\FreeUnits;
+use App\Services\Rates\CompanyRateAccess;
 use App\Services\Rates\DayUseOffers;
 use App\Services\Reservations\BookingQuote;
+use App\Services\Reservations\ReservationRefusals;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 
@@ -27,8 +32,19 @@ final class BookingQuoteController extends Controller
         QuoteBookingLineRequest $request,
         Property $property,
         BookingQuote $bookingQuote,
+        CompanyRateAccess $companyRateAccess,
+        ReservationRefusals $refusals,
     ): JsonResponse {
         $validated = $request->validated();
+        $plan = RatePlan::query()->where('property_id', $property->id)->find((int) $validated['rate_plan_id']);
+        $companyId = isset($validated['company_id'])
+            ? Company::query()->where('property_id', $property->id)->find((int) $validated['company_id'])?->id
+            : null;
+
+        // A company price is quoted only for a company that may book it.
+        if ($plan !== null && ! $companyRateAccess->deskAllows($plan, $companyId)) {
+            return response()->json(BookingQuoteData::refused($refusals->errors(ReservationResult::REFUSAL_RATE_PLAN_NOT_LINKED_TO_COMPANY, null, false)));
+        }
         $childAges = array_values(array_map(intval(...), $validated['child_ages'] ?? []));
         $overrideTotal = isset($validated['override_total']) && $validated['override_total'] !== ''
             ? (string) $validated['override_total']

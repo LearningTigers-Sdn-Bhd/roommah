@@ -21,7 +21,7 @@ final class ReservationFormOptions
     /**
      * @return array{
      *     roomTypes: list<array{id: int, name: string, sell_unit: string, max_adults: int, max_children: int}>,
-     *     ratePlans: list<array{id: int, name: string, pricing_basis: string, room_type_ids: list<int>, min_rooms: int|null, max_rooms: int|null}>,
+     *     ratePlans: list<array{id: int, name: string, pricing_basis: string, room_type_ids: list<int>, min_rooms: int|null, max_rooms: int|null, company_access: string, company_at_desk: bool, company_market: string, desk_company_ids: list<int|string>}>,
      * }
      */
     public function addUnit(Property $property): array
@@ -44,8 +44,8 @@ final class ReservationFormOptions
             ->where('property_id', $property->id)
             ->active()
             ->ordered()
-            ->with('roomTypes:id')
-            ->get(['id', 'name', 'pricing_basis', 'min_rooms', 'max_rooms'])
+            ->with(['roomTypes:id', 'companies:id'])
+            ->get(['id', 'name', 'pricing_basis', 'min_rooms', 'max_rooms', 'company_access', 'company_at_desk', 'company_market'])
             ->map(static fn (RatePlan $plan): array => [
                 'id' => $plan->id,
                 'name' => $plan->name,
@@ -53,6 +53,13 @@ final class ReservationFormOptions
                 'room_type_ids' => array_values($plan->roomTypes->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all()),
                 'min_rooms' => $plan->min_rooms,
                 'max_rooms' => $plan->max_rooms,
+                // The form hides a company rate until a company that may use it is picked. AddUnit enforces it.
+                'company_access' => $plan->company_access->value,
+                'company_at_desk' => $plan->company_at_desk,
+                'company_market' => $plan->company_market->value,
+                'desk_company_ids' => array_values($plan->companies
+                    ->filter(static fn ($company): bool => (bool) $company->getRelationValue('pivot')?->getAttribute('at_desk'))
+                    ->modelKeys()),
             ])
             ->all());
 

@@ -6,9 +6,10 @@ namespace App\Actions\Reservations;
 
 use App\Models\Reservations\Reservation;
 use App\Models\Reservations\ReservationUnit;
+use App\Support\Refusable;
 use Carbon\CarbonInterface;
 
-final readonly class ReservationResult
+final readonly class ReservationResult implements Refusable
 {
     public const string REFUSAL_UNITS_REQUIRED = 'units_required';
 
@@ -27,6 +28,16 @@ final readonly class ReservationResult
     public const string REFUSAL_ROOM_TYPE_NOT_FOUND = 'room_type_not_found';
 
     public const string REFUSAL_RATE_PLAN_NOT_LINKED = 'rate_plan_not_linked';
+
+    public const string REFUSAL_RATE_PLAN_NOT_LINKED_TO_COMPANY = 'rate_plan_not_linked_to_company';
+
+    public const string REFUSAL_COMPANY_PLAN_CONFLICT = 'company_plan_conflict';
+
+    public const string REFUSAL_CREDIT_LIMIT_EXCEEDED = 'credit_limit_exceeded';
+
+    public const string REFUSAL_CREDIT_OVERRIDE_NOT_ALLOWED = 'credit_override_not_allowed';
+
+    public const string REFUSAL_CREDIT_OVERRIDE_REASON_REQUIRED = 'credit_override_reason_required';
 
     public const string REFUSAL_ROOMS_BELOW_MIN = 'rooms_below_min';
 

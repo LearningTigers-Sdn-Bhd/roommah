@@ -55,6 +55,7 @@ final class ReservationDetailsController extends Controller
                 $reservation,
                 isset($validated['company_id']) ? (int) $validated['company_id'] : null,
                 CollectedTaxesPayer::tryFrom((string) ($validated['collected_taxes_payer'] ?? '')),
+                isset($validated['credit_override_reason']) ? (string) $validated['credit_override_reason'] : null,
             );
         } catch (ActionRefused $refused) {
             return back()->withErrors(['company_id' => $refused->getMessage()]);

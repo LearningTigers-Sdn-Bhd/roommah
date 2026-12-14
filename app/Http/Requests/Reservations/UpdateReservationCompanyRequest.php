@@ -23,6 +23,7 @@ final class UpdateReservationCompanyRequest extends FormRequest
         return [
             'company_id' => ['nullable', 'integer', 'min:1'],
             'collected_taxes_payer' => ['nullable', 'string', Rule::enum(CollectedTaxesPayer::class)],
+            'credit_override_reason' => ['nullable', 'string', 'max:500'],
         ];
     }
 }

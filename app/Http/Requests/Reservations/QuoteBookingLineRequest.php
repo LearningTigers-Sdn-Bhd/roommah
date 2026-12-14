@@ -26,6 +26,7 @@ final class QuoteBookingLineRequest extends FormRequest
             'stay_type' => ['nullable', 'string', Rule::enum(StayType::class)],
             'room_type_id' => ['required', 'integer', 'min:1'],
             'rate_plan_id' => ['required', 'integer', 'min:1'],
+            'company_id' => ['nullable', 'integer', 'min:1', 'max:9223372036854775807'],
             'arrival_date' => ['required', 'date_format:Y-m-d'],
             'departure_date' => ['required_unless:stay_type,day_use', 'nullable', 'date_format:Y-m-d'],
             'start_time' => ['required_if:stay_type,day_use', 'nullable', 'date_format:H:i'],
