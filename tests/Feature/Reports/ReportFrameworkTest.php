@@ -33,7 +33,8 @@ test('the registry resolves the report of a known key and rejects an unknown one
 
     expect($registry->has(ReportKey::Arrivals))->toBeTrue()
         ->and($registry->definition(ReportKey::Arrivals)->key()->value)->toBe('arrivals')
-        ->and($registry->has(ReportKey::Payments))->toBeFalse();
+        ->and($registry->has(ReportKey::Payments))->toBeTrue()
+        ->and($registry->has(ReportKey::PoliceReport))->toBeFalse();
 });
 
 test('a report page renders the rows, layout and totals of its dates', function (): void {

@@ -53,7 +53,7 @@ final class ReportSpreadsheet
             foreach ($rows as $row) {
                 $values = $row->values();
                 fputcsv($out, array_map(
-                    static fn (ReportLayoutColumnData $column): int|float|string => SpreadsheetCell::value($values[$column->key] ?? ''),
+                    static fn (ReportLayoutColumnData $column): int|float|string => self::csvCell($values[$column->key] ?? ''),
                     $columns,
                 ), escape: '');
             }
@@ -61,13 +61,25 @@ final class ReportSpreadsheet
             if ($totals !== null) {
                 $values = $totals->valuesFor($columns);
                 fputcsv($out, array_map(
-                    static fn (ReportLayoutColumnData $column): int|float|string => SpreadsheetCell::value($values[$column->key] ?? ''),
+                    static fn (ReportLayoutColumnData $column): int|float|string => self::csvCell($values[$column->key] ?? ''),
                     $columns,
                 ), escape: '');
             }
 
             fclose($out);
         }, $filename, ['Content-Type' => SpreadsheetFormat::Csv->mimeType()]);
+    }
+
+    /**
+     * A CSV cell: text is made safe, a count stays whole and money keeps two decimals, so the file reconciles with the
+     * screen to the sen. A spreadsheet still reads a two-decimal amount as a number.
+     */
+    private static function csvCell(int|float|string $value): int|float|string
+    {
+        return match (true) {
+            is_float($value) => number_format($value, 2, '.', ''),
+            default => SpreadsheetCell::value($value),
+        };
     }
 
     /**

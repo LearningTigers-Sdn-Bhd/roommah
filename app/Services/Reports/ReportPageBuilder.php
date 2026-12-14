@@ -72,7 +72,7 @@ final class ReportPageBuilder
             canExport: true,
             currency: (string) ($property->loadMissing('settings')->settings->currency ?? ''),
             businessDate: $this->businessDate->date($property)->toDateString(),
-            note: null,
+            note: $report instanceof HasNote ? $report->note($property, $filters) : null,
             orientationOptions: PageOrientation::options(),
             groupOptions: ReportGroup::options($report->groups()),
             tabs: $this->tabs($property, $report),

@@ -15,6 +15,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Reports\ExportReportRequest;
 use App\Models\Property\Property;
 use App\Models\User;
+use App\Services\Reports\HasNote;
 use App\Services\Reports\HasTotals;
 use App\Services\Reports\ReportDefinition;
 use App\Services\Reports\ReportLayoutResolver;
@@ -57,6 +58,7 @@ final class ReportExportController extends Controller
             layout: $layout,
             rows: $rows,
             totals: $definition instanceof HasTotals ? $definition->totals($rows) : null,
+            note: $definition instanceof HasNote ? $definition->note($property, $filters) : null,
         )->stream($reportPdf->filename($definition->key(), $filters->from, $filters->to));
     }
 

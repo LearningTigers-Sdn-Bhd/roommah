@@ -31,6 +31,12 @@ final class DailyReportController extends Controller
         return Inertia::render('reports/daily-report', [
             'overview' => [...$cards, 'from' => $from, 'to' => $to, 'currency' => (string) ($property->loadMissing('settings')->settings->currency ?? '')],
             'filters' => ['from' => $from, 'to' => $to],
+            'tabs' => [
+                ['value' => 'overview', 'label' => __('Overview'), 'href' => route('reports.daily-report', ['property' => $property->code, 'from' => $from, 'to' => $to]), 'active' => true],
+                ['value' => 'revenue', 'label' => __('Revenue'), 'href' => route('reports.show', ['property' => $property->code, 'report' => 'daily-revenue', 'from' => $from, 'to' => $to]), 'active' => false],
+                ['value' => 'charges', 'label' => __('Charges'), 'href' => route('reports.show', ['property' => $property->code, 'report' => 'daily-charges', 'from' => $from, 'to' => $to]), 'active' => false],
+                ['value' => 'cashier', 'label' => __('Cashier activity'), 'href' => route('reports.show', ['property' => $property->code, 'report' => 'payments', 'from' => $from, 'to' => $to]), 'active' => false],
+            ],
             'businessDate' => $request->businessDate(),
             'canEditLayout' => $user->can(PermissionEnum::SettingsManage->value),
         ]);

@@ -5,8 +5,20 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Services\Reports\ArrivalsReport;
+use App\Services\Reports\CheckedOutReport;
+use App\Services\Reports\DailyChargesReport;
+use App\Services\Reports\DailyRevenueReport;
+use App\Services\Reports\DeparturesReport;
+use App\Services\Reports\DepositLiabilityReport;
+use App\Services\Reports\FolioLedgerReport;
+use App\Services\Reports\HouseStatusReport;
+use App\Services\Reports\InHouseReport;
+use App\Services\Reports\OutstandingBalanceReport;
+use App\Services\Reports\PaymentsReport;
 use App\Services\Reports\ReportDefinition;
 use App\Services\Reports\ReportRegistry;
+use App\Services\Reports\RevenueReport;
+use App\Services\Reports\TaxReport;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
@@ -23,6 +35,18 @@ final class ReportServiceProvider extends ServiceProvider
      */
     private const array DEFINITIONS = [
         ArrivalsReport::class,
+        DeparturesReport::class,
+        InHouseReport::class,
+        CheckedOutReport::class,
+        HouseStatusReport::class,
+        RevenueReport::class,
+        DailyRevenueReport::class,
+        DailyChargesReport::class,
+        TaxReport::class,
+        PaymentsReport::class,
+        FolioLedgerReport::class,
+        OutstandingBalanceReport::class,
+        DepositLiabilityReport::class,
     ];
 
     public function register(): void
