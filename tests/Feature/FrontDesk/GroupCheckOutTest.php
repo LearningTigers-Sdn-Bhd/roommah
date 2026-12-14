@@ -498,14 +498,16 @@ test('two concurrent group checkout submissions with the same one-payment key re
         ]);
     PHP;
 
-    $setupProc = new Process(['php', '-r', $setup], base_path());
+    // A parallel worker has its own database; the child processes must use it too.
+    $env = ['DB_DATABASE' => (string) config('database.connections.pgsql.database')];
+    $setupProc = new Process(['php', '-r', $setup], base_path(), $env);
     $setupProc->mustRun();
     /** @var array{property_id: int, user_id: int, reservation_id: int, u1: int, u2: int, cash_id: int} $ids */
     $ids = json_decode($setupProc->getOutput(), true, 512, JSON_THROW_ON_ERROR);
 
     try {
-        $p1 = new Process(['php', '-r', $worker, '--', (string) $ids['user_id'], (string) $ids['reservation_id'], (string) $ids['u1'], (string) $ids['u2'], (string) $ids['cash_id'], $key], base_path());
-        $p2 = new Process(['php', '-r', $worker, '--', (string) $ids['user_id'], (string) $ids['reservation_id'], (string) $ids['u1'], (string) $ids['u2'], (string) $ids['cash_id'], $key], base_path());
+        $p1 = new Process(['php', '-r', $worker, '--', (string) $ids['user_id'], (string) $ids['reservation_id'], (string) $ids['u1'], (string) $ids['u2'], (string) $ids['cash_id'], $key], base_path(), $env);
+        $p2 = new Process(['php', '-r', $worker, '--', (string) $ids['user_id'], (string) $ids['reservation_id'], (string) $ids['u1'], (string) $ids['u2'], (string) $ids['cash_id'], $key], base_path(), $env);
 
         $p1->start();
         $p2->start();
@@ -520,7 +522,7 @@ test('two concurrent group checkout submissions with the same one-payment key re
         expect($out1['payments'])->toHaveCount(1);
         expect($out2['payments'])->toBe($out1['payments']);
 
-        $countCheck = new Process(['php', '-r', 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); echo App\Models\Payments\Payment::where("property_id", (int) $argv[1])->count();', '--', (string) $ids['property_id']], base_path());
+        $countCheck = new Process(['php', '-r', 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); echo App\Models\Payments\Payment::where("property_id", (int) $argv[1])->count();', '--', (string) $ids['property_id']], base_path(), $env);
         $countCheck->mustRun();
         expect((int) trim($countCheck->getOutput()))->toBe(1);
     } finally {
@@ -577,6 +579,6 @@ test('two concurrent group checkout submissions with the same one-payment key re
             $db->table('properties')->where('id', $pid)->delete();
             $db->table('users')->where('id', $uid)->delete();
         PHP;
-        (new Process(['php', '-r', $cleanup, '--', (string) $ids['property_id'], (string) $ids['user_id']], base_path()))->mustRun();
+        (new Process(['php', '-r', $cleanup, '--', (string) $ids['property_id'], (string) $ids['user_id']], base_path(), $env))->mustRun();
     }
 });
