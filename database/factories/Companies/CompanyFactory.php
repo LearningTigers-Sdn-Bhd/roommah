@@ -29,7 +29,7 @@ final class CompanyFactory extends Factory
             'market' => null,
             'direct_bill_enabled' => false,
             'pays_collected_taxes' => false,
-            'portal_enabled' => false,
+            'payment_schedule_enabled' => true,
             'profile_managed_by_company' => false,
             'status' => CompanyStatus::Active,
         ];

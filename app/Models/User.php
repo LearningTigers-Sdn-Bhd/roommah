@@ -35,16 +35,28 @@ use Spatie\Permission\Traits\HasRoles;
  * @property bool $email_device_check
  * @property bool $is_admin
  * @property bool $is_unit_owner
+ * @property bool $is_company_user
  * @property string|null $remember_token
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'email', 'password', 'is_company_user'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasRoles, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+
+    /**
+     * Column defaults, so a model built in memory still answers without a reload.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'is_company_user' => false,
+        'is_admin' => false,
+        'email_device_check' => true,
+    ];
 
     /**
      * @return HasMany<PropertyMembership, $this>
@@ -95,6 +107,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'email_device_check' => 'boolean',
             'is_admin' => 'boolean',
             'is_unit_owner' => 'boolean',
+            'is_company_user' => 'boolean',
         ];
     }
 }

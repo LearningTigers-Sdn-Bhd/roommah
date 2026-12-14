@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Models\Rates;
 
+use App\Enums\Companies\CompanyAccess;
+use App\Enums\Companies\CompanyRateMarket;
 use App\Enums\Rates\EarlyDeparturePolicy;
 use App\Enums\Rates\PricingBasis;
 use App\Enums\Rates\RateDerivation;
+use App\Models\Companies\Company;
 use App\Models\Property\Property;
 use App\Models\Rooms\RoomType;
 use Carbon\CarbonImmutable;
@@ -44,6 +47,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $group_rate_plan_id
  * @property bool $needs_child_price_review
  * @property bool $bookable_online
+ * @property CompanyAccess $company_access
+ * @property bool $company_at_desk
+ * @property bool $company_in_portal
+ * @property CompanyRateMarket $company_market
  * @property int $position
  * @property CarbonImmutable|null $archived_at
  * @property CarbonImmutable|null $created_at
@@ -72,6 +79,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'group_rate_plan_id',
     'needs_child_price_review',
     'bookable_online',
+    'company_access',
+    'company_at_desk',
+    'company_in_portal',
+    'company_market',
     'position',
     'archived_at',
 ])]
@@ -108,6 +119,14 @@ final class RatePlan extends Model
     public function roomTypes(): BelongsToMany
     {
         return $this->belongsToMany(RoomType::class, 'rate_plan_room_types')->withTimestamps();
+    }
+
+    /** @return BelongsToMany<Company, $this> */
+    public function companies(): BelongsToMany
+    {
+        return $this->belongsToMany(Company::class, 'company_rate_plans')
+            ->withPivot(['at_desk', 'in_portal'])
+            ->withTimestamps();
     }
 
     /** @return HasMany<RatePlanArrivalWeekday, $this> */
@@ -171,7 +190,10 @@ final class RatePlan extends Model
     /** @param  Builder<RatePlan>  $query */
     public function scopeOfferableOnline(Builder $query): void
     {
-        $query->whereNull('archived_at')->where('pricing_basis', '<>', PricingBasis::DayUse->value);
+        // Company rates are contract prices and are never shown to the public.
+        $query->whereNull('archived_at')
+            ->where('pricing_basis', '<>', PricingBasis::DayUse->value)
+            ->where('company_access', CompanyAccess::Everyone->value);
     }
 
     /** @param  Builder<RatePlan>  $query */
@@ -189,6 +211,10 @@ final class RatePlan extends Model
             'property_id' => 'integer',
             'is_complimentary' => 'boolean',
             'bookable_online' => 'boolean',
+            'company_access' => CompanyAccess::class,
+            'company_at_desk' => 'boolean',
+            'company_in_portal' => 'boolean',
+            'company_market' => CompanyRateMarket::class,
             'pricing_basis' => PricingBasis::class,
             'extra_adult_amount' => 'decimal:2',
             'extra_child_amount' => 'decimal:2',

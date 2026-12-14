@@ -72,6 +72,14 @@ enum PermissionEnum: string
     case BookingWebsitePaymentMode = 'booking-website.payment-mode';
     case OwnerStatementsView = 'owner_statements.view';
     case OwnerStatementsManage = 'owner_statements.manage';
+    case CompanyView = 'company.view';
+    case CompanyManage = 'company.manage';
+    case CompanyCreditOverride = 'company.credit-override';
+    case CityLedgerInvoice = 'city-ledger.invoice';
+    case CityLedgerCreditNote = 'city-ledger.credit-note';
+    case CityLedgerPayment = 'city-ledger.payment';
+    case CityLedgerAllocate = 'city-ledger.allocate';
+    case PaymentProofReview = 'payment-proof.review';
 
     public function label(): string
     {
@@ -139,6 +147,14 @@ enum PermissionEnum: string
             self::BookingWebsitePaymentMode => __('Switch booking payments between Test and Live'),
             self::OwnerStatementsView => __('View owner statements and property costs'),
             self::OwnerStatementsManage => __('Issue owner statements, record owner payments and manage property costs'),
+            self::CompanyView => __('View companies and their city ledger accounts'),
+            self::CompanyManage => __('Create, edit, suspend and reactivate companies'),
+            self::CompanyCreditOverride => __('Book past a company credit limit, with a reason'),
+            self::CityLedgerInvoice => __('Settle folios to the city ledger and void invoices'),
+            self::CityLedgerCreditNote => __('Issue and void city ledger credit notes'),
+            self::CityLedgerPayment => __('Record and void city ledger payments'),
+            self::CityLedgerAllocate => __('Allocate city ledger payments and reverse allocations'),
+            self::PaymentProofReview => __('Check, accept and reject company payment slips'),
         };
     }
 
@@ -207,6 +223,14 @@ enum PermissionEnum: string
             self::BookingWebsitePaymentMode => __('Booking website'),
             self::OwnerStatementsView,
             self::OwnerStatementsManage => __('Finance'),
+            self::CompanyView,
+            self::CompanyManage,
+            self::CompanyCreditOverride,
+            self::CityLedgerInvoice,
+            self::CityLedgerCreditNote,
+            self::CityLedgerPayment,
+            self::CityLedgerAllocate,
+            self::PaymentProofReview => __('City ledger'),
         };
     }
 }

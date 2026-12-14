@@ -43,8 +43,12 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property string|null $external_reference
  * @property string|null $notes
  * @property int|null $created_by
+ * @property int|null $deposit_percent
+ * @property CarbonImmutable|null $deposit_due_at
+ * @property CarbonImmutable|null $full_payment_due_at
  * @property CarbonImmutable|null $cancellation_requested_at
  * @property int|null $cancellation_requested_by
+ * @property CarbonImmutable|null $cancellation_resolved_at
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
@@ -66,7 +70,11 @@ final class Reservation extends Model implements BillableReservation
             'status' => ReservationStatus::class,
             'billing_mode' => BillingMode::class,
             'collected_taxes_payer' => CollectedTaxesPayer::class,
-            'cancellation_requested_at' => 'datetime',
+            'deposit_percent' => 'integer',
+            'deposit_due_at' => 'immutable_datetime',
+            'full_payment_due_at' => 'immutable_datetime',
+            'cancellation_requested_at' => 'immutable_datetime',
+            'cancellation_resolved_at' => 'immutable_datetime',
         ];
     }
 

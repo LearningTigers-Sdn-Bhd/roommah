@@ -9,7 +9,7 @@ use App\Models\Companies\Company;
 use App\Models\Property\Property;
 use App\Models\Reservations\ReservationUnit;
 use App\Models\User;
-use App\Services\FrontDesk\Contracts\CompanyCreditCheck;
+use App\Services\Companies\Contracts\CreditLimitCheck;
 use App\Services\FrontDesk\Contracts\RegistrationCardRequirement;
 use App\Services\Reservations\UnitNationality;
 
@@ -21,7 +21,7 @@ final class CheckInGuards
     public function __construct(
         private UnitNationality $unitNationality,
         private RegistrationCardRequirement $registrationCards,
-        private CompanyCreditCheck $creditCheck,
+        private CreditLimitCheck $creditCheck,
     ) {}
 
     public function cardRequired(Property $property): bool
@@ -52,11 +52,11 @@ final class CheckInGuards
 
     public function creditExceeded(?Company $company): bool
     {
-        return $company !== null && $this->creditCheck->isEnforced() && ! $this->creditCheck->isAllowed($company);
+        return $company instanceof Company && ! $this->creditCheck->check($company, '0.00')->allowed;
     }
 
     public function recordCreditOverride(?User $actor, Company $company, string $reason, string $action): void
     {
-        $this->creditCheck->recordOverride($actor, $company, $reason, $action);
+        $this->creditCheck->recordOverride($actor, $company, $reason, $action, '0.00');
     }
 }

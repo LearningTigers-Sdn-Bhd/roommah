@@ -90,6 +90,14 @@ enum DefaultRoleEnum: string
                 PermissionEnum::ChannelView,
                 PermissionEnum::OwnerStatementsView,
                 PermissionEnum::OwnerStatementsManage,
+                PermissionEnum::CompanyView,
+                PermissionEnum::CompanyManage,
+                PermissionEnum::CompanyCreditOverride,
+                PermissionEnum::CityLedgerInvoice,
+                PermissionEnum::CityLedgerCreditNote,
+                PermissionEnum::CityLedgerPayment,
+                PermissionEnum::CityLedgerAllocate,
+                PermissionEnum::PaymentProofReview,
             ],
             self::FrontDesk => [
                 PermissionEnum::RoomsBlock,
@@ -118,6 +126,7 @@ enum DefaultRoleEnum: string
                 PermissionEnum::GuestRequestsView,
                 PermissionEnum::GuestRequestsManage,
                 PermissionEnum::GuestRequestsResolve,
+                PermissionEnum::CompanyView,
             ],
             self::Housekeeping => [
                 PermissionEnum::RatesView,
@@ -147,6 +156,14 @@ enum DefaultRoleEnum: string
                 PermissionEnum::ReportsView,
                 PermissionEnum::OwnerStatementsView,
                 PermissionEnum::OwnerStatementsManage,
+                PermissionEnum::CompanyView,
+                PermissionEnum::CompanyManage,
+                PermissionEnum::CompanyCreditOverride,
+                PermissionEnum::CityLedgerInvoice,
+                PermissionEnum::CityLedgerCreditNote,
+                PermissionEnum::CityLedgerPayment,
+                PermissionEnum::CityLedgerAllocate,
+                PermissionEnum::PaymentProofReview,
             ],
         };
     }
