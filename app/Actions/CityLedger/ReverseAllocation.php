@@ -10,22 +10,28 @@ use App\Models\CityLedger\ArPayment;
 use App\Models\Platform\Activity;
 use App\Models\User;
 use App\Services\CityLedger\ArPaymentResult;
+use App\Services\Folio\OpenBusinessDate;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Reverses an allocation with a required reason. The money returns to the payment as unallocated credit, and the
- * invoice becomes Open again when it owes money. The row stays; only the reversal columns are set, once.
+ * invoice becomes Open again when it owes money. The original row stays intact.
  */
 final class ReverseAllocation
 {
-    public function __construct(private AllocateArPayment $allocations) {}
+    public function __construct(private OpenBusinessDate $businessDate) {}
 
     public function __invoke(User $actor, ArAllocation $allocation, string $reason): ArPaymentResult
     {
         return DB::transaction(function () use ($actor, $allocation, $reason): ArPaymentResult {
+            $postedOn = $this->businessDate->lockForProperty($allocation->property_id);
+            if ($postedOn === null) {
+                return ArPaymentResult::refused(ArPaymentResult::REFUSAL_NO_BUSINESS_DATE);
+            }
+
             // Payment first, then the allocation and invoice: the same order allocating takes.
-            $payment = ArPayment::query()->lockForUpdate()->findOrFail($allocation->ar_payment_id);
-            $locked = ArAllocation::query()->lockForUpdate()->findOrFail($allocation->id);
+            $payment = ArPayment::query()->where('property_id', $allocation->property_id)->lockForUpdate()->findOrFail($allocation->ar_payment_id);
+            $locked = ArAllocation::query()->where('property_id', $allocation->property_id)->lockForUpdate()->findOrFail($allocation->id);
 
             if ($locked->reversed_at !== null) {
                 return ArPaymentResult::refused(ArPaymentResult::REFUSAL_ALREADY_REVERSED);
@@ -37,15 +43,16 @@ final class ReverseAllocation
                 return ArPaymentResult::refused(ArPaymentResult::REFUSAL_REASON_REQUIRED);
             }
 
-            $invoice = ArInvoice::query()->lockForUpdate()->findOrFail($locked->ar_invoice_id);
+            $invoice = ArInvoice::query()->where('property_id', $allocation->property_id)->lockForUpdate()->findOrFail($locked->ar_invoice_id);
 
-            $locked->forceFill([
-                'reversed_at' => now(),
-                'reversed_by' => $actor->id,
-                'reversal_reason' => $trimmed,
-            ])->save();
-
-            $this->allocations->syncInvoiceStatus($invoice);
+            DB::table('ar_reversals')->insert([
+                'property_id' => $locked->property_id,
+                'allocation_id' => $locked->id,
+                'posted_on' => $postedOn->toDateString(),
+                'created_by' => $actor->id,
+                'created_at' => now(),
+                'reason' => $trimmed,
+            ]);
 
             activity()
                 ->performedOn($payment->company()->firstOrFail())
@@ -57,7 +64,7 @@ final class ReverseAllocation
                     'ar_invoice_id' => $invoice->id,
                     'ar_allocation_id' => $locked->id,
                     'amount' => (string) $locked->amount,
-                    'reason' => $locked->reversal_reason,
+                    'reason' => $trimmed,
                 ])
                 ->tap(static function (Activity $activity) use ($payment): void {
                     $activity->property_id = $payment->property_id;

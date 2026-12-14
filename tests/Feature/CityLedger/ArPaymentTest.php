@@ -42,6 +42,19 @@ function pay(object $test, string $amount, ?string $key = null, bool $allocate =
     ), $allocate);
 }
 
+test('oversized receipts return a field error before posting', function (): void {
+    $this->actingAs($this->owner)->post(route('finance.city-ledger.companies.payments.store', [
+        'property' => $this->property, 'company' => $this->company,
+    ]), [
+        'payment_method_id' => $this->method->id,
+        'amount' => '10000000000.00',
+        'reference' => 'TRANSFER',
+        'idempotency_key' => (string) Str::uuid(),
+    ])->assertSessionHasErrors('amount');
+
+    $this->assertDatabaseCount('ar_payments', 0);
+});
+
 test('a payment gets a receipt number and replays once for the same key', function (): void {
     $key = (string) Str::uuid();
     $first = pay($this, '500.00', $key);
@@ -57,6 +70,7 @@ test('reusing a key with a different payload is refused', function (): void {
     $key = (string) Str::uuid();
     pay($this, '500.00', $key);
     $changed = pay($this, '600.00', $key);
+    expect(pay($this, '500.00', $key, allocate: true)->refusal)->toBe(ArPaymentResult::REFUSAL_IDEMPOTENCY_CONFLICT);
 
     expect($changed->isRefused())->toBeTrue()
         ->and($changed->refusal)->toBe(ArPaymentResult::REFUSAL_IDEMPOTENCY_CONFLICT);
@@ -137,6 +151,40 @@ test('aging buckets by due date and reconciles to the city ledger balance', func
         ->and($row->credit)->toBe('-50.00')
         ->and($row->total)->toBe('1450.00')
         ->and($report->totals->total)->toBe('1450.00');
+});
+
+test('aging and statements retain the balances before later payments and reversals', function (): void {
+    $invoice = CityLedgerTestHelper::invoice($this->company, ['amount' => '400.00', 'issued_on' => '2026-10-13']);
+    $receipt = pay($this, '400.00', allocate: true);
+    $statement = fn (string $day) => app(StatementBuilder::class)->build(
+        $this->company, CarbonImmutable::parse($day), CarbonImmutable::parse($day),
+    );
+
+    expect($statement('2026-10-13')->closingBalance)->toBe('400.00')
+        ->and($statement('2026-10-13')->aging->total)->toBe('400.00');
+
+    BusinessDate::query()->where('property_id', $this->property->id)->update(['date' => '2026-10-15']);
+    app(ReverseAllocation::class)($this->owner, $receipt->allocations[0], 'Wrong transfer');
+    app(VoidArPayment::class)($this->owner, $receipt->payment);
+
+    expect($statement('2026-10-14')->aging->total)->toBe('0.00')
+        ->and($statement('2026-10-14')->closingBalance)->toBe('0.00')
+        ->and($statement('2026-10-15')->openingBalance)->toBe('0.00')
+        ->and($statement('2026-10-15')->closingBalance)->toBe('400.00')
+        ->and($statement('2026-10-15')->aging->total)->toBe('400.00')
+        ->and($invoice->refresh()->status)->toBe(ArInvoiceStatus::Open);
+});
+
+test('allocation, reversal and void refuse a closed business date', function (): void {
+    $invoice = CityLedgerTestHelper::invoice($this->company, ['amount' => '400.00']);
+    $receipt = pay($this, '100.00', allocate: true);
+    $other = pay($this, '50.00')->payment;
+    BusinessDate::query()->where('property_id', $this->property->id)->delete();
+
+    expect(app(AllocateArPayment::class)($this->owner, $other, [$invoice->id => '50.00'])->refusal)->toBe('no_business_date')
+        ->and(app(ReverseAllocation::class)($this->owner, $receipt->allocations[0], 'Wrong transfer')->refusal)->toBe('no_business_date')
+        ->and(app(VoidArPayment::class)($this->owner, $other)->refusal)->toBe('no_business_date')
+        ->and(app(ArInvoiceBalance::class)->forInvoice($invoice))->toBe('300.00');
 });
 
 test('the statement shows the opening balance, activity and a closing balance', function (): void {

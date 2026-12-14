@@ -5,15 +5,12 @@ declare(strict_types=1);
 namespace App\Actions\CityLedger;
 
 use App\Enums\CityLedger\ArInvoiceStatus;
-use App\Enums\CityLedger\ArInvoiceType;
-use App\Models\CityLedger\ArAllocation;
 use App\Models\CityLedger\ArInvoice;
 use App\Models\Platform\Activity;
 use App\Models\User;
-use App\Services\CityLedger\ArInvoiceBalance;
 use App\Services\CityLedger\ArInvoiceResult;
 use App\Services\CityLedger\ArInvoiceVoidCheck;
-use Brick\Math\BigDecimal;
+use App\Services\Folio\OpenBusinessDate;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -23,14 +20,16 @@ use Illuminate\Support\Facades\DB;
  */
 final class VoidArInvoice
 {
-    public function __construct(
-        private ArInvoiceBalance $arInvoiceBalance,
-        private ArInvoiceVoidCheck $voidCheck,
-    ) {}
+    public function __construct(private OpenBusinessDate $businessDate, private ArInvoiceVoidCheck $voidCheck) {}
 
     public function __invoke(User $actor, ArInvoice $invoice): ArInvoiceResult
     {
         return DB::transaction(function () use ($actor, $invoice): ArInvoiceResult {
+            $postedOn = $this->businessDate->lockForProperty($invoice->property_id);
+            if ($postedOn === null) {
+                return ArInvoiceResult::refused(ArInvoiceResult::REFUSAL_NO_BUSINESS_DATE);
+            }
+
             $locked = ArInvoice::query()->where('property_id', $invoice->property_id)->lockForUpdate()->findOrFail($invoice->id);
 
             if ($locked->status === ArInvoiceStatus::Void) {
@@ -43,27 +42,13 @@ final class VoidArInvoice
                 return ArInvoiceResult::refused(ArInvoiceResult::REFUSAL_INVOICE_NOT_VOIDABLE, [$blocked]);
             }
 
-            if ($locked->type === ArInvoiceType::Invoice
-                && ($locked->status !== ArInvoiceStatus::Open
-                    || $locked->creditNotes()->where('status', '<>', ArInvoiceStatus::Void->value)->exists()
-                    || ArAllocation::query()->where('ar_invoice_id', $locked->id)->active()->exists())) {
-                return ArInvoiceResult::refused(ArInvoiceResult::REFUSAL_INVOICE_NOT_VOIDABLE);
-            }
-
-            $wasCreditNote = $locked->type === ArInvoiceType::CreditNote;
-            $parentId = $locked->credit_for_invoice_id;
-            $locked->status = ArInvoiceStatus::Void;
-            $locked->save();
-
-            if ($wasCreditNote && $parentId !== null) {
-                $parent = ArInvoice::query()->where('property_id', $locked->property_id)->lockForUpdate()->findOrFail($parentId);
-
-                if ($parent->status === ArInvoiceStatus::Settled
-                    && BigDecimal::of($this->arInvoiceBalance->forInvoice($parent))->isPositive()) {
-                    $parent->status = ArInvoiceStatus::Open;
-                    $parent->save();
-                }
-            }
+            DB::table('ar_reversals')->insert([
+                'property_id' => $locked->property_id,
+                'invoice_id' => $locked->id,
+                'posted_on' => $postedOn->toDateString(),
+                'created_by' => $actor->id,
+                'created_at' => now(),
+            ]);
 
             activity()
                 ->performedOn($locked->company()->firstOrFail())
@@ -81,7 +66,7 @@ final class VoidArInvoice
                 })
                 ->log('City ledger document voided');
 
-            return ArInvoiceResult::done($locked);
+            return ArInvoiceResult::done($locked->refresh());
         });
     }
 }

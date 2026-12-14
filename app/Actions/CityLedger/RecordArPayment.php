@@ -37,18 +37,19 @@ final class RecordArPayment
         return DB::transaction(function () use ($actor, $company, $data, $allocate): ArPaymentResult {
             $locked = Company::query()->where('property_id', $company->property_id)->lockForUpdate()->findOrFail($company->id);
 
+            // Keys are unique across companies. Serialize before the lookup, including cross-company retries.
+            $businessDate = $this->businessDate->lockForProperty($locked->property_id);
+
             $existing = ArPayment::query()
                 ->where('property_id', $locked->property_id)
                 ->where('idempotency_key', $data->idempotencyKey)
                 ->first();
 
             if ($existing !== null) {
-                return $existing->company_id === $locked->id && $this->samePayload($existing, $data)
+                return $existing->company_id === $locked->id && $existing->auto_allocate === $allocate && $this->samePayload($existing, $data)
                     ? ArPaymentResult::replayed($existing)
                     : ArPaymentResult::refused(ArPaymentResult::REFUSAL_IDEMPOTENCY_CONFLICT);
             }
-
-            $businessDate = $this->businessDate->lockForProperty($locked->property_id);
 
             if ($businessDate === null) {
                 return ArPaymentResult::refused(ArPaymentResult::REFUSAL_NO_BUSINESS_DATE);
@@ -64,7 +65,7 @@ final class RecordArPayment
                 return ArPaymentResult::refused(ArPaymentResult::REFUSAL_METHOD_NOT_AVAILABLE);
             }
 
-            if (preg_match('/^\d+(\.\d{1,2})?$/', $data->amount) !== 1 || BigDecimal::of($data->amount)->isNegativeOrZero()) {
+            if (preg_match('/^\d{1,10}(\.\d{1,2})?$/', $data->amount) !== 1 || BigDecimal::of($data->amount)->isNegativeOrZero()) {
                 return ArPaymentResult::refused(ArPaymentResult::REFUSAL_AMOUNT_INVALID);
             }
 
@@ -85,6 +86,8 @@ final class RecordArPayment
                 'payment_method_id' => $method->id,
                 'amount' => (string) BigDecimal::of($data->amount)->toScale(2),
                 'received_on' => $receivedOn,
+                'posted_on' => $businessDate,
+                'auto_allocate' => $allocate,
                 'reference' => $reference,
                 'notes' => filled($data->notes) ? trim((string) $data->notes) : null,
                 'receipt_number' => ($this->nextDocumentNumber)($locked->property, DocumentType::Receipt)->reference,
@@ -93,6 +96,7 @@ final class RecordArPayment
             ]);
             $payment->property_id = $locked->property_id;
             $payment->save();
+            $payment->refresh();
 
             activity()
                 ->performedOn($locked)
@@ -132,6 +136,7 @@ final class RecordArPayment
         return $payment->payment_method_id === $data->paymentMethodId
             && BigDecimal::of((string) $payment->amount)->isEqualTo(BigDecimal::of($data->amount)->toScale(2))
             && $payment->reference === $reference
+            && $payment->notes === (filled($data->notes) ? trim((string) $data->notes) : null)
             && ($data->receivedOn === null || $payment->received_on->isSameDay($data->receivedOn));
     }
 }

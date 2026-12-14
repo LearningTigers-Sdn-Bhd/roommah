@@ -34,7 +34,7 @@ final class RecordArPaymentRequest extends FormRequest
     {
         return [
             'payment_method_id' => ['required', 'integer', 'min:1', 'max:9223372036854775807'],
-            'amount' => ['required', 'string', 'regex:/^\d+(\.\d{1,2})?$/'],
+            'amount' => ['required', 'string', 'regex:/^\d{1,10}(\.\d{1,2})?$/'],
             'received_on' => ['nullable', 'date_format:Y-m-d'],
             'reference' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string', 'max:500'],

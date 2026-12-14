@@ -20,6 +20,7 @@ final class ArPaymentBalance
         }
 
         $allocated = (string) ArAllocation::query()
+            ->where('property_id', $payment->property_id)
             ->where('ar_payment_id', $payment->id)
             ->active()
             ->selectRaw('COALESCE(SUM(amount), 0)::numeric(14, 2) AS allocated')
@@ -34,18 +35,20 @@ final class ArPaymentBalance
      * @param  list<int>  $paymentIds
      * @return array<int, string>
      */
-    public function unallocatedFor(array $paymentIds): array
+    public function unallocatedFor(int $propertyId, array $paymentIds): array
     {
         if ($paymentIds === []) {
             return [];
         }
 
         $payments = ArPayment::query()
+            ->where('property_id', $propertyId)
             ->whereIn('id', $paymentIds)
             ->whereNull('voided_at')
             ->pluck('amount', 'id');
 
         $allocated = ArAllocation::query()
+            ->where('property_id', $propertyId)
             ->whereIn('ar_payment_id', $paymentIds)
             ->active()
             ->groupBy('ar_payment_id')

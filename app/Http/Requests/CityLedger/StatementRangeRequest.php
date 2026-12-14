@@ -6,11 +6,8 @@ namespace App\Http\Requests\CityLedger;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\ValidationException;
 
-/**
- * Optional `from`, `to` and `as_at` dates. A missing or malformed date falls back to the business date,
- * so a bad link never shows an error page.
- */
 final class StatementRangeRequest extends FormRequest
 {
     public function authorize(): bool
@@ -32,7 +29,14 @@ final class StatementRangeRequest extends FormRequest
 
     public function fromDate(CarbonImmutable $businessDate): CarbonImmutable
     {
-        return $this->queryDate('from') ?? $businessDate->startOfMonth();
+        $to = $this->toDate($businessDate);
+        $from = $this->queryDate('from') ?? $to->startOfMonth();
+
+        if ($from->greaterThan($to)) {
+            throw ValidationException::withMessages(['from' => __('Choose a start date on or before the statement end date.')]);
+        }
+
+        return $from;
     }
 
     public function toDate(CarbonImmutable $businessDate): CarbonImmutable
@@ -47,7 +51,7 @@ final class StatementRangeRequest extends FormRequest
 
     private function queryDate(string $key): ?CarbonImmutable
     {
-        $value = $this->query($key);
+        $value = $this->validated($key);
 
         return is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1
             ? CarbonImmutable::parse($value)->startOfDay()

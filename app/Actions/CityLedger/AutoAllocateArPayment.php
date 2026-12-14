@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\CityLedger\ArInvoiceBalance;
 use App\Services\CityLedger\ArPaymentBalance;
 use App\Services\CityLedger\ArPaymentResult;
+use App\Services\Folio\OpenBusinessDate;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
 
@@ -22,6 +23,7 @@ use Illuminate\Support\Facades\DB;
 final class AutoAllocateArPayment
 {
     public function __construct(
+        private OpenBusinessDate $businessDate,
         private AllocateArPayment $allocate,
         private ArInvoiceBalance $invoiceBalance,
         private ArPaymentBalance $paymentBalance,
@@ -30,6 +32,11 @@ final class AutoAllocateArPayment
     public function __invoke(User $actor, ArPayment $payment): ArPaymentResult
     {
         return DB::transaction(function () use ($actor, $payment): ArPaymentResult {
+            $postedOn = $this->businessDate->lockForProperty($payment->property_id);
+            if ($postedOn === null) {
+                return ArPaymentResult::refused(ArPaymentResult::REFUSAL_NO_BUSINESS_DATE);
+            }
+
             $locked = ArPayment::query()->where('property_id', $payment->property_id)->lockForUpdate()->findOrFail($payment->id);
 
             if ($locked->voided_at !== null) {
@@ -49,12 +56,13 @@ final class AutoAllocateArPayment
                 ->lockForUpdate()
                 ->get();
 
+            $balances = $this->invoiceBalance->forInvoices($invoices);
             foreach ($invoices as $invoice) {
                 if ($remaining->isNegativeOrZero()) {
                     break;
                 }
 
-                $balance = $this->invoiceBalance->forInvoice($invoice);
+                $balance = $balances[$invoice->id];
 
                 if (BigDecimal::of($balance)->isNegativeOrZero()) {
                     continue;

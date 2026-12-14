@@ -32,18 +32,12 @@ final class ArPaymentFactory extends Factory
             'payment_method_id' => fn (array $attributes): int => PaymentMethod::factory()->create(['property_id' => $attributes['property_id']])->id,
             'amount' => '500.00',
             'received_on' => CarbonImmutable::parse('2026-10-14'),
+            'posted_on' => fn (array $attributes) => $attributes['received_on'],
             'reference' => null,
             'notes' => null,
             'receipt_number' => 'RC-'.fake()->unique()->numerify('#####'),
             'idempotency_key' => (string) Str::uuid(),
             'received_by' => null,
-            'voided_at' => null,
-            'voided_by' => null,
         ];
-    }
-
-    public function voided(): static
-    {
-        return $this->state(fn (): array => ['voided_at' => now()]);
     }
 }

@@ -38,7 +38,7 @@ final class AllocateArPaymentRequest extends FormRequest
         return [
             'allocations' => ['required', 'array', 'min:1', 'max:100'],
             'allocations.*.invoice_id' => ['required', 'integer', 'distinct', 'min:1', 'max:9223372036854775807'],
-            'allocations.*.amount' => ['required', 'string', 'regex:/^\d+(\.\d{1,2})?$/'],
+            'allocations.*.amount' => ['required', 'string', 'regex:/^\d{1,10}(\.\d{1,2})?$/'],
         ];
     }
 

@@ -28,7 +28,7 @@ final class IssueCreditNoteRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'amount' => ['required', 'string', 'regex:/^\d+(\.\d{1,2})?$/'],
+            'amount' => ['required', 'string', 'regex:/^\d{1,10}(\.\d{1,2})?$/'],
             'reason' => ['required', 'string', 'max:500'],
         ];
     }

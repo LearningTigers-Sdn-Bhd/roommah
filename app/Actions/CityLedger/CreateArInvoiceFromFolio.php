@@ -31,6 +31,7 @@ final class CreateArInvoiceFromFolio
         }
 
         $existing = ArInvoice::query()
+            ->where('property_id', $folio->property_id)
             ->where('folio_id', $folio->id)
             ->where('type', ArInvoiceType::Invoice->value)
             ->where('status', '<>', ArInvoiceStatus::Void->value)
@@ -52,7 +53,6 @@ final class CreateArInvoiceFromFolio
             'issued_on' => $issuedOn,
             'due_on' => $issuedOn->addDays($company->payment_terms_days ?? 0),
             'amount' => $amount,
-            'status' => ArInvoiceStatus::Open,
             'created_by' => $actor->id,
             'document' => $this->snapshot->take($folio->property()->firstOrFail(), $company, $folio),
         ]);
@@ -76,6 +76,6 @@ final class CreateArInvoiceFromFolio
             })
             ->log('City ledger invoice created');
 
-        return $invoice;
+        return $invoice->refresh();
     }
 }

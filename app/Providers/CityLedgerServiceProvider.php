@@ -14,6 +14,7 @@ use App\Services\Folio\Contracts\CityLedgerSettlement;
 use App\Services\Folio\Contracts\FolioLock;
 use App\Services\Folio\Contracts\ReservationInvoiceLookup;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -31,6 +32,8 @@ final class CityLedgerServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Route::patterns(array_fill_keys(['allocation', 'company', 'invoice', 'proof'], '[0-9]{1,18}'));
+
         Relation::morphMap([
             'payment_proof' => PaymentProof::class,
         ]);

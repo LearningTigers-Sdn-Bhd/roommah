@@ -19,6 +19,7 @@ final class CityLedgerFolioLock implements FolioLock
     public function lockReason(Folio $folio): ?string
     {
         $invoice = ArInvoice::query()
+            ->where('property_id', $folio->property_id)
             ->where('folio_id', $folio->id)
             ->where('type', ArInvoiceType::Invoice->value)
             ->where('status', '<>', ArInvoiceStatus::Void->value)

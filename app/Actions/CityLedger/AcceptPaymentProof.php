@@ -155,12 +155,16 @@ final class AcceptPaymentProof
     private function allocateSlip(User $actor, ArPayment $payment, ?ArInvoice $invoice): void
     {
         $remaining = $this->paymentBalance->unallocated($payment);
+        $invoice = $invoice === null ? null : ArInvoice::query()
+            ->where('property_id', $payment->property_id)
+            ->where('company_id', $payment->company_id)
+            ->lockForUpdate()->find($invoice->id);
 
         if ($invoice instanceof ArInvoice
             && $invoice->status === ArInvoiceStatus::Open
             && $invoice->type === ArInvoiceType::Invoice
             && BigDecimal::of($remaining)->isPositive()) {
-            $amount = BigDecimal::of($remaining)->min(BigDecimal::of($this->invoiceBalance->forInvoice($invoice)))->toScale(2);
+            $amount = BigDecimal::min($remaining, $this->invoiceBalance->forInvoice($invoice))->toScale(2);
 
             if ($amount->isPositive()) {
                 ($this->allocate)($actor, $payment, [$invoice->id => (string) $amount]);

@@ -26,6 +26,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $company_id
  * @property int $payment_method_id
  * @property string $amount
+ * @property CarbonImmutable $posted_on
+ * @property bool $auto_allocate
  * @property CarbonImmutable $received_on
  * @property string|null $reference
  * @property string|null $notes
@@ -36,13 +38,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $voided_by
  */
 #[Fillable([
-    'company_id', 'payment_method_id', 'amount', 'received_on', 'reference', 'notes',
+    'company_id', 'payment_method_id', 'amount', 'received_on', 'posted_on', 'auto_allocate', 'reference', 'notes',
     'receipt_number', 'idempotency_key', 'received_by',
 ])]
 final class ArPayment extends Model
 {
     /** @use HasFactory<ArPaymentFactory> */
     use HasFactory;
+
+    protected $table = 'ar_payment_records';
 
     /**
      * @return array<string, string>
@@ -55,6 +59,8 @@ final class ArPayment extends Model
             'payment_method_id' => 'integer',
             'amount' => 'decimal:2',
             'received_on' => 'immutable_date',
+            'posted_on' => 'immutable_date',
+            'auto_allocate' => 'boolean',
             'voided_at' => 'immutable_datetime',
         ];
     }

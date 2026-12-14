@@ -35,13 +35,18 @@ final class IssueCreditNote
     public function __invoke(User $actor, ArInvoice $invoice, string $amount, string $reason): ArInvoiceResult
     {
         return DB::transaction(function () use ($actor, $invoice, $amount, $reason): ArInvoiceResult {
+            $postedOn = $this->businessDate->lockForProperty($invoice->property_id);
+            if ($postedOn === null) {
+                return ArInvoiceResult::refused(ArInvoiceResult::REFUSAL_NO_BUSINESS_DATE);
+            }
+
             $locked = ArInvoice::query()->where('property_id', $invoice->property_id)->lockForUpdate()->findOrFail($invoice->id);
 
             if ($locked->type !== ArInvoiceType::Invoice || $locked->status === ArInvoiceStatus::Void) {
                 return ArInvoiceResult::refused(ArInvoiceResult::REFUSAL_NOT_AN_OPEN_INVOICE);
             }
 
-            if (preg_match('/^\d+(\.\d{1,2})?$/', $amount) !== 1 || BigDecimal::of($amount)->isNegativeOrZero()) {
+            if (preg_match('/^\d{1,10}(\.\d{1,2})?$/', $amount) !== 1 || BigDecimal::of($amount)->isNegativeOrZero()) {
                 return ArInvoiceResult::refused(ArInvoiceResult::REFUSAL_AMOUNT_INVALID);
             }
 
@@ -60,12 +65,6 @@ final class IssueCreditNote
                 );
             }
 
-            $issuedOn = $this->businessDate->lockForProperty($locked->property_id);
-
-            if ($issuedOn === null) {
-                return ArInvoiceResult::refused(ArInvoiceResult::REFUSAL_NO_BUSINESS_DATE);
-            }
-
             $company = $locked->company()->firstOrFail();
 
             $note = new ArInvoice([
@@ -73,20 +72,14 @@ final class IssueCreditNote
                 'credit_for_invoice_id' => $locked->id,
                 'type' => ArInvoiceType::CreditNote,
                 'number' => ($this->nextDocumentNumber)($locked->property, DocumentType::CreditNote)->reference,
-                'issued_on' => $issuedOn,
+                'issued_on' => $postedOn,
                 'amount' => (string) BigDecimal::of($amount)->negated()->toScale(2),
                 'reason' => $trimmed,
-                'status' => ArInvoiceStatus::Settled,
                 'created_by' => $actor->id,
                 'document' => $this->snapshot->take($locked->property, $company),
             ]);
             $note->property_id = $locked->property_id;
             $note->save();
-
-            if (BigDecimal::of($this->arInvoiceBalance->forInvoice($locked))->isZero()) {
-                $locked->status = ArInvoiceStatus::Settled;
-                $locked->save();
-            }
 
             activity()
                 ->performedOn($company)
@@ -105,7 +98,7 @@ final class IssueCreditNote
                 })
                 ->log('City ledger credit note issued');
 
-            return ArInvoiceResult::done($note);
+            return ArInvoiceResult::done($note->refresh());
         });
     }
 }

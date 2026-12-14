@@ -9,6 +9,7 @@ use App\Models\CityLedger\ArPayment;
 use App\Models\Platform\Activity;
 use App\Models\User;
 use App\Services\CityLedger\ArPaymentResult;
+use App\Services\Folio\OpenBusinessDate;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -16,20 +17,34 @@ use Illuminate\Support\Facades\DB;
  */
 final class VoidArPayment
 {
+    public function __construct(private OpenBusinessDate $businessDate) {}
+
     public function __invoke(User $actor, ArPayment $payment): ArPaymentResult
     {
         return DB::transaction(function () use ($actor, $payment): ArPaymentResult {
+            $postedOn = $this->businessDate->lockForProperty($payment->property_id);
+            if ($postedOn === null) {
+                return ArPaymentResult::refused(ArPaymentResult::REFUSAL_NO_BUSINESS_DATE);
+            }
+
             $locked = ArPayment::query()->where('property_id', $payment->property_id)->lockForUpdate()->findOrFail($payment->id);
 
             if ($locked->voided_at !== null) {
                 return ArPaymentResult::refused(ArPaymentResult::REFUSAL_ALREADY_VOID);
             }
 
-            if (ArAllocation::query()->where('ar_payment_id', $locked->id)->active()->exists()) {
+            if (ArAllocation::query()->where('property_id', $locked->property_id)
+                ->where('ar_payment_id', $locked->id)->active()->exists()) {
                 return ArPaymentResult::refused(ArPaymentResult::REFUSAL_PAYMENT_HAS_ALLOCATIONS);
             }
 
-            $locked->forceFill(['voided_at' => now(), 'voided_by' => $actor->id])->save();
+            DB::table('ar_reversals')->insert([
+                'property_id' => $locked->property_id,
+                'payment_id' => $locked->id,
+                'posted_on' => $postedOn->toDateString(),
+                'created_by' => $actor->id,
+                'created_at' => now(),
+            ]);
 
             activity()
                 ->performedOn($locked->company()->firstOrFail())
@@ -46,7 +61,7 @@ final class VoidArPayment
                 })
                 ->log('City ledger payment voided');
 
-            return ArPaymentResult::done($locked);
+            return ArPaymentResult::done($locked->refresh());
         });
     }
 }

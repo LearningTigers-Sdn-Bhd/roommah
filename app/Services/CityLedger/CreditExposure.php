@@ -35,7 +35,7 @@ final class CreditExposure
     public function forCompanies(Collection $companies): array
     {
         $ids = array_values(array_map(intval(...), $companies->pluck('id')->all()));
-        $openAr = $this->openAr($ids);
+        $openAr = $this->openAr($ids, (int) $companies->first()?->property_id);
         $openFolios = $this->openFolios($ids, (int) ($companies->first()?->property_id));
         $figures = [];
 
@@ -69,13 +69,14 @@ final class CreditExposure
      * @param  list<int>  $companyIds
      * @return array<int, string>
      */
-    public function openAr(array $companyIds): array
+    private function openAr(array $companyIds, int $propertyId): array
     {
         if ($companyIds === []) {
             return [];
         }
 
         $documents = ArInvoice::query()
+            ->where('property_id', $propertyId)
             ->whereIn('company_id', $companyIds)
             ->where('status', '<>', ArInvoiceStatus::Void->value)
             ->groupBy('company_id')
@@ -83,6 +84,7 @@ final class CreditExposure
             ->pluck('total', 'company_id');
 
         $payments = ArPayment::query()
+            ->where('property_id', $propertyId)
             ->whereIn('company_id', $companyIds)
             ->whereNull('voided_at')
             ->groupBy('company_id')

@@ -30,7 +30,7 @@ final class ArInvoiceDetail
             ->selectRaw('COALESCE(SUM(amount), 0)::numeric(14, 2) AS total')
             ->value('total');
 
-        $balance = $invoice->credit_for_invoice_id !== null ? '0.00' : $this->invoiceBalance->forInvoice($invoice);
+        $balance = $this->invoiceBalance->forInvoice($invoice);
         $isInvoice = $invoice->type === ArInvoiceType::Invoice;
         $overdue = $isInvoice
             && $invoice->status === ArInvoiceStatus::Open

@@ -38,6 +38,17 @@ final class VoidInvoiceAndReopenFolio
     public function __invoke(User $actor, ArInvoice $invoice): ArInvoiceResult
     {
         return DB::transaction(function () use ($actor, $invoice): ArInvoiceResult {
+            if ($invoice->folio_id === null) {
+                return ArInvoiceResult::refused(ArInvoiceResult::REFUSAL_FOLIO_NOT_OPEN);
+            }
+
+            $folio = Folio::query()->where('property_id', $invoice->property_id)->lockForUpdate()->findOrFail($invoice->folio_id);
+            $businessDate = $this->openBusinessDate->lockForProperty($folio->property_id);
+
+            if ($businessDate === null) {
+                return ArInvoiceResult::refused(ArInvoiceResult::REFUSAL_NO_BUSINESS_DATE);
+            }
+
             $locked = ArInvoice::query()->where('property_id', $invoice->property_id)->lockForUpdate()->findOrFail($invoice->id);
             $blocked = $this->voidCheck->blockedBy($locked);
 
@@ -45,21 +56,8 @@ final class VoidInvoiceAndReopenFolio
                 return ArInvoiceResult::refused(ArInvoiceResult::REFUSAL_INVOICE_NOT_VOIDABLE, [$blocked]);
             }
 
-            if ($locked->folio_id === null) {
+            if ($locked->folio_id !== $folio->id || $folio->status !== FolioStatus::Closed) {
                 return ArInvoiceResult::refused(ArInvoiceResult::REFUSAL_FOLIO_NOT_OPEN);
-            }
-
-            $folio = Folio::query()->where('property_id', $locked->property_id)->lockForUpdate()->findOrFail($locked->folio_id);
-
-            if ($folio->status !== FolioStatus::Closed) {
-                return ArInvoiceResult::refused(ArInvoiceResult::REFUSAL_FOLIO_NOT_OPEN);
-            }
-
-            // Before the void: the reversal needs an open business date to post on.
-            $businessDate = $this->openBusinessDate->lockForProperty($folio->property_id);
-
-            if ($businessDate === null) {
-                return ArInvoiceResult::refused(ArInvoiceResult::REFUSAL_NO_BUSINESS_DATE);
             }
 
             $voided = ($this->voidArInvoice)($actor, $locked);
@@ -90,7 +88,7 @@ final class VoidInvoiceAndReopenFolio
                 })
                 ->log('City ledger invoice voided and folio reopened');
 
-            return ArInvoiceResult::done($locked);
+            return $voided;
         });
     }
 

@@ -40,12 +40,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 #[Fillable([
     'company_id', 'folio_id', 'credit_for_invoice_id', 'type', 'number', 'issued_on', 'due_on',
-    'amount', 'reason', 'status', 'created_by', 'document',
+    'amount', 'reason', 'created_by', 'document',
 ])]
 final class ArInvoice extends Model
 {
     /** @use HasFactory<ArInvoiceFactory> */
     use HasFactory;
+
+    protected $table = 'ar_invoice_records';
 
     /**
      * @return array<string, string>

@@ -6,85 +6,41 @@ namespace App\Services\CityLedger;
 
 use App\Data\CityLedger\StatementData;
 use App\Data\CityLedger\StatementLineData;
-use App\Enums\CityLedger\ArInvoiceStatus;
-use App\Enums\CityLedger\ArInvoiceType;
-use App\Models\CityLedger\ArInvoice;
-use App\Models\CityLedger\ArPayment;
 use App\Models\Companies\Company;
 use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
 
-/**
- * The statement of account of one company between two dates: the opening balance, then its invoices (+),
- * credit notes (-) and payments (-) in date order, and the closing balance. Void documents and voided payments
- * are left out, and a payment shows once at its full amount. Reads only.
- */
 final class StatementBuilder
 {
-    /**
-     * @var array<string, int>
-     */
-    private const array ORDER = ['invoice' => 0, 'credit_note' => 1, 'payment' => 2];
-
     public function __construct(private AgingReport $agingReport) {}
 
     public function build(Company $company, CarbonImmutable $from, CarbonImmutable $to): StatementData
     {
-        $from = $from->startOfDay();
-        $to = $to->startOfDay();
-        $opening = $this->openingBalance($company, $from);
-        $entries = [];
-
-        $documents = ArInvoice::query()
-            ->where('company_id', $company->id)
-            ->where('status', '<>', ArInvoiceStatus::Void->value)
-            ->whereBetween('issued_on', [$from->toDateString(), $to->toDateString()])
-            ->get();
-
-        foreach ($documents as $document) {
-            $isInvoice = $document->type === ArInvoiceType::Invoice;
-            $entries[] = [
-                'date' => $document->issued_on->toDateString(),
-                'kind' => $isInvoice ? 'invoice' : 'credit_note',
-                'label' => $document->type->label(),
-                'number' => $document->number,
-                'description' => $document->reason ?? '',
-                'amount' => (string) $document->amount,
-            ];
-        }
-
-        $payments = ArPayment::query()
-            ->where('company_id', $company->id)
-            ->whereNull('voided_at')
-            ->whereBetween('received_on', [$from->toDateString(), $to->toDateString()])
-            ->with('paymentMethod:id,name')
-            ->get();
-
-        foreach ($payments as $payment) {
-            $entries[] = [
-                'date' => $payment->received_on->toDateString(),
-                'kind' => 'payment',
-                'label' => __('Payment'),
-                'number' => $payment->receipt_number,
-                'description' => trim(($payment->paymentMethod->name ?? '').' '.($payment->reference ?? '')),
-                'amount' => (string) BigDecimal::of((string) $payment->amount)->negated()->toScale(2),
-            ];
-        }
-
-        usort($entries, static fn (array $a, array $b): int => [$a['date'], self::ORDER[$a['kind']], $a['number']] <=> [$b['date'], self::ORDER[$b['kind']], $b['number']]);
+        $entries = DB::query()->fromSub($this->entries($company), 'entries');
+        $opening = (string) BigDecimal::of((string) (clone $entries)
+            ->where('posted_on', '<', $from->toDateString())->sum('amount'))->toScale(2);
+        $rows = $entries->whereBetween('posted_on', [$from->toDateString(), $to->toDateString()])
+            ->orderBy('posted_on')->orderBy('priority')->orderBy('number')->get();
 
         $balance = $opening;
         $lines = [];
-
-        foreach ($entries as $entry) {
-            $balance = (string) BigDecimal::of($balance)->plus($entry['amount'])->toScale(2);
+        foreach ($rows as $row) {
+            $balance = (string) BigDecimal::of($balance)->plus($row->amount)->toScale(2);
             $lines[] = new StatementLineData(
-                date: $entry['date'],
-                kind: $entry['kind'],
-                label: $entry['label'],
-                number: $entry['number'],
-                description: $entry['description'],
-                amount: $entry['amount'],
+                date: $row->posted_on,
+                kind: $row->kind,
+                label: match ($row->kind) {
+                    'invoice' => __('Invoice'),
+                    'credit_note' => __('Credit note'),
+                    'payment' => __('Payment'),
+                    'reversal' => __('Reversal'),
+                    default => throw new \LogicException('Unknown statement entry type.'),
+                },
+                number: $row->number,
+                description: trim((string) $row->description),
+                amount: (string) $row->amount,
                 balance: $balance,
             );
         }
@@ -101,25 +57,25 @@ final class StatementBuilder
         );
     }
 
-    /**
-     * Invoices plus credit notes issued before the date, minus payments received before it.
-     */
-    private function openingBalance(Company $company, CarbonImmutable $from): string
+    // A void is a new entry on the correction date. Allocations never change the account total.
+    private function entries(Company $company): Builder
     {
-        $documents = (string) ArInvoice::query()
-            ->where('company_id', $company->id)
-            ->where('status', '<>', ArInvoiceStatus::Void->value)
-            ->where('issued_on', '<', $from->toDateString())
-            ->selectRaw('COALESCE(SUM(amount), 0)::numeric(14, 2) AS total')
-            ->value('total');
+        $documents = DB::table('ar_invoice_records')
+            ->where('property_id', $company->property_id)
+            ->where('company_id', $company->id);
+        $payments = DB::table('ar_payment_records as p')
+            ->join('payment_methods as m', 'm.id', '=', 'p.payment_method_id')
+            ->where('p.property_id', $company->property_id)
+            ->where('p.company_id', $company->id);
 
-        $payments = (string) ArPayment::query()
-            ->where('company_id', $company->id)
-            ->whereNull('voided_at')
-            ->where('received_on', '<', $from->toDateString())
-            ->selectRaw('COALESCE(SUM(amount), 0)::numeric(14, 2) AS total')
-            ->value('total');
-
-        return (string) BigDecimal::of($documents)->minus($payments)->toScale(2);
+        return (clone $documents)
+            ->selectRaw("issued_on AS posted_on, type AS kind, number, reason AS description, amount,
+                CASE WHEN type = 'invoice' THEN 0 ELSE 1 END AS priority")
+            ->unionAll((clone $payments)->selectRaw("p.posted_on, 'payment', p.receipt_number,
+                concat_ws(' ', m.name, p.reference), -p.amount, 2"))
+            ->unionAll($documents->whereNotNull('voided_on')
+                ->selectRaw("voided_on, 'reversal', number, reason, -amount, 3"))
+            ->unionAll($payments->whereNotNull('p.voided_on')
+                ->selectRaw("p.voided_on, 'reversal', p.receipt_number, p.reference, p.amount, 3"));
     }
 }

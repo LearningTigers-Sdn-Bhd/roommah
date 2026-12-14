@@ -19,6 +19,17 @@ beforeEach(function (): void {
     $this->company = CityLedgerTestHelper::company($this->property);
 });
 
+test('a historical statement defaults to the selected month and refuses an inverted range', function (): void {
+    $route = route('finance.city-ledger.companies.statement', ['property' => $this->property, 'company' => $this->company]);
+    CityLedgerTestHelper::invoice($this->company, ['issued_on' => '2026-09-28', 'amount' => '300.00']);
+
+    $this->actingAs($this->owner)->get($route.'?to=2026-09-20')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('statement.from', '2026-09-01')
+            ->where('statement.closingBalance', '0.00'));
+    $this->getJson($route.'?from=2026-09-22&to=2026-09-20')->assertUnprocessable()->assertJsonValidationErrors('from');
+});
+
 test('the company, invoice, payment, statement and aging pages answer for staff with company.view', function (): void {
     $invoice = CityLedgerTestHelper::invoice($this->company, ['amount' => '500.00']);
     $payment = CityLedgerTestHelper::payment($this->company, ['amount' => '100.00']);
@@ -60,6 +71,12 @@ test('a staff member without the permission is refused and a foreign document an
             'payment' => $otherPayment,
         ]))->assertNotFound();
 });
+
+test('malformed company ids are not found', function (string $id): void {
+    $this->actingAs($this->owner)
+        ->get(route('finance.city-ledger.companies.show', ['property' => $this->property, 'company' => $id]))
+        ->assertNotFound();
+})->with(['abc', '99999999999999999999']);
 
 test('void and credit note need their permissions and answer a field error on refusal', function (): void {
     $invoice = CityLedgerTestHelper::invoice($this->company, ['amount' => '500.00']);

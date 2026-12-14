@@ -6,7 +6,6 @@ namespace App\Services\CityLedger;
 
 use App\Data\CityLedger\AgingReportData;
 use App\Data\CityLedger\AgingRowData;
-use App\Enums\CityLedger\ArInvoiceStatus;
 use App\Enums\CityLedger\ArInvoiceType;
 use App\Models\CityLedger\ArAllocation;
 use App\Models\CityLedger\ArInvoice;
@@ -15,9 +14,10 @@ use App\Models\Companies\Company;
 use App\Models\Property\Property;
 use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
 
 /**
- * What companies owe by days past due as at a date, with unapplied credit as a negative column. Only Open
+ * What companies owe by days past due as at a date, with unapplied credit as a negative column. Only outstanding
  * invoices with a balance above 0 count, each by its own balance. A company with nothing owed and no credit is
  * left out. The total reconciles to city ledger AR. Reads only, in a constant number of queries.
  */
@@ -74,49 +74,18 @@ final class AgingReport
     {
         $buckets = [];
 
-        $invoices = ArInvoice::query()
-            ->where('ar_invoices.property_id', $property->id)
-            ->where('ar_invoices.type', ArInvoiceType::Invoice->value)
-            ->where('ar_invoices.status', ArInvoiceStatus::Open->value)
-            ->when($company instanceof Company, static fn ($query) => $query->where('ar_invoices.company_id', $company->id))
-            ->addSelect('ar_invoices.*')
-            ->selectSub(
-                ArInvoice::query()
-                    ->from('ar_invoices as credits')
-                    ->selectRaw('COALESCE(SUM(credits.amount), 0)')
-                    ->whereColumn('credits.credit_for_invoice_id', 'ar_invoices.id')
-                    ->where('credits.status', '<>', ArInvoiceStatus::Void->value),
-                'credited',
-            )
-            ->selectSub(
-                ArAllocation::query()
-                    ->selectRaw('COALESCE(SUM(ar_allocations.amount), 0)')
-                    ->whereColumn('ar_allocations.ar_invoice_id', 'ar_invoices.id')
-                    ->whereNull('ar_allocations.reversed_at'),
-                'allocated',
-            )
-            ->get();
-
+        $invoices = $this->openInvoices($property, $asAt, $company);
         foreach ($invoices as $invoice) {
-            $balance = $this->invoiceBalance->fromFigures(
-                (string) $invoice->amount,
-                (string) $invoice->getAttribute('credited'),
-                (string) $invoice->getAttribute('allocated'),
-            );
-
-            if (BigDecimal::of($balance)->isNegativeOrZero()) {
-                continue;
-            }
-
+            $balance = (string) $invoice->getAttribute('outstanding');
             $due = $invoice->due_on;
             $daysPastDue = $due === null ? 0 : (int) $due->startOfDay()->diffInDays($asAt->startOfDay(), false);
             $bucket = $this->bucket($daysPastDue);
             $buckets[$invoice->company_id][$bucket] = (string) BigDecimal::of($buckets[$invoice->company_id][$bucket] ?? '0.00')->plus($balance)->toScale(2);
         }
 
-        $credits = $this->credits($property, $company);
+        $credits = $this->credits($property, $asAt, $company);
         $companyIds = array_values(array_unique([...array_keys($buckets), ...array_keys($credits)]));
-        $names = Company::query()->whereIn('id', $companyIds)->pluck('name', 'id');
+        $names = Company::query()->where('property_id', $property->id)->whereIn('id', $companyIds)->pluck('name', 'id');
 
         $rows = array_map(function (int $id) use ($buckets, $credits, $names): AgingRowData {
             $owed = $buckets[$id] ?? [];
@@ -145,6 +114,48 @@ final class AgingReport
         return $rows;
     }
 
+    /** @return Collection<int, ArInvoice> */
+    public function openInvoices(Property $property, CarbonImmutable $asAt, ?Company $company): Collection
+    {
+        $date = $asAt->toDateString();
+
+        return ArInvoice::query()
+            ->from('ar_invoice_records as ar_invoices')
+            ->where('ar_invoices.property_id', $property->id)
+            ->where('ar_invoices.type', ArInvoiceType::Invoice->value)
+            ->where('ar_invoices.issued_on', '<=', $date)
+            ->whereRaw('(ar_invoices.voided_on IS NULL OR ar_invoices.voided_on > ?)', [$date])
+            ->when($company instanceof Company, static fn ($query) => $query->where('ar_invoices.company_id', $company->id))
+            ->addSelect('ar_invoices.*')
+            ->selectSub(
+                ArInvoice::query()
+                    ->from('ar_invoice_records as credits')
+                    ->selectRaw('COALESCE(SUM(credits.amount), 0)')
+                    ->whereColumn('credits.credit_for_invoice_id', 'ar_invoices.id')
+                    ->where('credits.issued_on', '<=', $date)
+                    ->whereRaw('(credits.voided_on IS NULL OR credits.voided_on > ?)', [$date]),
+                'credited',
+            )
+            ->selectSub(
+                ArAllocation::query()->from('ar_allocation_records as ar_allocations')
+                    ->selectRaw('COALESCE(SUM(ar_allocations.amount), 0)')
+                    ->whereColumn('ar_allocations.ar_invoice_id', 'ar_invoices.id')
+                    ->where('ar_allocations.posted_on', '<=', $date)
+                    ->whereRaw('(ar_allocations.reversed_on IS NULL OR ar_allocations.reversed_on > ?)', [$date]),
+                'allocated',
+            )
+            ->get()->filter(function (ArInvoice $invoice): bool {
+                $balance = $this->invoiceBalance->fromFigures(
+                    (string) $invoice->amount,
+                    (string) $invoice->getAttribute('credited'),
+                    (string) $invoice->getAttribute('allocated'),
+                );
+                $invoice->setAttribute('outstanding', $balance);
+
+                return BigDecimal::of($balance)->isPositive();
+            });
+    }
+
     private function bucket(int $daysPastDue): string
     {
         return match (true) {
@@ -159,21 +170,26 @@ final class AgingReport
     /**
      * @return array<int, string>
      */
-    private function credits(Property $property, ?Company $company): array
+    public function credits(Property $property, CarbonImmutable $asAt, ?Company $company): array
     {
-        $payments = ArPayment::query()
+        $date = $asAt->toDateString();
+        $payments = ArPayment::query()->from('ar_payment_records as ar_payments')
             ->where('ar_payments.property_id', $property->id)
-            ->whereNull('ar_payments.voided_at')
+            ->where('ar_payments.posted_on', '<=', $date)
+            ->whereRaw('(ar_payments.voided_on IS NULL OR ar_payments.voided_on > ?)', [$date])
             ->when($company instanceof Company, static fn ($query) => $query->where('ar_payments.company_id', $company->id))
             ->groupBy('ar_payments.company_id')
             ->selectRaw('ar_payments.company_id, SUM(ar_payments.amount) AS total')
             ->pluck('total', 'company_id');
 
         $allocated = ArAllocation::query()
-            ->join('ar_payments', 'ar_payments.id', '=', 'ar_allocations.ar_payment_id')
+            ->from('ar_allocation_records as ar_allocations')
+            ->join('ar_payment_records as ar_payments', 'ar_payments.id', '=', 'ar_allocations.ar_payment_id')
             ->where('ar_payments.property_id', $property->id)
-            ->whereNull('ar_payments.voided_at')
-            ->whereNull('ar_allocations.reversed_at')
+            ->where('ar_payments.posted_on', '<=', $date)
+            ->whereRaw('(ar_payments.voided_on IS NULL OR ar_payments.voided_on > ?)', [$date])
+            ->where('ar_allocations.posted_on', '<=', $date)
+            ->whereRaw('(ar_allocations.reversed_on IS NULL OR ar_allocations.reversed_on > ?)', [$date])
             ->when($company instanceof Company, static fn ($query) => $query->where('ar_payments.company_id', $company->id))
             ->groupBy('ar_payments.company_id')
             ->selectRaw('ar_payments.company_id, SUM(ar_allocations.amount) AS total')

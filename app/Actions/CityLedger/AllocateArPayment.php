@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\CityLedger\ArInvoiceBalance;
 use App\Services\CityLedger\ArPaymentBalance;
 use App\Services\CityLedger\ArPaymentResult;
+use App\Services\Folio\OpenBusinessDate;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
 
@@ -25,6 +26,7 @@ use Illuminate\Support\Facades\DB;
 final class AllocateArPayment
 {
     public function __construct(
+        private OpenBusinessDate $businessDate,
         private ArInvoiceBalance $invoiceBalance,
         private ArPaymentBalance $paymentBalance,
     ) {}
@@ -35,6 +37,11 @@ final class AllocateArPayment
     public function __invoke(User $actor, ArPayment $payment, array $amounts): ArPaymentResult
     {
         return DB::transaction(function () use ($actor, $payment, $amounts): ArPaymentResult {
+            $postedOn = $this->businessDate->lockForProperty($payment->property_id);
+            if ($postedOn === null) {
+                return ArPaymentResult::refused(ArPaymentResult::REFUSAL_NO_BUSINESS_DATE);
+            }
+
             $locked = ArPayment::query()->where('property_id', $payment->property_id)->lockForUpdate()->findOrFail($payment->id);
 
             if ($locked->voided_at !== null) {
@@ -53,6 +60,7 @@ final class AllocateArPayment
                 ->lockForUpdate()
                 ->get()
                 ->keyBy('id');
+            $balances = $this->invoiceBalance->forInvoices($invoices);
             $total = BigDecimal::zero();
 
             foreach ($amounts as $invoiceId => $amount) {
@@ -67,11 +75,11 @@ final class AllocateArPayment
 
                 $amount = (string) $amount;
 
-                if (preg_match('/^\d+(\.\d{1,2})?$/', $amount) !== 1 || BigDecimal::of($amount)->isNegativeOrZero()) {
+                if (preg_match('/^\d{1,10}(\.\d{1,2})?$/', $amount) !== 1 || BigDecimal::of($amount)->isNegativeOrZero()) {
                     return ArPaymentResult::refused(ArPaymentResult::REFUSAL_AMOUNT_INVALID);
                 }
 
-                if (BigDecimal::of($amount)->isGreaterThan($this->invoiceBalance->forInvoice($invoice))) {
+                if (BigDecimal::of($amount)->isGreaterThan($balances[$invoice->id])) {
                     return ArPaymentResult::refused(ArPaymentResult::REFUSAL_EXCEEDS_INVOICE_BALANCE);
                 }
 
@@ -86,6 +94,8 @@ final class AllocateArPayment
 
             foreach ($amounts as $invoiceId => $amount) {
                 $allocation = new ArAllocation([
+                    'property_id' => $locked->property_id,
+                    'posted_on' => $postedOn->toDateString(),
                     'ar_payment_id' => $locked->id,
                     'ar_invoice_id' => (int) $invoiceId,
                     'amount' => (string) BigDecimal::of((string) $amount)->toScale(2),
@@ -94,7 +104,6 @@ final class AllocateArPayment
                 $allocation->save();
                 $allocations[] = $allocation;
 
-                $this->syncInvoiceStatus($invoices->get((int) $invoiceId));
             }
 
             activity()
@@ -117,20 +126,5 @@ final class AllocateArPayment
 
             return ArPaymentResult::done($locked, $allocations);
         });
-    }
-
-    public function syncInvoiceStatus(?ArInvoice $invoice): void
-    {
-        if (! $invoice instanceof ArInvoice || $invoice->status === ArInvoiceStatus::Void) {
-            return;
-        }
-
-        $balance = BigDecimal::of($this->invoiceBalance->forInvoice($invoice));
-        $status = $balance->isZero() ? ArInvoiceStatus::Settled : ArInvoiceStatus::Open;
-
-        if ($invoice->status !== $status) {
-            $invoice->status = $status;
-            $invoice->save();
-        }
     }
 }

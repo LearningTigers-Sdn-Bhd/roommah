@@ -80,6 +80,7 @@ test('accepting a slip records one payment and a second review records nothing',
 });
 
 test('a slip for an invoice fills that invoice first', function (): void {
+    $older = CityLedgerTestHelper::invoice($this->company, ['amount' => '500.00', 'due_on' => '2026-10-15']);
     $invoice = CityLedgerTestHelper::invoice($this->company, ['amount' => '500.00']);
     $this->actingAs($this->user)->post(route('portal.payment-proofs.store', ['property' => $this->property]), [
         'amount' => '200.00',
@@ -91,7 +92,8 @@ test('a slip for an invoice fills that invoice first', function (): void {
     $proof = PaymentProof::query()->latest('id')->firstOrFail();
     app(AcceptPaymentProof::class)($this->owner, $proof);
 
-    expect(app(ArInvoiceBalance::class)->forInvoice($invoice->refresh()))->toBe('300.00');
+    expect(app(ArInvoiceBalance::class)->forInvoice($invoice->refresh()))->toBe('300.00')
+        ->and(app(ArInvoiceBalance::class)->forInvoice($older))->toBe('500.00');
 });
 
 test('a rejection needs a reason and records nothing', function (): void {
@@ -170,6 +172,16 @@ test('another company invoice or booking id answers 404 and a closed booking is 
     $send(['reservation_id' => $closed->id])->assertSessionHasErrors('file');
 
     expect(PaymentProof::query()->count())->toBe(0);
+});
+
+test('an invalid payment method cannot silently select the default transfer method', function (): void {
+    $proof = slip($this);
+    $this->actingAs($this->owner)->post(route('finance.city-ledger.proofs.accept', [
+        'property' => $this->property, 'proof' => $proof,
+    ]), ['payment_method_id' => 'abc'])->assertSessionHasErrors('payment_method_id');
+
+    expect($proof->refresh()->status)->toBe(PaymentProofStatus::Submitted);
+    $this->assertDatabaseCount('ar_payments', 0);
 });
 
 test('a slip cannot be recorded with a method that is not a bank transfer', function (): void {

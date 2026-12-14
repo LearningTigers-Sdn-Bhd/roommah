@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Database\Factories\CityLedger;
 
-use App\Enums\CityLedger\ArInvoiceStatus;
 use App\Enums\CityLedger\ArInvoiceType;
 use App\Models\CityLedger\ArInvoice;
 use App\Models\Companies\Company;
@@ -37,7 +36,6 @@ final class ArInvoiceFactory extends Factory
             'due_on' => CarbonImmutable::parse('2026-11-13'),
             'amount' => '1000.00',
             'reason' => null,
-            'status' => ArInvoiceStatus::Open,
             'created_by' => null,
             'document' => [],
         ];
@@ -54,7 +52,6 @@ final class ArInvoiceFactory extends Factory
             'due_on' => null,
             'amount' => '-100.00',
             'reason' => 'Goodwill discount',
-            'status' => ArInvoiceStatus::Settled,
         ]);
     }
 }

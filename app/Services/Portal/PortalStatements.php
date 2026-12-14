@@ -5,12 +5,10 @@ declare(strict_types=1);
 namespace App\Services\Portal;
 
 use App\Data\CityLedger\StatementData;
-use App\Enums\CityLedger\ArInvoiceStatus;
 use App\Models\CityLedger\ArInvoice;
 use App\Models\CityLedger\ArPayment;
 use App\Models\Companies\Company;
-use App\Services\CityLedger\ArInvoiceBalance;
-use App\Services\CityLedger\ArPaymentBalance;
+use App\Services\CityLedger\AgingReport;
 use App\Services\CityLedger\StatementBuilder;
 use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
@@ -23,8 +21,7 @@ final class PortalStatements
 {
     public function __construct(
         private StatementBuilder $statements,
-        private ArInvoiceBalance $invoiceBalance,
-        private ArPaymentBalance $paymentBalance,
+        private AgingReport $aging,
     ) {}
 
     public function statement(Company $company, CarbonImmutable $from, CarbonImmutable $to): StatementData
@@ -113,19 +110,14 @@ final class PortalStatements
      */
     public function summary(Company $company, CarbonImmutable $asAt): array
     {
-        $open = ArInvoice::query()
-            ->where('property_id', $company->property_id)
-            ->where('company_id', $company->id)
-            ->where('status', ArInvoiceStatus::Open->value)
-            ->get();
+        $company->loadMissing('property');
+        $open = $this->aging->openInvoices($company->property, $asAt, $company);
 
         $balance = BigDecimal::zero();
         $overdue = BigDecimal::zero();
 
-        $balances = $this->invoiceBalance->forInvoices($open);
-
         foreach ($open as $invoice) {
-            $owed = BigDecimal::of($balances[$invoice->id]);
+            $owed = BigDecimal::of((string) $invoice->getAttribute('outstanding'));
             $balance = $balance->plus($owed);
 
             if ($invoice->due_on !== null && $invoice->due_on->lt($asAt)) {
@@ -133,15 +125,7 @@ final class PortalStatements
             }
         }
 
-        $credit = BigDecimal::zero();
-
-        $paymentIds = array_values(ArPayment::query()->where('property_id', $company->property_id)->where('company_id', $company->id)->pluck('id')->map(intval(...))->all());
-
-        foreach ($this->paymentBalance->unallocatedFor($paymentIds) as $unallocated) {
-            $credit = $credit->plus($unallocated);
-        }
-
-        $credit = BigDecimal::max($credit, BigDecimal::zero());
+        $credit = BigDecimal::of($this->aging->credits($company->property, $asAt, $company)[$company->id] ?? '0.00');
 
         return [
             'balance' => (string) BigDecimal::max($balance->minus($credit), BigDecimal::zero())->toScale(2),

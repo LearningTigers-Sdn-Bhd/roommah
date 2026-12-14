@@ -38,7 +38,7 @@ final class ArPaymentDirectory
             ->orderByDesc('id')
             ->get();
 
-        $unallocated = $this->paymentBalance->unallocatedFor(array_values($payments->pluck('id')->map(intval(...))->all()));
+        $unallocated = $this->paymentBalance->unallocatedFor($company->property_id, array_values($payments->pluck('id')->map(intval(...))->all()));
 
         return array_values($payments->map(static fn (ArPayment $payment): ArPaymentRowData => (new ArPaymentRowData(
             id: $payment->id,

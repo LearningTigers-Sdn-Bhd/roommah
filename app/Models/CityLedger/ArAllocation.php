@@ -17,19 +17,20 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * Matches part of an AR payment to one invoice. Never edited; reversing it keeps the row and its reason.
  *
  * @property int $id
+ * @property int $property_id
  * @property int $ar_payment_id
  * @property int $ar_invoice_id
  * @property string $amount
  * @property int|null $created_by
  * @property CarbonImmutable|null $reversed_at
- * @property int|null $reversed_by
- * @property string|null $reversal_reason
  */
-#[Fillable(['ar_payment_id', 'ar_invoice_id', 'amount', 'created_by', 'reversed_at', 'reversed_by', 'reversal_reason'])]
+#[Fillable(['ar_payment_id', 'ar_invoice_id', 'amount', 'created_by', 'property_id', 'posted_on'])]
 final class ArAllocation extends Model
 {
     /** @use HasFactory<ArAllocationFactory> */
     use HasFactory;
+
+    protected $table = 'ar_allocation_records';
 
     /**
      * @return array<string, string>

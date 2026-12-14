@@ -27,11 +27,10 @@ final class ArAllocationFactory extends Factory
                 'property_id' => ArPayment::query()->whereKey($attributes['ar_payment_id'])->value('property_id'),
                 'company_id' => ArPayment::query()->whereKey($attributes['ar_payment_id'])->value('company_id'),
             ])->id,
+            'property_id' => fn (array $attributes): int => (int) ArPayment::query()->whereKey($attributes['ar_payment_id'])->value('property_id'),
+            'posted_on' => '2026-10-14',
             'amount' => '100.00',
             'created_by' => null,
-            'reversed_at' => null,
-            'reversed_by' => null,
-            'reversal_reason' => null,
         ];
     }
 }

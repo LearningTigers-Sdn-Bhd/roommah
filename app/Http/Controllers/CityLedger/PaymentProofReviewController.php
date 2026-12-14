@@ -7,6 +7,7 @@ namespace App\Http\Controllers\CityLedger;
 use App\Actions\CityLedger\AcceptPaymentProof;
 use App\Actions\CityLedger\RejectPaymentProof;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CityLedger\AcceptPaymentProofRequest;
 use App\Http\Requests\CityLedger\RejectPaymentProofRequest;
 use App\Models\CityLedger\PaymentProof;
 use App\Models\Property\Property;
@@ -34,14 +35,14 @@ final class PaymentProofReviewController extends Controller
     }
 
     public function accept(
-        Request $request,
+        AcceptPaymentProofRequest $request,
         Property $property,
         PaymentProof $proof,
         AcceptPaymentProof $acceptPaymentProof,
     ): RedirectResponse {
         /** @var User $actor */
         $actor = $request->user();
-        $methodId = $request->integer('payment_method_id');
+        $methodId = (int) $request->validated('payment_method_id');
         $result = $acceptPaymentProof($actor, $proof, $methodId > 0 ? $methodId : null);
 
         if ($result->isRefused()) {
