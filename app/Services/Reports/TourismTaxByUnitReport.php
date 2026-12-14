@@ -65,6 +65,11 @@ final class TourismTaxByUnitReport extends AbstractReport implements HasTotals
         return 'tourism_tax';
     }
 
+    public function needsDocumentPermission(): bool
+    {
+        return true;
+    }
+
     /**
      * @return list<ReportColumn>
      */

@@ -249,12 +249,6 @@ final class Property extends Model implements HasMedia
         return $this->hasMany(BusinessDate::class);
     }
 
-    /** @return HasOne<ChannelProperty, $this> */
-    public function channelProperty(): HasOne
-    {
-        return $this->hasOne(ChannelProperty::class);
-    }
-
     /** @return HasMany<RatePlan, $this> */
     public function ratePlans(): HasMany
     {
