@@ -48,6 +48,14 @@ Add a row when you choose something another agent must know. Never edit an old r
 
 | D-034 | 2026-12-14 | Admin commission pages need platform admin with two-factor, including reads. The property Payouts page needs `payouts.view`, and answers 404 while nothing is shown. | Matches the admin gate. Payout amounts are money, so a read without two-factor is not allowed. |
 
+| D-035 | 2026-12-14 | E-invoices go out as version 1.0 documents: unsigned JSON with a SHA-256 hash, as estatell sends them on the LHDN preprod site. Version 1.1 signing is not built. The certificate and private key are stored encrypted and checked with the OpenSSL extension, and are not used to sign yet. | estatell's signer does not yet produce the signature LHDN expects. Signing needs its own verified build, so it waits for the sandbox. |
+
+| D-036 | 2026-12-14 | Slice 2 e-invoices buyers that are companies with a TIN and BRN, and the general public monthly summary (`EI00000000010`, `004`). Individual guests wait: Roommah has no guest tax fields yet. | Adding guest tax fields is a new data decision for the owner. |
+
+| D-037 | 2026-12-14 | One live e-invoice per folio, enforced by a partial unique index on pending, submitted and valid records. A rejected record is replaced by a new one with the next code number. | A timeout or a retry cannot file the same folio twice, and the rejected number is not reused. |
+
+| D-038 | 2026-12-14 | The e-invoice switch is a plain `enabled` flag per property in `property_e_invoice_settings`, not a Pennant feature. The monthly summary and status check run from the scheduler, each on one server with no overlap. | Pennant is for rolling out to some properties. An owner-controlled switch is enough here, and it keeps the settings when the switch is off. |
+
 | D-032 | 2026-12-14 | Booking engine and self check-in allow online Curlec payment only for MYR properties. Other properties offer pay at property only. Commission entries and vouchers use the property's currency; platform lists and totals group amounts by currency. Only MYR vouchers auto-carry negative balances under RM 50, for at most two consecutive cycles. All other currency vouchers start as drafts. | Owner decision. [Razorpay Curlec settles all payments in MYR](https://curlec.com/docs/payments/settlements/faqs/). Grouping payouts keeps different currencies out of the same total. |
 
 ## Open questions for the owner

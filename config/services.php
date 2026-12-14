@@ -44,6 +44,13 @@ return [
         ],
     ],
 
+    'myinvois' => [
+        'sandbox_url' => env('MYINVOIS_SANDBOX_URL', 'https://preprod-api.myinvois.hasil.gov.my'),
+        'production_url' => env('MYINVOIS_PRODUCTION_URL', 'https://api.myinvois.hasil.gov.my'),
+        // Tests and local runs use the in-memory LHDN. Never set this in production.
+        'fake' => env('MYINVOIS_FAKE', false),
+    ],
+
     'millionsend' => [
         'base_url' => env('MILLIONSEND_BASE_URL'),
         'api_key' => env('MILLIONSEND_API_KEY'),

@@ -33,3 +33,6 @@ Schedule::command(SendAgentPaymentRemindersCommand::class)->everyFifteenMinutes(
 Schedule::command(SendOnboardingReminders::class)->hourly()->withoutOverlapping()->onOneServer();
 Schedule::command('commissions:record-due')->hourly()->withoutOverlapping()->onOneServer();
 Schedule::command('commissions:generate-vouchers')->monthlyOn(16, '06:00')->timezone('Asia/Kuala_Lumpur')->withoutOverlapping()->onOneServer();
+
+Schedule::command('einvoice:refresh-status')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+Schedule::command('einvoice:monthly-summary')->monthlyOn(1, '04:00')->timezone('Asia/Kuala_Lumpur')->withoutOverlapping()->onOneServer();
