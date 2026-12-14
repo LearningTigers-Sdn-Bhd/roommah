@@ -8,11 +8,11 @@
 
 ## Ported from estatell
 
-| Source at 352deaf75 | Roommah | Change |
-| --- | --- | --- |
-| Actions/NightAudit/SnapshotStatistics, Steps/SnapshotStatisticsStep | Actions/NightAudit/SnapshotStatistics, existing RunNightAudit | Guarded by the running attempt, row locks and step status |
-| Services/NightAudit/StatisticsCalculator, Services/Reports/RoomTypeNightCounts | Services/NightAudit/StatisticsCalculator | Batch availability, actual room or bed, net events per unit and separate day use |
-| Services/Reports/DailyRevenueQuery | Services/NightAudit/DailyRevenueQuery | Single grouped query for posting-date totals and net room and day-use amounts |
+| Source at 352deaf75                                                            | Roommah                                                       | Change                                                                           |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Actions/NightAudit/SnapshotStatistics, Steps/SnapshotStatisticsStep            | Actions/NightAudit/SnapshotStatistics, existing RunNightAudit | Guarded by the running attempt, row locks and step status                        |
+| Services/NightAudit/StatisticsCalculator, Services/Reports/RoomTypeNightCounts | Services/NightAudit/StatisticsCalculator                      | Batch availability, actual room or bed, net events per unit and separate day use |
+| Services/Reports/DailyRevenueQuery                                             | Services/NightAudit/DailyRevenueQuery                         | Single grouped query for posting-date totals and net room and day-use amounts    |
 
 ## Left out
 
@@ -20,11 +20,11 @@ Report pages and exports belong to Phase 14. No historical estimates or backfill
 
 ## Fixed while porting
 
-| Problem | Fix | Test |
-| --- | --- | --- |
-| A breakdown failure could leave partial history | Transactional snapshot and retry | SnapshotStatisticsTest forces a breakdown constraint failure |
-| Closed figures could drift | Database guards and closed-only dashboard | SnapshotStatisticsTest checks a forbidden update and a foreign property |
-| Repeated test schema creation retained the trigger function | Replace the function on migration | Repeated migrations in testing |
+| Problem                                                     | Fix                                       | Test                                                                    |
+| ----------------------------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------- |
+| A breakdown failure could leave partial history             | Transactional snapshot and retry          | SnapshotStatisticsTest forces a breakdown constraint failure            |
+| Closed figures could drift                                  | Database guards and closed-only dashboard | SnapshotStatisticsTest checks a forbidden update and a foreign property |
+| Repeated test schema creation retained the trigger function | Replace the function on migration         | Repeated migrations in testing                                          |
 
 ## Behavior changes
 
