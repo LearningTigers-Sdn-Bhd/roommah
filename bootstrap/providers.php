@@ -6,6 +6,7 @@ use App\Providers\BookingEngineServiceProvider;
 use App\Providers\ChannelServiceProvider;
 use App\Providers\CityLedgerServiceProvider;
 use App\Providers\DoorLockServiceProvider;
+use App\Providers\FacilitiesServiceProvider;
 use App\Providers\FolioServiceProvider;
 use App\Providers\FortifyServiceProvider;
 use App\Providers\FrontDeskServiceProvider;
@@ -20,6 +21,7 @@ use App\Providers\TypeScriptTransformerServiceProvider;
 
 return [
     AppServiceProvider::class,
+    FacilitiesServiceProvider::class,
     AiAssistantServiceProvider::class,
     BookingEngineServiceProvider::class,
     ChannelServiceProvider::class,

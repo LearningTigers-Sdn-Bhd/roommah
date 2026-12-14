@@ -15,6 +15,7 @@ enum TransactionCategory: string
     case Minibar = 'minibar';
     case Fee = 'fee';
     case Transport = 'transport';
+    case Facility = 'facility';
     case Tax = 'tax';
     case Discount = 'discount';
     case Cash = 'cash';
@@ -40,6 +41,7 @@ enum TransactionCategory: string
             self::Minibar => __('Minibar'),
             self::Fee => __('Fee'),
             self::Transport => __('Transport'),
+            self::Facility => __('Facility'),
             self::Tax => __('Tax'),
             self::Discount => __('Discount'),
             self::Cash => __('Cash'),

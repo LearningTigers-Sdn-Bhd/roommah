@@ -41,6 +41,7 @@ Add a row when you choose something another agent must know. Never edit an old r
 | D-027 | 2026-12-14 | Reservation extras that must roll back with a stay edit use a synchronous hook owned by Reservations. | An after-commit listener cannot undo a stay edit if an extra refuses the change. |
 | D-028 | 2026-12-14 | Boat capacity is a hard limit for a dated sailing; infants take a seat. An implicit main sailing locks its departure before counting. | Prevents two bookings from taking the same last seat without having to precreate runs for every date. |
 | D-029 | 2026-12-14 | A van run is grouped by property, date, direction, pickup time, vehicle and driver. Its guide does not separate runs. | An assignment changes the whole run's guide. A date or time change retains the existing guide only if the destination run has none. |
+| D-030 | 2026-12-14 | Activities and bookable facilities share one catalogue with separate settings routes. Their generated charge items are edited only from Facilities settings. | Preserves one price and tax source per resource without allowing a second edit path to desynchronize it. |
 
 | D-AI-01 | 2026-12-14 | Use session-bound JSON chat on the existing lobby and stay pages; send the last four text turns only. Staff handover happens on a guest's explicit request, not from a model tool. | Keeps write authority with the guest and keeps provider conversation storage off. |
 

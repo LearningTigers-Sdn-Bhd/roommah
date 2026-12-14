@@ -33,6 +33,7 @@ require __DIR__.'/staff/folio.php';
 require __DIR__.'/staff/front-desk.php';
 require __DIR__.'/staff/guest-requests.php';
 require __DIR__.'/staff/housekeeping.php';
+require __DIR__.'/staff/facilities.php';
 require __DIR__.'/staff/meals.php';
 require __DIR__.'/staff/stay-view.php';
 require __DIR__.'/staff/transportation.php';

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Catalogues;
 
 use App\Enums\Catalogues\ChargingUnit;
+use App\Enums\Catalogues\TransactionCategory;
 use App\Models\Property\Property;
 use Database\Factories\Catalogues\ChargeItemFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -58,6 +59,12 @@ final class ChargeItem extends Model
             'position' => 'integer',
             'active' => 'boolean',
         ];
+    }
+
+    /** @param Builder<ChargeItem> $query */
+    public function scopeCatalogueManaged(Builder $query): void
+    {
+        $query->whereHas('transactionCode', fn (Builder $codes) => $codes->where('category', '!=', TransactionCategory::Facility));
     }
 
     /**

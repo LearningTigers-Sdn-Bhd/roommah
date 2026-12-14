@@ -20,7 +20,7 @@ final class ReorderChargeItems
     {
         DB::transaction(function () use ($property, $actor, $orderedIds): void {
             $property = Property::query()->lockForUpdate()->findOrFail($property->id);
-            $active = $property->chargeItems()->active()->lockForUpdate()->orderBy('position')->orderBy('id')->pluck('id')->all();
+            $active = $property->chargeItems()->catalogueManaged()->active()->lockForUpdate()->orderBy('position')->orderBy('id')->pluck('id')->all();
 
             if (count($orderedIds) !== count($active) || array_diff($orderedIds, $active) !== [] || array_diff($active, $orderedIds) !== []) {
                 throw ActionRefused::because(

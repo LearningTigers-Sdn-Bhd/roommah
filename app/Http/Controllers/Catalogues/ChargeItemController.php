@@ -29,7 +29,7 @@ final class ChargeItemController extends Controller
 {
     public function index(Property $property): Response
     {
-        $items = $property->chargeItems()
+        $items = $property->chargeItems()->catalogueManaged()
             ->with([
                 'transactionCode.versions.changedBy',
                 'childPrices.ageGroup',

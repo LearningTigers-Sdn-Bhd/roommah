@@ -33,7 +33,7 @@ test('transaction code constraints refuse bad rows', function () {
     checkFails('transaction_codes', [...$base, 'code' => 'lower', 'name' => 'Lower']);
     checkFails('transaction_codes', [...$base, 'name' => ' Good ']);
     checkFails('transaction_codes', [...$base, 'kind' => 'refund']);
-    checkFails('transaction_codes', [...$base, 'category' => 'facility']);
+    checkFails('transaction_codes', [...$base, 'category' => 'unknown_category']);
     checkFails('transaction_codes', [...$base, 'is_system' => true]);
     checkFails('transaction_codes', [...$base, 'system_key' => 'room_revenue']);
     checkFails('transaction_codes', [...$base, 'code' => str_repeat('A', 21)]);

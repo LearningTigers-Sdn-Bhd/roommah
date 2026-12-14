@@ -41,6 +41,7 @@ final class UpdateChargeItemRequest extends FormRequest
         $property = $this->property();
         $current = $this->route('chargeItem');
         $current = $current instanceof ChargeItem ? $current : null;
+        abort_if($current?->transactionCode->category === TransactionCategory::Facility, 404);
 
         $groupIds = $this->has('child_prices') ? $property->ageGroups()->pluck('id')->all() : [];
 

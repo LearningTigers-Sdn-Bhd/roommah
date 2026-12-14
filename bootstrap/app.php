@@ -9,6 +9,7 @@ use App\Http\Middleware\EnsureBookingClientReach;
 use App\Http\Middleware\EnsureBookingEngineIsActive;
 use App\Http\Middleware\EnsureChannelManagerIsActive;
 use App\Http\Middleware\EnsureCityLedgerScope;
+use App\Http\Middleware\EnsureFacilitiesAreActive;
 use App\Http\Middleware\EnsureMealsAreActive;
 use App\Http\Middleware\EnsurePropertyAccess;
 use App\Http\Middleware\EnsurePropertyIsLive;
@@ -69,6 +70,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'beds' => EnsureBedsAreActive::class,
             'channels' => EnsureChannelManagerIsActive::class,
             'meals' => EnsureMealsAreActive::class,
+            'facilities' => EnsureFacilitiesAreActive::class,
             'transportation' => EnsureTransportationIsActive::class,
             'unit-owners' => EnsureUnitOwnersAreActive::class,
             'unit-owner' => EnsureUnitOwnerAccess::class,
