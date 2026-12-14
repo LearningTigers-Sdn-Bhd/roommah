@@ -21,6 +21,7 @@ use App\Services\AiAssistant\AiUsage;
 use App\Services\AiAssistant\AssistantAccess;
 use App\Services\AiAssistant\ChatText;
 use App\Services\AiAssistant\ChatThreads;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -31,15 +32,20 @@ use Laravel\Ai\Responses\AgentResponse;
 
 final class SendChatMessage
 {
+    private const int LOCK_WAIT_SECONDS = 20;
+
     public function __construct(private readonly ChatThreads $threads, private readonly AssistantAccess $access, private readonly AiUsage $usage) {}
 
     /** @return array{thread: ChatThreadData, turn: ChatTurnData, offers: ?array<array-key, mixed>} */
     public function __invoke(AssistantContext $context, string $owner, ?string $threadId, string $message, bool $handover, ?string $idempotencyKey = null): array
     {
         // Keep the spend check, provider call and usage write serial within a property, without a database transaction around HTTP.
+        // Wait briefly so guests chatting at the same time queue instead of being refused.
         $lock = Cache::lock('ai-chat-property:'.$context->propertyId, 420);
-        if (! $lock->get()) {
-            throw ActionRefused::because(__('Wait for the current reply, then try again.'), 'ai_chat_busy', 409);
+        try {
+            $lock->block(self::LOCK_WAIT_SECONDS);
+        } catch (LockTimeoutException) {
+            throw ActionRefused::because(__('The assistant is busy. Wait a moment, then send your message again.'), 'ai_chat_busy', 409);
         }
 
         try {

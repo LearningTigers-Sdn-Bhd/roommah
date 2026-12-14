@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\AiAssistant;
 
 use App\Enums\AiAssistant\AiScope;
+use App\Exceptions\ActionRefused;
 use App\Features\AiAssistant;
 use App\Models\AiAssistant\PropertyAiCredential;
 use App\Models\AiAssistant\PropertyAiScope;
@@ -39,8 +40,11 @@ final class ConfigureAssistant
             } else {
                 $query->update(['monthly_cap_micros' => $cap]);
             }
-            PropertyAiScope::query()->where('property_id', $property->id)
+            $updated = PropertyAiScope::query()->where('property_id', $property->id)
                 ->where('scope', $scope)->where('allowed', true)->update(['enabled' => $enabled]);
+            if ($enabled && $updated === 0) {
+                throw ActionRefused::because(__('This assistant feature is not available for your property. Ask Roommah support to allow it.'), 'ai_scope_not_allowed', 422);
+            }
         });
     }
 }

@@ -16,6 +16,7 @@ use App\Models\Property\Property;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 use Laravel\Ai\Responses\Data\Meta;
 use Laravel\Ai\Responses\Data\TextUsage;
 use Laravel\Ai\Responses\Data\ToolCall;
@@ -120,6 +121,9 @@ test('settings and the text-free usage log require access to the property', func
         ->assertDontSee('fake-replacement-key');
     $this->getJson($usage)->assertOk()->assertJsonPath('data', []);
     expect(PropertyAiCredential::query()->where('property_id', $property->id)->sole()->openai_key)->toBe('fake-replacement-key');
+    $this->putJson($settings, [...$payload, 'scope' => 'stay_details'])->assertUnprocessable()
+        ->assertJsonPath('error.code', 'ai_scope_not_allowed');
+    expect(PropertyAiCredential::query()->where('property_id', $property->id)->sole()->monthly_cap_micros)->toBe(321);
 });
 
 test('only a two-factor platform admin grants API scope and rotates the API token', function (): void {
@@ -147,15 +151,18 @@ test('only a two-factor platform admin grants API scope and rotates the API toke
     PropertyAssistant::assertPromptedTimes(1);
 });
 
-test('another browser cannot start a provider call while the property spend lock is held', function (): void {
+test('another browser waits for the property spend lock, then gets a busy refusal without a provider call', function (): void {
     [$property] = aiApiProperty();
     PropertyAssistant::fake()->preventStrayPrompts();
+    Sleep::fake(syncWithCarbon: true);
+    $started = now();
     $lock = Cache::lock('ai-chat-property:'.$property->id, 420);
     expect($lock->get())->toBeTrue();
 
     try {
         $this->postJson(route('ai-assistant.lobby.store', $property), ['message' => 'Can I park here?'])
             ->assertConflict()->assertJsonPath('error.code', 'ai_chat_busy');
+        expect($started->diffInSeconds(now()))->toBeGreaterThan(19);
     } finally {
         $lock->release();
     }
