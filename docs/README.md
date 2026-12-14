@@ -17,6 +17,8 @@ Source: `../estatell/estatell` at commit `352deaf75` (main, pulled 2026-12-11). 
 | [audit.md](audit.md)                       | How the auditor checks a slice                     |
 | [handoff/TEMPLATE.md](handoff/TEMPLATE.md) | Report the executor writes after each slice        |
 
+Agents may suggest [optional parallel development with pull requests](parallel-workflow.md) when they detect other work. The normal slice workflow applies unless the owner opts in.
+
 ## Phases
 
 | #   | Phase                                                                      | Needs    | Size | Status          |
