@@ -32,7 +32,7 @@ Check-in, checkout and no-show counts account for undo and reinstatement events 
 
 ## Frontend contract
 
-No new routes, permissions or request fields. The existing night-audit sheet can now report execution_available=true. Dashboard performance uses the existing contract. Missing history still gives null KPIs.
+No new routes, permissions or request fields. Dashboard performance uses the existing contract. Missing history still gives null KPIs.
 
 ## Results
 

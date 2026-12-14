@@ -26,7 +26,6 @@ final class AuditPanelData extends Data
         public ?AuditRunData $previous_result,
         public ?string $next_scheduled_close,
         public array $permissions,
-        public bool $execution_available,
         public bool $can_run,
         public bool $can_force,
         public bool $can_resume,

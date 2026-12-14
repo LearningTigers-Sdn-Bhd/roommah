@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\NightAudit;
 
-use App\Actions\NightAudit\AuditSnapshot;
 use App\Actions\NightAudit\RecordAuditException;
 use App\Data\NightAudit\AuditExceptionData;
 use App\Data\NightAudit\AuditPanelData;
@@ -30,7 +29,6 @@ final class AuditPanel
         private DueAudits $due,
         private AuditLock $lock,
         private AuditExceptionAdvice $advice,
-        private ?AuditSnapshot $snapshot = null,
     ) {}
 
     public function forProperty(Property $property, User $actor): AuditPanelData
@@ -59,9 +57,8 @@ final class AuditPanel
             $active === null ? null : $this->runData($active), $previous === null ? null : $this->runData($previous),
             $date === null ? null : $this->due->dueAt($property, $date->date)?->toIso8601String(),
             ['run' => true, 'force' => $force, 'manage_reservations' => $actor->can(PermissionEnum::ReservationsManage->value)],
-            $this->snapshot !== null,
-            $this->snapshot !== null && $status === 'ready', $this->snapshot !== null && $status === 'blocked' && $force,
-            $this->snapshot !== null && ($interrupted || $active?->status === AuditStatus::Failed),
+            $status === 'ready', $status === 'blocked' && $force,
+            $interrupted || $active?->status === AuditStatus::Failed,
         );
     }
 
