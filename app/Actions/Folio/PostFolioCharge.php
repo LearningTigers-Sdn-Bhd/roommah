@@ -5,15 +5,19 @@ declare(strict_types=1);
 namespace App\Actions\Folio;
 
 use App\Enums\Catalogues\TransactionKind;
+use App\Exceptions\ActionRefused;
 use App\Models\Catalogues\TransactionCode;
 use App\Models\Folio\Folio;
 use App\Models\Folio\FolioLine;
 use App\Models\User;
 use App\Services\Catalogues\TaxCalculationResult;
+use App\Services\Folio\Contracts\AuditingDate;
+use App\Services\Folio\OpenBusinessDate;
 use App\Services\Folio\QuotedDiscount;
 use Brick\Money\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 
@@ -23,6 +27,8 @@ use InvalidArgumentException;
  */
 final class PostFolioCharge
 {
+    public function __construct(private OpenBusinessDate $dates) {}
+
     /**
      * @param  list<QuotedDiscount>  $discounts
      * @param  array<int, Folio>  $taxFolios
@@ -47,15 +53,13 @@ final class PostFolioCharge
         ?string $postingGroup = null,
         ?string $notes = null,
         ?int $manualBatchId = null,
+        ?AuditingDate $audit = null,
     ): array {
         if (! $tax->isCalculated() || $tax->netAmount === null) {
             throw new InvalidArgumentException('A refused tax calculation cannot be posted.');
         }
 
-        $serviceDate ??= $postingDate;
-        $group = $postingGroup ?? (string) Str::uuid();
-
-        $charge = $this->writeLine($folio, $actor, $postingDate, $serviceDate, $key, $group, [
+        $attributes = [
             'transaction_code_id' => $code->id,
             'kind' => TransactionKind::Charge,
             'description' => $description,
@@ -65,9 +69,34 @@ final class PostFolioCharge
             'amount' => (string) ($lineAmount ?? $tax->netAmount)->getAmount(),
             'source_type' => $source?->getMorphClass(),
             'source_id' => $source?->getKey(),
-        ], $transferGroupId, $manualBatchId);
+        ];
 
+        return DB::transaction(function () use ($actor, $folio, $postingDate, $serviceDate, $key, $postingGroup, $attributes, $transferGroupId, $manualBatchId, $discounts, $tax, $taxFolios, $audit): array {
+            if ($this->dates->lockForProperty($folio->property_id, $audit)?->toDateString() !== $postingDate) {
+                throw ActionRefused::because('The posting date is not writable.', PostingResult::REFUSAL_NO_BUSINESS_DATE);
+            }
+
+            $charge = $this->writeLine($folio, $actor, $postingDate, $serviceDate ?? $postingDate, $key, $postingGroup ?? (string) Str::uuid(), $attributes, $transferGroupId, $manualBatchId);
+
+            return $this->withChildren($actor, $folio, $charge, $discounts, $tax, $taxFolios);
+        });
+    }
+
+    /**
+     * @param  list<QuotedDiscount>  $discounts
+     * @param  array<int, Folio>  $taxFolios
+     * @return non-empty-list<FolioLine>
+     */
+    private function withChildren(?User $actor, Folio $folio, FolioLine $charge, array $discounts, TaxCalculationResult $tax, array $taxFolios): array
+    {
         $lines = [$charge];
+
+        if ($discounts === [] && $tax->taxes === []) {
+            return $lines;
+        }
+
+        $postingDate = $charge->posting_date->toDateString();
+        $serviceDate = $charge->service_date->toDateString();
 
         foreach ($discounts as $discount) {
             if ($discount->transactionCodeId === null) {
@@ -75,7 +104,7 @@ final class PostFolioCharge
             }
 
             $negated = (string) $discount->amount->negated()->getAmount();
-            $lines[] = $this->writeLine($folio, $actor, $postingDate, $serviceDate, $discount->key, $group, [
+            $lines[] = $this->writeLine($folio, $actor, $postingDate, $serviceDate, $discount->key, $charge->posting_group, [
                 'transaction_code_id' => $discount->transactionCodeId,
                 'kind' => TransactionKind::Adjustment,
                 'description' => $discount->description,
@@ -83,13 +112,19 @@ final class PostFolioCharge
                 'unit_amount' => $negated,
                 'amount' => $negated,
                 'parent_line_id' => $charge->id,
-            ], $transferGroupId, $manualBatchId);
+            ], $charge->transfer_group_id, $charge->manual_batch_id);
         }
 
         foreach ($tax->taxes as $component) {
             $taxAmount = (string) $component->amount->getAmount();
             $targetFolio = $taxFolios[$component->taxId] ?? $folio;
-            $lines[] = $this->writeLine($targetFolio, $actor, $postingDate, $serviceDate, $key.':tax:'.$component->taxId, $group, [
+
+            if ($targetFolio->property_id !== $folio->property_id) {
+                throw ActionRefused::because('The tax folio belongs to another property.', PostingResult::REFUSAL_FOLIO_MISMATCH);
+            }
+
+            $key = $charge->idempotency_key.':tax:'.$component->taxId;
+            $lines[] = $this->writeLine($targetFolio, $actor, $postingDate, $serviceDate, $key, $charge->posting_group, [
                 'transaction_code_id' => $component->transactionCodeId,
                 'kind' => TransactionKind::Tax,
                 'description' => $component->name,
@@ -97,7 +132,7 @@ final class PostFolioCharge
                 'unit_amount' => $taxAmount,
                 'amount' => $taxAmount,
                 'parent_line_id' => $charge->id,
-            ], $transferGroupId, $manualBatchId);
+            ], $charge->transfer_group_id, $charge->manual_batch_id);
         }
 
         return $lines;

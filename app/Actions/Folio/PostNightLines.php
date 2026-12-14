@@ -10,10 +10,12 @@ use App\Models\Folio\Folio;
 use App\Models\Folio\FolioLine;
 use App\Models\User;
 use App\Services\Folio\CollectedTaxPayer;
+use App\Services\Folio\Contracts\AuditingDate;
 use App\Services\Folio\Contracts\BillableNight;
 use App\Services\Folio\Contracts\BillableUnit;
 use App\Services\Folio\FolioRouter;
 use App\Services\Folio\NightQuote;
+use App\Services\Folio\QuotedCharge;
 use App\Services\Folio\QuotedDiscount;
 use Illuminate\Support\Str;
 
@@ -42,6 +44,7 @@ final class PostNightLines
         string $postingDate,
         ?int $stayDiscountCodeId,
         ?string $roomDescription = null,
+        ?AuditingDate $audit = null,
     ): array {
         $unitFolio = null;
         $postingGroup = (string) Str::uuid();
@@ -49,30 +52,15 @@ final class PostNightLines
 
         foreach ($quote->charges as $index => $charge) {
             $folio = $targets[$charge->key] ?? $unitFolio ??= ($this->createFolio)($unit->unitReservation(), $unit);
+            $splitTaxIds = $index === 0 ? $this->splitTaxIds($unit, $folio, $charge) : [];
             $taxFolios = [];
 
-            if ($index === 0) {
-                $guestTaxIds = $this->collectedTaxPayer->guestTaxIds($unit, $folio);
-                $chargedTaxIds = array_map(static fn ($tax): int => $tax->taxId, $charge->tax->taxes);
-                $splitTaxIds = array_intersect($chargedTaxIds, $guestTaxIds);
-
-                if ($splitTaxIds !== []) {
-                    $unitFolio = $this->lockGuestFolio($unit);
-                    $taxFolios = array_fill_keys($splitTaxIds, $unitFolio);
-                }
+            if ($splitTaxIds !== []) {
+                $unitFolio = $this->lockGuestFolio($unit);
+                $taxFolios = array_fill_keys($splitTaxIds, $unitFolio);
             }
 
-            $discounts = array_map(
-                static fn (QuotedDiscount $discount): QuotedDiscount => new QuotedDiscount(
-                    key: $discount->key,
-                    transactionCodeId: $discount->transactionCodeId ?? $stayDiscountCodeId,
-                    description: $discount->description,
-                    amount: $discount->amount,
-                ),
-                $charge->discounts,
-            );
-
-            $lines = ($this->postFolioCharge)(
+            array_push($result, ...($this->postFolioCharge)(
                 actor: $actor,
                 folio: $folio,
                 code: $charge->code,
@@ -84,16 +72,38 @@ final class PostNightLines
                 postingDate: $postingDate,
                 source: $night->asModel(),
                 lineAmount: $charge->lineAmount,
-                discounts: $discounts,
+                discounts: $this->discounts($charge, $stayDiscountCodeId),
                 serviceDate: $night->nightDate()->toDateString(),
                 taxFolios: $taxFolios,
                 postingGroup: $postingGroup,
-            );
-
-            array_push($result, ...$lines);
+                audit: $audit,
+            ));
         }
 
         return $result;
+    }
+
+    /** @return list<QuotedDiscount> */
+    private function discounts(QuotedCharge $charge, ?int $stayDiscountCodeId): array
+    {
+        return array_map(
+            static fn (QuotedDiscount $discount): QuotedDiscount => new QuotedDiscount(
+                key: $discount->key,
+                transactionCodeId: $discount->transactionCodeId ?? $stayDiscountCodeId,
+                description: $discount->description,
+                amount: $discount->amount,
+            ),
+            $charge->discounts,
+        );
+    }
+
+    /** @return array<int, int> */
+    private function splitTaxIds(BillableUnit $unit, Folio $folio, QuotedCharge $charge): array
+    {
+        $guestTaxIds = $this->collectedTaxPayer->guestTaxIds($unit, $folio);
+        $chargedTaxIds = array_map(static fn ($tax): int => $tax->taxId, $charge->tax->taxes);
+
+        return array_intersect($chargedTaxIds, $guestTaxIds);
     }
 
     private function lockGuestFolio(BillableUnit $unit): Folio

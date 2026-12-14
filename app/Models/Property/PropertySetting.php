@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Models\Property;
 
 use App\Enums\Property\Locale;
+use App\Enums\Property\MissedArrivalPolicy;
+use App\Enums\Property\OverdueDeparturePolicy;
 use App\Enums\Property\WeekendNights;
 use App\Enums\Registration\RegistrationCardHeader;
 use App\Enums\Registration\RegistrationCardScope;
@@ -25,6 +27,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $check_out_time
  * @property int $arrival_grace_minutes
  * @property bool $auto_assign_rooms
+ * @property string $audit_time
+ * @property bool $auto_audit_enabled
+ * @property MissedArrivalPolicy $missed_arrival_policy
+ * @property OverdueDeparturePolicy $overdue_departure_policy
  * @property string $security_deposit_amount
  * @property bool $auto_clean_on_check_out
  * @property WeekendNights $weekend_nights
@@ -45,6 +51,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'check_out_time',
     'arrival_grace_minutes',
     'auto_assign_rooms',
+    'audit_time',
+    'auto_audit_enabled',
+    'missed_arrival_policy',
+    'overdue_departure_policy',
     'security_deposit_amount',
     'auto_clean_on_check_out',
     'weekend_nights',
@@ -77,6 +87,9 @@ final class PropertySetting extends Model
             'default_locale' => Locale::class,
             'arrival_grace_minutes' => 'integer',
             'auto_assign_rooms' => 'boolean',
+            'auto_audit_enabled' => 'boolean',
+            'missed_arrival_policy' => MissedArrivalPolicy::class,
+            'overdue_departure_policy' => OverdueDeparturePolicy::class,
             'security_deposit_amount' => 'decimal:2',
             'auto_clean_on_check_out' => 'boolean',
             'weekend_nights' => WeekendNights::class,

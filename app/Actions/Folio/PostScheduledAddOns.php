@@ -7,11 +7,16 @@ namespace App\Actions\Folio;
 use App\Enums\Catalogues\TransactionKind;
 use App\Enums\Folio\FolioStatus;
 use App\Models\Catalogues\ChargeItem;
+use App\Models\Catalogues\TransactionCode;
 use App\Models\Folio\Folio;
 use App\Models\Folio\FolioLine;
 use App\Models\Property\Property;
 use App\Models\User;
+use App\Services\Catalogues\TaxCalculationResult;
 use App\Services\Catalogues\TaxCalculator;
+use App\Services\Folio\Contracts\AuditingDate;
+use App\Services\Folio\Contracts\BillableAddOn;
+use App\Services\Folio\Contracts\BillableUnit;
 use App\Services\Folio\Contracts\StayLedgerRepository;
 use App\Services\Folio\FolioRouter;
 use App\Services\Folio\OpenBusinessDate;
@@ -21,7 +26,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Posts scheduled unit add-ons whose service_date matches the property's open business date.
+ * Posts scheduled unit add-ons on the open date or, for individual postings, an explicitly claimed date.
  * Each add-on posts in its own transaction with its unit locked and property-scoped key `addon:{id}`.
  */
 final class PostScheduledAddOns
@@ -55,12 +60,17 @@ final class PostScheduledAddOns
         return $results;
     }
 
-    public function post(?User $actor, Property $property, int $addOnId, ?CarbonImmutable $expectedBusinessDate = null): PostingResult
-    {
+    public function post(
+        ?User $actor,
+        Property $property,
+        int $addOnId,
+        ?CarbonImmutable $expectedBusinessDate = null,
+        ?AuditingDate $audit = null,
+    ): PostingResult {
         $key = 'addon:'.$addOnId;
 
         try {
-            return DB::transaction(fn (): PostingResult => $this->postOne($actor, $property, $addOnId, $key, $expectedBusinessDate));
+            return DB::transaction(fn (): PostingResult => $this->postOne($actor, $property, $addOnId, $key, $expectedBusinessDate, $audit));
         } catch (UniqueConstraintViolationException) {
             return $this->replayExisting($property->id, $key)
                 ?? PostingResult::refused(PostingResult::REFUSAL_UNIT_NOT_POSTABLE);
@@ -73,8 +83,9 @@ final class PostScheduledAddOns
         int $addOnId,
         string $key,
         ?CarbonImmutable $expectedBusinessDate,
+        ?AuditingDate $audit,
     ): PostingResult {
-        $locked = $this->stays->lockAddOnWithUnit($addOnId);
+        $locked = $this->stays->lockAddOnWithUnit($property->id, $addOnId);
 
         if ($locked === null) {
             return PostingResult::refused(PostingResult::REFUSAL_UNIT_NOT_POSTABLE);
@@ -83,8 +94,21 @@ final class PostScheduledAddOns
         $unit = $locked['unit'];
         $addOn = $locked['addOn'];
 
-        if ($unit->unitPropertyId() !== $property->id || ! $unit->unitIsCheckedIn()) {
+        if (! $unit->unitIsCheckedIn()) {
             return PostingResult::refused(PostingResult::REFUSAL_UNIT_NOT_POSTABLE);
+        }
+
+        $businessDate = $this->openBusinessDate->lockForProperty($property->id, $audit);
+
+        if ($businessDate === null || ($expectedBusinessDate !== null && ! $businessDate->isSameDay($expectedBusinessDate))) {
+            return PostingResult::refused(
+                PostingResult::REFUSAL_NO_BUSINESS_DATE,
+                'No open business date is available to post this scheduled add-on.',
+            );
+        }
+
+        if ($audit !== null && ! $addOn->addOnServiceDate()?->lte($businessDate)) {
+            return PostingResult::refused(PostingResult::REFUSAL_SERVICE_DATE_INVALID);
         }
 
         $replayed = $this->replayExisting($property->id, $key);
@@ -97,15 +121,11 @@ final class PostScheduledAddOns
             return PostingResult::refused(PostingResult::REFUSAL_UNIT_NOT_POSTABLE);
         }
 
-        $businessDate = $this->openBusinessDate->lockForProperty($property->id);
+        return $this->quote($actor, $property, $unit, $addOn, $businessDate, $audit);
+    }
 
-        if ($businessDate === null || ($expectedBusinessDate !== null && ! $businessDate->isSameDay($expectedBusinessDate))) {
-            return PostingResult::refused(
-                PostingResult::REFUSAL_NO_BUSINESS_DATE,
-                'No open business date is available to post this scheduled add-on.',
-            );
-        }
-
+    private function quote(?User $actor, Property $property, BillableUnit $unit, BillableAddOn $addOn, CarbonImmutable $businessDate, ?AuditingDate $audit): PostingResult
+    {
         if ($property->settings === null) {
             return PostingResult::refused(
                 PostingResult::REFUSAL_MISSING_PRICING_CONFIG,
@@ -120,7 +140,7 @@ final class PostScheduledAddOns
 
         $code = $item?->transactionCode;
 
-        if ($code === null || $code->kind !== TransactionKind::Charge) {
+        if ($code === null || $code->property_id !== $property->id || $code->kind !== TransactionKind::Charge) {
             return PostingResult::refused(
                 PostingResult::REFUSAL_MISSING_TRANSACTION_CODE,
                 'The add-on charge item is missing a valid charge transaction code.',
@@ -140,10 +160,23 @@ final class PostScheduledAddOns
             return PostingResult::refused((string) $tax->refusalReason);
         }
 
+        return $this->write($actor, $unit, $addOn, $code, $unitAmount, $tax, $businessDate, $audit);
+    }
+
+    private function write(
+        ?User $actor,
+        BillableUnit $unit,
+        BillableAddOn $addOn,
+        TransactionCode $code,
+        Money $unitAmount,
+        TaxCalculationResult $tax,
+        CarbonImmutable $businessDate,
+        ?AuditingDate $audit,
+    ): PostingResult {
         $folio = $this->folioRouter->targetFor($unit, $code);
 
         if ($folio !== null) {
-            $folio = Folio::query()->lockForUpdate()->find($folio->id);
+            $folio = Folio::query()->where('property_id', $unit->unitPropertyId())->lockForUpdate()->find($folio->id);
 
             if ($folio === null || $folio->status !== FolioStatus::Open) {
                 return PostingResult::refused(PostingResult::REFUSAL_FOLIO_NOT_OPEN, 'The target folio is closed. Reopen it before posting.');
@@ -164,10 +197,11 @@ final class PostScheduledAddOns
             quantity: $addOn->addOnQuantity(),
             unitAmount: $unitAmount,
             tax: $tax,
-            key: $key,
+            key: 'addon:'.$addOn->addOnId(),
             postingDate: $businessDate->toDateString(),
             source: $addOn->asModel(),
             serviceDate: $effectiveServiceDate,
+            audit: $audit,
         );
 
         $addOn->markPostedToLine($lines[0]->id);

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Database\Factories\Property;
 
 use App\Enums\Property\Locale;
+use App\Enums\Property\MissedArrivalPolicy;
+use App\Enums\Property\OverdueDeparturePolicy;
 use App\Enums\Property\WeekendNights;
 use App\Models\Property\Property;
 use App\Models\Property\PropertySetting;
@@ -31,6 +33,10 @@ final class PropertySettingFactory extends Factory
             'check_out_time' => '11:00:00',
             'arrival_grace_minutes' => 0,
             'auto_assign_rooms' => true,
+            'audit_time' => '02:00:00',
+            'auto_audit_enabled' => false,
+            'missed_arrival_policy' => MissedArrivalPolicy::KeepAsLateArrival,
+            'overdue_departure_policy' => OverdueDeparturePolicy::Block,
             'weekend_nights' => WeekendNights::FriSat,
             'allow_support_access' => true,
         ];

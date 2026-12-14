@@ -21,9 +21,9 @@ use Carbon\CarbonImmutable;
 
 final class ReservationStayLedgerRepository implements StayLedgerRepository
 {
-    public function lockUnit(int $unitId): BillableUnit
+    public function lockUnit(int $propertyId, int $unitId): ?BillableUnit
     {
-        return ReservationUnit::query()->lockForUpdate()->findOrFail($unitId);
+        return ReservationUnit::query()->where('property_id', $propertyId)->lockForUpdate()->find($unitId);
     }
 
     public function findUnitForReservation(int $reservationId, int $unitId): ?BillableUnit
@@ -192,21 +192,19 @@ final class ReservationStayLedgerRepository implements StayLedgerRepository
     /**
      * @return array{unit: BillableUnit, addOn: BillableAddOn}|null
      */
-    public function lockAddOnWithUnit(int $addOnId): ?array
+    public function lockAddOnWithUnit(int $propertyId, int $addOnId): ?array
     {
-        $unitId = UnitAddOn::query()->whereKey($addOnId)->value('reservation_unit_id');
-
-        if ($unitId === null) {
-            return null;
-        }
-
-        $unit = ReservationUnit::query()->lockForUpdate()->find((int) $unitId);
+        $unit = ReservationUnit::query()
+            ->where('property_id', $propertyId)
+            ->whereHas('addOns', static fn ($query) => $query->whereKey($addOnId))
+            ->lockForUpdate()
+            ->first();
 
         if (! $unit instanceof ReservationUnit) {
             return null;
         }
 
-        $addOn = UnitAddOn::query()->with(['chargeItem.transactionCode', 'ageGroup'])->find($addOnId);
+        $addOn = $unit->addOns()->with(['chargeItem.transactionCode', 'ageGroup'])->lockForUpdate()->find($addOnId);
 
         if (! $addOn instanceof UnitAddOn) {
             return null;

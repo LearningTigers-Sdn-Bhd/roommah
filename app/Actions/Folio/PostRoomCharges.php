@@ -12,10 +12,13 @@ use App\Models\Folio\Folio;
 use App\Models\Folio\FolioLine;
 use App\Models\User;
 use App\Services\BusinessDates\FirstBusinessDate;
+use App\Services\Folio\Contracts\AuditingDate;
+use App\Services\Folio\Contracts\BillableNight;
 use App\Services\Folio\Contracts\BillableUnit;
 use App\Services\Folio\Contracts\StayLedgerRepository;
 use App\Services\Folio\FolioRouter;
 use App\Services\Folio\NightChargeQuote;
+use App\Services\Folio\NightQuote;
 use App\Services\Folio\OpenBusinessDate;
 use App\Services\Folio\QuotedDiscount;
 use Carbon\CarbonImmutable;
@@ -23,7 +26,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Posts one unit night's room charge, discounts, and taxes onto the property's open business date.
+ * Posts one unit night's room charge, discounts, and taxes on the open or explicitly claimed date.
  * Idempotent per property via `night:{unit_night_id}`. Refuses closed/future/pre-go-live dates,
  * ineligible stay states, closed target folios, and missing pricing or transaction code configuration.
  */
@@ -38,10 +41,10 @@ final class PostRoomCharges
         private StayLedgerRepository $stays,
     ) {}
 
-    public function __invoke(?User $actor, BillableUnit $unit, CarbonImmutable $date): PostingResult
+    public function __invoke(?User $actor, BillableUnit $unit, CarbonImmutable $date, ?AuditingDate $audit = null): PostingResult
     {
         try {
-            return DB::transaction(fn (): PostingResult => $this->post($actor, $unit, $date));
+            return DB::transaction(fn (): PostingResult => $this->post($actor, $unit, $date, $audit));
         } catch (ActionRefused $refused) {
             return PostingResult::refused($refused->errorCode, $refused->getMessage());
         } catch (UniqueConstraintViolationException) {
@@ -59,13 +62,16 @@ final class PostRoomCharges
         }
     }
 
-    private function post(?User $actor, BillableUnit $unit, CarbonImmutable $date): PostingResult
+    private function post(?User $actor, BillableUnit $unit, CarbonImmutable $date, ?AuditingDate $audit): PostingResult
     {
-        $locked = $this->stays->lockUnit($unit->unitId());
-        $propertyId = $locked->unitPropertyId();
-        $property = $locked->unitProperty();
+        $propertyId = $unit->unitPropertyId();
+        $locked = $this->stays->lockUnit($propertyId, $unit->unitId());
 
-        $businessDate = $this->openBusinessDate->lockForProperty($propertyId);
+        if ($locked === null) {
+            return PostingResult::refused(PostingResult::REFUSAL_UNIT_NOT_POSTABLE);
+        }
+
+        $businessDate = $this->openBusinessDate->lockForProperty($propertyId, $audit);
 
         if ($businessDate === null || $date->startOfDay()->gt($businessDate)) {
             return PostingResult::refused(
@@ -74,7 +80,7 @@ final class PostRoomCharges
             );
         }
 
-        $goLive = $this->firstBusinessDate->date($property);
+        $goLive = $this->firstBusinessDate->date($locked->unitProperty());
 
         if ($goLive !== null && $date->startOfDay()->lt($goLive)) {
             return PostingResult::refused(
@@ -98,11 +104,15 @@ final class PostRoomCharges
             return PostingResult::refused(PostingResult::REFUSAL_NIGHT_NOT_FOUND, 'No scheduled night exists for this stay on that date.');
         }
 
-        $replayed = $this->replayExisting($propertyId, 'night:'.$night->nightId());
+        return $this->replayExisting($propertyId, 'night:'.$night->nightId())
+            ?? $this->quoteNight($actor, $locked, $night, $businessDate, $audit);
+    }
 
-        if ($replayed !== null) {
-            return $replayed;
-        }
+    private function quoteNight(?User $actor, BillableUnit $locked, BillableNight $night, CarbonImmutable $businessDate, ?AuditingDate $audit): PostingResult
+    {
+        $property = $locked->unitProperty();
+        $propertyId = $locked->unitPropertyId();
+        $date = $night->nightDate();
 
         if ($property->settings === null) {
             return PostingResult::refused(
@@ -139,6 +149,12 @@ final class PostRoomCharges
             return PostingResult::refused((string) $quote->taxRefusal());
         }
 
+        return $this->postQuote($actor, $locked, $night, $quote, $businessDate, $audit);
+    }
+
+    private function postQuote(?User $actor, BillableUnit $locked, BillableNight $night, NightQuote $quote, CarbonImmutable $businessDate, ?AuditingDate $audit): PostingResult
+    {
+        $propertyId = $locked->unitPropertyId();
         $stayDiscountCode = $this->systemCode($propertyId, SystemTransactionCode::Discount);
         $needsStayDiscountCode = collect($quote->charges)
             ->flatMap(static fn ($charge): array => $charge->discounts)
@@ -157,7 +173,7 @@ final class PostRoomCharges
             $folio = $this->folioRouter->targetFor($locked, $charge->code, $charge->follows);
 
             if ($folio !== null) {
-                $folio = Folio::query()->lockForUpdate()->find($folio->id);
+                $folio = Folio::query()->where('property_id', $propertyId)->lockForUpdate()->find($folio->id);
 
                 if ($folio === null || $folio->status !== FolioStatus::Open) {
                     return PostingResult::refused(PostingResult::REFUSAL_FOLIO_NOT_OPEN, 'The target folio is closed. Reopen it before posting.');
@@ -167,7 +183,8 @@ final class PostRoomCharges
             $targets[$charge->key] = $folio;
         }
 
-        $description = $earlierNight
+        $date = $night->nightDate();
+        $description = $date->lt($businessDate)
             ? (string) __(':description · night of :date', ['description' => $quote->charges[0]->description, 'date' => $date->translatedFormat('j M')])
             : null;
 
@@ -180,6 +197,7 @@ final class PostRoomCharges
             $businessDate->toDateString(),
             $stayDiscountCode?->id,
             $description,
+            $audit,
         );
 
         return PostingResult::posted($lines);

@@ -60,6 +60,9 @@ enum PermissionEnum: string
     case GuestRequestsView = 'guest-requests.view';
     case GuestRequestsManage = 'guest-requests.manage';
     case GuestRequestsResolve = 'guest-requests.resolve';
+    case NightAuditRun = 'night-audit.run';
+    case NightAuditForce = 'night-audit.force';
+    case NightAuditReceiveReport = 'night-audit.receive-report';
     case ReportsView = 'reports.view';
 
     public function label(): string
@@ -116,6 +119,9 @@ enum PermissionEnum: string
             self::GuestRequestsView => __('View guest requests and resolution metrics'),
             self::GuestRequestsManage => __('Create, assign, cancel, and reopen guest requests'),
             self::GuestRequestsResolve => __('Start and resolve guest requests'),
+            self::NightAuditRun => __('Run night audit and resolve audit exceptions'),
+            self::NightAuditForce => __('Force night audit past readiness blockers'),
+            self::NightAuditReceiveReport => __('Receive night audit reports'),
             self::ReportsView => __('View performance metrics and reports'),
         };
     }
@@ -174,6 +180,7 @@ enum PermissionEnum: string
             self::GuestRequestsView,
             self::GuestRequestsManage,
             self::GuestRequestsResolve => __('Guest requests'),
+            self::NightAuditRun, self::NightAuditForce, self::NightAuditReceiveReport => __('Night audit'),
             self::ReportsView => __('Reports'),
         };
     }

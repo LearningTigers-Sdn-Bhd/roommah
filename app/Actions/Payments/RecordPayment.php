@@ -82,9 +82,9 @@ final class RecordPayment
         $target = null;
 
         if ($unit !== null) {
-            $lockedUnit = $this->stays->lockUnit($unit->unitId());
+            $lockedUnit = $this->stays->lockUnit($propertyId, $unit->unitId());
 
-            if ($lockedUnit->unitPropertyId() !== $propertyId || $lockedUnit->unitReservationId() !== $reservation->reservationId()) {
+            if ($lockedUnit === null || $lockedUnit->unitReservationId() !== $reservation->reservationId()) {
                 return PaymentResult::refused(PaymentResult::REFUSAL_PAYMENT_NOT_FOUND);
             }
         }

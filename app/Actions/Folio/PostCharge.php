@@ -66,10 +66,10 @@ final class PostCharge
 
     private function post(?User $actor, BillableUnit $unit, NewChargeData $data, string $key): PostingResult
     {
-        $locked = $this->stays->lockUnit($unit->unitId());
-        $propertyId = $locked->unitPropertyId();
+        $propertyId = $unit->unitPropertyId();
+        $locked = $this->stays->lockUnit($propertyId, $unit->unitId());
 
-        if ($propertyId !== $unit->unitPropertyId()) {
+        if ($locked === null) {
             return PostingResult::refused(PostingResult::REFUSAL_UNIT_NOT_POSTABLE);
         }
 

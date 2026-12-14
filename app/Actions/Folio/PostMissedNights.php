@@ -8,6 +8,7 @@ use App\Exceptions\ActionRefused;
 use App\Models\Folio\FolioLine;
 use App\Models\User;
 use App\Services\BusinessDates\FirstBusinessDate;
+use App\Services\Folio\Contracts\AuditingDate;
 use App\Services\Folio\Contracts\BillableUnit;
 use App\Services\Folio\Contracts\StayLedgerRepository;
 use App\Services\Folio\OpenBusinessDate;
@@ -28,15 +29,20 @@ final class PostMissedNights
         private StayLedgerRepository $stays,
     ) {}
 
-    public function __invoke(?User $actor, BillableUnit $unit): PostingResult
+    public function __invoke(?User $actor, BillableUnit $unit, ?AuditingDate $audit = null): PostingResult
     {
         try {
-            return DB::transaction(function () use ($actor, $unit): PostingResult {
-                $locked = $this->stays->lockUnit($unit->unitId());
-                $propertyId = $locked->unitPropertyId();
+            return DB::transaction(function () use ($actor, $unit, $audit): PostingResult {
+                $propertyId = $unit->unitPropertyId();
+                $locked = $this->stays->lockUnit($propertyId, $unit->unitId());
+
+                if ($locked === null) {
+                    return PostingResult::refused(PostingResult::REFUSAL_UNIT_NOT_POSTABLE);
+                }
+
                 $property = $locked->unitProperty();
 
-                $businessDate = $this->openBusinessDate->lockForProperty($propertyId);
+                $businessDate = $this->openBusinessDate->lockForProperty($propertyId, $audit);
                 $goLive = $this->firstBusinessDate->date($property);
 
                 if ($businessDate === null || $goLive === null) {
@@ -49,23 +55,15 @@ final class PostMissedNights
                 $lines = [];
 
                 foreach ($this->missedNightDates($propertyId, $locked->unitId(), $goLive, $businessDate) as $date) {
-                    $result = ($this->postRoomCharges)($actor, $locked, CarbonImmutable::parse($date));
+                    $result = ($this->postRoomCharges)($actor, $locked, CarbonImmutable::parse($date), $audit);
 
-                    if ($result->isRefused()) {
-                        throw ActionRefused::because($result->message ?? 'Missed night refused.', (string) $result->refusal);
-                    }
-
-                    array_push($lines, ...$result->lines);
+                    $this->append($lines, $result, 'Missed night refused.');
                 }
 
                 foreach ($this->stays->unpostedAddOnIdsInRange($locked->unitId(), $goLive, $businessDate) as $addOnId) {
-                    $result = $this->postScheduledAddOns->post($actor, $property, $addOnId, $businessDate);
+                    $result = $this->postScheduledAddOns->post($actor, $property, $addOnId, $businessDate, $audit);
 
-                    if ($result->isRefused()) {
-                        throw ActionRefused::because($result->message ?? 'Missed add-on refused.', (string) $result->refusal);
-                    }
-
-                    array_push($lines, ...$result->lines);
+                    $this->append($lines, $result, 'Missed add-on refused.');
                 }
 
                 return PostingResult::posted($lines);
@@ -73,6 +71,16 @@ final class PostMissedNights
         } catch (ActionRefused $refused) {
             return PostingResult::refused($refused->errorCode, $refused->getMessage());
         }
+    }
+
+    /** @param list<FolioLine> $lines */
+    private function append(array &$lines, PostingResult $result, string $message): void
+    {
+        if ($result->isRefused()) {
+            throw ActionRefused::because($result->message ?? $message, (string) $result->refusal);
+        }
+
+        array_push($lines, ...$result->lines);
     }
 
     /**

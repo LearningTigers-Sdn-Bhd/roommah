@@ -83,6 +83,9 @@ enum DefaultRoleEnum: string
                 PermissionEnum::GuestRequestsView,
                 PermissionEnum::GuestRequestsManage,
                 PermissionEnum::GuestRequestsResolve,
+                PermissionEnum::NightAuditRun,
+                PermissionEnum::NightAuditForce,
+                PermissionEnum::NightAuditReceiveReport,
                 PermissionEnum::ReportsView,
             ],
             self::FrontDesk => [

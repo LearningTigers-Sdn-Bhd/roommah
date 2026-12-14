@@ -11,7 +11,7 @@ use Carbon\CarbonImmutable;
  */
 interface StayLedgerRepository
 {
-    public function lockUnit(int $unitId): BillableUnit;
+    public function lockUnit(int $propertyId, int $unitId): ?BillableUnit;
 
     public function findUnitForReservation(int $reservationId, int $unitId): ?BillableUnit;
 
@@ -54,7 +54,7 @@ interface StayLedgerRepository
      *
      * @return array{unit: BillableUnit, addOn: BillableAddOn}|null
      */
-    public function lockAddOnWithUnit(int $addOnId): ?array;
+    public function lockAddOnWithUnit(int $propertyId, int $addOnId): ?array;
 
     /**
      * @return array{amount: string, starts_at: string, ends_at: string, date: string}|null

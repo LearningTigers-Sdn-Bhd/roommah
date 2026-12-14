@@ -6,6 +6,7 @@ namespace App\Services\Folio;
 
 use App\Enums\BusinessDates\BusinessDateStatus;
 use App\Models\BusinessDates\BusinessDate;
+use App\Services\Folio\Contracts\AuditingDate;
 use Carbon\CarbonImmutable;
 
 /**
@@ -14,8 +15,12 @@ use Carbon\CarbonImmutable;
  */
 final class OpenBusinessDate
 {
-    public function lockForProperty(int $propertyId): ?CarbonImmutable
+    public function lockForProperty(int $propertyId, ?AuditingDate $audit = null): ?CarbonImmutable
     {
+        if ($audit !== null) {
+            return $audit->lockForProperty($propertyId);
+        }
+
         $businessDate = BusinessDate::query()
             ->where('property_id', $propertyId)
             ->where('status', BusinessDateStatus::Open->value)

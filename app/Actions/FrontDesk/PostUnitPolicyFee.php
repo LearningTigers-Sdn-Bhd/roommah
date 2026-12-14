@@ -16,9 +16,12 @@ use App\Models\Folio\FolioLine;
 use App\Models\Reservations\ReservationUnit;
 use App\Models\User;
 use App\Services\Catalogues\TaxCalculator;
+use App\Services\Folio\Contracts\AuditingDate;
 use App\Services\Folio\FolioRouter;
+use App\Services\Folio\OpenBusinessDate;
 use App\Services\Reservations\UnitNationality;
 use Brick\Money\Money;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Posts a policy fee (cancellation, no-show, early departure, late check-out) and its tax children.
@@ -32,6 +35,7 @@ final class PostUnitPolicyFee
         private PostFolioCharge $postFolioCharge,
         private TaxCalculator $taxCalculator,
         private UnitNationality $unitNationality,
+        private OpenBusinessDate $dates,
     ) {}
 
     public function __invoke(
@@ -42,13 +46,33 @@ final class PostUnitPolicyFee
         string $description,
         string $keyPrefix,
         string $postingDate,
+        ?AuditingDate $audit = null,
+    ): PostingResult {
+        return DB::transaction(function () use ($actor, $unit, $policy, $fee, $description, $keyPrefix, $postingDate, $audit): PostingResult {
+            if ($policy->property_id !== $unit->property_id) {
+                return PostingResult::refused(PostingResult::REFUSAL_MISSING_TRANSACTION_CODE);
+            }
+
+            if ($this->dates->lockForProperty($unit->property_id, $audit)?->toDateString() !== $postingDate) {
+                return PostingResult::refused(PostingResult::REFUSAL_NO_BUSINESS_DATE);
+            }
+
+            return $this->post($actor, $unit, $policy, $fee, $description, $keyPrefix, $postingDate, $audit);
+        });
+    }
+
+    private function post(
+        ?User $actor,
+        ReservationUnit $unit,
+        RoomRevenuePolicy $policy,
+        Money $fee,
+        string $description,
+        string $keyPrefix,
+        string $postingDate,
+        ?AuditingDate $audit,
     ): PostingResult {
         $property = $unit->property()->with('settings')->firstOrFail();
-        $code = TransactionCode::query()
-            ->where('property_id', $property->id)
-            ->where('system_key', $policy->code->value)
-            ->where('active', true)
-            ->first();
+        $code = $this->feeCode($policy);
 
         if ($code === null || $code->kind !== TransactionKind::Charge) {
             return PostingResult::refused(PostingResult::REFUSAL_MISSING_TRANSACTION_CODE);
@@ -71,12 +95,6 @@ final class PostUnitPolicyFee
         }
 
         $folio ??= ($this->createFolio)($unit->reservation, $unit);
-        $count = FolioLine::query()
-            ->where('property_id', $property->id)
-            ->where('idempotency_key', 'like', $keyPrefix.':'.$unit->id.':%')
-            ->whereNull('parent_line_id')
-            ->count();
-        $key = $keyPrefix.':'.$unit->id.':'.($count + 1);
 
         return PostingResult::posted(($this->postFolioCharge)(
             $actor,
@@ -86,9 +104,30 @@ final class PostUnitPolicyFee
             1,
             $fee,
             $tax,
-            $key,
+            $this->nextKey($unit, $keyPrefix),
             $postingDate,
             $unit,
+            audit: $audit,
         ));
+    }
+
+    private function feeCode(RoomRevenuePolicy $policy): ?TransactionCode
+    {
+        return TransactionCode::query()
+            ->where('property_id', $policy->property_id)
+            ->where('system_key', $policy->code->value)
+            ->where('active', true)
+            ->first();
+    }
+
+    private function nextKey(ReservationUnit $unit, string $keyPrefix): string
+    {
+        $count = FolioLine::query()
+            ->where('property_id', $unit->property_id)
+            ->where('idempotency_key', 'like', $keyPrefix.':'.$unit->id.':%')
+            ->whereNull('parent_line_id')
+            ->count();
+
+        return $keyPrefix.':'.$unit->id.':'.($count + 1);
     }
 }

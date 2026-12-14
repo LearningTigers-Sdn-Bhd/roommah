@@ -25,6 +25,9 @@ use App\Models\Guests\Guest;
 use App\Models\Guests\GuestIdentityDocument;
 use App\Models\Guests\GuestNote;
 use App\Models\Guests\Tag;
+use App\Models\NightAudit\NightAudit;
+use App\Models\NightAudit\NightAuditException;
+use App\Models\NightAudit\NightAuditStep;
 use App\Models\Payments\Payment;
 use App\Models\Platform\Amenity;
 use App\Models\Platform\AmenityCategory;
@@ -98,6 +101,69 @@ use Psr\EventDispatcher\EventDispatcherInterface;
 
 final class AppServiceProvider extends ServiceProvider
 {
+    private const array MORPH_MAP = [
+        'user' => User::class,
+        'amenity' => Amenity::class,
+        'amenity_category' => AmenityCategory::class,
+        'platform_setting' => PlatformSetting::class,
+        'property' => Property::class,
+        'property_group' => PropertyGroup::class,
+        'property_setting' => PropertySetting::class,
+        'property_age_group' => PropertyAgeGroup::class,
+        'property_licence' => PropertyLicence::class,
+        'property_membership' => PropertyMembership::class,
+        'role' => Role::class,
+        'staff_invitation' => StaffInvitation::class,
+        'business_date' => BusinessDate::class,
+        'document_sequence' => DocumentSequence::class,
+        'charge_item' => ChargeItem::class,
+        'discount' => Discount::class,
+        'payment_method' => PaymentMethod::class,
+        'property_bank_account' => PropertyBankAccount::class,
+        'room_revenue_policy' => RoomRevenuePolicy::class,
+        'bed' => Bed::class,
+        'rate' => Rate::class,
+        'rate_hour_price' => RateHourPrice::class,
+        'rate_occupancy_price' => RateOccupancyPrice::class,
+        'rate_plan' => RatePlan::class,
+        'rate_plan_arrival_weekday' => RatePlanArrivalWeekday::class,
+        'rate_plan_child_price' => RatePlanChildPrice::class,
+        'rate_plan_stay_discount' => RatePlanStayDiscount::class,
+        'room' => Room::class,
+        'room_block' => RoomBlock::class,
+        'room_group' => RoomGroup::class,
+        'room_type' => RoomType::class,
+        'room_revenue_policy_step' => RoomRevenuePolicyStep::class,
+        'tax' => Tax::class,
+        'transaction_code' => TransactionCode::class,
+        'transaction_code_version' => TransactionCodeVersion::class,
+        'guest' => Guest::class,
+        'guest_identity_document' => GuestIdentityDocument::class,
+        'guest_note' => GuestNote::class,
+        'tag' => Tag::class,
+        'company' => Company::class,
+        'booking_source' => BookingSource::class,
+        'market_segment' => MarketSegment::class,
+        'reservation' => Reservation::class,
+        'reservation_remark' => ReservationRemark::class,
+        'reservation_view' => ReservationView::class,
+        'reservation_unit' => ReservationUnit::class,
+        'reservation_unit_child' => ReservationUnitChild::class,
+        'unit_night' => UnitNight::class,
+        'unit_guest' => UnitGuest::class,
+        'unit_add_on' => UnitAddOn::class,
+        'unit_day_use' => UnitDayUse::class,
+        'reservation_unit_tax_waiver' => ReservationUnitTaxWaiver::class,
+        'folio' => Folio::class,
+        'folio_line' => FolioLine::class,
+        'folio_manual_batch' => FolioManualBatch::class,
+        'folio_routing_rule' => FolioRoutingRule::class,
+        'payment' => Payment::class,
+        'night_audit' => NightAudit::class,
+        'night_audit_step' => NightAuditStep::class,
+        'night_audit_exception' => NightAuditException::class,
+    ];
+
     public function register(): void
     {
         $this->app->bind(DatabaseChannel::class, PropertyDatabaseChannel::class);
@@ -207,79 +273,12 @@ final class AppServiceProvider extends ServiceProvider
         );
     }
 
-    /**
-     * Configure default behaviors for production-ready applications.
-     */
     private function configureDefaults(): void
     {
         Date::use(CarbonImmutable::class);
         Markdown::withSecuredEncoding();
-
-        // Lazy loading, silently discarded attributes and missing attributes are
-        // bugs here, but production must still serve the request.
         Model::shouldBeStrict(! app()->isProduction());
-
-        // Class names never reach the database. Modules add their alias with
-        // their first polymorphic relation.
-        Relation::enforceMorphMap([
-            'user' => User::class,
-            'amenity' => Amenity::class,
-            'amenity_category' => AmenityCategory::class,
-            'platform_setting' => PlatformSetting::class,
-            'property' => Property::class,
-            'property_group' => PropertyGroup::class,
-            'property_setting' => PropertySetting::class,
-            'property_age_group' => PropertyAgeGroup::class,
-            'property_licence' => PropertyLicence::class,
-            'property_membership' => PropertyMembership::class,
-            'role' => Role::class,
-            'staff_invitation' => StaffInvitation::class,
-            'business_date' => BusinessDate::class,
-            'document_sequence' => DocumentSequence::class,
-            'charge_item' => ChargeItem::class,
-            'discount' => Discount::class,
-            'payment_method' => PaymentMethod::class,
-            'property_bank_account' => PropertyBankAccount::class,
-            'room_revenue_policy' => RoomRevenuePolicy::class,
-            'bed' => Bed::class,
-            'rate' => Rate::class,
-            'rate_hour_price' => RateHourPrice::class,
-            'rate_occupancy_price' => RateOccupancyPrice::class,
-            'rate_plan' => RatePlan::class,
-            'rate_plan_arrival_weekday' => RatePlanArrivalWeekday::class,
-            'rate_plan_child_price' => RatePlanChildPrice::class,
-            'rate_plan_stay_discount' => RatePlanStayDiscount::class,
-            'room' => Room::class,
-            'room_block' => RoomBlock::class,
-            'room_group' => RoomGroup::class,
-            'room_type' => RoomType::class,
-            'room_revenue_policy_step' => RoomRevenuePolicyStep::class,
-            'tax' => Tax::class,
-            'transaction_code' => TransactionCode::class,
-            'transaction_code_version' => TransactionCodeVersion::class,
-            'guest' => Guest::class,
-            'guest_identity_document' => GuestIdentityDocument::class,
-            'guest_note' => GuestNote::class,
-            'tag' => Tag::class,
-            'company' => Company::class,
-            'booking_source' => BookingSource::class,
-            'market_segment' => MarketSegment::class,
-            'reservation' => Reservation::class,
-            'reservation_remark' => ReservationRemark::class,
-            'reservation_view' => ReservationView::class,
-            'reservation_unit' => ReservationUnit::class,
-            'reservation_unit_child' => ReservationUnitChild::class,
-            'unit_night' => UnitNight::class,
-            'unit_guest' => UnitGuest::class,
-            'unit_add_on' => UnitAddOn::class,
-            'unit_day_use' => UnitDayUse::class,
-            'reservation_unit_tax_waiver' => ReservationUnitTaxWaiver::class,
-            'folio' => Folio::class,
-            'folio_line' => FolioLine::class,
-            'folio_manual_batch' => FolioManualBatch::class,
-            'folio_routing_rule' => FolioRoutingRule::class,
-            'payment' => Payment::class,
-        ]);
+        Relation::enforceMorphMap(self::MORPH_MAP);
 
         DB::prohibitDestructiveCommands(
             app()->isProduction(),
