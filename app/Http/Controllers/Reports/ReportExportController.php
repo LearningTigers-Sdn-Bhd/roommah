@@ -9,6 +9,7 @@ use App\Actions\Reports\LogReportExport;
 use App\Data\Reports\ReportFilters;
 use App\Data\Reports\ReportLayoutData;
 use App\Data\Reports\ReportRow;
+use App\Data\Reports\ReportTotals;
 use App\Enums\Reports\ReportKey;
 use App\Enums\Reports\SpreadsheetFormat;
 use App\Http\Controllers\Controller;
@@ -24,6 +25,8 @@ use App\Services\Reports\ReportPdf;
 use App\Services\Reports\ReportRegistry;
 use App\Services\Reports\ReportSpreadsheet;
 use App\Services\Reports\ShowsIdentityNumbers;
+use App\Services\Reports\SpreadsheetRows;
+use App\Services\Reports\StreamingReport;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -65,27 +68,33 @@ final class ReportExportController extends Controller
     public function spreadsheet(ExportReportRequest $request, Property $property, string $report, ReportSpreadsheet $spreadsheet): BinaryFileResponse|StreamedResponse
     {
         $format = $request->spreadsheetFormat();
-        [$definition, $filters, $layout, $rows] = $this->prepare($request, $property, $report);
+        [$definition, $filters, $layout, $rows] = $this->prepare($request, $property, $report, spreadsheet: true);
         $this->log($request, $property, $definition, $filters, $rows, $format);
 
         return $spreadsheet->download(
             layout: $layout,
             rows: $rows,
             format: $format,
-            totals: $definition instanceof HasTotals ? $definition->totals($rows) : null,
+            totals: $this->totals($definition, $rows),
             currency: (string) ($property->loadMissing('settings')->settings->currency ?? ''),
             filename: $definition->key()->value.'-'.$filters->from.($filters->to === $filters->from ? '' : '-'.$filters->to).'.'.$format->value,
         );
     }
 
     /**
-     * @return array{0: ReportDefinition, 1: ReportFilters, 2: ReportLayoutData, 3: list<ReportRow>}
+     * @return ($spreadsheet is true ? array{ReportDefinition, ReportFilters, ReportLayoutData, list<ReportRow>|SpreadsheetRows} : array{ReportDefinition, ReportFilters, ReportLayoutData, list<ReportRow>})
      */
-    private function prepare(ExportReportRequest $request, Property $property, string $report): array
+    private function prepare(ExportReportRequest $request, Property $property, string $report, bool $spreadsheet = false): array
     {
         $definition = $this->registry->definition(ReportKey::from($report));
         $filters = $request->filters();
         $layout = $this->layoutResolver->resolve($property, $definition);
+
+        if ($spreadsheet && $definition instanceof StreamingReport) {
+            $sort = ReportPage::resolveSort($request->sortKey(), $definition->defaultSort(), $layout->visibleKeys());
+
+            return [$definition, $filters, $layout, new SpreadsheetRows($definition->streamRows($property, $filters, $request->rowKeys()), $sort)];
+        }
 
         return [
             $definition,
@@ -101,15 +110,23 @@ final class ReportExportController extends Controller
         ];
     }
 
-    /**
-     * @param  list<ReportRow>  $rows
-     */
-    private function log(ExportReportRequest $request, Property $property, ReportDefinition $definition, ReportFilters $filters, array $rows, ?SpreadsheetFormat $format): void
+    /** @param list<ReportRow>|SpreadsheetRows $rows */
+    private function totals(ReportDefinition $definition, array|SpreadsheetRows $rows): ?ReportTotals
+    {
+        if ($definition instanceof StreamingReport) {
+            return $definition->totals($rows);
+        }
+
+        return $definition instanceof HasTotals && is_array($rows) ? $definition->totals($rows) : null;
+    }
+
+    /** @param list<ReportRow>|SpreadsheetRows $rows */
+    private function log(ExportReportRequest $request, Property $property, ReportDefinition $definition, ReportFilters $filters, array|SpreadsheetRows $rows, ?SpreadsheetFormat $format): void
     {
         /** @var User $user */
         $user = $request->user();
         $identity = $definition instanceof ShowsIdentityNumbers
-            && $definition->exportHasIdentityNumbers($property, $definition->key(), $filters, $rows);
+            && $definition->exportHasIdentityNumbers($property, $definition->key(), $filters, is_array($rows) ? $rows : iterator_to_array($rows, false));
 
         ($this->logExport)($user, $property, $definition->key(), $filters, count($rows), $format, $identity);
 

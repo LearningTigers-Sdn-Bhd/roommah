@@ -136,11 +136,20 @@ final class RevenueReport extends AbstractReport implements HasTotals
                 'description' => (string) ($code->name ?? ''),
                 'lines' => $bucket['lines'],
                 'quantity' => $bucket['quantity'],
-                'amount' => (float) $amount,
+                'amount' => $amount,
             ]);
         }
 
         return $rows;
+    }
+
+    /**
+     * @param  list<ReportRow>  $rows
+     * @return array<string, mixed>
+     */
+    public function chart(Property $property, ReportFilters $filters, array $rows): array
+    {
+        return (new RevenueChart)->make($rows);
     }
 
     /**

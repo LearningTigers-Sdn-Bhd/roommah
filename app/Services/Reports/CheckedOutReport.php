@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Builder;
  * departure date to the day the guest left, so the departure date is the check-out day. Default sort: balance, highest
  * first, so unpaid stays come to the top.
  */
-final class CheckedOutReport extends AbstractReport implements HasTotals
+final class CheckedOutReport extends StreamingReport
 {
     public function __construct(
         private UnitReportRows $unitRows,
@@ -98,9 +98,9 @@ final class CheckedOutReport extends AbstractReport implements HasTotals
 
     /**
      * @param  list<int|string>|null  $rowKeys
-     * @return list<ReportRow>
+     * @return iterable<ReportRow>
      */
-    public function rows(Property $property, ReportFilters $filters, ?array $rowKeys = null): array
+    public function streamRows(Property $property, ReportFilters $filters, ?array $rowKeys = null): iterable
     {
         $timeZone = (string) ($property->loadMissing('settings')->settings->time_zone ?? config('app.timezone'));
 
@@ -115,9 +115,9 @@ final class CheckedOutReport extends AbstractReport implements HasTotals
     }
 
     /**
-     * @param  list<ReportRow>  $rows
+     * @param  iterable<ReportRow>  $rows
      */
-    public function totals(array $rows): ReportTotals
+    public function totals(iterable $rows): ReportTotals
     {
         $figures = $this->unitRows->totalFigures($rows);
 

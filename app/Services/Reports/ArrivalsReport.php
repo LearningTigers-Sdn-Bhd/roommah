@@ -21,7 +21,7 @@ use App\Services\Reservations\UnitRules;
  * Balance are the figures of the whole reservation, so a booking of three units shows them on three rows and the total
  * row counts each reservation once.
  */
-final class ArrivalsReport extends AbstractReport implements HasTotals
+final class ArrivalsReport extends StreamingReport
 {
     public function __construct(
         private UnitReportRows $unitRows,
@@ -98,9 +98,9 @@ final class ArrivalsReport extends AbstractReport implements HasTotals
 
     /**
      * @param  list<int|string>|null  $rowKeys
-     * @return list<ReportRow>
+     * @return iterable<ReportRow>
      */
-    public function rows(Property $property, ReportFilters $filters, ?array $rowKeys = null): array
+    public function streamRows(Property $property, ReportFilters $filters, ?array $rowKeys = null): iterable
     {
         $timeZone = (string) ($property->loadMissing('settings')->settings->time_zone ?? config('app.timezone'));
 
@@ -116,9 +116,9 @@ final class ArrivalsReport extends AbstractReport implements HasTotals
     }
 
     /**
-     * @param  list<ReportRow>  $rows
+     * @param  iterable<ReportRow>  $rows
      */
-    public function totals(array $rows): ReportTotals
+    public function totals(iterable $rows): ReportTotals
     {
         $figures = $this->unitRows->totalFigures($rows);
 

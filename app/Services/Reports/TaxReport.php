@@ -145,8 +145,8 @@ final class TaxReport extends AbstractReport implements HasTotals
                 'tax' => (string) ($tax->name ?? $codes->get($bucket['code_id'])->name ?? ''),
                 'registration' => (string) ($tax->registration_number ?? ''),
                 'lines' => $bucket['lines'],
-                'base' => $base === null ? '' : (float) $base,
-                'amount' => (float) $amount,
+                'base' => $base === null ? '' : $base,
+                'amount' => $amount,
             ]);
         }
 

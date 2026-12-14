@@ -24,7 +24,7 @@ use Illuminate\Database\Eloquent\Builder;
  * code. Amounts are signed as in the ledger: payments and reversals are negative. Guest or payer follows the Folio
  * ledger: the payer company, else the payer guest, else the booker.
  */
-final class FolioLedgerReport extends AbstractReport implements HasTotals
+final class FolioLedgerReport extends StreamingReport
 {
     public function key(): ReportKey
     {
@@ -77,15 +77,15 @@ final class FolioLedgerReport extends AbstractReport implements HasTotals
 
     /**
      * @param  list<int|string>|null  $rowKeys
-     * @return list<ReportRow>
+     * @return iterable<ReportRow>
      */
-    public function rows(Property $property, ReportFilters $filters, ?array $rowKeys = null): array
+    public function streamRows(Property $property, ReportFilters $filters, ?array $rowKeys = null): iterable
     {
-        return array_values($this->query($property, $filters)
+        return $this->query($property, $filters)
             ->when($rowKeys !== null, static fn (Builder $query) => $query->whereIn('folio_lines.id', $rowKeys))
             ->orderBy('folio_lines.posting_date')
             ->orderBy('folio_lines.id')
-            ->get()
+            ->lazy(250)
             ->map(static function (FolioLine $line): ArrayReportRow {
                 $folio = $line->folio;
                 $guest = $folio->payerCompany->name ?? $folio->payerGuest->full_name ?? $folio->reservation->booker->full_name;
@@ -111,10 +111,9 @@ final class FolioLedgerReport extends AbstractReport implements HasTotals
                     'description' => $line->description,
                     'kind' => $line->kind->label(),
                     'staff' => (string) ($line->user->name ?? ''),
-                    'amount' => (float) $line->amount,
+                    'amount' => $line->amount,
                 ]);
-            })
-            ->all());
+            });
     }
 
     /**
@@ -133,9 +132,9 @@ final class FolioLedgerReport extends AbstractReport implements HasTotals
     }
 
     /**
-     * @param  list<ReportRow>  $rows
+     * @param  iterable<ReportRow>  $rows
      */
-    public function totals(array $rows): ReportTotals
+    public function totals(iterable $rows): ReportTotals
     {
         $amount = BigDecimal::zero();
 

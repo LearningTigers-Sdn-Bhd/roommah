@@ -260,7 +260,7 @@ test('the unit report money totals count each reservation once', function (): vo
         rate: '200.00', total: $total, paid: '0.00', billed: '0.00', balance: $total,
     );
 
-    $totals = app(UnitReportRows::class)->moneyTotals([
+    $totals = app(UnitReportRows::class)->totalFigures([
         $row(1, 'RES-1', '800.00'),
         $row(2, 'RES-1', '800.00'),
         $row(3, 'RES-2', '300.00'),
@@ -307,4 +307,15 @@ test('the house status report flags a tour leader and prints the owner-use block
         ->and($unitRow->group)->toBe('OCC (stay-over)')
         ->and($blockRow->room)->toBe('102')
         ->and($blockRow->remark)->toBe('Owner stay');
+});
+
+test('invalid unit keys are rejected before the export queries the database', function (): void {
+    $property = ReportsTestHelper::propertyWithArrivals(1)['property'];
+    $user = PropertyTestHelper::addStaff($property);
+
+    $this->actingAs($user)->postJson(route('reports.spreadsheet', ['property' => $property->code, 'report' => 'arrivals']), [
+        'to' => '2026-06-10',
+        'format' => 'csv',
+        'rowKeys' => ['abc', '99999999999999999999', '1e99999999'],
+    ])->assertUnprocessable()->assertJsonValidationErrors(['rowKeys.0', 'rowKeys.1', 'rowKeys.2']);
 });

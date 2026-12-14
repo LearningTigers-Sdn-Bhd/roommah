@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Reports;
 
+use App\Enums\Reports\ReportKey;
 use App\Enums\Reports\SpreadsheetFormat;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rule;
@@ -26,9 +27,30 @@ class ExportReportRequest extends ReportFiltersRequest
             ...parent::rules(),
             'sort' => ['nullable', 'string', 'max:64'],
             'rowKeys' => ['nullable', 'array', 'max:'.self::MAX_ROW_KEYS],
-            'rowKeys.*' => ['required', fn (string $attribute, mixed $value, callable $fail) => is_int($value) || is_string($value) ? null : $fail(__('A row key must be a number or text.'))],
+            'rowKeys.*' => ['required', $this->validateRowKey(...)],
             'format' => [Rule::requiredIf(fn (): bool => $this->routeIs('reports.spreadsheet')), 'nullable', Rule::enum(SpreadsheetFormat::class)],
         ];
+    }
+
+    private function validateRowKey(string $attribute, mixed $value, callable $fail): void
+    {
+        if (! is_int($value) && ! is_string($value)) {
+            $fail(__('A row key must be a number or text.'));
+
+            return;
+        }
+
+        $id = match ($this->reportKey()) {
+            ReportKey::Arrivals, ReportKey::Departures, ReportKey::InHouse, ReportKey::CheckedOut,
+            ReportKey::FolioLedger, ReportKey::NonNationalGuests, ReportKey::TourismTaxByUnit,
+            ReportKey::DepositLiability, ReportKey::OutstandingBalance => $value,
+            ReportKey::Payments => str_starts_with((string) $value, 'p:') ? substr((string) $value, 2) : $value,
+            default => null,
+        };
+
+        if ($id !== null && filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+            $fail(__('The selected row ID is invalid.'));
+        }
     }
 
     public function sortKey(): string

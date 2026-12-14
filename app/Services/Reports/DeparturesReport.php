@@ -19,7 +19,7 @@ use App\Services\Reservations\UnitRules;
  * The reservation units that depart in the date range, by departure date and time: the Departing rule of `UnitRules`.
  * Room type / room shows the room or bed of the last night. Same money rule as Arrivals.
  */
-final class DeparturesReport extends AbstractReport implements HasTotals
+final class DeparturesReport extends StreamingReport
 {
     public function __construct(
         private UnitReportRows $unitRows,
@@ -86,9 +86,9 @@ final class DeparturesReport extends AbstractReport implements HasTotals
 
     /**
      * @param  list<int|string>|null  $rowKeys
-     * @return list<ReportRow>
+     * @return iterable<ReportRow>
      */
-    public function rows(Property $property, ReportFilters $filters, ?array $rowKeys = null): array
+    public function streamRows(Property $property, ReportFilters $filters, ?array $rowKeys = null): iterable
     {
         $timeZone = (string) ($property->loadMissing('settings')->settings->time_zone ?? config('app.timezone'));
 
@@ -104,9 +104,9 @@ final class DeparturesReport extends AbstractReport implements HasTotals
     }
 
     /**
-     * @param  list<ReportRow>  $rows
+     * @param  iterable<ReportRow>  $rows
      */
-    public function totals(array $rows): ReportTotals
+    public function totals(iterable $rows): ReportTotals
     {
         $figures = $this->unitRows->totalFigures($rows);
 

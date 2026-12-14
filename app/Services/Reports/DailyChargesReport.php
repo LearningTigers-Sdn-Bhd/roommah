@@ -170,8 +170,8 @@ final class DailyChargesReport extends AbstractReport implements HasTotals
                 'charge' => $owner->description,
                 'booking' => $folio->reservation->reference,
                 'guest' => (string) $guest,
-                'base' => (float) Money::format($base),
-                'discount' => (float) Money::format($discount),
+                'base' => Money::format($base),
+                'discount' => Money::format($discount),
                 'bucket' => $this->bucketOf($owner),
                 'folio' => $folio->number,
                 'code' => $owner->transactionCode->code,
@@ -182,12 +182,12 @@ final class DailyChargesReport extends AbstractReport implements HasTotals
             foreach ($taxes as $tax) {
                 $amount = Money::format($taxTotals[$tax->code] ?? BigDecimal::zero());
                 $cells['tax:'.$tax->code] = Money::display($amount);
-                $values['tax:'.$tax->code] = (float) $amount;
+                $values['tax:'.$tax->code] = $amount;
             }
 
             /** @var array<string, int|float|string> $values */
             $cells['total'] = Money::display(Money::format($total));
-            $values['total'] = (float) Money::format($total);
+            $values['total'] = Money::format($total);
             $rows[] = new ArrayReportRow($key, $cells, $values);
         }
 

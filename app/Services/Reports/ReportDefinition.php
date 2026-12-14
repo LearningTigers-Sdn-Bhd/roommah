@@ -63,6 +63,14 @@ interface ReportDefinition
     public function rows(Property $property, ReportFilters $filters, ?array $rowKeys = null): array;
 
     /**
+     * The chart above the table, or null when the report has none. It reads the rows the page already built.
+     *
+     * @param  list<ReportRow>  $rows
+     * @return array<string, mixed>|null
+     */
+    public function chart(Property $property, ReportFilters $filters, array $rows): ?array;
+
+    /**
      * Whether the report is open for this property. A report that is off answers 404 on its page, exports and layout.
      */
     public function available(Property $property): bool;

@@ -151,13 +151,13 @@ final class DailyRevenueReport extends AbstractReport implements HasTotals
 
             foreach ($amounts as $key => $amount) {
                 $cells[$key] = Money::display(Money::format($amount));
-                $values[$key] = (float) Money::format($amount);
+                $values[$key] = Money::format($amount);
             }
 
             foreach ($taxes as $tax) {
                 $amount = Money::format($bucket->taxes[$tax->code] ?? BigDecimal::zero());
                 $cells['tax:'.$tax->code] = Money::display($amount);
-                $values['tax:'.$tax->code] = (float) $amount;
+                $values['tax:'.$tax->code] = $amount;
             }
 
             $rows[] = new ArrayReportRow($period, $cells, $values);

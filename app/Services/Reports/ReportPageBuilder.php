@@ -76,6 +76,7 @@ final class ReportPageBuilder
             orientationOptions: PageOrientation::options(),
             groupOptions: ReportGroup::options($report->groups()),
             tabs: $this->tabs($property, $report),
+            chart: $report->chart($property, $filters, $rows),
         );
     }
 

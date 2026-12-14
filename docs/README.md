@@ -35,7 +35,7 @@ Source: `../estatell/estatell` at commit `352deaf75` (main, pulled 2026-12-11). 
 | 11  | [Front desk](phases/11-front-desk.md)                                      | 10       | XL   | Done            |
 | 12  | [Registration, housekeeping, guest requests](phases/12-stay-operations.md) | 11       | M    | Done            |
 | 13  | [Night audit](phases/13-night-audit.md)                                    | 12       | L    | Done            |
-| 14  | [Reports](phases/14-reports.md)                                            | 13       | L    | Not started     |
+| 14  | [Reports](phases/14-reports.md)                                            | 13       | L    | Done            |
 | 15  | [Channel manager](phases/15-channels.md)                                   | 13       | L    | Not started     |
 | 16  | [Online payments, API and booking engine](phases/16-booking-engine.md)     | 13       | L    | Not started     |
 | 17  | [Unit owners and statements](phases/17-owners.md)                          | 14       | M    | Not started     |

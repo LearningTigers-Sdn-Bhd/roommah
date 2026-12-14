@@ -108,11 +108,11 @@ final class DepositLiabilityReport extends AbstractReport implements HasNote, Ha
                 'arrival' => $entry['arrival'] ?? '',
                 'departure' => $entry['departure'] ?? '',
                 'status' => $entry['status'],
-                'received' => (float) $entry['figures']['received'],
-                'refunded' => (float) $entry['figures']['refunded'],
-                'charged' => (float) $entry['figures']['charges'],
-                'deposit' => (float) $entry['figures']['security_deposit'],
-                'held' => (float) (string) $held,
+                'received' => $entry['figures']['received'],
+                'refunded' => $entry['figures']['refunded'],
+                'charged' => $entry['figures']['charges'],
+                'deposit' => $entry['figures']['security_deposit'],
+                'held' => Money::format($held),
             ]);
         }, $this->folioRows->entries($property, $filters, false, $rowKeys));
     }

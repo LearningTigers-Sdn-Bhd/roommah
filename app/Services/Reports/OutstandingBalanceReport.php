@@ -106,9 +106,9 @@ final class OutstandingBalanceReport extends AbstractReport implements HasNote, 
                 'arrival' => $entry['arrival'] ?? '',
                 'departure' => $entry['departure'] ?? '',
                 'status' => $entry['status'],
-                'charges' => (float) $entry['figures']['charges'],
-                'payments' => (float) (string) $payments,
-                'balance' => (float) $entry['figures']['balance'],
+                'charges' => $entry['figures']['charges'],
+                'payments' => Money::format($payments),
+                'balance' => $entry['figures']['balance'],
                 'days' => $entry['days'] ?? '',
             ]);
         }, $this->folioRows->entries($property, $filters, true, $rowKeys));

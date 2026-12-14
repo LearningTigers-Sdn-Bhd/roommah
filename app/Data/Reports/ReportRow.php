@@ -20,7 +20,7 @@ interface ReportRow
     public function cells(): array;
 
     /**
-     * The typed value of each column for a spreadsheet: money and counts as numbers, dates as `Y-m-d`, everything else
+     * The typed value of each column for a spreadsheet: money as exact decimals and counts as integers, dates as `Y-m-d`, everything else
      * as text.
      *
      * @return array<string, int|float|string>

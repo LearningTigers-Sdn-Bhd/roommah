@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Data\Reports;
 
+use App\Services\Reports\Money;
 use Spatie\LaravelData\Data;
 
 /**
@@ -33,7 +34,7 @@ final class ReportTotals extends Data
             $cells[$column->key] = match (true) {
                 $figure === null => $column->key === $labelKey ? ($this->label ?? (string) __('Total')) : '',
                 is_int($figure) => (string) $figure,
-                default => number_format((float) $figure, 2, '.', ''),
+                default => Money::format($figure),
             };
         }
 
@@ -58,7 +59,7 @@ final class ReportTotals extends Data
                 continue;
             }
 
-            $values[$column->key] = is_int($figure) ? $figure : round((float) $figure, 2);
+            $values[$column->key] = $figure;
         }
 
         return $values;

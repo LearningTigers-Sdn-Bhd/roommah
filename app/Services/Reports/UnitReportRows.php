@@ -8,7 +8,6 @@ use App\Data\Reports\ReportRow;
 use App\Models\Reservations\ReservationUnit;
 use App\Services\Reservations\ReservationMoney;
 use Brick\Math\BigDecimal;
-use Brick\Math\RoundingMode;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -29,11 +28,11 @@ final class UnitReportRows
      * @param  list<int|string>|null  $rowKeys
      * @param  Closure(list<int>): array<int, string>  $labelsFor  The room or bed label by unit id.
      * @param  Closure(ReservationUnit, ?string, array{total: string, paid: string, billed: string, balance: string}): TRow  $makeRow
-     * @return list<TRow>
+     * @return iterable<TRow>
      */
-    public function rows(Builder $query, ?array $rowKeys, Closure $labelsFor, Closure $makeRow): array
+    public function rows(Builder $query, ?array $rowKeys, Closure $labelsFor, Closure $makeRow): iterable
     {
-        $units = $query
+        $batches = $query
             ->when($rowKeys !== null, static fn (Builder $q) => $q->whereIn('reservation_units.id', $rowKeys))
             ->with([
                 'reservation.booker', 'reservation.company', 'reservation.bookingSource', 'reservation.remarks',
@@ -42,64 +41,58 @@ final class UnitReportRows
             ])
             ->withCount('nights')
             ->withSum('nights', 'amount')
-            ->get();
+            ->lazy(250)->chunk(250);
 
-        $labels = $labelsFor(array_values(array_map(intval(...), $units->pluck('id')->all())));
-        $figures = $this->money->forReservations(
-            (int) $units->first()?->property_id,
-            array_values(array_map(intval(...), $units->pluck('reservation_id')->unique()->all())),
-        );
+        foreach ($batches as $units) {
+            $labels = $labelsFor(array_values(array_map(intval(...), $units->pluck('id')->all())));
+            $figures = $this->money->forReservations(
+                (int) $units->first()?->property_id,
+                array_values(array_map(intval(...), $units->pluck('reservation_id')->unique()->all())),
+            );
 
-        return array_values($units->map(static fn (ReservationUnit $unit): mixed => $makeRow($unit, $labels[$unit->id] ?? null, [
-            'total' => $figures[$unit->reservation_id]['charged'] ?? '0.00',
-            'paid' => $figures[$unit->reservation_id]['paid'] ?? '0.00',
-            'billed' => $figures[$unit->reservation_id]['billed'] ?? '0.00',
-            'balance' => $figures[$unit->reservation_id]['balance'] ?? '0.00',
-        ]))->all());
+            foreach ($units as $unit) {
+                yield $makeRow($unit, $labels[$unit->id] ?? null, [
+                    'total' => $figures[$unit->reservation_id]['charged'] ?? '0.00',
+                    'paid' => $figures[$unit->reservation_id]['paid'] ?? '0.00',
+                    'billed' => $figures[$unit->reservation_id]['billed'] ?? '0.00',
+                    'balance' => $figures[$unit->reservation_id]['balance'] ?? '0.00',
+                ]);
+            }
+        }
     }
 
     /**
      * The sums of nights, adults and children, and the total, paid, billed and balance of each reservation once.
      *
-     * @param  list<ReportRow>  $rows
+     * @param  iterable<ReportRow>  $rows
      * @return array{nights: int, adults: int, children: int, total: string, paid: string, billed: string, balance: string}
      */
-    public function totalFigures(array $rows): array
+    public function totalFigures(iterable $rows): array
     {
-        return [
-            'nights' => array_sum(array_map(static fn (ReportRow $row): int => (int) ($row->values()['nights'] ?? 0), $rows)),
-            'adults' => array_sum(array_map(static fn (ReportRow $row): int => (int) ($row->values()['adults'] ?? 0), $rows)),
-            'children' => array_sum(array_map(static fn (ReportRow $row): int => (int) ($row->values()['children'] ?? 0), $rows)),
-            ...$this->moneyTotals($rows),
-        ];
-    }
-
-    /**
-     * The total, paid, billed and balance of each reservation in the rows, counted once. Every unit row shows the
-     * figures of its whole reservation, so a reservation with three units would count three times if added row by row.
-     *
-     * @param  list<ReportRow>  $rows
-     * @return array{total: string, paid: string, billed: string, balance: string}
-     */
-    public function moneyTotals(array $rows): array
-    {
-        $reservations = [];
+        $seen = [];
+        $counts = ['nights' => 0, 'adults' => 0, 'children' => 0];
+        $money = array_fill_keys(['total', 'paid', 'billed', 'balance'], BigDecimal::zero());
 
         foreach ($rows as $row) {
-            $reservations[(string) ($row->values()['reservation'] ?? $row->key)] = $row->values();
+            $values = $row->values();
+            foreach ($counts as $key => $count) {
+                $counts[$key] = $count + (int) ($values[$key] ?? 0);
+            }
+
+            $reservation = (string) ($values['reservation'] ?? $row->key);
+            if (isset($seen[$reservation])) {
+                continue;
+            }
+
+            $seen[$reservation] = true;
+            foreach ($money as $key => $amount) {
+                $money[$key] = $amount->plus((string) ($values[$key] ?? '0'));
+            }
         }
 
-        $sum = static fn (string $field): string => (string) array_reduce(
-            $reservations,
-            static fn (BigDecimal $sum, array $values): BigDecimal => $sum->plus((string) ($values[$field] ?? '0')),
-            BigDecimal::zero(),
-        )->toScale(2, RoundingMode::HalfUp);
-
         return [
-            'total' => $sum('total'),
-            'paid' => $sum('paid'),
-            'billed' => $sum('billed'),
-            'balance' => $sum('balance'),
+            ...$counts,
+            ...array_map(static fn (BigDecimal $value): string => Money::format($value), $money),
         ];
     }
 }

@@ -20,7 +20,7 @@ use App\Services\Reservations\UnitRules;
  * departure day does not, and a day use counts on its date. Only Checked in and Checked out units count. The room is
  * the room or bed of that date. The total row counts each reservation once.
  */
-final class InHouseReport extends AbstractReport implements HasTotals
+final class InHouseReport extends StreamingReport
 {
     public function __construct(
         private UnitReportRows $unitRows,
@@ -86,9 +86,9 @@ final class InHouseReport extends AbstractReport implements HasTotals
 
     /**
      * @param  list<int|string>|null  $rowKeys
-     * @return list<ReportRow>
+     * @return iterable<ReportRow>
      */
-    public function rows(Property $property, ReportFilters $filters, ?array $rowKeys = null): array
+    public function streamRows(Property $property, ReportFilters $filters, ?array $rowKeys = null): iterable
     {
         $timeZone = (string) ($property->loadMissing('settings')->settings->time_zone ?? config('app.timezone'));
 
@@ -102,9 +102,9 @@ final class InHouseReport extends AbstractReport implements HasTotals
     }
 
     /**
-     * @param  list<ReportRow>  $rows
+     * @param  iterable<ReportRow>  $rows
      */
-    public function totals(array $rows): ReportTotals
+    public function totals(iterable $rows): ReportTotals
     {
         $figures = $this->unitRows->totalFigures($rows);
 

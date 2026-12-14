@@ -127,7 +127,7 @@ class ReportFiltersRequest extends FormRequest
             return new ReportFilters(from: $date, to: $date, group: $group);
         }
 
-        $from = $this->stringInput('from') ?? $this->businessDate();
+        $from = $this->stringInput('from') ?? $this->stringInput('to') ?? $this->businessDate();
         $to = $this->stringInput('to') ?? $from;
 
         return new ReportFilters(from: $from, to: $to, group: $group);

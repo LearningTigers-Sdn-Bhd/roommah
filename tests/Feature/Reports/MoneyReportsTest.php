@@ -23,10 +23,12 @@ use App\Services\Reports\DailyOverview;
 use App\Services\Reports\DailyRevenueReport;
 use App\Services\Reports\DepositLiabilityReport;
 use App\Services\Reports\FolioLedgerReport;
+use App\Services\Reports\HistoryForecastMoney;
 use App\Services\Reports\OutstandingBalanceReport;
 use App\Services\Reports\PaymentsReport;
 use App\Services\Reports\RevenueReport;
 use App\Services\Reports\TaxReport;
+use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
 use Tests\Support\PropertyTestHelper;
 use Tests\Support\ReportsTestHelper;
@@ -73,9 +75,9 @@ test('revenue matches the ledger for the same dates and groups by day or month',
     $day = app(RevenueReport::class)->rows($context['property'], moneyFilters());
     $month = app(RevenueReport::class)->rows($context['property'], moneyFilters('2026-06-01', '2026-06-30', ReportGroup::Month));
 
-    expect(collect($day)->sum(static fn ($row): float => $row->values()['amount']))->toBe(192.0)
+    expect((string) collect($day)->reduce(static fn ($sum, $row) => $sum->plus($row->values()['amount']), BigDecimal::of('0.00')))->toBe('192.00')
         ->and($month)->toHaveCount(2)
-        ->and(collect($month)->sum(static fn ($row): float => $row->values()['amount']))->toBe(192.0);
+        ->and((string) collect($month)->reduce(static fn ($sum, $row) => $sum->plus($row->values()['amount']), BigDecimal::of('0.00')))->toBe('192.00');
 
     $totals = app(RevenueReport::class)->totals($day);
     expect($totals->figures['amount'])->toBe('192.00')
@@ -101,7 +103,7 @@ test('revenue leaves payments and the opening balance out', function (): void {
 
     $rows = app(RevenueReport::class)->rows($context['property'], moneyFilters());
 
-    expect(collect($rows)->sum(static fn ($row): float => $row->values()['amount']))->toBe(200.0);
+    expect((string) collect($rows)->reduce(static fn ($sum, $row) => $sum->plus($row->values()['amount']), BigDecimal::of('0.00')))->toBe('200.00');
 });
 
 test('a reversal reduces the date it was posted on and keeps the sign', function (): void {
@@ -112,7 +114,7 @@ test('a reversal reduces the date it was posted on and keeps the sign', function
     $rows = app(RevenueReport::class)->rows($context['property'], moneyFilters('2026-06-09', '2026-06-10'));
 
     expect($rows)->toHaveCount(2)
-        ->and(collect($rows)->sum(static fn ($row): float => $row->values()['amount']))->toBe(0.0);
+        ->and((string) collect($rows)->reduce(static fn ($sum, $row) => $sum->plus($row->values()['amount']), BigDecimal::of('0.00')))->toBe('0.00');
 });
 
 test('the tax report separates a percentage base from a flat tax', function (): void {
@@ -131,7 +133,7 @@ test('the tax report separates a percentage base from a flat tax', function (): 
     $rows = app(TaxReport::class)->rows($context['property'], moneyFilters());
     $byTax = collect($rows)->keyBy(static fn ($row): string => $row->values()['tax']);
 
-    expect($byTax[$context['tax']->name]->values()['base'])->toBe(180.0)
+    expect($byTax[$context['tax']->name]->values()['base'])->toBe('180.00')
         ->and($byTax['Tourism tax report']->values()['base'])->toBe('')
         ->and($byTax[$context['tax']->name]->cells()['base'])->toBe('180.00')
         ->and($byTax['Tourism tax report']->cells()['base'])->toBe('—')
@@ -150,16 +152,16 @@ test('the daily revenue columns add up to the ledger total', function (): void {
 
     $rows = app(DailyRevenueReport::class)->rows($context['property'], moneyFilters());
     $values = $rows[0]->values();
-    $columnSum = $values['accommodation'] + $values['day_use'] + $values['fees'] + $values['extras'] + $values['adjustments'];
+    $columnSum = BigDecimal::of($values['accommodation'])->plus($values['day_use'])->plus($values['fees'])->plus($values['extras'])->plus($values['adjustments']);
 
     foreach ($values as $key => $value) {
         if (str_starts_with($key, 'tax:')) {
-            $columnSum += $value;
+            $columnSum = $columnSum->plus($value);
         }
     }
 
-    expect($values['total'])->toBe(192.0)
-        ->and($columnSum)->toBe($values['total']);
+    expect($values['total'])->toBe('192.00')
+        ->and((string) $columnSum)->toBe($values['total']);
 
     $ledger = app(RevenueReport::class)->totals(app(RevenueReport::class)->rows($context['property'], moneyFilters()));
     expect($ledger->figures['amount'])->toBe('192.00');
@@ -209,6 +211,13 @@ test('payments count only the completed rows and a refund is negative', function
 
     expect($rows)->toHaveCount(2)
         ->and($totals->figures['amount'])->toBe('100.00');
+
+    $user = PropertyTestHelper::addStaff($context['property']);
+    $response = $this->actingAs($user)->post(route('reports.spreadsheet', ['property' => $context['property']->code, 'report' => 'payments']), [
+        'to' => '2026-06-10', 'format' => 'csv', 'rowKeys' => [$rows[0]->key],
+    ])->assertOk();
+
+    expect($response->streamedContent())->toContain('100.00')->not->toContain('50.00');
 });
 
 test('outstanding balance lists only folios that owe on the date', function (): void {
@@ -224,9 +233,9 @@ test('outstanding balance lists only folios that owe on the date', function (): 
     $rows = app(OutstandingBalanceReport::class)->rows($context['property'], moneyFilters());
 
     expect($rows)->toHaveCount(1)
-        ->and($rows[0]->values()['balance'])->toBe(150.0)
-        ->and($rows[0]->values()['payments'])->toBe(-50.0)
-        ->and($rows[0]->values()['charges'])->toBe(200.0);
+        ->and($rows[0]->values()['balance'])->toBe('150.00')
+        ->and($rows[0]->values()['payments'])->toBe('-50.00')
+        ->and($rows[0]->values()['charges'])->toBe('200.00');
 });
 
 test('outstanding balance on a past date uses only the lines posted by then', function (): void {
@@ -237,8 +246,8 @@ test('outstanding balance on a past date uses only the lines posted by then', fu
     $earlier = app(OutstandingBalanceReport::class)->rows($context['property'], moneyFilters('2026-06-10', '2026-06-10'));
     $later = app(OutstandingBalanceReport::class)->rows($context['property'], moneyFilters('2026-06-12', '2026-06-12'));
 
-    expect($earlier[0]->values()['balance'])->toBe(200.0)
-        ->and($later[0]->values()['balance'])->toBe(250.0);
+    expect($earlier[0]->values()['balance'])->toBe('200.00')
+        ->and($later[0]->values()['balance'])->toBe('250.00');
 });
 
 test('deposit liability lists a credit folio with the deposit still held', function (): void {
@@ -259,8 +268,8 @@ test('deposit liability lists a credit folio with the deposit still held', funct
     $rows = app(DepositLiabilityReport::class)->rows($context['property'], moneyFilters());
 
     expect($rows)->toHaveCount(1)
-        ->and($rows[0]->values()['held'])->toBe(150.0)
-        ->and($rows[0]->values()['deposit'])->toBe(150.0);
+        ->and($rows[0]->values()['held'])->toBe('150.00')
+        ->and($rows[0]->values()['deposit'])->toBe('150.00');
 });
 
 test('the folio ledger lists every line and filters by transaction code', function (): void {
@@ -367,5 +376,18 @@ test('a closed business date refuses no report and reads the same ledger', funct
     $rows = app(RevenueReport::class)->rows($context['property'], moneyFilters());
 
     expect($rows)->toHaveCount(1)
-        ->and($rows[0]->values()['amount'])->toBe(200.0);
+        ->and($rows[0]->values()['amount'])->toBe('200.00');
+});
+
+test('forecast counts a room discount under a separate code only once', function (): void {
+    $context = folioContext();
+    $charge = postLine($context['folio'], ['transaction_code_id' => $context['code']->id, 'kind' => 'charge', 'amount' => '200.00', 'unit_amount' => '200.00']);
+    $code = TransactionCode::query()->where('property_id', $context['property']->id)->where('system_key', 'adjustment')->firstOrFail();
+    postLine($context['folio'], ['transaction_code_id' => $code->id, 'kind' => 'adjustment', 'amount' => '-20.00', 'unit_amount' => '-20.00', 'parent_line_id' => $charge->id]);
+
+    $day = CarbonImmutable::parse('2026-06-10');
+    $posted = app(HistoryForecastMoney::class)->postedMoney($context['property'], $day, $day)['2026-06-10'];
+
+    expect((string) $posted['room'])->toBe('180.00')
+        ->and($posted['other']->isZero())->toBeTrue();
 });

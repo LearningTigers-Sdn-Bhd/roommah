@@ -24,9 +24,9 @@ use Throwable;
 final class ReportSpreadsheet
 {
     /**
-     * @param  list<ReportRow>  $rows
+     * @param  iterable<ReportRow>  $rows
      */
-    public function download(ReportLayoutData $layout, array $rows, SpreadsheetFormat $format, ?ReportTotals $totals, ?string $currency, string $filename): StreamedResponse|BinaryFileResponse
+    public function download(ReportLayoutData $layout, iterable $rows, SpreadsheetFormat $format, ?ReportTotals $totals, ?string $currency, string $filename): StreamedResponse|BinaryFileResponse
     {
         return $format === SpreadsheetFormat::Csv
             ? $this->csv($layout, $rows, $totals, $currency, $filename)
@@ -34,9 +34,9 @@ final class ReportSpreadsheet
     }
 
     /**
-     * @param  list<ReportRow>  $rows
+     * @param  iterable<ReportRow>  $rows
      */
-    private function csv(ReportLayoutData $layout, array $rows, ?ReportTotals $totals, ?string $currency, string $filename): StreamedResponse
+    private function csv(ReportLayoutData $layout, iterable $rows, ?ReportTotals $totals, ?string $currency, string $filename): StreamedResponse
     {
         $columns = $layout->visibleColumns();
         $header = array_map(static fn (ReportLayoutColumnData $column): string => SpreadsheetCell::safe($column->heading($currency)), $columns);
@@ -83,9 +83,9 @@ final class ReportSpreadsheet
     }
 
     /**
-     * @param  list<ReportRow>  $rows
+     * @param  iterable<ReportRow>  $rows
      */
-    private function xlsx(ReportLayoutData $layout, array $rows, ?ReportTotals $totals, ?string $currency, string $filename): BinaryFileResponse
+    private function xlsx(ReportLayoutData $layout, iterable $rows, ?ReportTotals $totals, ?string $currency, string $filename): BinaryFileResponse
     {
         $columns = $layout->visibleColumns();
         $path = tempnam(sys_get_temp_dir(), 'rm-report-');
@@ -109,7 +109,7 @@ final class ReportSpreadsheet
             foreach ($rows as $row) {
                 $values = $row->values();
                 $writer->addRow(array_map(
-                    static fn (ReportLayoutColumnData $column): int|float|string => SpreadsheetCell::value($values[$column->key] ?? ''),
+                    static fn (ReportLayoutColumnData $column): int|float|string => self::xlsxCell($column, $values[$column->key] ?? ''),
                     $columns,
                 ));
             }
@@ -117,7 +117,7 @@ final class ReportSpreadsheet
             if ($totals !== null) {
                 $values = $totals->valuesFor($columns);
                 $writer->addRow(array_map(
-                    static fn (ReportLayoutColumnData $column): int|float|string => SpreadsheetCell::value($values[$column->key] ?? ''),
+                    static fn (ReportLayoutColumnData $column): int|float|string => self::xlsxCell($column, $values[$column->key] ?? ''),
                     $columns,
                 ));
             }
@@ -131,5 +131,15 @@ final class ReportSpreadsheet
 
         return response()->download($target, $filename, ['Content-Type' => SpreadsheetFormat::Xlsx->mimeType()])
             ->deleteFileAfterSend(true);
+    }
+
+    /** Only the XLSX encoder needs a native numeric type. Keep long decimals as text to preserve every digit. */
+    private static function xlsxCell(ReportLayoutColumnData $column, int|float|string $value): int|float|string
+    {
+        if ($column->money && is_string($value) && preg_match('/^-?\d{1,12}\.\d{2}$/D', $value)) {
+            return (float) $value;
+        }
+
+        return SpreadsheetCell::value($value);
     }
 }

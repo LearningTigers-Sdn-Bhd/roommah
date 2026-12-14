@@ -8,6 +8,7 @@ use App\Enums\Reservations\RemarkKind;
 use App\Enums\Reservations\StayType;
 use App\Models\Reservations\ReservationRemark;
 use App\Models\Reservations\ReservationUnit;
+use App\Services\Reports\Money;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Carbon\CarbonImmutable;
@@ -167,11 +168,11 @@ final class UnitStayRow extends Data implements ReportRow
             'nights' => $this->nights,
             'adults' => $this->adults,
             'children' => $this->children,
-            'rate' => (float) $this->rate,
-            'total' => (float) $this->total,
-            'paid' => (float) $this->paid,
-            'billed' => (float) $this->billed,
-            'balance' => (float) $this->balance,
+            'rate' => $this->rate,
+            'total' => $this->total,
+            'paid' => $this->paid,
+            'billed' => $this->billed,
+            'balance' => $this->balance,
             'arrival' => $this->arrival,
             'departure' => $this->departure,
             'checked_out_at' => $this->checked_out_at === null
@@ -187,6 +188,6 @@ final class UnitStayRow extends Data implements ReportRow
 
     private function amount(string $value): string
     {
-        return number_format((float) $value, 2, '.', '');
+        return Money::format($value);
     }
 }

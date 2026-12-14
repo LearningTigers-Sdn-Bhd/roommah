@@ -129,7 +129,7 @@ final class TourismTaxByUnitReport extends AbstractReport implements HasTotals
                 'nights' => $this->stays->nightsInRange($unit, $filters),
                 'adults' => $unit->adults,
                 'children' => $unit->children,
-                'tourism_tax' => (float) $amount,
+                'tourism_tax' => $amount,
             ]);
         }
 

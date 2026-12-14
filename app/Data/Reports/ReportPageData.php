@@ -22,6 +22,7 @@ final class ReportPageData extends Data
      * @param  list<array{value: string, label: string}>  $orientationOptions
      * @param  list<array{value: string, label: string}>  $groupOptions
      * @param  list<array{label: string, href: string, active: bool}>  $tabs
+     * @param  array<string, mixed>|null  $chart
      */
     public function __construct(
         public string $report,
@@ -44,5 +45,6 @@ final class ReportPageData extends Data
         public array $orientationOptions,
         public array $groupOptions,
         public array $tabs = [],
+        public ?array $chart = null,
     ) {}
 }

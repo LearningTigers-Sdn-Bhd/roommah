@@ -26,7 +26,7 @@ use Illuminate\Database\Eloquent\Builder;
  * method, the staff member and the amount. A refund is a negative amount. Every row shows, but only Completed payments
  * count in the total. Payments of the Old system method are left out, as in estatell.
  */
-final class PaymentsReport extends AbstractReport implements HasTotals
+final class PaymentsReport extends StreamingReport
 {
     public function key(): ReportKey
     {
@@ -80,15 +80,18 @@ final class PaymentsReport extends AbstractReport implements HasTotals
 
     /**
      * @param  list<int|string>|null  $rowKeys
-     * @return list<ReportRow>
+     * @return iterable<ReportRow>
      */
-    public function rows(Property $property, ReportFilters $filters, ?array $rowKeys = null): array
+    public function streamRows(Property $property, ReportFilters $filters, ?array $rowKeys = null): iterable
     {
-        return array_values($this->query($property, $filters)
-            ->when($rowKeys !== null, static fn (Builder $query) => $query->whereIn('payments.id', $rowKeys))
+        return $this->query($property, $filters)
+            ->when($rowKeys !== null, static fn (Builder $query) => $query->whereIn('payments.id', array_map(
+                static fn (int|string $key): string => str_starts_with((string) $key, 'p:') ? substr((string) $key, 2) : (string) $key,
+                $rowKeys,
+            )))
             ->orderBy('folio_lines.posting_date')
             ->orderBy('payments.id')
-            ->get()
+            ->lazy(250)
             ->map(static function (Payment $payment): ArrayReportRow {
                 $amount = (string) BigDecimal::of($payment->amount)
                     ->multipliedBy($payment->refund_of_id === null ? 1 : -1)
@@ -120,18 +123,17 @@ final class PaymentsReport extends AbstractReport implements HasTotals
                     'notes' => (string) ($payment->notes ?? ''),
                     'status' => $payment->status->label(),
                     'staff' => (string) ($payment->receiver->name ?? ''),
-                    'amount' => (float) $amount,
+                    'amount' => $amount,
                 ]);
-            })
-            ->all());
+            });
     }
 
     /**
      * The Completed amount only: Pending, Failed and Voided rows add nothing. A refund is already negative.
      *
-     * @param  list<ReportRow>  $rows
+     * @param  iterable<ReportRow>  $rows
      */
-    public function totals(array $rows): ReportTotals
+    public function totals(iterable $rows): ReportTotals
     {
         $amount = BigDecimal::zero();
 

@@ -155,7 +155,7 @@ final class NonNationalGuestsReport extends AbstractReport implements HasNote, H
                 'nights' => $this->stays->nightsInRange($unit, $filters),
                 'adults' => $unit->adults,
                 'children' => $unit->children,
-                'tourism_tax' => (float) ($taxes[$unit->id] ?? '0.00'),
+                'tourism_tax' => ($taxes[$unit->id] ?? '0.00'),
             ]);
         }
 

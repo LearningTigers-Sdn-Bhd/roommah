@@ -5,15 +5,20 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Services\Reports\ArrivalsReport;
+use App\Services\Reports\BookingChangesReport;
+use App\Services\Reports\BookingPerformanceReport;
 use App\Services\Reports\CheckedOutReport;
 use App\Services\Reports\DailyChargesReport;
 use App\Services\Reports\DailyRevenueReport;
 use App\Services\Reports\DeparturesReport;
 use App\Services\Reports\DepositLiabilityReport;
 use App\Services\Reports\FolioLedgerReport;
+use App\Services\Reports\HistoryForecastReport;
 use App\Services\Reports\HouseStatusReport;
 use App\Services\Reports\InHouseReport;
 use App\Services\Reports\NonNationalGuestsReport;
+use App\Services\Reports\OccupancyReport;
+use App\Services\Reports\OnTheBooksReport;
 use App\Services\Reports\OutstandingBalanceReport;
 use App\Services\Reports\PaymentsReport;
 use App\Services\Reports\PoliceReport;
@@ -53,6 +58,11 @@ final class ReportServiceProvider extends ServiceProvider
         PoliceReport::class,
         NonNationalGuestsReport::class,
         TourismTaxByUnitReport::class,
+        OccupancyReport::class,
+        HistoryForecastReport::class,
+        OnTheBooksReport::class,
+        BookingChangesReport::class,
+        BookingPerformanceReport::class,
     ];
 
     public function register(): void

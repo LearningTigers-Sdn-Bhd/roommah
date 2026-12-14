@@ -198,10 +198,10 @@ test('the tourism tax is attributed to the unit of its charge and follows a reve
 
     $rows = app(TourismTaxByUnitReport::class)->rows($context['property'], legalFilters());
     expect($rows)->toHaveCount(1)
-        ->and($rows[0]->values()['tourism_tax'])->toBe(10.0);
+        ->and($rows[0]->values()['tourism_tax'])->toBe('10.00');
 
     $rows = app(NonNationalGuestsReport::class)->rows($context['property'], legalFilters());
-    expect($rows[0]->values()['tourism_tax'])->toBe(10.0);
+    expect($rows[0]->values()['tourism_tax'])->toBe('10.00');
 
     FolioLine::factory()->for($folio)->create([
         'property_id' => $context['property']->id,

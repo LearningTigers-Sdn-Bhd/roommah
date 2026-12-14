@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Reports;
 
 use App\Data\Reports\ReportRow;
+use Brick\Math\BigDecimal;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
@@ -48,42 +49,35 @@ final class ReportPage
             return [$rows, $defaultSort];
         }
 
-        $descending = str_starts_with($sort, '-');
+        $sort = self::resolveSort($sort, $defaultSort, $columnKeys);
         $key = ltrim($sort, '-');
+        $descending = str_starts_with($sort, '-');
 
-        if (! in_array($key, $columnKeys, true)) {
-            $sort = $defaultSort;
-            $descending = str_starts_with($sort, '-');
-            $key = ltrim($sort, '-');
-        }
+        usort($rows, static fn (ReportRow $a, ReportRow $b): int => self::compare($a->values()[$key] ?? '', $b->values()[$key] ?? '', $descending));
 
-        $filled = [];
-        $blank = [];
-
-        foreach ($rows as $row) {
-            if (($row->values()[$key] ?? '') === '') {
-                $blank[] = $row;
-            } else {
-                $filled[] = $row;
-            }
-        }
-
-        $direction = $descending ? -1 : 1;
-
-        usort($filled, static fn (ReportRow $a, ReportRow $b): int => $direction * (self::sortValue($a, $key) <=> self::sortValue($b, $key)));
-
-        return [[...$filled, ...$blank], $sort];
+        return [$rows, $sort];
     }
 
-    private static function sortValue(ReportRow $row, string $key): float|int|string
+    /** @param list<string> $columnKeys */
+    public static function resolveSort(string $sort, string $defaultSort, array $columnKeys): string
     {
-        $value = $row->values()[$key] ?? '';
+        return in_array(ltrim($sort, '-'), $columnKeys, true) ? $sort : $defaultSort;
+    }
 
-        return match (true) {
-            is_int($value) => $value,
-            is_float($value) => $value,
-            is_numeric($value) => (float) $value,
-            default => mb_strtolower((string) $value),
-        };
+    public static function compare(int|float|string $left, int|float|string $right, bool $descending): int
+    {
+        if ($left === '' || $right === '') {
+            return ($left === '') <=> ($right === '');
+        }
+
+        if ($descending) {
+            [$left, $right] = [$right, $left];
+        }
+
+        if (preg_match('/^-?\d+(?:\.\d+)?$/D', (string) $left) && preg_match('/^-?\d+(?:\.\d+)?$/D', (string) $right)) {
+            return BigDecimal::of((string) $left)->compareTo((string) $right);
+        }
+
+        return strcmp(mb_strtolower((string) $left), mb_strtolower((string) $right));
     }
 }

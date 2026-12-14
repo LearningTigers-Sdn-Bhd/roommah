@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Reports;
 
+use App\Data\Reports\ReportFilters;
+use App\Data\Reports\ReportRow;
 use App\Enums\Reports\ReportGroup;
 use App\Models\Property\Property;
 
@@ -34,5 +36,14 @@ abstract class AbstractReport implements ReportDefinition
     public function fixedOrder(): bool
     {
         return false;
+    }
+
+    /**
+     * @param  list<ReportRow>  $rows
+     * @return array<string, mixed>|null
+     */
+    public function chart(Property $property, ReportFilters $filters, array $rows): ?array
+    {
+        return null;
     }
 }

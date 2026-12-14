@@ -18,9 +18,16 @@ final class Money
         return (string) BigDecimal::of((string) $value)->toScale(2, RoundingMode::HalfUp);
     }
 
-    public static function display(string|int|float $value): string
+    public static function display(string|int $value): string
     {
-        return number_format((float) self::format($value), 2, '.', '');
+        return self::format($value);
+    }
+
+    public static function perUnit(BigDecimal|string $amount, int $units): string
+    {
+        return $units <= 0
+            ? '0.00'
+            : (string) BigDecimal::of((string) $amount)->dividedBy($units, 2, RoundingMode::HalfUp);
     }
 
     public static function percent(int $part, int $whole): string
