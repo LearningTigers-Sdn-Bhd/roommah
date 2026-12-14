@@ -41,6 +41,14 @@ final class EnsureCityLedgerScope
             abort_unless($this->belongsTo($model, $property->id), 404);
         }
 
+        // A nested record must also belong to the record before it in the URL.
+        $company = $request->route('company');
+        $payment = $request->route('payment');
+        $allocation = $request->route('allocation');
+
+        abort_if($company instanceof Company && $payment instanceof ArPayment && $payment->company_id !== $company->id, 404);
+        abort_if($payment instanceof ArPayment && $allocation instanceof ArAllocation && $allocation->ar_payment_id !== $payment->id, 404);
+
         return $next($request);
     }
 

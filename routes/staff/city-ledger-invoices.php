@@ -14,6 +14,7 @@ Route::prefix('p/{property:code}/finance/city-ledger')
     ->middleware(['auth', 'property.access', EnsureCityLedgerScope::class])
     ->group(function (): void {
         Route::middleware('can:'.PermissionEnum::CompanyView->value)->group(function (): void {
+            Route::get('companies/{company}/statement.pdf', [CompanyDocumentController::class, 'statement'])->name('companies.statement.pdf');
             Route::get('invoices', [ArInvoiceController::class, 'index'])->name('invoices.index');
             Route::get('invoices/{invoice}', [ArInvoiceController::class, 'show'])->name('invoices.show');
             Route::get('invoices/{invoice}/pdf', [CompanyDocumentController::class, 'invoice'])->name('invoices.pdf');

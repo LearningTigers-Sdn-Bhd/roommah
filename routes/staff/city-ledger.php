@@ -6,6 +6,7 @@ use App\Enums\Staff\PermissionEnum;
 use App\Http\Controllers\CityLedger\CompanyBillingController;
 use App\Http\Controllers\CityLedger\CompanyBulkController;
 use App\Http\Controllers\CityLedger\CompanyController;
+use App\Http\Controllers\CityLedger\CompanyStatementController;
 use App\Http\Controllers\CityLedger\CompanyStatusController;
 use App\Http\Middleware\EnsureCityLedgerScope;
 use Illuminate\Support\Facades\Route;
@@ -17,6 +18,7 @@ Route::prefix('p/{property:code}/finance/city-ledger')
         Route::middleware('can:'.PermissionEnum::CompanyView->value)->group(function (): void {
             Route::get('companies', [CompanyController::class, 'index'])->name('companies.index');
             Route::get('companies/{company}', [CompanyController::class, 'show'])->name('companies.show');
+            Route::get('companies/{company}/statement', [CompanyStatementController::class, 'show'])->name('companies.statement');
         });
 
         Route::middleware('can:'.PermissionEnum::CompanyManage->value)->group(function (): void {
