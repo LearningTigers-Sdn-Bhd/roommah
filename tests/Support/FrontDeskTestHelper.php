@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use App\Enums\BusinessDates\BusinessDateStatus;
+use App\Enums\Catalogues\PaymentMethodType;
 use App\Enums\Rates\PricingBasis;
 use App\Enums\Reservations\BookingSourceType;
 use App\Enums\Reservations\StayType;
@@ -112,17 +113,18 @@ final class FrontDeskTestHelper
 
         $cashMethod = PaymentMethod::query()
             ->where('property_id', $property->id)
-            ->where('requires_reference', false)
+            ->where('type', PaymentMethodType::Cash->value)
             ->where('active', true)
             ->firstOrFail();
 
         $cardMethod = PaymentMethod::query()
             ->where('property_id', $property->id)
-            ->where('requires_reference', true)
+            ->where('type', PaymentMethodType::Card->value)
             ->where('active', true)
             ->first()
             ?? PaymentMethod::factory()->for($property)->create([
                 'name' => 'Visa',
+                'type' => PaymentMethodType::Card,
                 'requires_reference' => true,
                 'active' => true,
             ]);

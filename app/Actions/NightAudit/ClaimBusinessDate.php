@@ -33,7 +33,8 @@ final class ClaimBusinessDate
         ?int $resumeAttempt = null,
     ): NightAudit {
         return DB::transaction(function () use ($property, $businessDateId, $trigger, $actor, $force, $reason, $resumeAttempt): NightAudit {
-            $property = Property::query()->lockForUpdate()->findOrFail($property->id);
+            // Serialize settings and lifecycle changes without blocking FK checks in ledger writes.
+            $property = Property::query()->lock('for no key update')->findOrFail($property->id);
             $this->gate->authorize($property, $trigger, $actor, $force, $reason);
             $date = $property->businessDates()->current()->lockForUpdate()->first();
 

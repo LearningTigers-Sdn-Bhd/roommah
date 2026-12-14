@@ -12,11 +12,27 @@ use App\Models\BusinessDates\BusinessDate;
 use App\Models\NightAudit\NightAudit;
 use App\Models\NightAudit\NightAuditStep;
 use App\Models\Platform\Activity;
+use App\Services\NightAudit\AuditExceptions;
 use App\Services\NightAudit\AuditOwnership;
 use Illuminate\Support\Facades\DB;
 
 final class AuditProgress
 {
+    public function __construct(private AuditExceptions $exceptions) {}
+
+    public function reconcileExceptions(NightAudit $audit, AuditOwnership $owner): void
+    {
+        DB::transaction(function () use ($audit, $owner): void {
+            $stale = $this->exceptions->stale($audit->property_id);
+            $ids = (clone $stale)->orderBy('id')->lockForUpdate()->pluck('id');
+            $owner->lockForAudit($audit);
+            $stale->whereKey($ids)->update([
+                'resolved_at' => now(),
+                'resolution_reason' => 'stay_status_changed',
+            ]);
+        });
+    }
+
     public function start(NightAudit $audit, AuditStep $step): NightAuditStep
     {
         $row = $audit->steps()->firstOrNew(['property_id' => $audit->property_id, 'step' => $step]);

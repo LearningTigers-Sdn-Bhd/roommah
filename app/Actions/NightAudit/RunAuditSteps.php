@@ -19,6 +19,7 @@ use App\Models\NightAudit\NightAudit;
 use App\Models\NightAudit\NightAuditStep;
 use App\Models\Reservations\ReservationUnit;
 use App\Models\Reservations\UnitAddOn;
+use App\Models\Rooms\RoomType;
 use App\Services\NightAudit\AuditOwnership;
 use App\Services\NightAudit\AuditUnits;
 use Carbon\CarbonImmutable;
@@ -88,7 +89,10 @@ final class RunAuditSteps
         foreach ((clone $candidates)->where('id', '>', $step->cursor_id ?? 0)->lazyById(100, 'id') as $candidate) {
             DB::transaction(function () use ($audit, $owner, $step, $candidates, $type, $process, $candidate): void {
                 $unit = (clone $candidates)->lockForUpdate()->find($candidate->id);
-                $owner->lockDate($audit->property_id);
+                if ($unit !== null && $step->step === AuditStep::ResolveOverdueDepartures) {
+                    RoomType::query()->where('property_id', $audit->property_id)->lockForUpdate()->findOrFail($unit->room_type_id);
+                }
+                $owner->lockForAudit($audit);
 
                 if ($unit !== null) {
                     $this->process($audit, $step, $type, $unit, fn (): ?string => $process($unit));

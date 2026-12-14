@@ -24,6 +24,10 @@ final class PropertySettingData extends Data
         public WeekendNights $weekend_nights,
         public bool $allow_support_access,
         public ?int $id_document_retention_days = null,
+        public bool $auto_audit_enabled = false,
+        public string $audit_time = '02:00',
+        public string $missed_arrival_policy = 'keep_as_late_arrival',
+        public string $overdue_departure_policy = 'block',
     ) {}
 
     public static function fromSetting(PropertySetting $setting): self
@@ -39,6 +43,10 @@ final class PropertySettingData extends Data
             weekend_nights: $setting->weekend_nights,
             allow_support_access: $setting->allow_support_access,
             id_document_retention_days: $setting->id_document_retention_days,
+            auto_audit_enabled: $setting->auto_audit_enabled,
+            audit_time: substr($setting->audit_time, 0, 5),
+            missed_arrival_policy: $setting->missed_arrival_policy->value,
+            overdue_departure_policy: $setting->overdue_departure_policy->value,
         );
     }
 }

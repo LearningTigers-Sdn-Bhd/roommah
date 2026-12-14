@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Actions\Folio\CreateFolio;
 use App\Actions\Folio\PostRoomCharges;
-use App\Actions\NightAudit\AuditSnapshot;
 use App\Actions\NightAudit\ClaimBusinessDate;
 use App\Actions\NightAudit\RunNightAudit;
 use App\Enums\BusinessDates\BusinessDateStatus;
@@ -22,37 +21,17 @@ use App\Models\BusinessDates\BusinessDate;
 use App\Models\Catalogues\ChargeItem;
 use App\Models\Folio\Folio;
 use App\Models\Folio\FolioLine;
-use App\Models\NightAudit\NightAudit;
 use App\Models\Platform\Activity;
 use App\Models\Reservations\ReservationUnit;
 use App\Models\Reservations\UnitAddOn;
-use App\Services\NightAudit\AuditOwnership;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Event;
+use Tests\Support\AuditSnapshotProbe;
 use Tests\Support\FrontDeskTestHelper;
 use Tests\Support\PropertyTestHelper;
 
-// Slice 1 tests the runner's snapshot contract. Production cannot resolve the runner without a real snapshot writer.
-function bindRunnerSnapshot(): void
-{
-    app()->instance(AuditSnapshot::class, new class implements AuditSnapshot
-    {
-        private array $written = [];
-
-        public function __invoke(NightAudit $audit, AuditOwnership $owner): void
-        {
-            $this->written[$audit->id] = $owner->lockForProperty($audit->property_id)->toDateString();
-        }
-
-        public function exists(NightAudit $audit): bool
-        {
-            return ($this->written[$audit->id] ?? null) === $audit->businessDate->date->toDateString();
-        }
-    });
-}
-
 test('manual audit resolves arrivals and departures, posts once and closes the intended date', function (): void {
-    bindRunnerSnapshot();
+    AuditSnapshotProbe::bind();
     $ctx = FrontDeskTestHelper::setupProperty();
     $property = $ctx['property'];
     $property->settings()->update(['missed_arrival_policy' => MissedArrivalPolicy::MarkNoShow, 'overdue_departure_policy' => OverdueDeparturePolicy::ExtendOneNight]);
@@ -85,7 +64,7 @@ test('manual audit resolves arrivals and departures, posts once and closes the i
 });
 
 test('a systemic exception in the second item leaves the first committed and resumes from its checkpoint', function (AuditStep $failedStep): void {
-    bindRunnerSnapshot();
+    AuditSnapshotProbe::bind();
     $ctx = FrontDeskTestHelper::setupProperty();
     $property = $ctx['property'];
     $actor = PropertyTestHelper::addStaff($property);
@@ -134,7 +113,7 @@ test('a systemic exception in the second item leaves the first committed and res
 })->with([AuditStep::PostRoomCharges, AuditStep::PostScheduledAddOns]);
 
 test('a successor write failure rolls back close and resumes without re-running completed steps', function (): void {
-    bindRunnerSnapshot();
+    AuditSnapshotProbe::bind();
     $ctx = FrontDeskTestHelper::setupProperty();
     $actor = PropertyTestHelper::addStaff($ctx['property']);
     $this->travelTo(CarbonImmutable::parse('2026-06-11 03:00', 'Asia/Kuala_Lumpur'));
@@ -158,7 +137,7 @@ test('a successor write failure rolls back close and resumes without re-running 
 });
 
 test('staff recover an interrupted claim only after its worker releases the property lock', function (): void {
-    bindRunnerSnapshot();
+    AuditSnapshotProbe::bind();
     $ctx = FrontDeskTestHelper::setupProperty();
     $actor = PropertyTestHelper::addStaff($ctx['property']);
     $this->travelTo(CarbonImmutable::parse('2026-06-11 03:00', 'Asia/Kuala_Lumpur'));
@@ -170,7 +149,7 @@ test('staff recover an interrupted claim only after its worker releases the prop
 });
 
 test('a refused charge does not stop another unit or turn a business refusal into a step failure', function (): void {
-    bindRunnerSnapshot();
+    AuditSnapshotProbe::bind();
     $ctx = FrontDeskTestHelper::setupProperty();
     $property = $ctx['property'];
     $actor = PropertyTestHelper::addStaff($property);
@@ -191,7 +170,7 @@ test('a refused charge does not stop another unit or turn a business refusal int
 });
 
 test('default policy leaves missed arrivals and overdue departures unchanged', function (): void {
-    bindRunnerSnapshot();
+    AuditSnapshotProbe::bind();
     $ctx = FrontDeskTestHelper::setupProperty();
     $property = $ctx['property'];
     $actor = PropertyTestHelper::addStaff($property);
@@ -207,7 +186,7 @@ test('default policy leaves missed arrivals and overdue departures unchanged', f
 });
 
 test('neither day-use nor departures before the audited date are automatically extended', function (): void {
-    bindRunnerSnapshot();
+    AuditSnapshotProbe::bind();
     $ctx = FrontDeskTestHelper::setupProperty();
     $property = $ctx['property'];
     $property->settings()->update(['overdue_departure_policy' => OverdueDeparturePolicy::ExtendOneNight]);

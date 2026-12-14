@@ -7,6 +7,7 @@ namespace App\Services\FrontDesk;
 use App\Enums\Reservations\StayType;
 use App\Models\Catalogues\RoomRevenuePolicy;
 use App\Models\Reservations\ReservationUnit;
+use App\Models\Reservations\UnitDayUse;
 use App\Models\Reservations\UnitNight;
 use App\Services\Catalogues\PolicyCharge;
 use App\Services\Catalogues\PolicyChargeCalculator;
@@ -30,21 +31,45 @@ final class UnitPolicyFeeQuote
     ): PolicyCharge {
         $policy->loadMissing('steps');
         $property = $unit->property()->with('settings')->firstOrFail();
-        $currency = $property->settings->currency ?? 'MYR';
+        $dayUse = $unit->stay_type === StayType::DayUse;
 
+        return $this->quote($policy, $unit, $businessDate, $property->settings->currency ?? 'MYR', $newDeparture,
+            $dayUse ? $unit->dayUse()->first() : null,
+            $dayUse ? [] : $unit->nights()->get(['date', 'amount']));
+    }
+
+    /** Calculate without queries: callers preload policy steps and the stay's nights or day-use block. */
+    public function calculateLoaded(
+        RoomRevenuePolicy $policy,
+        ReservationUnit $unit,
+        CarbonImmutable $businessDate,
+        string $currency,
+        ?CarbonImmutable $newDeparture = null,
+    ): PolicyCharge {
+        $dayUse = $unit->stay_type === StayType::DayUse;
+
+        return $this->quote($policy, $unit, $businessDate, $currency, $newDeparture,
+            $dayUse ? $unit->dayUse : null,
+            $dayUse ? [] : $unit->nights);
+    }
+
+    /** @param  iterable<UnitNight>  $nights */
+    private function quote(
+        RoomRevenuePolicy $policy,
+        ReservationUnit $unit,
+        CarbonImmutable $businessDate,
+        string $currency,
+        ?CarbonImmutable $newDeparture,
+        ?UnitDayUse $block,
+        iterable $nights,
+    ): PolicyCharge {
+        $booked = [];
         if ($unit->stay_type === StayType::DayUse) {
-            $block = $unit->dayUse()->first();
-            $amount = $block !== null ? (string) $block->amount : '0.00';
-            $booked = [new PolicyChargeNight($unit->arrival_date->toImmutable()->startOfDay(), Money::of($amount, $currency))];
+            $booked[] = new PolicyChargeNight($unit->arrival_date->toImmutable()->startOfDay(), Money::of($block->amount ?? '0.00', $currency));
         } else {
-            $booked = $unit->nights()
-                ->orderBy('date')
-                ->get(['date', 'amount'])
-                ->map(static fn (UnitNight $night): PolicyChargeNight => new PolicyChargeNight(
-                    $night->date->toImmutable()->startOfDay(),
-                    Money::of((string) $night->amount, $currency),
-                ))
-                ->all();
+            foreach ($nights as $night) {
+                $booked[] = new PolicyChargeNight($night->date->toImmutable()->startOfDay(), Money::of($night->amount, $currency));
+            }
         }
 
         if ($booked === []) {
@@ -54,7 +79,7 @@ final class UnitPolicyFeeQuote
         $daysBefore = (int) $businessDate->startOfDay()->diffInDays($unit->arrival_date->toImmutable()->startOfDay(), false);
 
         return $this->calculator->calculate($policy, new PolicyChargeInput(
-            bookedNights: array_values($booked),
+            bookedNights: $booked,
             daysBeforeArrival: max(0, $daysBefore),
             newDeparture: $newDeparture?->startOfDay(),
         ));

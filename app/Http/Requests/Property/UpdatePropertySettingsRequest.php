@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Requests\Property;
 
 use App\Enums\Property\Locale;
+use App\Enums\Property\MissedArrivalPolicy;
+use App\Enums\Property\OverdueDeparturePolicy;
 use App\Enums\Property\WeekendNights;
 use App\Support\IsoCodes;
 use Closure;
@@ -35,6 +37,10 @@ final class UpdatePropertySettingsRequest extends FormRequest
             'check_out_time' => ['sometimes', 'date_format:H:i'],
             'arrival_grace_minutes' => ['sometimes', 'integer', 'min:0', 'max:720'],
             'auto_assign_rooms' => ['sometimes', 'boolean'],
+            'auto_audit_enabled' => ['sometimes', 'boolean'],
+            'audit_time' => ['sometimes', 'string', 'date_format:H:i'],
+            'missed_arrival_policy' => ['sometimes', 'string', Rule::enum(MissedArrivalPolicy::class)],
+            'overdue_departure_policy' => ['sometimes', 'string', Rule::enum(OverdueDeparturePolicy::class)],
             'weekend_nights' => ['sometimes', 'string', Rule::enum(WeekendNights::class)],
             'allow_support_access' => ['sometimes', 'boolean'],
             'id_document_retention_days' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:3650'],

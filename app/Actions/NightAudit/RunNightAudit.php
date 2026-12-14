@@ -56,8 +56,12 @@ final class RunNightAudit
     {
         $owner = new AuditOwnership($audit);
 
-        foreach ($this->progress->pending($audit) as $step) {
+        foreach ($this->progress->pending($audit) as $index => $step) {
             try {
+                if ($index === 0) {
+                    $this->progress->reconcileExceptions($audit, $owner);
+                }
+
                 if ($step === AuditStep::CloseAndOpenNext) {
                     return ($this->close)($audit, $owner);
                 }
@@ -82,7 +86,7 @@ final class RunNightAudit
     private function runStep(NightAudit $audit, AuditOwnership $owner, AuditStep $step): void
     {
         $row = DB::transaction(function () use ($audit, $owner, $step) {
-            $owner->lockDate($audit->property_id);
+            $owner->lockForAudit($audit);
 
             return $this->progress->start($audit, $step);
         });
