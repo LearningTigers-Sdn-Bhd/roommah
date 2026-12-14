@@ -21,8 +21,8 @@ Start with: "You are the auditor. Read `docs/audit.md` and audit phase NN."
 
 1. Fix verified findings during the audit. Report the fixes and final verdict to the owner after CI passes.
 2. Fix with the smallest change. A bug fix gets a test that fails without it.
-3. Run `npm run check:fix`, `composer ci:check` and `composer audit`.
-4. Commit, push, and confirm that GitHub CI passes for your commit.
+3. Run `composer ci:check` and `composer audit`.
+4. After any final report or tracker edits, follow **Before every commit and push** in `AGENTS.md`. Commit, push and confirm that GitHub CI passes for your commit.
 
 Ask the owner before you change a price, tax, balance or refund result.
 
@@ -106,7 +106,7 @@ The owner pastes your prompt into the executor, so it must stand alone. Read the
 2. Each slice: what to build, the rules to keep from estatell, what to leave out, and the traps you found.
 3. The tests each slice must have, with the bugs above.
 4. These overrides of `AGENTS.md`: build every slice in order without waiting for an audit, one commit per slice, push straight to `main`.
-5. CI: before each push, check the latest run once and fix it if it failed. Wait for CI only after the last slice.
+5. After writing the handoff, run `npm run check` and `composer lint:check`. Fix failures, stage corrections and rerun both before committing. Repeat both checks on the committed version before pushing. Check the latest GitHub run once and fix failures. Wait for CI only after the last slice.
 6. Backend only. No `resources/js` or `resources/css`. No phase or slice numbers in commit messages.
 
 Give the prompt in chat. Do not commit it.

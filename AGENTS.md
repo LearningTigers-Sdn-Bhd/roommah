@@ -123,6 +123,15 @@ Every security fix needs a test that fails without the fix.
 - After PASS the auditor rebases the branch onto `main` and fast-forwards. **No merge commits.**
 - Push only when the owner asks. Never force-push `main`. Never commit secrets or guest data.
 
+### Before every commit and push
+
+Run these checks **after the last edit**, including handoff reports, audit notes and tracker updates. They apply to documentation-only commits too.
+
+1. Run `npm run check` (Vite+ formatting and lint) and `composer lint:check` (Laravel Pint).
+2. If either fails, fix the affected files with `npm run check:fix -- <paths>` or `vendor/bin/pint <paths>`. Fix remaining errors manually. Keep unrelated edits out of the commit.
+3. Review the diff, stage the intended fixes and rerun both checks. Do not commit until both pass. Any later edit requires another check.
+4. Before pushing, run both checks again on the committed version. If a check fails, commit the correction and recheck before pushing. Uncommitted fixes do not reach CI.
+
 ## Packages
 
 Choose in this order:
@@ -144,7 +153,7 @@ php artisan test --compact
 composer audit
 ```
 
-Then write `docs/handoff/phase-NN-slice-N.md` from `docs/handoff/TEMPLATE.md`. Report failures honestly. Never delete, skip or weaken a test to make it pass.
+Then write `docs/handoff/phase-NN-slice-N.md` from `docs/handoff/TEMPLATE.md`. Finish with the checks under **Before every commit and push**. Report failures honestly. Never delete, skip or weaken a test to make it pass.
 
 <laravel-boost-guidelines>
 === foundation rules ===
