@@ -29,7 +29,7 @@ Add a row when you choose something another agent must know. Never edit an old r
 | D-023 | 2026-12-11 | Changing a property's country or currency after catalogues are seeded is deferred to onboarding (phase 20).                                 | Resetting country-bound taxes, payment methods, charge items and rates belongs to onboarding     |
 
 | D-024 | 2026-12-12 | Phase 09 booking summaries label the posted ledger balance. Phase 10 adds projected balances including scheduled charges and taxes | Owner’s decision during the Reservations audit |
-| D-025 | 2026-12-14 | Property costs reconcile to the sen. Each cost is split over its pool of rooms, then each room part over the days of the month, with the largest remainder method. Ties go to the lower room ID, then the earlier ownership, and the operator comes last. **Proposed, awaiting the owner's confirmation.** | RM100.00 over three units must be RM100.00. estatell rounded each line alone and accepted a one sen drift. No approved rule says which equal unit gets the extra sen |
+| D-025 | 2026-12-14 | Property costs reconcile to the sen. Each cost is split over its pool of rooms, then each room part over the days of the month, with the largest remainder method. Ties go to the lower room ID, then the earlier ownership, and the operator comes last. Confirmed by the owner on 2026-12-14. | RM100.00 over three units must be RM100.00. estatell rounded each line alone and accepted a one sen drift. No approved rule says which equal unit gets the extra sen |
 
 ## Open questions for the owner
 
