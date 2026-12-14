@@ -27,7 +27,7 @@ final class WebhookTransport
                 ->withBody($body, 'application/json')
                 ->timeout(self::TIMEOUT_SECONDS)
                 ->withoutRedirecting()
-                ->withOptions(['curl' => [CURLOPT_RESOLVE => ["{$host}:{$port}:{$pinnedAddress}"]]])
+                ->withOptions(['curl' => [CURLOPT_RESOLVE => [self::resolveEntry($host, $port, $pinnedAddress)]]])
                 ->post($url);
         } catch (ConnectionException $exception) {
             $timedOut = str_contains(strtolower($exception->getMessage()), 'timed out');
@@ -36,6 +36,12 @@ final class WebhookTransport
         }
 
         return new WebhookResponse($response->status(), null, $this->elapsed($started));
+    }
+
+    /** curl needs an IPv6 address in brackets, or it misreads the colons and the pin does not apply. */
+    public static function resolveEntry(string $host, int $port, string $address): string
+    {
+        return $host.':'.$port.':'.(str_contains($address, ':') ? '['.$address.']' : $address);
     }
 
     private function elapsed(int $started): int
