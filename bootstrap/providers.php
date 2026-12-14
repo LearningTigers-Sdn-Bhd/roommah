@@ -7,6 +7,7 @@ use App\Providers\FrontDeskServiceProvider;
 use App\Providers\HorizonServiceProvider;
 use App\Providers\NightAuditServiceProvider;
 use App\Providers\RateLimitingServiceProvider;
+use App\Providers\ReportServiceProvider;
 use App\Providers\StayOperationsServiceProvider;
 use App\Providers\TypeScriptTransformerServiceProvider;
 
@@ -18,6 +19,7 @@ return [
     HorizonServiceProvider::class,
     NightAuditServiceProvider::class,
     RateLimitingServiceProvider::class,
+    ReportServiceProvider::class,
     StayOperationsServiceProvider::class,
     TypeScriptTransformerServiceProvider::class,
 ];

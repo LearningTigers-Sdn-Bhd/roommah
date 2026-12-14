@@ -141,6 +141,7 @@ enum DefaultRoleEnum: string
                 PermissionEnum::PaymentRecord,
                 PermissionEnum::PaymentRefund,
                 PermissionEnum::PaymentRefundOtherMethod,
+                PermissionEnum::ReportsView,
             ],
         };
     }
