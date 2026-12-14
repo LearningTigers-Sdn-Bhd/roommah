@@ -96,3 +96,21 @@ it('does not send when the saved key does not match the certificate, and refuses
     ])->assertRedirect();
     expect($settings->refresh()->certificate)->toBeNull();
 });
+
+it('refuses a certificate or key given as a server file path, and never signs with one', function (): void {
+    [$certificate, $key] = signingPair();
+    $path = tempnam(sys_get_temp_dir(), 'pem');
+    file_put_contents($path, $key);
+    [$property, $settings] = EInvoiceTestHelper::property();
+    [$manager] = EInvoiceTestHelper::staff($property);
+    $payload = ['enabled' => false, 'consolidation_enabled' => false, 'environment' => 'sandbox'];
+
+    $this->actingAs($manager)->put(route('finance.e-invoices.settings.update', $property), [...$payload, 'private_key' => 'file://'.$path])->assertRedirect();
+    $this->actingAs($manager)->put(route('finance.e-invoices.settings.update', $property), [...$payload, 'certificate' => 'file://'.$path])->assertRedirect();
+    expect($settings->refresh()->private_key)->toBeNull()
+        ->and($settings->certificate)->toBeNull();
+
+    expect(fn () => app(DocumentSigner::class)->sign(['Invoice' => [[]]], $certificate, 'file://'.$path, now()))
+        ->toThrow(RuntimeException::class, 'inline PEM');
+    unlink($path);
+});

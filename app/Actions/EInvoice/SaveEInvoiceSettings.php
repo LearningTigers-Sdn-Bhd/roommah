@@ -9,6 +9,7 @@ use App\Exceptions\ActionRefused;
 use App\Models\EInvoice\PropertyEInvoiceSetting;
 use App\Models\Property\Property;
 use App\Models\User;
+use App\Services\EInvoice\DocumentSigner;
 use App\Services\EInvoice\SupplierDetails;
 use Illuminate\Support\Facades\DB;
 
@@ -77,21 +78,24 @@ final class SaveEInvoiceSettings
         });
     }
 
+    /** Inline PEM only: OpenSSL would also read a `file://` path from the server. The stored copy is re-exported. */
     private function certificate(string $pem): string
     {
-        if (openssl_x509_parse($pem) === false) {
-            throw ActionRefused::because(__('The certificate is not a valid PEM certificate.'), 'certificate_invalid');
+        $certificate = DocumentSigner::isInlinePem($pem) ? openssl_x509_read($pem) : false;
+        if ($certificate === false || ! openssl_x509_export($certificate, $exported)) {
+            throw ActionRefused::because(__('The certificate is not a valid PEM certificate. Paste the text that starts with -----BEGIN CERTIFICATE-----.'), 'certificate_invalid');
         }
 
-        return $pem;
+        return (string) $exported;
     }
 
     private function privateKey(string $pem): string
     {
-        if (openssl_pkey_get_private($pem) === false) {
-            throw ActionRefused::because(__('The private key is not a valid PEM key.'), 'private_key_invalid');
+        $key = DocumentSigner::isInlinePem($pem) ? openssl_pkey_get_private($pem) : false;
+        if ($key === false || ! openssl_pkey_export($key, $exported)) {
+            throw ActionRefused::because(__('The private key is not a valid PEM key. Paste the text that starts with -----BEGIN PRIVATE KEY-----.'), 'private_key_invalid');
         }
 
-        return $pem;
+        return (string) $exported;
     }
 }

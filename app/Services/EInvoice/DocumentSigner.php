@@ -72,9 +72,18 @@ final class DocumentSigner
         return json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
     }
 
+    /** OpenSSL treats `file://...` as a path to read, so only PEM text is accepted. */
+    public static function isInlinePem(string $value): bool
+    {
+        return str_starts_with(ltrim($value), '-----BEGIN ');
+    }
+
     /** @return array{OpenSSLCertificate, OpenSSLAsymmetricKey} */
     private function credentials(string $certificatePem, string $privateKeyPem): array
     {
+        if (! self::isInlinePem($certificatePem) || ! self::isInlinePem($privateKeyPem)) {
+            throw new RuntimeException('The e-invoice certificate and private key must be inline PEM text.');
+        }
         $certificate = openssl_x509_read($certificatePem);
         $key = openssl_pkey_get_private($privateKeyPem);
         if ($certificate === false || $key === false || ! openssl_x509_check_private_key($certificate, $key)) {
