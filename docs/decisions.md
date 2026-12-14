@@ -56,6 +56,10 @@ Add a row when you choose something another agent must know. Never edit an old r
 
 | D-038 | 2026-12-14 | The e-invoice switch is a plain `enabled` flag per property in `property_e_invoice_settings`, not a Pennant feature. The monthly summary and status check run from the scheduler, each on one server with no overlap. | Pennant is for rolling out to some properties. An owner-controlled switch is enough here, and it keeps the settings when the switch is off. |
 
+| D-039 | 2026-12-14 | Webhook endpoints belong to one property and are managed by property staff with `settings.manage`, not only platform admins. The owner's phase needs another property's endpoint to answer 404. | estatell limits webhooks to platform admins. Property scope with the existing settings permission keeps the same isolation without a new role. |
+
+| D-040 | 2026-12-14 | Only the e-invoice events (`einvoice.validated`, `einvoice.rejected`, `einvoice.cancelled`) are wired in this slice. Other events need their own module to call the dispatcher. Delivery logs are kept 30 days, and only the retention command may delete a try. | The event list is a contract. Adding the others now would touch core modules the owner did not ask to change in this phase. |
+
 | D-032 | 2026-12-14 | Booking engine and self check-in allow online Curlec payment only for MYR properties. Other properties offer pay at property only. Commission entries and vouchers use the property's currency; platform lists and totals group amounts by currency. Only MYR vouchers auto-carry negative balances under RM 50, for at most two consecutive cycles. All other currency vouchers start as drafts. | Owner decision. [Razorpay Curlec settles all payments in MYR](https://curlec.com/docs/payments/settlements/faqs/). Grouping payouts keeps different currencies out of the same total. |
 
 ## Open questions for the owner

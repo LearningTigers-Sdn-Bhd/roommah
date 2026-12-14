@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Actions\EInvoice;
 
+use App\Actions\Webhooks\DispatchWebhookEvent;
 use App\Enums\EInvoice\EInvoiceStatus;
+use App\Enums\Webhooks\WebhookEvent;
 use App\Integrations\MyInvois\MyInvoisApiException;
 use App\Integrations\MyInvois\MyInvoisGatewayFactory;
 use App\Integrations\MyInvois\MyInvoisLoginFailed;
@@ -22,6 +24,7 @@ final class SendEInvoiceDocument
     public function __construct(
         private readonly MyInvoisGatewayFactory $gateways,
         private readonly DocumentEncoder $encoder,
+        private readonly DispatchWebhookEvent $webhooks,
     ) {}
 
     public function __invoke(PropertyEInvoiceSetting $settings, EInvoiceSubmission $record): EInvoiceSubmission
@@ -76,6 +79,10 @@ final class SendEInvoiceDocument
             'rejection_reasons' => $details === [] ? null : $details,
             'sent_at' => $sent ? $record->sent_at : null,
         ]);
+        if ($reason === 'rejected') {
+            $record->refresh();
+            $this->webhooks->__invoke($record->property, WebhookEvent::EInvoiceRejected, 'einvoice:'.$record->id.':invalid', $record->webhookData());
+        }
 
         return $record->refresh();
     }

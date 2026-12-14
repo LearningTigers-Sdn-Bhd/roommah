@@ -10,9 +10,11 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Support\CommissionRateSeed;
 
 beforeEach(function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-12-14 16:15:00', 'UTC'));
+    CommissionRateSeed::ensure();
 });
 
 it('requires platform admin and confirmed two-factor on every settings endpoint', function (): void {

@@ -11,10 +11,12 @@ use App\Models\Reservations\ReservationUnit;
 use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
 use Tests\Support\CityLedgerTestHelper;
+use Tests\Support\CommissionRateSeed;
 use Tests\Support\PropertyTestHelper;
 
 beforeEach(function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-12-14 16:15:00', 'UTC'));
+    CommissionRateSeed::ensure();
 });
 
 it('records a commission once however often the run repeats, and corrects it only when the base changes', function (): void {

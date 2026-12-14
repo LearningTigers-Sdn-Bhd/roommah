@@ -40,6 +40,7 @@ require __DIR__.'/staff/onboarding.php';
 require __DIR__.'/staff/owner-statements.php';
 require __DIR__.'/staff/payouts.php';
 require __DIR__.'/staff/e-invoices.php';
+require __DIR__.'/staff/webhooks.php';
 require __DIR__.'/staff/owners.php';
 require __DIR__.'/staff/property-costs.php';
 require __DIR__.'/staff/notifications.php';

@@ -64,6 +64,25 @@ final class EInvoiceSubmission extends Model
         return $this->belongsTo(self::class, 'original_submission_id');
     }
 
+    /**
+     * The fields a webhook may carry: numbers and statuses only. No buyer details, and no LHDN reasons, which can name a person.
+     *
+     * @return array<string, mixed>
+     */
+    public function webhookData(): array
+    {
+        return [
+            'submission_id' => $this->id,
+            'scope' => $this->scope->value,
+            'type' => $this->type->value,
+            'status' => $this->status->value,
+            'document_number' => $this->document_number,
+            'lhdn_uuid' => $this->lhdn_uuid,
+            'total_amount' => (string) $this->total_amount,
+            'currency' => $this->currency,
+        ];
+    }
+
     /** @return array<string, string> */
     protected function casts(): array
     {

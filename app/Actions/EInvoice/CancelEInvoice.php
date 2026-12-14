@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Actions\EInvoice;
 
+use App\Actions\Webhooks\DispatchWebhookEvent;
 use App\Enums\EInvoice\EInvoiceScope;
 use App\Enums\EInvoice\EInvoiceStatus;
+use App\Enums\Webhooks\WebhookEvent;
 use App\Exceptions\ActionRefused;
 use App\Integrations\MyInvois\MyInvoisApiException;
 use App\Integrations\MyInvois\MyInvoisGatewayFactory;
@@ -22,7 +24,10 @@ final class CancelEInvoice
 {
     private const int WINDOW_HOURS = 72;
 
-    public function __construct(private readonly MyInvoisGatewayFactory $gateways) {}
+    public function __construct(
+        private readonly MyInvoisGatewayFactory $gateways,
+        private readonly DispatchWebhookEvent $webhooks,
+    ) {}
 
     public function __invoke(User $actor, Property $property, int $submissionId, string $reason): EInvoiceSubmission
     {
@@ -73,6 +78,7 @@ final class CancelEInvoice
                     'cancelled_by' => $actor->id,
                     'cancel_reason' => $reason,
                 ]);
+                $this->webhooks->__invoke($property, WebhookEvent::EInvoiceCancelled, 'einvoice:'.$record->id.':cancelled', $record->refresh()->webhookData());
             }
 
             return $record->refresh();
