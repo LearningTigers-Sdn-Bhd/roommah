@@ -59,7 +59,8 @@ final class PropertyOwners
         return $this->ownersQuery()
             ->where('roles.property_id', $property->id)
             ->whereNotNull('property_memberships.id')
-            ->whereNull('property_memberships.deactivated_at');
+            ->whereNull('property_memberships.deactivated_at')
+            ->whereNull('users.deactivated_at');
     }
 
     /**

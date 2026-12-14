@@ -7,10 +7,13 @@ namespace App\Http\Controllers\Onboarding;
 use App\Actions\Onboarding\SetStepSkip;
 use App\Data\Property\CurrentPropertyData;
 use App\Enums\Onboarding\Step;
+use App\Enums\Property\PropertyStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Property\Property;
 use App\Models\User;
+use App\Services\Onboarding\GoLiveReviews;
 use App\Services\Onboarding\OnboardingProgress;
+use App\Services\Platform\PlatformSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -18,13 +21,16 @@ use Inertia\Response;
 
 final class WizardController extends Controller
 {
-    public function show(Property $property, OnboardingProgress $progress, ?Step $step = null): Response
+    public function show(Property $property, OnboardingProgress $progress, GoLiveReviews $reviews, PlatformSettings $settings, ?Step $step = null): Response
     {
         $setup = $progress($property);
 
         return Inertia::render('onboarding/wizard', [
             'property' => CurrentPropertyData::fromProperty($property),
-            'selectedStep' => $step ?? $setup->current,
+            'selectedStep' => $step ?? ($property->status === PropertyStatus::PendingApproval ? Step::Review : $setup->current),
+            'readOnly' => $property->status === PropertyStatus::PendingApproval,
+            'requireApproval' => $settings->current()->require_go_live_approval,
+            'review' => $reviews->latest($property),
             'progress' => $setup,
         ]);
     }

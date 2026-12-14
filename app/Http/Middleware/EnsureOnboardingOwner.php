@@ -27,7 +27,7 @@ final class EnsureOnboardingOwner
             return to_route('property.dashboard', $property);
         }
 
-        if ($property->status === PropertyStatus::Onboarding && $this->owners->isOwner($property, $user)) {
+        if (in_array($property->status, [PropertyStatus::Onboarding, PropertyStatus::PendingApproval], true) && $this->owners->isOwner($property, $user)) {
             return $next($request);
         }
 

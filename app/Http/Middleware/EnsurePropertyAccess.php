@@ -68,7 +68,12 @@ final class EnsurePropertyAccess
             return $next($request);
         }
 
-        if ($property->status === PropertyStatus::Onboarding && $request->routeIs('property.not-live')) {
+        if ($property->status === PropertyStatus::PendingApproval && ! $request->isMethodSafe()
+            && ! $request->routeIs('property.onboarding.go-live.withdraw')) {
+            abort(403, __('Withdraw the go-live request before changing setup.'));
+        }
+
+        if (in_array($property->status, [PropertyStatus::Onboarding, PropertyStatus::PendingApproval], true) && $request->routeIs('property.not-live')) {
             $request->attributes->set(self::ONBOARDING_OWNER, $this->owners->isOwner($property, $user));
         }
 

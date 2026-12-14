@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Onboarding\FinanceSetupController;
 use App\Http\Controllers\Onboarding\InventorySetupController;
+use App\Http\Controllers\Onboarding\OwnerGoLiveController;
 use App\Http\Controllers\Onboarding\PricingSetupController;
 use App\Http\Controllers\Onboarding\PropertySetupController;
+use App\Http\Controllers\Onboarding\RecommendedSetupController;
 use App\Http\Controllers\Onboarding\WizardController;
 use App\Http\Middleware\EnsureOnboardingOwner;
 use App\Http\Middleware\RequireUnlockedOnboardingStep;
@@ -16,6 +18,8 @@ Route::prefix('p/{property:code}/onboarding')
     ->middleware(['auth', 'property.access', 'verified', EnsureOnboardingOwner::class])
     ->scopeBindings()
     ->group(function (): void {
+        Route::post('/go-live', [OwnerGoLiveController::class, 'submit'])->name('go-live.submit');
+        Route::delete('/go-live', [OwnerGoLiveController::class, 'withdraw'])->name('go-live.withdraw');
         Route::get('/{step?}', [WizardController::class, 'show'])->name('show');
         Route::post('/{step}/skip', [WizardController::class, 'skip'])->name('skip');
         Route::delete('/{step}/skip', [WizardController::class, 'unskip'])->name('unskip');
@@ -61,4 +65,13 @@ Route::prefix('p/{property:code}/onboarding')
             ->middleware(['can:settings.manage', $unlocked.':discounts'])->name('discounts.store');
         Route::put('/discounts/{discount}', [PricingSetupController::class, 'updateDiscount'])
             ->middleware(['can:settings.manage', $unlocked.':discounts'])->name('discounts.update');
+    });
+
+Route::prefix('p/{property:code}/setup-recommendations')
+    ->name('property.setup-recommendations.')
+    ->middleware(['auth', 'property.access', 'verified', 'property.live', 'can:settings.manage'])
+    ->group(function (): void {
+        Route::get('/', [RecommendedSetupController::class, 'index'])->name('index');
+        Route::post('/{item}/dismiss', [RecommendedSetupController::class, 'dismiss'])
+            ->where('item', '[a-z:-]{1,64}')->name('dismiss');
     });

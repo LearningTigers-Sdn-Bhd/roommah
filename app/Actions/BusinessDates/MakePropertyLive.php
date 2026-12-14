@@ -12,6 +12,7 @@ use App\Models\Property\Property;
 use App\Models\User;
 use App\Services\BusinessDates\PropertyToday;
 use App\Services\Staff\PropertyOwners;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 final class MakePropertyLive
@@ -25,14 +26,15 @@ final class MakePropertyLive
 
     /**
      * Transition an Onboarding property to Live and open its first business date
-     * (today in the property's time zone). Phase 20 replaces this with approval.
+     * (today in the property's time zone unless an administrator approves an earlier date).
      */
-    public function __invoke(User $admin, Property $property): Property
+    public function __invoke(User $actor, Property $property, ?CarbonImmutable $openingDate = null): Property
     {
-        return DB::transaction(function () use ($admin, $property): Property {
+        return DB::transaction(function () use ($actor, $property, $openingDate): Property {
             $locked = Property::query()->lockForUpdate()->findOrFail($property->id);
 
-            if ($locked->status !== PropertyStatus::Onboarding || ! $locked->status->canTransitionTo(PropertyStatus::Live)) {
+            if ($locked->status !== PropertyStatus::Onboarding
+                && ! ($locked->status === PropertyStatus::PendingApproval && $openingDate !== null)) {
                 throw ActionRefused::because(
                     __('Only a property in Onboarding status can be made live.'),
                     'property_cannot_go_live',
@@ -48,7 +50,11 @@ final class MakePropertyLive
 
             ($this->generateDocumentPrefix)($locked);
 
-            $firstDate = $this->propertyToday->date($locked);
+            $today = $this->propertyToday->date($locked);
+            $firstDate = $openingDate ?? $today;
+            if ($firstDate->toDateString() > $today->toDateString()) {
+                throw ActionRefused::because(__('Choose an opening date no later than today at the property.'), 'opening_date_in_future');
+            }
 
             $locked->forceFill([
                 'status' => PropertyStatus::Live,
@@ -59,7 +65,7 @@ final class MakePropertyLive
 
             activity()
                 ->performedOn($locked)
-                ->causedBy($admin)
+                ->causedBy($actor)
                 ->event('property.went-live')
                 ->withProperties([
                     'first_business_date' => $businessDate->date->toDateString(),

@@ -141,6 +141,7 @@ test('user account notification page shows only types the user can receive at ac
         ->assertInertia(fn (Assert $page) => $page
             ->component('account/notifications')
             ->where('rows', fn ($rows): bool => $rows->contains('type', NotificationType::AiChatEscalated->value)
+                && $rows->contains('type', NotificationType::GoLiveRejected->value)
                 && $rows->contains('type', NotificationType::OnboardingReminder->value))
         );
 

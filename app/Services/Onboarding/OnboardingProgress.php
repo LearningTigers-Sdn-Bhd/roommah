@@ -67,7 +67,7 @@ final class OnboardingProgress
         return null;
     }
 
-    private function check(Property $property, Step $step, bool $skipped): StepState
+    public function check(Property $property, Step $step, bool $skipped): StepState
     {
         return match ($step) {
             Step::Basics => $this->basics($property),

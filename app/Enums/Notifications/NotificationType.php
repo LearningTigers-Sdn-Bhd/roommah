@@ -11,6 +11,7 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 enum NotificationType: string
 {
     case StaffJoined = 'staff_joined';
+    case GoLiveRejected = 'go_live_rejected';
     case OnboardingReminder = 'onboarding_reminder';
     case PropertyWentLive = 'property_went_live';
     case NightAuditCompleted = 'night_audit_completed';
@@ -32,6 +33,7 @@ enum NotificationType: string
         return match ($this) {
             self::NightAuditCompleted, self::NightAuditExceptions, self::NightAuditFailed,
             self::StaffJoined,
+            self::GoLiveRejected,
             self::OnboardingReminder,
             self::PropertyWentLive,
             self::ChannelBookingReceived,
@@ -64,6 +66,7 @@ enum NotificationType: string
             self::NightAuditCompleted, self::NightAuditExceptions, self::NightAuditFailed, self::StaffJoined,
             self::ChannelBookingReceived, self::ChannelBookingCancelled,
             self::OnlineBookingReceived, self::OnlineBookingCancelled, self::OnboardingReminder => true,
+            self::GoLiveRejected => $channel === NotificationChannel::Mail,
             self::PropertyWentLive, self::OnlinePaymentNeedsAttention, self::OnlineRefundNeedsAttention, self::AiChatEscalated => false,
         };
     }
@@ -75,7 +78,7 @@ enum NotificationType: string
             self::NightAuditFailed => PermissionEnum::NightAuditRun,
             self::StaffJoined => PermissionEnum::StaffManage,
             self::ChannelBookingReceived, self::ChannelBookingCancelled => PermissionEnum::ReservationsManage,
-            self::PropertyWentLive, self::OnboardingReminder => null,
+            self::PropertyWentLive, self::GoLiveRejected, self::OnboardingReminder => null,
             self::OnlineBookingReceived, self::OnlineBookingCancelled => PermissionEnum::ReservationsManage,
             self::OnlinePaymentNeedsAttention, self::OnlineRefundNeedsAttention => PermissionEnum::PaymentRefund,
             self::AiChatEscalated => PermissionEnum::FrontDeskView,
@@ -85,7 +88,7 @@ enum NotificationType: string
     public function ownersOnly(): bool
     {
         return match ($this) {
-            self::PropertyWentLive, self::OnboardingReminder => true,
+            self::PropertyWentLive, self::GoLiveRejected, self::OnboardingReminder => true,
             self::NightAuditCompleted, self::NightAuditExceptions, self::NightAuditFailed, self::StaffJoined,
             self::ChannelBookingReceived, self::ChannelBookingCancelled,
             self::OnlineBookingReceived, self::OnlineBookingCancelled,
@@ -100,6 +103,7 @@ enum NotificationType: string
             self::NightAuditExceptions => __('Night audit exceptions'),
             self::NightAuditFailed => __('Night audit failed'),
             self::StaffJoined => __('Staff member joined'),
+            self::GoLiveRejected => __('Property setup needs changes'),
             self::OnboardingReminder => __('Onboarding reminder'),
             self::PropertyWentLive => __('Property went live'),
             self::ChannelBookingReceived => __('Channel booking received'),
@@ -119,6 +123,7 @@ enum NotificationType: string
             self::NightAuditExceptions => __('Daily totals and unresolved issues after close.'),
             self::NightAuditFailed => __('The failed step and how to resume the audit.'),
             self::StaffJoined => __('Sent to staff who can manage staff when someone accepts an invitation.'),
+            self::GoLiveRejected => __('Sent to the property Owner when a go-live review requests changes.'),
             self::OnboardingReminder => __('Reminds property Owners to finish setup.'),
             self::PropertyWentLive => __('Sent to property Owners when the property goes live.'),
             self::ChannelBookingReceived => __('Sent to staff who manage reservations when an OTA booking arrives.'),
@@ -137,7 +142,7 @@ enum NotificationType: string
             self::NightAuditCompleted, self::NightAuditExceptions, self::NightAuditFailed => __('Night audit'),
             self::ChannelBookingReceived, self::ChannelBookingCancelled => __('Reservations'),
             self::StaffJoined,
-            self::OnboardingReminder, self::PropertyWentLive => __('Account and setup'),
+            self::OnboardingReminder, self::GoLiveRejected, self::PropertyWentLive => __('Account and setup'),
             self::OnlineBookingReceived,
             self::OnlineBookingCancelled,
             self::OnlinePaymentNeedsAttention,
@@ -152,6 +157,7 @@ enum NotificationType: string
             self::NightAuditCompleted => 'check-circle',
             self::NightAuditExceptions, self::NightAuditFailed => 'alert-triangle',
             self::StaffJoined => 'user-plus',
+            self::GoLiveRejected => 'alert-triangle',
             self::OnboardingReminder => 'clock',
             self::PropertyWentLive => 'check-circle',
             self::ChannelBookingReceived => 'calendar-plus',
@@ -171,6 +177,7 @@ enum NotificationType: string
             self::NightAuditExceptions,
             self::NightAuditFailed,
             self::StaffJoined,
+            self::GoLiveRejected,
             self::OnboardingReminder,
             self::PropertyWentLive,
             self::ChannelBookingReceived,

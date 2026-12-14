@@ -27,7 +27,7 @@ final class DashboardController extends Controller
         $accessible = $properties->accessibleProperties($user);
         $property = $accessible->first();
 
-        if ($accessible->count() === 1 && $property?->status === PropertyStatus::Onboarding && $owners->isOwner($property, $user)) {
+        if ($accessible->count() === 1 && $property !== null && in_array($property->status, [PropertyStatus::Onboarding, PropertyStatus::PendingApproval], true) && $owners->isOwner($property, $user)) {
             return to_route('property.onboarding.show', $property);
         }
 
