@@ -31,3 +31,5 @@ Schedule::command('booking-engine:maintain retry-refunds')->everyFifteenMinutes(
 Schedule::command(SendAgentPaymentRemindersCommand::class)->everyFifteenMinutes()->withoutOverlapping()->onOneServer();
 
 Schedule::command(SendOnboardingReminders::class)->hourly()->withoutOverlapping()->onOneServer();
+Schedule::command('commissions:record-due')->hourly()->withoutOverlapping()->onOneServer();
+Schedule::command('commissions:generate-vouchers')->monthlyOn(16, '06:00')->timezone('Asia/Kuala_Lumpur')->withoutOverlapping()->onOneServer();

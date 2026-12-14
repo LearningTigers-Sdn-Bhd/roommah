@@ -70,6 +70,7 @@ enum PermissionEnum: string
     case BookingWebsitePublish = 'booking-website.publish';
     case BookingWebsiteApi = 'booking-website.api';
     case BookingWebsitePaymentMode = 'booking-website.payment-mode';
+    case PayoutsView = 'payouts.view';
     case OwnerStatementsView = 'owner_statements.view';
     case OwnerStatementsManage = 'owner_statements.manage';
     case CompanyView = 'company.view';
@@ -145,6 +146,7 @@ enum PermissionEnum: string
             self::BookingWebsitePublish => __('Publish or unpublish the booking website'),
             self::BookingWebsiteApi => __('Manage the booking API token and return addresses'),
             self::BookingWebsitePaymentMode => __('Switch booking payments between Test and Live'),
+            self::PayoutsView => __('View property payouts and commissions'),
             self::OwnerStatementsView => __('View owner statements and property costs'),
             self::OwnerStatementsManage => __('Issue owner statements, record owner payments and manage property costs'),
             self::CompanyView => __('View companies and their city ledger accounts'),
@@ -221,6 +223,7 @@ enum PermissionEnum: string
             self::BookingWebsitePublish,
             self::BookingWebsiteApi,
             self::BookingWebsitePaymentMode => __('Booking website'),
+            self::PayoutsView,
             self::OwnerStatementsView,
             self::OwnerStatementsManage => __('Finance'),
             self::CompanyView,

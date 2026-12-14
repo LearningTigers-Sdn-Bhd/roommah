@@ -37,6 +37,16 @@ test('starting a payment returns the checkout values and one order', function ()
         ->and(GatewayPayment::query()->sole()->status)->toBe(GatewayPaymentStatus::Created);
 });
 
+test('non-MYR properties refuse online booking payments without creating an order', function (): void {
+    $setup = BookingFixture::make();
+    [, $token] = paymentPlaceHold($setup);
+    $setup['property']->settings()->update(['currency' => 'SGD']);
+
+    $response = paymentStart($setup, $token)->assertUnprocessable()->assertJsonPath('error.code', 'pay_at_property');
+    expect($response->getContent())->toContain('Pay at the property instead.')
+        ->and($setup['gateway']->orders)->toBeEmpty();
+});
+
 test('a retry returns the same order', function (): void {
     $setup = BookingFixture::make();
     [, $token] = paymentPlaceHold($setup);

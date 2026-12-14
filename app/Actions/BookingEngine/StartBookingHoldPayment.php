@@ -54,6 +54,14 @@ final class StartBookingHoldPayment
             return BookingHoldPaymentResult::refused(BookingHoldPaymentResult::REFUSAL_HOLD_NOT_OPEN, __('This hold is no longer open. Start the booking again.'));
         }
 
+        $currency = $property->settings->currency;
+        if ($currency !== 'MYR') {
+            return BookingHoldPaymentResult::refused(
+                BookingHoldPaymentResult::REFUSAL_PAY_AT_PROPERTY,
+                __('Online payment is only available in Malaysian ringgit. Pay at the property instead.'),
+            );
+        }
+
         $returnUrl = $client?->type->requiresReturnAddress() ? $returnUrl : null;
 
         if ($client?->type->requiresReturnAddress()
@@ -74,7 +82,6 @@ final class StartBookingHoldPayment
             return BookingHoldPaymentResult::started($existing);
         }
 
-        $currency = $property->settings->currency;
         $site = PropertyBookingSite::query()->where('property_id', $property->id)->first();
         if ($site === null || ! $this->gateway->isConfigured($site->payment_mode)) {
             return $this->unavailable();

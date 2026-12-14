@@ -49,6 +49,14 @@ it('settles a scoped stay only from matching captured evidence, once across call
     expect(Payment::query()->sole()->amount)->toBe('25.00');
 });
 
+it('refuses online stay payments in non-MYR currencies even when an order exists', function (): void {
+    $this->fixture['property']->settings()->update(['currency' => 'SGD']);
+
+    $response = $this->postJson($this->start)->assertConflict()->assertJsonPath('error.code', 'payment_unavailable');
+    expect($response->getContent())->toContain('Pay at the property instead.')
+        ->and($this->fixture['gateway']->orders)->toHaveCount(1);
+});
+
 it('recovers a captured order before offering another checkout when both callbacks were lost', function (): void {
     $fixture = $this->fixture;
     $start = $this->start;

@@ -55,6 +55,10 @@ final class StartGuestStayPayment
     {
         $stay = $this->access->resolve($property, $grantId) ?? throw ActionRefused::because(__('Stay access unavailable.'), 'stay_access_unavailable', 404);
         $property->loadMissing('settings');
+        if ($property->settings->currency !== 'MYR') {
+            throw ActionRefused::because(__('Online payment is only available in Malaysian ringgit. Pay at the property instead.'), 'payment_unavailable', 409);
+        }
+
         $mode = PropertyBookingSite::query()->where('property_id', $property->id)->first()?->payment_mode;
         if ($mode === null || ! $this->gateway->isConfigured($mode) || $this->date->get($property)?->status !== BusinessDateStatus::Open
             || ! PaymentMethod::query()->where('property_id', $property->id)->where('type', PaymentMethodType::Online)->where('active', true)->exists()) {

@@ -44,6 +44,12 @@ Add a row when you choose something another agent must know. Never edit an old r
 | D-AI-03 | 2026-12-14 | Use one priced OpenAI model and a default USD 10 estimated monthly cap per property. Serialize turns across web and API; refuse new model calls once the spend reaches the cap. | Prevents concurrent turns from bypassing the budget. The turn that crosses the threshold is the last permitted call. |
 | D-AI-04 | 2026-12-14 | External chat uses a property bearer token and opaque Roommah thread IDs, not channel phone numbers or a contact directory. Keep only encrypted local conversation text for 90 days and preserve usage without text. | External clients keep their contact mapping; the assistant does not need guest identity. |
 
+| D-033 | 2026-12-14 | A voucher's lines are a join table, `payout_voucher_entries`, not a `payout_voucher_id` column on `commission_entries`. Replaces estatell's column, which the docs fill once. | Entries stay immutable with no exception, so the database rejects every update and delete. |
+
+| D-034 | 2026-12-14 | Admin commission pages need platform admin with two-factor, including reads. The property Payouts page needs `payouts.view`, and answers 404 while nothing is shown. | Matches the admin gate. Payout amounts are money, so a read without two-factor is not allowed. |
+
+| D-032 | 2026-12-14 | Booking engine and self check-in allow online Curlec payment only for MYR properties. Other properties offer pay at property only. Commission entries and vouchers use the property's currency; platform lists and totals group amounts by currency. Only MYR vouchers auto-carry negative balances under RM 50, for at most two consecutive cycles. All other currency vouchers start as drafts. | Owner decision. [Razorpay Curlec settles all payments in MYR](https://curlec.com/docs/payments/settlements/faqs/). Grouping payouts keeps different currencies out of the same total. |
+
 ## Open questions for the owner
 
 | Question                                                                                                                                          | Needed by | Used until answered                                                                         |

@@ -19,6 +19,8 @@ final readonly class BookingHoldPaymentResult
 
     public const string REFUSAL_PAYMENT_UNAVAILABLE = 'payment_unavailable';
 
+    public const string REFUSAL_PAY_AT_PROPERTY = 'pay_at_property';
+
     private function __construct(
         public ?GatewayPayment $payment,
         public ?string $refusal,

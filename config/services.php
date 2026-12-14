@@ -33,6 +33,7 @@ return [
     'curlec' => [
         'base_url' => env('CURLEC_BASE_URL', 'https://api.razorpay.com/v1'),
         'account' => env('CURLEC_ACCOUNT', 'primary'),
+        'refund_fee' => env('CURLEC_REFUND_FEE', '0.50'),
         'key_id' => env('CURLEC_KEY_ID'),
         'key_secret' => env('CURLEC_KEY_SECRET'),
         'webhook_secret' => env('CURLEC_WEBHOOK_SECRET'),

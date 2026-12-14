@@ -115,4 +115,7 @@ Route::prefix('admin')
         require __DIR__.'/admin/channels.php';
         require __DIR__.'/admin/ota-channels.php';
         require __DIR__.'/admin/owners.php';
+        require __DIR__.'/admin/commission-bookings.php';
+        require __DIR__.'/admin/commission-vouchers.php';
+        require __DIR__.'/admin/commission-settings.php';
     });
