@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
+use App\Enums\Reservations\BookingSourceType;
+use App\Enums\Reservations\UnitStatus;
 use App\Enums\Rooms\SellUnit;
 use App\Features\UnitOwners;
 use App\Models\Owners\RoomOwnerContract;
 use App\Models\Owners\UnitOwner;
 use App\Models\Property\Property;
+use App\Models\Rates\RatePlan;
+use App\Models\Reservations\BookingSource;
+use App\Models\Reservations\ReservationUnit;
 use App\Models\Rooms\Room;
 use App\Models\Rooms\RoomType;
 use App\Models\User;
@@ -72,5 +77,35 @@ final class OwnersTestHelper
             'address' => '12 Jalan Bukit, Kuala Lumpur',
             'login_email' => $loginEmail,
         ];
+    }
+
+    /**
+     * Books a room for consecutive nights through the same helper the front desk tests use, so the stored nightly
+     * amounts and statuses are the real ones.
+     */
+    public static function night(
+        Property $property,
+        Room $room,
+        string $arrival,
+        string $departure,
+        string $rate = '200.00',
+        UnitStatus $status = UnitStatus::Confirmed,
+        ?BookingSource $source = null,
+    ): ReservationUnit {
+        $source ??= BookingSource::query()->where('property_id', $property->id)->where('type', BookingSourceType::Direct->value)->first()
+            ?? BookingSource::factory()->for($property)->create(['type' => BookingSourceType::Direct, 'name' => 'Direct']);
+        $ratePlan = RatePlan::query()->where('property_id', $property->id)->first() ?? RatePlan::factory()->for($property)->create();
+
+        return FrontDeskTestHelper::createOvernightUnit(
+            property: $property,
+            roomType: $room->roomType,
+            ratePlan: $ratePlan,
+            source: $source,
+            arrival: $arrival,
+            departure: $departure,
+            room: $room,
+            status: $status,
+            nightlyRate: $rate,
+        )['unit'];
     }
 }

@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * The Owners module's relations on Property. They live here so Property stays small, and so scoped route bindings
- * (`{unitOwner}`, `{bookingSource}`) find an owner or source only inside the property of the URL.
+ * (`{unitOwner}`, `{propertyCost}`, `{bookingSource}`) find an owner or source only inside the property of the URL.
  */
 trait HasOwnerRelations
 {
@@ -19,6 +19,14 @@ trait HasOwnerRelations
     public function unitOwners(): HasMany
     {
         return $this->hasMany(UnitOwner::class);
+    }
+
+    /**
+     * @return HasMany<PropertyCost, $this>
+     */
+    public function propertyCosts(): HasMany
+    {
+        return $this->hasMany(PropertyCost::class);
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Models\Owners\PropertyCost;
 use App\Models\Owners\RoomOwnerContract;
 use App\Models\Owners\UnitOwner;
 use App\Models\Owners\UnitOwnerBankAccount;
@@ -20,6 +21,7 @@ final class OwnersServiceProvider extends ServiceProvider
             'unit_owner_user' => UnitOwnerUser::class,
             'unit_owner_bank_account' => UnitOwnerBankAccount::class,
             'room_owner_contract' => RoomOwnerContract::class,
+            'property_cost' => PropertyCost::class,
         ]);
     }
 }
