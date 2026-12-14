@@ -14,13 +14,17 @@ use App\Models\Guests\Guest;
 use App\Models\Guests\GuestIdentityDocument;
 use App\Models\Platform\Activity;
 use App\Models\Registration\RegistrationCard;
+use App\Models\Registration\TermsDocument;
 use App\Models\User;
 use App\Services\BusinessDates\NextDocumentNumber;
 use App\Services\Registration\PropertyRegistrationCardRequirement;
 use App\Services\Registration\RegistrationCardSnapshot;
 use App\Services\Registration\RegistrationTermsResolver;
 use App\Services\Registration\SignatureValidator;
+use Closure;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use SensitiveParameter;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Throwable;
 
@@ -39,9 +43,15 @@ final class SignRegistrationCard
     /**
      * Validate signature, update guest details, freeze snapshot, store private signature,
      * invalidate any active signing link, and mark the card Signed.
+     *
+     * @param  (Closure(RegistrationCard): void)|null  $authorizeStay  Revalidate stay access under transaction, or throw.
      */
-    public function __invoke(?User $actor, RegistrationCard $card, SignRegistrationCardData $data): RegistrationCard
-    {
+    public function __invoke(
+        ?User $actor,
+        RegistrationCard $card,
+        #[SensitiveParameter] SignRegistrationCardData $data,
+        ?Closure $authorizeStay = null,
+    ): RegistrationCard {
         $signature = $this->signatureValidator->validate($data->signature);
 
         if ($signature === null) {
@@ -54,7 +64,7 @@ final class SignRegistrationCard
         $storedMedia = null;
 
         try {
-            return DB::transaction(function () use ($actor, $card, $data, $signature, &$storedMedia): RegistrationCard {
+            return DB::transaction(function () use ($actor, $card, $data, $signature, $authorizeStay, &$storedMedia): RegistrationCard {
                 $locked = RegistrationCard::query()
                     ->where('property_id', $card->property_id)
                     ->lockForUpdate()
@@ -62,7 +72,9 @@ final class SignRegistrationCard
                     ->findOrFail($card->id);
 
                 // A public link may have expired or been replaced while waiting for this lock.
-                if ($actor === null && ($locked->signing_token_hash === null
+                if ($authorizeStay !== null) {
+                    $authorizeStay($locked);
+                } elseif ($actor === null && ($locked->signing_token_hash === null
                     || ! hash_equals($locked->signing_token_hash, (string) $card->signing_token_hash)
                     || ! $locked->signing_token_expires_at?->isFuture())) {
                     throw ActionRefused::because(__('This link is no longer valid. Ask the desk for a new link.'), 'invalid_signing_link', 404);
@@ -95,6 +107,17 @@ final class SignRegistrationCard
                     $data->locale,
                 );
 
+                if ($authorizeStay !== null && $resolved !== null) {
+                    // Publishing locks the terms document. Re-resolve after taking that lock.
+                    TermsDocument::query()->where('property_id', $property->id)->whereKey($resolved->document->id)->lockForUpdate()->first();
+                    $resolved = $this->termsResolver->resolve(
+                        $property,
+                        $locked->unitGuest->reservationUnit->roomType,
+                        $guest,
+                        $data->locale,
+                    );
+                }
+
                 if ($resolved === null || $resolved->locale !== $data->locale) {
                     throw ActionRefused::because(
                         __('Published registration terms are not available for the selected language.'),
@@ -119,7 +142,7 @@ final class SignRegistrationCard
                 $updated = ($this->updateGuest)($actor, $guest, [
                     ...$data->profile,
                     'preferred_locale' => $data->locale,
-                ]);
+                ], tagNames: $authorizeStay === null ? [] : null);
 
                 if (! $updated) {
                     throw ActionRefused::because(
@@ -167,6 +190,12 @@ final class SignRegistrationCard
                     ->usingFileName('signature.png')
                     ->toMediaCollection(RegistrationCard::SIGNATURE);
 
+                if ($authorizeStay !== null) {
+                    $disk = $storedMedia->disk;
+                    $path = $storedMedia->getPathRelativeToRoot();
+                    DB::afterRollBack(static fn () => Storage::disk($disk)->delete($path));
+                }
+
                 activity()
                     ->performedOn($locked)
                     ->causedBy($actor)
@@ -184,7 +213,7 @@ final class SignRegistrationCard
                 return $locked->refresh();
             });
         } catch (Throwable $exception) {
-            if ($storedMedia instanceof Media) {
+            if ($authorizeStay === null && $storedMedia instanceof Media) {
                 $storedMedia->delete();
             }
 
@@ -192,7 +221,7 @@ final class SignRegistrationCard
         }
     }
 
-    private function resolveIdentityDocument(?User $actor, Guest $guest, SignRegistrationCardData $data): ?GuestIdentityDocument
+    private function resolveIdentityDocument(?User $actor, Guest $guest, #[SensitiveParameter] SignRegistrationCardData $data): ?GuestIdentityDocument
     {
         if ($data->identity !== null) {
             return ($this->addIdentityDocument)($actor, $guest, $data->identity);

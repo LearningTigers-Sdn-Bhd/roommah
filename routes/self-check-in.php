@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Enums\Staff\PermissionEnum;
 use App\Http\Controllers\SelfCheckIn\AdminSelfCheckInFeatureController;
+use App\Http\Controllers\SelfCheckIn\GuestArrivalController;
+use App\Http\Controllers\SelfCheckIn\GuestRegistrationController;
 use App\Http\Controllers\SelfCheckIn\GuestStayController;
 use App\Http\Controllers\SelfCheckIn\StaffStayLinkController;
 use App\Http\Middleware\EnsureSelfCheckInIsActive;
@@ -29,6 +31,19 @@ Route::prefix('self-check-in/{property:code}')
         Route::get('/stay', 'stay')
             ->middleware([RequireStayAccess::class, HandleSelfCheckInInertiaRequests::class])
             ->name('stay');
+
+        Route::prefix('stay')->middleware(RequireStayAccess::class)->group(function (): void {
+            Route::get('eligibility', [GuestArrivalController::class, 'eligibility'])->name('eligibility');
+            Route::post('check-in', [GuestArrivalController::class, 'checkIn'])->name('check-in');
+            Route::get('pin', [GuestArrivalController::class, 'pin'])->name('pin');
+
+            Route::prefix('registration')->name('registration.')->controller(GuestRegistrationController::class)->group(function (): void {
+                Route::get('/', 'show')->name('show');
+                Route::post('details', 'details')->name('details');
+                Route::post('identity', 'identity')->name('identity');
+                Route::post('sign', 'sign')->name('sign');
+            });
+        });
     });
 
 Route::prefix('p/{property:code}/reservations/{reservation}/units/{unit}/self-check-in')

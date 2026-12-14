@@ -26,13 +26,13 @@ final class UpdateGuest
      * or anonymized, because those profiles are closed.
      *
      * @param  array<string, mixed>  $attributes
-     * @param  list<string>  $tagNames
+     * @param  list<string>|null  $tagNames  Null leaves existing tags untouched.
      */
     public function __invoke(
         ?User $actor,
         Guest $guest,
         array $attributes,
-        array $tagNames = [],
+        ?array $tagNames = [],
         ?IdentityDocumentInputData $identity = null,
         ?UploadedFile $identityPhoto = null,
         ?int $identityDocumentId = null,
@@ -49,7 +49,9 @@ final class UpdateGuest
             $locked->name_key = $this->guestName->key($locked->full_name);
             $locked->save();
 
-            ($this->syncGuestTags)($locked, $tagNames);
+            if ($tagNames !== null) {
+                ($this->syncGuestTags)($locked, $tagNames);
+            }
 
             if ($identity !== null) {
                 $this->saveDocument($actor, $locked, $identity, $identityPhoto, $identityDocumentId);
