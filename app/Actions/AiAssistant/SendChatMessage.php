@@ -6,6 +6,7 @@ namespace App\Actions\AiAssistant;
 
 use App\Ai\Agents\PropertyAssistant;
 use App\Ai\AssistantContext;
+use App\Ai\Tools\CheckRoomsAndPrices;
 use App\Data\AiAssistant\ChatThreadData;
 use App\Data\AiAssistant\ChatTurnData;
 use App\Events\AiAssistant\ChatEscalated;
@@ -19,12 +20,13 @@ use Illuminate\Support\Facades\DB;
 use Laravel\Ai\Exceptions\AiException;
 use Laravel\Ai\Messages\AssistantMessage;
 use Laravel\Ai\Messages\UserMessage;
+use Laravel\Ai\Responses\AgentResponse;
 
 final class SendChatMessage
 {
     public function __construct(private readonly ChatThreads $threads) {}
 
-    /** @return array{thread: ChatThreadData, turn: ChatTurnData} */
+    /** @return array{thread: ChatThreadData, turn: ChatTurnData, offers: ?array<array-key, mixed>} */
     public function __invoke(AssistantContext $context, string $owner, ?string $threadId, string $message, bool $handover): array
     {
         $lock = Cache::lock('ai-chat:'.$context->propertyId.':'.$owner, 180);
@@ -36,16 +38,17 @@ final class SendChatMessage
             $thread = $this->threads->owned($context, $owner, $threadId);
             $message = ChatText::redact($message);
             $waiting = $thread?->escalated_at !== null && $thread->resolved_at === null;
+            $response = $handover || $waiting ? null : $this->answer($context, $thread, $message);
             $reply = $handover || $waiting ? __('Your message is with the front desk. Contact them directly if you need urgent help.')
-                : $this->answer($context, $thread, $message);
+                : ($response !== null && filled($response->text) ? ChatText::redact($response->text) : __('Chat could not answer. Contact the front desk for help.'));
 
-            return $this->record($context, $owner, $thread, $message, $reply, $handover);
+            return [...$this->record($context, $owner, $thread, $message, $reply, $handover), 'offers' => $this->offers($response)];
         } finally {
             $lock->release();
         }
     }
 
-    private function answer(AssistantContext $context, ?AiThread $thread, string $message): string
+    private function answer(AssistantContext $context, ?AiThread $thread, string $message): ?AgentResponse
     {
         $history = [];
         if ($thread !== null) {
@@ -57,12 +60,19 @@ final class SendChatMessage
         }
 
         try {
-            $reply = PropertyAssistant::make(context: $context)->withMessages($history)->prompt($message)->text;
+            return PropertyAssistant::make(context: $context)->withMessages($history)->prompt($message);
         } catch (AiException) {
-            $reply = '';
+            return null;
         }
+    }
 
-        return filled($reply) ? ChatText::redact($reply) : __('Chat could not answer. Contact the front desk for help.');
+    /** @return array<array-key, mixed>|null */
+    private function offers(?AgentResponse $response): ?array
+    {
+        $result = $response?->toolResults->last(static fn ($result): bool => $result->name === class_basename(CheckRoomsAndPrices::class));
+        $payload = $result?->successful() ? json_decode($result->text(), true) : null;
+
+        return is_array($payload) ? $payload : null;
     }
 
     /** @return array{thread: ChatThreadData, turn: ChatTurnData} */

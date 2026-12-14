@@ -33,6 +33,8 @@ Add a row when you choose something another agent must know. Never edit an old r
 
 | D-AI-01 | 2026-12-14 | Use session-bound JSON chat on the existing lobby and stay pages; send the last four text turns only. Staff handover happens on a guest's explicit request, not from a model tool. | Keeps write authority with the guest and keeps provider conversation storage off. |
 
+| D-AI-02 | 2026-12-14 | Quote links expire after 30 minutes and prefill checkout on the published booking microsite. A guest selects an offer before the app issues the link. | Reuses existing checkout and rechecks the live price; the model cannot issue links or hold rooms. |
+
 ## Open questions for the owner
 
 | Question                                                                                                                                          | Needed by | Used until answered                                                                         |

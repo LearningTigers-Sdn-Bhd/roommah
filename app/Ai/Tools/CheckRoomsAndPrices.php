@@ -63,6 +63,8 @@ final class CheckRoomsAndPrices implements Tool
         $rooms = $this->rooms($property, $arrival, $departure, (int) $input['adults'], array_map(intval(...), $input['child_ages'] ?? []));
 
         return json_encode([
+            'arrival' => $input['arrival_date'], 'departure' => $input['departure_date'],
+            'adults' => (int) $input['adults'], 'child_ages' => array_map(intval(...), $input['child_ages'] ?? []),
             'rooms' => $rooms,
             'note' => $rooms === [] ? 'No rooms fit this search. Suggest other dates or the front desk.'
                 : 'Prices are for the whole stay at the local guest rate. Taxes may differ at booking. No rooms have been held.',
@@ -82,7 +84,7 @@ final class CheckRoomsAndPrices implements Tool
 
     /**
      * @param  list<int>  $childAges
-     * @return list<array<string, string>>
+     * @return list<array<string, int|string>>
      */
     private function rooms(Property $property, CarbonImmutable $arrival, CarbonImmutable $departure, int $adults, array $childAges): array
     {
@@ -96,6 +98,8 @@ final class CheckRoomsAndPrices implements Tool
             }
 
             $rooms[] = [
+                'room_type_id' => $offer->roomType->id,
+                'rate_plan_id' => $offer->ratePlan->id,
                 'room' => $offer->roomType->name,
                 'plan' => $offer->ratePlan->name,
                 'online_total' => (string) $total->getAmount(),

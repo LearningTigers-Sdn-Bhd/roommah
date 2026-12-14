@@ -229,7 +229,7 @@ test('the quote tool gives exact property rates without holding any rooms', func
     $response = PropertyAssistant::make(context: AssistantContext::lobby($property))->prompt('Any rooms for two on November 10? What are they like?');
 
     $result = json_decode($response->toolResults[0]->text(), true, flags: JSON_THROW_ON_ERROR);
-    expect($result['rooms'])->toBe([['room' => 'Garden suite', 'plan' => 'Flexible', 'online_total' => '150.25', 'pay_at_property' => '0.00', 'currency' => 'MYR']]);
+    expect($result['rooms'])->toBe([['room_type_id' => $type->id, 'rate_plan_id' => $plan->id, 'room' => 'Garden suite', 'plan' => 'Flexible', 'online_total' => '150.25', 'pay_at_property' => '0.00', 'currency' => 'MYR']]);
     $rooms = json_decode($response->toolResults[1]->text(), true, flags: JSON_THROW_ON_ERROR);
     expect(array_column($rooms, 'name'))->toBe(['Garden suite']);
     $this->assertDatabaseCount('booking_holds', 0);

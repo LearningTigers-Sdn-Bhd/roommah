@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\Staff\PermissionEnum;
 use App\Http\Controllers\AiAssistant\GuestChatController;
+use App\Http\Controllers\AiAssistant\GuestQuoteController;
 use App\Http\Controllers\AiAssistant\StaffChatController;
 use App\Http\Middleware\EnsureSelfCheckInIsActive;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -17,9 +18,11 @@ Route::prefix('self-check-in/{property:code}')->name('ai-assistant.')
     ->group(function (): void {
         Route::get('ai/messages', 'show')->middleware('throttle:30,1')->name('lobby.show');
         Route::post('ai/messages', 'store')->middleware('throttle:10,1')->block(180, 1)->name('lobby.store');
+        Route::post('ai/quotes', GuestQuoteController::class)->middleware('throttle:10,1')->name('lobby.quotes.store');
         Route::prefix('stay/ai')->name('stay.')->middleware(RequireStayAccess::class)->group(function (): void {
             Route::get('messages', 'show')->middleware('throttle:30,1')->name('show');
             Route::post('messages', 'store')->middleware('throttle:20,1')->block(180, 1)->name('store');
+            Route::post('quotes', GuestQuoteController::class)->middleware('throttle:10,1')->name('quotes.store');
         });
     });
 
