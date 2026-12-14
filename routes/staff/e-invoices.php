@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\Staff\PermissionEnum;
 use App\Http\Controllers\EInvoice\EInvoiceCancelController;
+use App\Http\Controllers\EInvoice\EInvoiceCityLedgerController;
 use App\Http\Controllers\EInvoice\EInvoiceCreditNoteController;
 use App\Http\Controllers\EInvoice\EInvoiceFolioController;
 use App\Http\Controllers\EInvoice\EInvoiceMonthlyController;
@@ -25,6 +26,7 @@ Route::prefix('p/{property:code}/finance/e-invoices')
             Route::put('settings', [EInvoiceSettingsController::class, 'update'])->name('settings.update');
             Route::post('folios/{folio}', [EInvoiceFolioController::class, 'store'])->where('folio', '[1-9][0-9]{0,18}')->name('folios.store');
             Route::post('monthly', [EInvoiceMonthlyController::class, 'store'])->name('monthly.store');
+            Route::post('city-ledger/{arInvoice}', [EInvoiceCityLedgerController::class, 'store'])->where('arInvoice', '[1-9][0-9]{0,18}')->name('city-ledger.store');
             Route::post('{submission}/refresh', [EInvoiceSubmissionController::class, 'refresh'])->where('submission', '[1-9][0-9]{0,18}')->name('refresh');
             Route::post('{submission}/cancel', [EInvoiceCancelController::class, 'cancel'])->where('submission', '[1-9][0-9]{0,18}')->name('cancel');
             Route::post('{submission}/credit-notes', [EInvoiceCreditNoteController::class, 'store'])->where('submission', '[1-9][0-9]{0,18}')->name('credit-notes.store');

@@ -7,6 +7,7 @@ namespace App\Models\EInvoice;
 use App\Enums\EInvoice\EInvoiceScope;
 use App\Enums\EInvoice\EInvoiceStatus;
 use App\Enums\EInvoice\EInvoiceType;
+use App\Models\CityLedger\ArInvoice;
 use App\Models\Folio\Folio;
 use App\Models\Property\Property;
 use Carbon\CarbonImmutable;
@@ -39,7 +40,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 #[Fillable([
     'property_id', 'scope', 'type', 'status', 'submission_key', 'document_number', 'folio_id', 'company_id',
-    'original_submission_id', 'created_by', 'lhdn_uuid', 'lhdn_submission_uid', 'document_hash', 'total_amount',
+    'original_submission_id', 'ar_invoice_id', 'created_by', 'lhdn_uuid', 'lhdn_submission_uid', 'document_hash', 'total_amount',
     'tax_amount', 'currency', 'document_snapshot', 'buyer_snapshot', 'rejection_reasons', 'failure_reason', 'sent_at',
     'validated_at', 'cancelled_at', 'cancelled_by', 'cancel_reason', 'last_checked_at', 'send_started_at',
 ])]
@@ -56,6 +57,12 @@ final class EInvoiceSubmission extends Model
     public function folio(): BelongsTo
     {
         return $this->belongsTo(Folio::class);
+    }
+
+    /** @return BelongsTo<ArInvoice, $this> */
+    public function arInvoice(): BelongsTo
+    {
+        return $this->belongsTo(ArInvoice::class, 'ar_invoice_id');
     }
 
     /** @return BelongsTo<self, $this> */

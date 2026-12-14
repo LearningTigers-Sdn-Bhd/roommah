@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Actions\EInvoice;
 
+use App\Enums\CityLedger\ArInvoiceStatus;
+use App\Enums\CityLedger\ArInvoiceType;
 use App\Enums\EInvoice\EInvoiceScope;
 use App\Enums\EInvoice\EInvoiceStatus;
 use App\Enums\EInvoice\EInvoiceType;
 use App\Enums\Folio\FolioStatus;
 use App\Exceptions\ActionRefused;
+use App\Models\CityLedger\ArInvoice;
 use App\Models\EInvoice\EInvoiceSubmission;
 use App\Models\EInvoice\PropertyEInvoiceSetting;
 use App\Models\Folio\Folio;
@@ -55,6 +58,11 @@ final class SubmitFolioEInvoice
         $folio = Folio::query()->where('property_id', $property->id)->whereKey($folio->id)->firstOrFail();
         if ($folio->status !== FolioStatus::Closed) {
             throw ActionRefused::because(__('Close the folio before sending its e-invoice.'), 'folio_not_closed');
+        }
+
+        if (ArInvoice::query()->where('property_id', $property->id)->where('folio_id', $folio->id)
+            ->where('type', ArInvoiceType::Invoice->value)->where('status', '<>', ArInvoiceStatus::Void->value)->exists()) {
+            throw ActionRefused::because(__('This stay is billed to a company. Send it from its City ledger invoice.'), 'city_ledger_invoice');
         }
 
         $live = EInvoiceSubmission::query()->where('property_id', $property->id)->where('folio_id', $folio->id)

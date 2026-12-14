@@ -9,6 +9,7 @@
 - Status check. A pending record whose answer was lost is looked up by its number before anything is marked invalid. A record LHDN never shows after 10 minutes becomes invalid, and can be sent again.
 - Cancel a valid e-invoice inside 72 hours of validation. Refused after that, and refused while a live credit note references it.
 - Credit and refund notes against a valid folio e-invoice, capped at what is left.
+- City ledger e-invoices: a company's live City ledger invoice goes to LHDN under its own number, with the stay's lines. While it is live, the stay cannot be sent on its own (D-041).
 - Monthly general public summary for the previous month. One line per stay, at most 100 stays a document. Stays over RM 10,000 are listed and left out. A stay in a live summary is not e-invoiced separately.
 - Scheduled runs: status check every five minutes, monthly summary on the 1st at 04:00 Malaysia time. Both use `withoutOverlapping` and `onOneServer`.
 - MyInvois HTTP client with timeouts (`app/Integrations/MyInvois`), a fake for tests and local runs, and an offline mode that sends nothing.
@@ -31,6 +32,7 @@
 
 ## Left out
 
+- **City ledger credit notes.** A credit against a City ledger invoice is not built. Only folio credit notes are.
 - **POS.** Not ported: `PosOrderDocumentBuilder`, `PosOrderReportLines`, `SubmitPosWalkInEInvoice`, `ReleasePosOrdersFromEInvoice`. The POS branches in consolidation, `ReportableLines`, `BuyerResolver`, `CreditNoteDocumentBuilder`, `FolioDocumentBuilder`, `SupplierDetails` and `LhdnTaxType` were not ported.
 - **Individual guest buyers.** Roommah has no guest tax fields yet. See D-036.
 - **Version 1.1 signing.** Not built. See D-035.
@@ -85,7 +87,7 @@ Run from the worktree on branch `feat/finance-compliance`. Tests used the local 
 ```text
 vendor/bin/pint --format agent                  {"tool":"pint","result":"passed"}
 vendor/bin/phpstan analyse --memory-limit=1G    {"tool":"phpstan","result":"passed","errors":0}
-php artisan test tests/Feature/EInvoice         19 passed
+php artisan test tests/Feature/EInvoice         23 passed
 ```
 
 ## Open

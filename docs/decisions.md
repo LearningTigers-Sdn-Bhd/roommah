@@ -60,6 +60,8 @@ Add a row when you choose something another agent must know. Never edit an old r
 
 | D-040 | 2026-12-14 | Only the e-invoice events (`einvoice.validated`, `einvoice.rejected`, `einvoice.cancelled`) are wired in this slice. Other events need their own module to call the dispatcher. Delivery logs are kept 30 days, and only the retention command may delete a try. | The event list is a contract. Adding the others now would touch core modules the owner did not ask to change in this phase. |
 
+| D-041 | 2026-12-14 | A stay billed to a company is e-invoiced from its City ledger invoice, not from the folio. While a live City ledger invoice exists for a folio, the folio cannot be sent on its own. The City ledger e-invoice uses the invoice's own number and the stay's lines. | Estatell's rule. LHDN then gets each stay once, under the number the company was billed with. |
+
 | D-032 | 2026-12-14 | Booking engine and self check-in allow online Curlec payment only for MYR properties. Other properties offer pay at property only. Commission entries and vouchers use the property's currency; platform lists and totals group amounts by currency. Only MYR vouchers auto-carry negative balances under RM 50, for at most two consecutive cycles. All other currency vouchers start as drafts. | Owner decision. [Razorpay Curlec settles all payments in MYR](https://curlec.com/docs/payments/settlements/faqs/). Grouping payouts keeps different currencies out of the same total. |
 
 ## Open questions for the owner
