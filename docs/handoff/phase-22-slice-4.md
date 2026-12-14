@@ -46,3 +46,14 @@ Pint and PHPStan passed. Parallel assistant tests: 28 passed, 155 assertions. No
 ## Open
 
 Owner wires frontend and microsite contracts and checks provider model availability, current tariff and privacy terms before enabling chat. `store: false` disables OpenAI response storage; it does not assert zero-retention terms. No live provider, TTLock or Curlec calls. An independent phase audit is next.
+
+## Audit
+
+Verdict: PASS, after two small fixes made during the audit.
+
+- Chat lock: a guest whose property already had a reply in progress got an instant "busy" refusal. Now the request waits up to 20 seconds for the property lock, then refuses with `ai_chat_busy`. Test: `AiMessageApiTest` waits for the lock.
+- Settings: enabling a scope that the platform admin has not allowed answered 204 and changed nothing. Now it answers 422 `ai_scope_not_allowed` and saves nothing. Test: `AiMessageApiTest` hotel settings.
+
+Both tests fail without the fix. Checked: Pint, PHPStan, the AiAssistant, Notifications, BookingEngine, SelfCheckIn and Arch tests, `composer audit`, the cut-list grep, and no `resources/js` or `resources/css` changes. Bad ids, a list as text, and `99999999999999999999` or `1e99999999` as input answer 404 or 422, never 500.
+
+Not checked: live OpenAI calls, the provider's current model and tariff, or its zero-retention terms. These are owner work before chat is enabled.
