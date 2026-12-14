@@ -8,6 +8,8 @@ use App\Enums\Reservations\BookingSourceType;
 use App\Enums\Reservations\UnitStatus;
 use App\Enums\Rooms\SellUnit;
 use App\Features\UnitOwners;
+use App\Models\BusinessDates\BusinessDate;
+use App\Models\Channels\OtaChannel;
 use App\Models\Owners\RoomOwnerContract;
 use App\Models\Owners\UnitOwner;
 use App\Models\Property\Property;
@@ -17,6 +19,7 @@ use App\Models\Reservations\ReservationUnit;
 use App\Models\Rooms\Room;
 use App\Models\Rooms\RoomType;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Laravel\Pennant\Feature;
 
 /**
@@ -96,7 +99,8 @@ final class OwnersTestHelper
             ?? BookingSource::factory()->for($property)->create(['type' => BookingSourceType::Direct, 'name' => 'Direct']);
         $ratePlan = RatePlan::query()->where('property_id', $property->id)->first() ?? RatePlan::factory()->for($property)->create();
 
-        return FrontDeskTestHelper::createOvernightUnit(
+        // A checked-out unit needs both stay timestamps, so it is created confirmed and moved in one update.
+        $unit = FrontDeskTestHelper::createOvernightUnit(
             property: $property,
             roomType: $room->roomType,
             ratePlan: $ratePlan,
@@ -104,8 +108,36 @@ final class OwnersTestHelper
             arrival: $arrival,
             departure: $departure,
             room: $room,
-            status: $status,
+            status: $status === UnitStatus::CheckedOut ? UnitStatus::Confirmed : $status,
             nightlyRate: $rate,
         )['unit'];
+
+        if ($status === UnitStatus::CheckedOut) {
+            DB::table('reservation_units')->where('id', $unit->id)->update([
+                'status' => UnitStatus::CheckedOut->value,
+                'checked_in_at' => now(),
+                'checked_out_at' => now(),
+            ]);
+        }
+
+        return $unit->refresh();
+    }
+
+    /**
+     * Opens the property's business date, which decides which months are completed.
+     */
+    public static function openDate(Property $property, string $date): BusinessDate
+    {
+        return BusinessDate::factory()->for($property)->create(['date' => $date]);
+    }
+
+    public static function otaSource(Property $property, string $commission = '15.00', string $name = 'Airbnb'): BookingSource
+    {
+        return BookingSource::factory()->for($property)->create([
+            'type' => BookingSourceType::Ota,
+            'name' => $name,
+            'ota_channel_id' => OtaChannel::factory()->create()->id,
+            'ota_commission_percent' => $commission,
+        ]);
     }
 }

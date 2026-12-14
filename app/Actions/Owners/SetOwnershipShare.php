@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Actions\Owners;
 
+use App\Enums\Owners\OwnerStatementStatus;
+use App\Exceptions\ActionRefused;
+use App\Models\Owners\OwnerStatement;
 use App\Models\Owners\RoomOwnerContract;
 use App\Models\Owners\UnitOwner;
 use App\Models\User;
@@ -22,6 +25,19 @@ final class SetOwnershipShare
         return DB::transaction(function () use ($actor, $contract, $share): bool {
             $owner = UnitOwner::query()->where('property_id', $contract->property_id)->lockForUpdate()->findOrFail($contract->unit_owner_id);
             $locked = RoomOwnerContract::query()->where('property_id', $owner->property_id)->where('unit_owner_id', $owner->id)->lockForUpdate()->findOrFail($contract->id);
+
+            // A share is part of an issued statement. Once a revision that is still in force covers the ownership's
+            // dates, end the ownership and add the unit again with the new share.
+            $statements = OwnerStatement::query()
+                ->where('property_id', $owner->property_id)
+                ->where('unit_owner_id', $owner->id)
+                ->where('status', '!=', OwnerStatementStatus::Voided->value)
+                ->where('month', '>=', $locked->starts_on->startOfMonth()->toDateString())
+                ->when($locked->ends_on !== null, fn ($query) => $query->where('month', '<=', $locked->ends_on?->startOfMonth()->toDateString()));
+
+            if ($statements->exists()) {
+                throw ActionRefused::because(__('A statement already uses this share. End the ownership and add the unit again with the new share.'), 'share_in_statement');
+            }
 
             $locked->owner_share_percent = $share;
 
