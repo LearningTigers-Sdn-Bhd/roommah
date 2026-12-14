@@ -11,6 +11,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 require __DIR__.'/account.php';
 require __DIR__.'/admin.php';
 require __DIR__.'/guest.php';
+require __DIR__.'/self-check-in.php';
 require __DIR__.'/settings.php';
 require __DIR__.'/staff/booking-website.php';
 require __DIR__.'/staff/business-dates.php';

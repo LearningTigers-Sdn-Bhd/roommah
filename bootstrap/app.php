@@ -13,8 +13,10 @@ use App\Http\Middleware\EnsurePropertyIsLive;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\LogoutDeactivatedUsers;
+use App\Http\Middleware\ProtectSelfCheckInResponses;
 use App\Http\Middleware\ReplayIdempotentRequest;
 use App\Http\Middleware\RequireAdminTwoFactor;
+use App\Http\Middleware\ThrottleStayAccess;
 use App\Http\Middleware\TrackSignInActivity;
 use App\Http\Responses\ApiError;
 use App\Support\Toast;
@@ -48,6 +50,7 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(ProtectSelfCheckInResponses::class);
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
         $middleware->alias([
@@ -65,6 +68,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Enforce order: auth -> bindings -> property access (404) -> live check -> permission (403).
         $middleware->appendToPriorityList(SubstituteBindings::class, EnsurePropertyAccess::class);
         $middleware->appendToPriorityList(EnsurePropertyAccess::class, EnsurePropertyIsLive::class);
+        $middleware->prependToPriorityList(SubstituteBindings::class, ThrottleStayAccess::class);
 
         $middleware->web(append: [
             LogoutDeactivatedUsers::class,
@@ -123,11 +127,26 @@ return Application::configure(basePath: dirname(__DIR__))
             ? ApiError::response('server_error', __('The server could not complete this request. Try again later.'), 500)
             : null);
 
+        // Never render debug request bodies for guest credentials, even in a local environment.
+        $exceptions->render(function (Throwable $exception, Request $request): ?Response {
+            if (! ProtectSelfCheckInResponses::appliesTo($request) || $exception instanceof HttpResponseException) {
+                return null;
+            }
+
+            $status = $exception instanceof HttpExceptionInterface ? $exception->getStatusCode() : 500;
+
+            return $status >= 500 ? response()->json(
+                ['message' => __('The server could not complete this request. Try again later.')],
+                $status,
+                $exception instanceof HttpExceptionInterface ? $exception->getHeaders() : [],
+            ) : null;
+        });
+
         Inertia::handleExceptionsUsing(function (ExceptionResponse $exception): ?Response {
             $request = $exception->request;
             $status = $exception->statusCode();
 
-            if ($request->is('api/*') || $request->expectsJson()
+            if ($request->is('api/*') || $request->expectsJson() || ProtectSelfCheckInResponses::appliesTo($request)
                 || ! in_array($status, [403, 404, 419, 500, 503], true)
                 || ($status === 500 && app()->environment('local'))) {
                 return null;
