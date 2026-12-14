@@ -34,6 +34,7 @@ This list is a start, not a limit. Review every file you port. Add a row when yo
 | SEC-17 | A partner can open any of its properties as staff, including guest data                                                                | Two-factor, reason, owner notice, read-only by default, full audit trail                                                   | 20    | Verify    |
 | SEC-18 | Keyport device routes have no rate limit after pairing                                                                                 | Add one                                                                                                                    | 25    | Confirmed |
 | SEC-19 | The booking API accepts the guest's IP address from the caller and uses it for lockout                                                 | Trust it only from microsite tokens, never from property API tokens                                                        | 16    | Closed    |
+| SEC-20 | The source assistant reads its thread's stay without rechecking the grant and property.                                                | Recheck the redeemed SelfCheckIn grant, its stay, and property scope in every stay tool call.                              | 22    | Fixed     |
 
 ## Good in estatell: keep it
 

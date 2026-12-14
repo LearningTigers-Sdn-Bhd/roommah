@@ -1,0 +1,49 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\AiAssistant;
+
+use App\Ai\AssistantContext;
+use App\Enums\AiAssistant\AiScope;
+use App\Enums\Property\PropertyStatus;
+use App\Features\AiAssistant;
+use App\Models\AiAssistant\PropertyAiCredential;
+use App\Models\AiAssistant\PropertyAiScope;
+use App\Models\Property\Property;
+use App\Models\Reservations\ReservationUnit;
+use App\Services\SelfCheckIn\StayAccess;
+use Laravel\Pennant\Feature;
+
+final class AssistantAccess
+{
+    public const string UNAVAILABLE = 'The assistant cannot access that information. Please ask the front desk.';
+
+    public function __construct(private readonly StayAccess $stayAccess) {}
+
+    /** @return array{property: Property, stay: ?ReservationUnit}|null */
+    public function check(AssistantContext $context, ?AiScope $capability = null): ?array
+    {
+        $property = Property::query()->whereKey($context->propertyId)->where('status', PropertyStatus::Live)->first();
+        if ($property === null || ! Feature::for($property)->active(AiAssistant::class)
+            || ! $this->scopeEnabled($property, AiScope::Concierge)
+            || ($capability !== null && ! $this->scopeEnabled($property, $capability))
+            || ! PropertyAiCredential::query()->where('property_id', $property->id)->exists()) {
+            return null;
+        }
+
+        if ($context->grantId === null) {
+            return $this->stayAccess->enabled($property) ? ['property' => $property, 'stay' => null] : null;
+        }
+
+        $stay = $this->stayAccess->resolve($property, $context->grantId);
+
+        return $stay !== null && $stay->id === $context->stayId ? ['property' => $property, 'stay' => $stay] : null;
+    }
+
+    public function scopeEnabled(Property $property, AiScope $scope): bool
+    {
+        return PropertyAiScope::query()->where('property_id', $property->id)->where('scope', $scope)
+            ->where('allowed', true)->where('enabled', true)->exists();
+    }
+}

@@ -99,7 +99,8 @@ final class BookingOffers
             ->where('property_id', $property->id)
             ->bookableOnline()
             ->ordered()
-            ->with(['roomTypes' => static fn ($roomTypes) => $roomTypes->active()->ordered()]);
+            ->with(['roomTypes' => static fn ($roomTypes) => $roomTypes
+                ->where('room_types.property_id', $property->id)->active()->ordered()]);
     }
 
     private function cancellationPolicy(Property $property): ?RoomRevenuePolicy
