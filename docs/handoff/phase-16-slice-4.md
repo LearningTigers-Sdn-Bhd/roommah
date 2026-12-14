@@ -33,6 +33,6 @@ POST `/api/booking/v1/properties/{code}/holds` takes dates, quoted `total`, gues
 
 The recovered payments, auth, reads, checkout, cancellation and schema depended on each other, so the runnable backend lands together. Handoffs remain separate. Verification: focused booking and architecture suite passed 56 tests / 508 assertions on isolated PostgreSQL; additional final results are recorded in the delivery summary.
 
-## Open
+## Integration verification
 
-Auditor: verify hold creation, release/expiry, confirmation and cancellation reach the Channels outbox, including correct inclusive nights and no duplicate inventory change after replay. Shared event: `app/Events/Availability/InventoryChanged.php`.
+[The combined audit](phase-15-16-integration.md) covers holds, release, expiry, confirmation, cancellation, replay and rollback through the channel outbox. See `tests/Feature/BookingEngine/ChannelInventoryTest.php`.
