@@ -11,6 +11,7 @@ use App\Models\Folio\Folio;
 use App\Models\Folio\FolioLine;
 use App\Models\Reservations\Reservation;
 use App\Models\Reservations\ReservationUnit;
+use App\Support\SearchPattern;
 use Brick\Math\BigDecimal;
 
 /**
@@ -26,7 +27,7 @@ final class PortalBookings
      */
     public function list(Company $company, string $search = ''): array
     {
-        $pattern = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], trim($search)).'%';
+        $pattern = SearchPattern::contains(mb_strtolower($search));
 
         return array_values(Reservation::query()
             ->where('property_id', $company->property_id)
@@ -131,6 +132,7 @@ final class PortalBookings
         }
 
         $paid = (string) FolioLine::query()
+            ->where('property_id', $company->property_id)
             ->whereIn('folio_id', $folioIds)
             ->where('kind', 'payment')
             ->selectRaw('COALESCE(SUM(amount), 0)::numeric(14, 2) AS total')

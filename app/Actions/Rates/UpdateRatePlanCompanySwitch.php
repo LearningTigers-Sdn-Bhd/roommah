@@ -26,7 +26,7 @@ final class UpdateRatePlanCompanySwitch
         }
 
         DB::transaction(function () use ($actor, $ratePlan, $companyId, $atDesk, $inPortal): void {
-            $locked = RatePlan::query()->lockForUpdate()->findOrFail($ratePlan->id);
+            $locked = RatePlan::query()->where('property_id', $ratePlan->property_id)->lockForUpdate()->findOrFail($ratePlan->id);
 
             if ($locked->archived_at !== null) {
                 throw ActionRefused::because(__('This rate plan is archived. Restore it first.'), 'plan_closed');
@@ -39,10 +39,10 @@ final class UpdateRatePlanCompanySwitch
                 );
             }
 
-            $updated = $locked->companies()
-                ->where('companies.id', $companyId)
-                ->where('companies.property_id', $locked->property_id)
-                ->update(['company_rate_plans.at_desk' => $atDesk, 'company_rate_plans.in_portal' => $inPortal]);
+            $updated = $locked->companies()->updateExistingPivot($companyId, [
+                'at_desk' => $atDesk,
+                'in_portal' => $inPortal,
+            ]);
 
             if ($updated === 0) {
                 throw ActionRefused::because(

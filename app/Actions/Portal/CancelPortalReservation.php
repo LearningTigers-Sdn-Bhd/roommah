@@ -37,15 +37,17 @@ final class CancelPortalReservation
 
     public function cancel(User $actor, Property $property, Company $company, Reservation $reservation): ?string
     {
-        if ($company->status !== CompanyStatus::Active) {
-            return self::REFUSAL_COMPANY_SUSPENDED;
-        }
-
         return DB::transaction(function () use ($actor, $property, $company, $reservation): ?string {
+            $company = Company::query()->where('property_id', $property->id)->lockForUpdate()->findOrFail($company->id);
+            if ($company->status !== CompanyStatus::Active) {
+                return self::REFUSAL_COMPANY_SUSPENDED;
+            }
+
             // Units first, the lock order of CancelUnits.
             $unitIds = $reservation->units()->orderBy('id')->lockForUpdate()->get(['id', 'status'])
                 ->where('status', UnitStatus::Confirmed)->modelKeys();
-            $mode = $this->rules->cancelMode($reservation->refresh()->load('units'), $company, $this->rules->today($property));
+            $reservation = $this->lockedBooking($property, $company, $reservation);
+            $mode = $this->rules->cancelMode($reservation, $company, $this->rules->today($property));
 
             if ($mode !== PortalCancelMode::Free) {
                 return $mode === PortalCancelMode::Closed ? self::REFUSAL_NOT_OPEN : self::REFUSAL_CUTOFF_PASSED;
@@ -66,18 +68,16 @@ final class CancelPortalReservation
 
     public function request(User $actor, Property $property, Company $company, Reservation $reservation): ?string
     {
-        if ($company->status !== CompanyStatus::Active) {
-            return self::REFUSAL_COMPANY_SUSPENDED;
-        }
+        return DB::transaction(function () use ($actor, $property, $company, $reservation): ?string {
+            $company = Company::query()->where('property_id', $property->id)->lockForUpdate()->findOrFail($company->id);
+            if ($company->status !== CompanyStatus::Active) {
+                return self::REFUSAL_COMPANY_SUSPENDED;
+            }
 
-        $mode = $this->rules->cancelMode($reservation->load('units'), $company, $this->rules->today($property));
-
-        if ($mode === PortalCancelMode::Closed) {
-            return self::REFUSAL_NOT_OPEN;
-        }
-
-        return DB::transaction(function () use ($actor, $reservation): ?string {
-            $locked = Reservation::query()->where('property_id', $reservation->property_id)->lockForUpdate()->findOrFail($reservation->id);
+            $locked = $this->lockedBooking($property, $company, $reservation);
+            if ($this->rules->cancelMode($locked, $company, $this->rules->today($property)) === PortalCancelMode::Closed) {
+                return self::REFUSAL_NOT_OPEN;
+            }
 
             if ($locked->cancellation_requested_at !== null && $locked->cancellation_resolved_at === null) {
                 return self::REFUSAL_ALREADY_REQUESTED;
@@ -101,5 +101,15 @@ final class CancelPortalReservation
 
             return null;
         });
+    }
+
+    private function lockedBooking(Property $property, Company $company, Reservation $reservation): Reservation
+    {
+        return Reservation::query()
+            ->where('property_id', $property->id)
+            ->where('company_id', $company->id)
+            ->with('units')
+            ->lockForUpdate()
+            ->findOrFail($reservation->id);
     }
 }

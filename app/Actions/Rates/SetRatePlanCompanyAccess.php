@@ -34,7 +34,7 @@ final class SetRatePlanCompanyAccess
         ?array $companyIds = null,
     ): void {
         DB::transaction(function () use ($actor, $ratePlan, $access, $atDesk, $inPortal, $market, $companyIds): void {
-            $locked = RatePlan::query()->lockForUpdate()->findOrFail($ratePlan->id);
+            $locked = RatePlan::query()->where('property_id', $ratePlan->property_id)->lockForUpdate()->findOrFail($ratePlan->id);
 
             if ($locked->archived_at !== null || $locked->pricing_basis === PricingBasis::DayUse) {
                 throw ActionRefused::because(

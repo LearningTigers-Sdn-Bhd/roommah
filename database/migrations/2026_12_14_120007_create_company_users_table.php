@@ -22,7 +22,7 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained('users')->restrictOnDelete();
             $table->string('status', 20);
             $table->foreignId('invited_by')->nullable()->constrained('users')->nullOnDelete();
-            $table->string('token_hash', 64)->nullable();
+            $table->string('token_hash', 64)->nullable()->unique();
             $table->timestamp('expires_at')->nullable();
             $table->timestamp('last_sent_at')->nullable();
             $table->timestamp('accepted_at')->nullable();

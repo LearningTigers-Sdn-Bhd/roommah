@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal;
 
-use App\Actions\Companies\UpdateCompany;
 use App\Actions\Portal\SetCompanyPortalLogin;
 use App\Enums\Portal\PortalLoginOutcome;
 use App\Http\Controllers\Controller;
@@ -26,16 +25,16 @@ final class CompanyPortalLoginController extends Controller
         Property $property,
         Company $company,
         SetCompanyPortalLogin $setCompanyPortalLogin,
-        UpdateCompany $updateCompany,
         PortalLoginCheck $loginCheck,
     ): RedirectResponse {
         /** @var User $actor */
         $actor = $request->user();
         $validated = $request->validated();
 
-        $updateCompany($actor, $company, ['portal_cancel_cutoff_days' => $validated['portal_cancel_cutoff_days'] ?? null]);
-
-        $outcome = $setCompanyPortalLogin($actor, $company, $validated['portal_email'] ?? null);
+        $outcome = $setCompanyPortalLogin->updateSettings(
+            $actor, $company, $validated['portal_email'] ?? null,
+            isset($validated['portal_cancel_cutoff_days']) ? (int) $validated['portal_cancel_cutoff_days'] : null,
+        );
 
         if ($outcome === PortalLoginOutcome::Refused) {
             return back()->withErrors([

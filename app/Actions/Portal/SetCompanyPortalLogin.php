@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Portal;
 
+use App\Actions\Companies\UpdateCompany;
 use App\Enums\Companies\CompanyStatus;
 use App\Enums\Companies\CompanyUserStatus;
 use App\Enums\Portal\PortalLoginOutcome;
@@ -23,14 +24,26 @@ use Illuminate\Support\Str;
  */
 final class SetCompanyPortalLogin
 {
-    public function __construct(private PortalLoginCheck $check) {}
+    public function __construct(private PortalLoginCheck $check, private UpdateCompany $updateCompany) {}
+
+    public function updateSettings(User $actor, Company $company, ?string $email, ?int $cutoffDays): PortalLoginOutcome
+    {
+        return DB::transaction(function () use ($actor, $company, $email, $cutoffDays): PortalLoginOutcome {
+            $outcome = $this($actor, $company, $email);
+            if ($outcome !== PortalLoginOutcome::Refused) {
+                ($this->updateCompany)($actor, $company, ['portal_cancel_cutoff_days' => $cutoffDays]);
+            }
+
+            return $outcome;
+        });
+    }
 
     public function __invoke(User $actor, Company $company, ?string $email): PortalLoginOutcome
     {
         $normalized = filled($email) ? mb_strtolower(trim((string) $email)) : null;
 
         return DB::transaction(function () use ($actor, $company, $normalized): PortalLoginOutcome {
-            $locked = Company::query()->lockForUpdate()->findOrFail($company->id);
+            $locked = Company::query()->where('property_id', $company->property_id)->lockForUpdate()->findOrFail($company->id);
             $open = CompanyUser::query()->open()->with('user')->where('company_id', $locked->id)->first();
 
             // An expired invitation is sent again.

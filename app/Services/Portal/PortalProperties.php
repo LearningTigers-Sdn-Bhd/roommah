@@ -8,7 +8,6 @@ use App\Enums\Companies\CompanyUserStatus;
 use App\Enums\Property\PropertyStatus;
 use App\Models\Companies\CompanyUser;
 use App\Models\User;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /**
@@ -67,19 +66,5 @@ final class PortalProperties
             })
             ->values()
             ->all());
-    }
-
-    public function firstActivePropertyCode(User $user): ?string
-    {
-        $link = $this->links($user)
-            ->first(static fn (CompanyUser $link): bool => $link->status === CompanyUserStatus::Active
-                && $link->property?->status === PropertyStatus::Live);
-
-        return $link?->property?->code;
-    }
-
-    public function businessDateNote(CarbonImmutable $businessDate): string
-    {
-        return $businessDate->format('j M Y');
     }
 }

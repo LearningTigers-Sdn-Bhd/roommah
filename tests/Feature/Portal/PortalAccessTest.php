@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\Portal\AcceptCompanyLink;
 use App\Actions\Portal\SetCompanyPortalLogin;
 use App\Enums\Companies\CompanyStatus;
 use App\Enums\Companies\CompanyUserStatus;
@@ -13,6 +14,7 @@ use App\Models\User;
 use App\Notifications\Portal\CompanyLinkInvitation;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Tests\Support\AuditRace;
 use Tests\Support\CityLedgerTestHelper;
 use Tests\Support\PortalTestHelper;
 use Tests\Support\PropertyTestHelper;
@@ -68,6 +70,16 @@ test('setting the portal login invites an existing company user once and revokes
 
     expect($action($owner, $this->company->refresh(), null))->toBe(PortalLoginOutcome::Removed);
     expect($link->refresh()->status)->toBe(CompanyUserStatus::Revoked);
+});
+
+test('a refused login leaves the existing cancellation cutoff untouched', function (): void {
+    $owner = CityLedgerTestHelper::owner($this->property);
+    $this->company->update(['portal_cancel_cutoff_days' => 10]);
+    $this->actingAs($owner)->put(route('finance.city-ledger.companies.portal.update', [
+        'property' => $this->property, 'company' => $this->company,
+    ]), ['portal_email' => $owner->email, 'portal_cancel_cutoff_days' => 1])->assertSessionHasErrors('portal_email');
+
+    expect($this->company->refresh()->portal_cancel_cutoff_days)->toBe(10);
 });
 
 test('a staff email cannot become a portal login', function (): void {
@@ -150,6 +162,29 @@ test('adding a company can invite its portal login and a refused email saves not
     $company = Company::query()->where('name', 'Portal Travel')->sole();
     expect(CompanyUser::query()->where('company_id', $company->id)->sole()->status)->toBe(CompanyUserStatus::Pending);
 });
+
+test('only one simultaneous first invitation can set the password of a shared login', function (): void {
+    AuditRace::isolated(function (): void {
+        $user = User::factory()->create(['is_company_user' => true]);
+        $ids = [];
+        foreach ([0, 1] as $index) {
+            $property = PropertyTestHelper::createProperty(live: true);
+            $link = PortalTestHelper::pendingLink($property, CityLedgerTestHelper::company($property), $user);
+            $link->forceFill(['token_hash' => hash('sha256', 'invite-'.$index)])->save();
+            $ids[] = $link->id;
+        }
+
+        $results = AuditRace::run(static function (int $index) use ($ids): string {
+            $link = CompanyUser::query()->findOrFail($ids[$index]);
+
+            return app(AcceptCompanyLink::class)($link, 'invite-'.$index, null, 'new-password-'.$index) ?? 'accepted';
+        }, atTransaction: true);
+
+        expect($results)->toEqualCanonicalizing(['accepted', 'sign_in_required'])
+            ->and(CompanyUser::query()->whereNotNull('accepted_at')->count())->toBe(1)
+            ->and(Hash::check('new-password-'.array_search('accepted', $results, true), $user->refresh()->password))->toBeTrue();
+    });
+})->group('concurrency');
 
 test('a suspended company keeps historical read access', function (): void {
     $this->company->update(['status' => CompanyStatus::Suspended]);

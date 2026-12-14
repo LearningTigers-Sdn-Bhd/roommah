@@ -22,7 +22,7 @@ final class UpdateCompanyBilling
     public function __invoke(User $actor, Company $company, array $attributes): bool
     {
         return DB::transaction(function () use ($actor, $company, $attributes): bool {
-            $locked = Company::query()->lockForUpdate()->findOrFail($company->id);
+            $locked = Company::query()->where('property_id', $company->property_id)->lockForUpdate()->findOrFail($company->id);
 
             if ($locked->profile_managed_by_company) {
                 return false;

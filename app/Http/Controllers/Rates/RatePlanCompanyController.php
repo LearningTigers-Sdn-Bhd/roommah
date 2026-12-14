@@ -11,12 +11,12 @@ use App\Enums\Companies\CompanyRateMarket;
 use App\Enums\Companies\CompanyStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Rates\RatePlanCompanyAccessRequest;
+use App\Http\Requests\Rates\RatePlanCompanySwitchRequest;
 use App\Models\Companies\Company;
 use App\Models\Property\Property;
 use App\Models\Rates\RatePlan;
 use App\Support\Toast;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -77,18 +77,14 @@ final class RatePlanCompanyController extends Controller
     }
 
     public function switchCompany(
-        Request $request,
+        RatePlanCompanySwitchRequest $request,
         Property $property,
         RatePlan $ratePlan,
         Company $company,
         UpdateRatePlanCompanySwitch $switch,
     ): RedirectResponse {
-        $request->validate([
-            'at_desk' => ['required', 'boolean'],
-            'in_portal' => ['required', 'boolean'],
-        ]);
-
-        $switch($request->user(), $ratePlan, $company->id, $request->boolean('at_desk'), $request->boolean('in_portal'));
+        $data = $request->validated();
+        $switch($request->user(), $ratePlan, $company->id, (bool) $data['at_desk'], (bool) $data['in_portal']);
 
         Toast::success(__('Company switches saved.'));
 

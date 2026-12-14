@@ -24,7 +24,7 @@ final class UpdateCompany
     public function __invoke(User $actor, Company $company, array $attributes): void
     {
         DB::transaction(function () use ($actor, $company, $attributes): void {
-            $locked = Company::query()->lockForUpdate()->findOrFail($company->id);
+            $locked = Company::query()->where('property_id', $company->property_id)->lockForUpdate()->findOrFail($company->id);
             $locked->fill($attributes);
 
             if ($locked->status === CompanyStatus::Suspended && $locked->isDirty('portal_cancel_cutoff_days')) {

@@ -158,7 +158,6 @@ enum DefaultRoleEnum: string
                 PermissionEnum::OwnerStatementsManage,
                 PermissionEnum::CompanyView,
                 PermissionEnum::CompanyManage,
-                PermissionEnum::CompanyCreditOverride,
                 PermissionEnum::CityLedgerInvoice,
                 PermissionEnum::CityLedgerCreditNote,
                 PermissionEnum::CityLedgerPayment,

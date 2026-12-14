@@ -19,7 +19,7 @@ final class SuspendCompany
     public function __invoke(User $actor, Company $company): bool
     {
         return DB::transaction(function () use ($actor, $company): bool {
-            $locked = Company::query()->lockForUpdate()->findOrFail($company->id);
+            $locked = Company::query()->where('property_id', $company->property_id)->lockForUpdate()->findOrFail($company->id);
             $previous = $locked->status;
 
             if (! $previous->canTransitionTo(CompanyStatus::Suspended)) {

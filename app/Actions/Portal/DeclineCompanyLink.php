@@ -16,7 +16,7 @@ final class DeclineCompanyLink
     public function __invoke(CompanyUser $link, string $token): bool
     {
         return DB::transaction(function () use ($link, $token): bool {
-            $locked = CompanyUser::query()->lockForUpdate()->findOrFail($link->id);
+            $locked = CompanyUser::query()->where('property_id', $link->property_id)->lockForUpdate()->findOrFail($link->id);
 
             if (! $locked->invitationUsable() || ! hash_equals((string) $locked->token_hash, hash('sha256', $token))) {
                 return false;

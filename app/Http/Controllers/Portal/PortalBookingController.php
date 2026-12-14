@@ -9,6 +9,7 @@ use App\Actions\Portal\CreatePortalReservation;
 use App\Enums\Companies\CompanyStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\EnsurePortalAccess;
+use App\Http\Requests\CityLedger\ListFilterRequest;
 use App\Http\Requests\Portal\PortalBookingRequest;
 use App\Models\Companies\Company;
 use App\Models\Companies\CompanyUser;
@@ -32,13 +33,13 @@ use Inertia\Response;
  */
 final class PortalBookingController extends Controller
 {
-    public function index(Request $request, Property $property, PortalBookings $bookings): Response
+    public function index(ListFilterRequest $request, Property $property, PortalBookings $bookings): Response
     {
         $company = $this->company($request);
 
         return Inertia::render('portal/bookings/index', [
             'company' => ['id' => $company->id, 'name' => $company->name],
-            'bookings' => $bookings->list($company, $request->string('search')->toString()),
+            'bookings' => $bookings->list($company, $request->filter('search')),
             'canBook' => $company->status === CompanyStatus::Active,
         ]);
     }

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\Portal\CancelPortalReservation;
 use App\Enums\Companies\CompanyStatus;
 use App\Enums\Rates\PricingBasis;
 use App\Enums\Reservations\BookingSourceType;
@@ -12,6 +13,7 @@ use App\Models\Reservations\BookingSource;
 use App\Models\Reservations\Reservation;
 use App\Models\Rooms\Room;
 use App\Models\Rooms\RoomType;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Event;
 use Tests\Support\CityLedgerTestHelper;
 use Tests\Support\PortalTestHelper;
@@ -80,6 +82,31 @@ test('a company user books on credit and the server prices the stay again', func
 
     $response->assertRedirect(route('portal.bookings.show', ['property' => $this->property, 'reservation' => $reservation->id]));
     expect($reservation->units)->toHaveCount(1);
+});
+
+test('portal searches reject arrays and match booking references regardless of case', function (): void {
+    $url = route('portal.bookings.index', ['property' => $this->property]);
+    $this->actingAs($this->user)->getJson($url.'?search[]=invalid')->assertUnprocessable();
+    Reservation::factory()->for($this->property)->create(['company_id' => $this->company->id, 'external_reference' => 'GROUP-A']);
+
+    $this->get($url.'?search=GROUP-A')->assertOk()->assertInertia(fn ($page) => $page->has('bookings', 1));
+});
+
+test('a stale portal request cannot cancel a reassigned stay', function (): void {
+    $owner = CityLedgerTestHelper::owner($this->property);
+    $source = BookingSource::query()->where('property_id', $this->property->id)->where('type', BookingSourceType::Company)->sole();
+    $stay = CityLedgerTestHelper::book($owner, $this->company, $this->roomType->id, $this->plan->id, $source->id)->reservation;
+    $other = CityLedgerTestHelper::company($this->property, ['name' => 'Other Co']);
+    Reservation::query()->whereKey($stay->id)->update(['company_id' => $other->id]);
+    $this->company->update(['portal_cancel_cutoff_days' => 1]);
+
+    $action = app(CancelPortalReservation::class);
+    foreach (['request', 'cancel'] as $method) {
+        expect(fn () => $action->$method($this->user, $this->property, $this->company, $stay))
+            ->toThrow(ModelNotFoundException::class);
+    }
+    expect($stay->refresh()->cancellation_requested_at)->toBeNull()
+        ->and($stay->status->value)->toBe('confirmed');
 });
 
 test('a changed price is refused and writes nothing', function (): void {

@@ -60,6 +60,9 @@ test('a credit override needs the permission and a reason and is logged', functi
 
     expect($guard->check($frontDesk, $reservation, $company, null, 'test'))->toBe(ReservationCreditGuard::REFUSAL_CREDIT_OVERRIDE_NOT_ALLOWED);
 
+    $finance = PropertyTestHelper::addStaff($this->property, DefaultRoleEnum::Finance);
+    expect($guard->check($finance, $reservation, $company, 'VIP booking', 'test'))->toBe(ReservationCreditGuard::REFUSAL_CREDIT_OVERRIDE_NOT_ALLOWED);
+
     $manager = PropertyTestHelper::addStaff($this->property, DefaultRoleEnum::Manager);
     expect($guard->check($manager, $reservation, $company, null, 'test'))->toBe(ReservationCreditGuard::REFUSAL_CREDIT_OVERRIDE_REASON_REQUIRED)
         ->and($guard->check($manager, $reservation, $company, 'VIP booking', 'test'))->toBeNull();

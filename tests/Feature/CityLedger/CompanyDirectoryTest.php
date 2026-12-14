@@ -8,12 +8,28 @@ use App\Enums\Staff\DefaultRoleEnum;
 use App\Enums\Staff\PermissionEnum;
 use App\Models\Companies\Company;
 use App\Models\Staff\Role;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\CityLedgerTestHelper;
 use Tests\Support\PropertyTestHelper;
 
 beforeEach(function (): void {
     $this->property = PropertyTestHelper::createProperty(live: true);
     $this->owner = CityLedgerTestHelper::owner($this->property);
+});
+
+test('the company upgrade preserves legacy portal settings without granting portal access', function (): void {
+    $migration = require database_path('migrations/2026_12_14_120001_add_city_ledger_columns_to_companies_table.php');
+    $migration->down();
+    $companies = DB::table('companies')->where('property_id', $this->property->id);
+    foreach ([true, false] as $enabled) {
+        $companies->insert([
+            'property_id' => $this->property->id, 'name' => $enabled ? 'A' : 'B', 'type' => 'corporate', 'portal_enabled' => $enabled,
+        ]);
+    }
+
+    $migration->up();
+    expect($companies->orderBy('name')->pluck('portal_enabled')->all())->toBe([true, false]);
+    $this->assertDatabaseCount('company_users', 0);
 });
 
 test('a company is created with credit terms and its name is unique per property ignoring case', function (): void {

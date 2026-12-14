@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\Staff\SyncPermissions;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -25,18 +26,12 @@ return new class extends Migration
             AND (agent_full_payment_days IS NULL OR agent_full_payment_days BETWEEN 1 AND 365)
         )');
 
-        // The portal is on while the company has an open portal link, so a separate switch would be a second truth.
-        Schema::table('companies', function (Blueprint $table): void {
-            $table->dropColumn('portal_enabled');
-        });
+        // Preserve legacy portal_enabled for rollback. Only accepted invitations grant access.
+        app(SyncPermissions::class)();
     }
 
     public function down(): void
     {
-        Schema::table('companies', function (Blueprint $table): void {
-            $table->boolean('portal_enabled')->default(false)->after('pays_collected_taxes');
-        });
-
         DB::statement('ALTER TABLE companies DROP CONSTRAINT IF EXISTS companies_agent_terms_check');
         DB::statement('ALTER TABLE companies DROP CONSTRAINT IF EXISTS companies_payment_terms_days_check');
 

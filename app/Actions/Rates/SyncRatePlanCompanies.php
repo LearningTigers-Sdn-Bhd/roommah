@@ -27,7 +27,7 @@ final class SyncRatePlanCompanies
         $wanted = array_values(array_unique(array_map(intval(...), $companyIds)));
 
         DB::transaction(function () use ($actor, $ratePlan, $wanted): void {
-            $locked = RatePlan::query()->lockForUpdate()->findOrFail($ratePlan->id);
+            $locked = RatePlan::query()->where('property_id', $ratePlan->property_id)->lockForUpdate()->findOrFail($ratePlan->id);
 
             if ($locked->archived_at !== null) {
                 throw ActionRefused::because(__('This rate plan is archived. Restore it first.'), 'plan_closed');

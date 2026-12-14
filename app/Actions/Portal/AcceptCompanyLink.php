@@ -35,7 +35,10 @@ final class AcceptCompanyLink
     public function __invoke(CompanyUser $link, string $token, ?User $signedIn, ?string $password = null): ?string
     {
         return DB::transaction(function () use ($link, $token, $signedIn, $password): ?string {
-            $locked = CompanyUser::query()->with('company', 'property', 'user')->lockForUpdate()->findOrFail($link->id);
+            $locked = CompanyUser::query()->where('property_id', $link->property_id)
+                ->with('company', 'property')->lockForUpdate()->findOrFail($link->id);
+            // One login can have pending invitations at different properties. Only the first can set a password.
+            $locked->setRelation('user', User::query()->lockForUpdate()->findOrFail($locked->user_id));
             $usable = $locked->invitationUsable() && hash_equals((string) $locked->token_hash, hash('sha256', $token));
             $needsPassword = $usable && $this->check->needsPassword($locked->user);
 

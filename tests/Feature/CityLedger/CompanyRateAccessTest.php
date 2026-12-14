@@ -3,8 +3,9 @@
 declare(strict_types=1);
 
 use App\Actions\CityLedger\SettleToCityLedger;
-use App\Actions\Rates\AddRatePlanCompanies;
 use App\Actions\Rates\SetRatePlanCompanyAccess;
+use App\Actions\Rates\SyncRatePlanCompanies;
+use App\Actions\Rates\UpdateRatePlanCompanySwitch;
 use App\Actions\Reservations\UpdateReservationCompany;
 use App\Enums\Companies\CompanyAccess;
 use App\Enums\Rates\PricingBasis;
@@ -43,13 +44,15 @@ test('a plan open to everyone is usable by any booking, a company plan only with
 
 test('a selected plan only serves the listed company at the desk', function (): void {
     $this->plan->update(['company_access' => CompanyAccess::Selected]);
-    app(AddRatePlanCompanies::class)($this->owner, $this->plan->refresh(), [$this->company->id], true, false);
+    app(SyncRatePlanCompanies::class)($this->owner, $this->plan->refresh(), [$this->company->id]);
+    app(UpdateRatePlanCompanySwitch::class)($this->owner, $this->plan, $this->company->id, true, false);
 
     $other = CityLedgerTestHelper::company($this->property, ['name' => 'Other Co']);
     $access = app(CompanyRateAccess::class);
 
     expect($access->deskAllows($this->plan->refresh(), $this->company->id))->toBeTrue()
         ->and($access->deskAllows($this->plan, $other->id))->toBeFalse()
+        ->and($access->portalAllows($this->plan, $this->company))->toBeFalse()
         ->and($access->portalAllows($this->plan, $other))->toBeFalse();
 });
 
@@ -64,7 +67,7 @@ test('the company rates tab lists all-company and listed plans only', function (
         'name' => 'Selected',
         'company_access' => CompanyAccess::Selected,
     ]);
-    app(AddRatePlanCompanies::class)($this->owner, $selected->refresh(), [$this->company->id]);
+    app(SyncRatePlanCompanies::class)($this->owner, $selected->refresh(), [$this->company->id]);
     RatePlan::factory()->for($this->property)->create(['name' => 'Public']);
 
     $rates = app(CompanyRatePlans::class)->forCompany($this->company);
