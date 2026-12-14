@@ -6,6 +6,7 @@ namespace App\Models\Payments;
 
 use App\Enums\Payments\GatewayPaymentStatus;
 use App\Enums\Payments\PaymentMode;
+use App\Enums\Payments\PaymentPurpose;
 use App\Models\BookingEngine\BookingHold;
 use App\Models\Property\Property;
 use Carbon\CarbonImmutable;
@@ -22,7 +23,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * @property int $id
  * @property int $property_id
- * @property int $booking_hold_id
+ * @property int|null $booking_hold_id
+ * @property int|null $reservation_unit_id
+ * @property PaymentPurpose|null $stay_payment_purpose
+ * @property string|null $stay_currency
  * @property string $gateway_account
  * @property PaymentMode $mode
  * @property string $order_id
@@ -36,7 +40,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 #[Fillable([
     'property_id', 'booking_hold_id', 'gateway_account', 'mode', 'order_id', 'gateway_payment_id', 'amount', 'status',
-    'return_url', 'gateway_payload',
+    'return_url', 'gateway_payload', 'reservation_unit_id', 'stay_payment_purpose', 'stay_currency',
 ])]
 final class GatewayPayment extends Model
 {
@@ -52,6 +56,7 @@ final class GatewayPayment extends Model
             'amount' => 'decimal:2',
             'status' => GatewayPaymentStatus::class,
             'mode' => PaymentMode::class,
+            'stay_payment_purpose' => PaymentPurpose::class,
             'gateway_payload' => 'array',
         ];
     }

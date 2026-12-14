@@ -39,6 +39,9 @@ interface CurlecGateway
      */
     public function verifySignature(PaymentMode $mode, string $orderId, string $paymentId, string $signature): bool;
 
+    /** @return array<string, mixed>|null */
+    public function capturedPayment(PaymentMode $mode, string $paymentId): ?array;
+
     /**
      * Whether a webhook's signature matches its raw body.
      */

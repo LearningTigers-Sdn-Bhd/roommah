@@ -6,6 +6,7 @@ namespace App\Actions\BookingEngine;
 
 use App\Actions\Payments\AlertOnlinePaymentProblem;
 use App\Actions\Payments\AlertOnlineRefundProblem;
+use App\Actions\Payments\RecordCapturedStayOrder;
 use App\Actions\Payments\RequestOnlineRefund;
 use App\Enums\Payments\GatewayPaymentStatus;
 use App\Models\Payments\GatewayEvent;
@@ -31,6 +32,7 @@ final class ProcessCurlecEvent
         private AlertOnlineRefundProblem $alertRefund,
         private RequestOnlineRefund $requestOnlineRefund,
         private ProcessCurlecRefundEvent $refundEvents,
+        private RecordCapturedStayOrder $stayPayment,
     ) {}
 
     public function __invoke(GatewayEvent $event, bool $isFirstAttempt = true): bool
@@ -40,7 +42,7 @@ final class ProcessCurlecEvent
         }
 
         $isDone = match ($event->event_type) {
-            'order.paid' => $this->orderPaid($event, $isFirstAttempt),
+            'order.paid', 'payment.captured' => $this->orderPaid($event, $isFirstAttempt),
             'payment.failed' => $this->paymentFailed($event),
             'refund.processed' => ($this->refundEvents)->processed($event, $isFirstAttempt),
             'refund.failed' => ($this->refundEvents)->failed($event),
@@ -56,7 +58,8 @@ final class ProcessCurlecEvent
 
     private function orderPaid(GatewayEvent $event, bool $isFirstAttempt): bool
     {
-        $orderId = data_get($event->payload, 'payload.order.entity.id');
+        $orderId = $event->event_type === 'order.paid' ? data_get($event->payload, 'payload.order.entity.id')
+            : data_get($event->payload, 'payload.payment.entity.order_id');
         $payment = $this->payment($event, $orderId);
 
         if ($payment === null) {
@@ -64,6 +67,10 @@ final class ProcessCurlecEvent
                 $this->recordUnmatched($event, $orderId);
             }
 
+            return true;
+        }
+
+        if ($event->event_type === 'payment.captured' && $payment->reservation_unit_id === null) {
             return true;
         }
 
@@ -80,7 +87,16 @@ final class ProcessCurlecEvent
 
             return true;
         }
-        $hold = $payment->hold;
+        if ($payment->reservation_unit_id !== null) {
+            $reason = ($this->stayPayment)($payment->refresh());
+            if ($reason !== null && $isFirstAttempt) {
+                ($this->alert)($payment, __('A captured stay payment could not be posted (:code). Review the stay folio.', ['code' => $reason]));
+            }
+
+            return $reason === null;
+        }
+
+        $hold = $payment->hold()->where('property_id', $payment->property_id)->firstOrFail();
 
         if (! ($this->markBookingHoldPaid)($hold)) {
             $this->refundLatePayment($payment->refresh());
@@ -133,7 +149,7 @@ final class ProcessCurlecEvent
             return false;
         }
 
-        $currency = $property->settings()->value('currency');
+        $currency = $payment->stay_currency ?? $property->settings()->value('currency');
         $payloadCurrency = data_get($event->payload, 'payload.payment.entity.currency');
         $payloadAmount = data_get($event->payload, 'payload.payment.entity.amount');
         $paymentId = data_get($event->payload, 'payload.payment.entity.id');
@@ -206,7 +222,7 @@ final class ProcessCurlecEvent
     private function payment(GatewayEvent $event, mixed $orderId): ?GatewayPayment
     {
         return is_string($orderId)
-            ? GatewayPayment::query()->with('hold')->where('order_id', $orderId)
+            ? GatewayPayment::query()->where('order_id', $orderId)
                 ->where('gateway_account', $event->gateway_account)->where('mode', $event->mode->value)->first()
             : null;
     }

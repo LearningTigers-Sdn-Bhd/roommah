@@ -25,6 +25,14 @@ final class FakeCurlecGateway implements CurlecGateway
 
     public bool $acceptBrowserSignature = true;
 
+    /** @var array<string, array<string, mixed>> */
+    public array $captures = [];
+
+    public function capturedPayment(PaymentMode $mode, string $paymentId): ?array
+    {
+        return $this->captures[$mode->value.':'.$paymentId] ?? null;
+    }
+
     public function keyId(PaymentMode $mode): string
     {
         return $mode === PaymentMode::Test ? 'rzp_test_key' : 'rzp_live_key';

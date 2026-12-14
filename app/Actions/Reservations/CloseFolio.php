@@ -32,7 +32,7 @@ final class CloseFolio
         private OnlineRefundLedger $onlineRefundLedger,
     ) {}
 
-    public function __invoke(User $actor, Property $property, Reservation $reservation, Folio $folio): FolioStatusResult
+    public function __invoke(?User $actor, Property $property, Reservation $reservation, Folio $folio): FolioStatusResult
     {
         return DB::transaction(function () use ($actor, $property, $reservation, $folio): FolioStatusResult {
             $locked = Folio::query()
@@ -70,14 +70,14 @@ final class CloseFolio
                 'folio_id' => $locked->id,
                 'invoice_number' => $issued->reference,
                 'issued_at' => $closedAt,
-                'issued_by' => $actor->id,
+                'issued_by' => $actor?->id,
                 'created_at' => $closedAt,
             ]);
 
             $locked->status = FolioStatus::Closed;
             $locked->invoice_number = $issued->reference;
             $locked->closed_at = $closedAt;
-            $locked->closed_by = $actor->id;
+            $locked->closed_by = $actor?->id;
             $locked->save();
 
             activity()

@@ -7,7 +7,10 @@ use App\Http\Controllers\SelfCheckIn\AdminSelfCheckInFeatureController;
 use App\Http\Controllers\SelfCheckIn\GuestArrivalController;
 use App\Http\Controllers\SelfCheckIn\GuestRegistrationController;
 use App\Http\Controllers\SelfCheckIn\GuestStayController;
+use App\Http\Controllers\SelfCheckIn\GuestStayPaymentController;
+use App\Http\Controllers\SelfCheckIn\GuestStayServicesController;
 use App\Http\Controllers\SelfCheckIn\StaffStayLinkController;
+use App\Http\Controllers\SelfCheckIn\StaffWifiNetworkController;
 use App\Http\Middleware\EnsureSelfCheckInIsActive;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\HandleSelfCheckInInertiaRequests;
@@ -36,6 +39,14 @@ Route::prefix('self-check-in/{property:code}')
             Route::get('eligibility', [GuestArrivalController::class, 'eligibility'])->name('eligibility');
             Route::post('check-in', [GuestArrivalController::class, 'checkIn'])->name('check-in');
             Route::get('pin', [GuestArrivalController::class, 'pin'])->name('pin');
+            Route::get('bill', [GuestStayServicesController::class, 'bill'])->name('bill');
+            Route::get('receipts/{receipt}', [GuestStayServicesController::class, 'receipt'])->where('receipt', '[0-9]{1,18}')->name('receipt');
+            Route::get('information', [GuestStayServicesController::class, 'information'])->name('information');
+            Route::post('requests', [GuestStayServicesController::class, 'submit'])->name('requests.store');
+            Route::post('refund-request', [GuestStayServicesController::class, 'submit'])->name('refund-request');
+            Route::post('checkout', [GuestStayServicesController::class, 'checkout'])->name('checkout');
+            Route::post('payment', [GuestStayPaymentController::class, 'start'])->name('payment.start');
+            Route::post('payment/confirm', [GuestStayPaymentController::class, 'confirm'])->name('payment.confirm');
 
             Route::prefix('registration')->name('registration.')->controller(GuestRegistrationController::class)->group(function (): void {
                 Route::get('/', 'show')->name('show');
@@ -55,6 +66,10 @@ Route::prefix('p/{property:code}/reservations/{reservation}/units/{unit}/self-ch
         Route::post('/link', 'issue')->name('issue');
         Route::delete('/link', 'revoke')->name('revoke');
     });
+
+Route::put('p/{property:code}/settings/self-check-in/wifi', StaffWifiNetworkController::class)
+    ->middleware(['auth', 'property.access', EnsureSelfCheckInIsActive::class, 'can:settings.manage'])
+    ->name('property.settings.self-check-in.wifi');
 
 Route::post('admin/properties/{property}/self-check-in/feature', AdminSelfCheckInFeatureController::class)
     ->middleware(['auth', 'can:admin', 'admin.2fa'])

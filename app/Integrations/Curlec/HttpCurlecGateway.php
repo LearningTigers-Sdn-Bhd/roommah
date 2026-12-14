@@ -93,6 +93,23 @@ final class HttpCurlecGateway implements CurlecGateway
         return $this->matches($orderId.'|'.$paymentId, $this->credential($mode, 'key_secret'), $signature);
     }
 
+    public function capturedPayment(PaymentMode $mode, string $paymentId): ?array
+    {
+        try {
+            $response = $this->client($mode)->withOptions(['allow_redirects' => false])
+                ->get($this->url('/payments/'.rawurlencode($paymentId)));
+        } catch (ConnectionException) {
+            throw new CurlecRequestFailed('Curlec could not be reached.');
+        }
+
+        $entity = $response->json();
+        if (! $response->successful() || ! is_array($entity)) {
+            throw new CurlecRequestFailed('Curlec could not verify payment details.');
+        }
+
+        return ($entity['captured'] ?? null) === true && ($entity['status'] ?? null) === 'captured' ? $entity : null;
+    }
+
     public function verifyWebhook(PaymentMode $mode, string $rawBody, string $signature): bool
     {
         return $this->matches($rawBody, $this->credential($mode, 'webhook_secret'), $signature);
