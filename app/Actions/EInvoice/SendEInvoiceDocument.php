@@ -13,6 +13,7 @@ use App\Integrations\MyInvois\MyInvoisLoginFailed;
 use App\Models\EInvoice\EInvoiceSubmission;
 use App\Models\EInvoice\PropertyEInvoiceSetting;
 use App\Services\EInvoice\DocumentEncoder;
+use App\Services\EInvoice\DocumentSigner;
 use RuntimeException;
 
 /**
@@ -25,6 +26,7 @@ final class SendEInvoiceDocument
         private readonly MyInvoisGatewayFactory $gateways,
         private readonly DocumentEncoder $encoder,
         private readonly DispatchWebhookEvent $webhooks,
+        private readonly DocumentSigner $signer,
     ) {}
 
     public function __invoke(PropertyEInvoiceSetting $settings, EInvoiceSubmission $record): EInvoiceSubmission
@@ -36,7 +38,14 @@ final class SendEInvoiceDocument
             return $record->refresh();
         }
 
-        $encoded = $this->encoder->encode($record->document_snapshot, $record->document_number);
+        try {
+            $payload = $this->signed($settings, $record);
+        } catch (RuntimeException) {
+            return $this->refuse($record, 'signing_failed', [], sent: false);
+        }
+        // jsonb reorders keys, so the hash is taken from the exact bytes sent.
+        $encoded = $this->encoder->encode($payload, $record->document_number);
+        $record->update(['document_snapshot' => $payload, 'document_hash' => $encoded['documentHash']]);
 
         try {
             $answer = $this->gateways->for($settings)->submitDocuments([$encoded]);
@@ -68,6 +77,20 @@ final class SendEInvoiceDocument
         }
 
         return $this->refuse($record, 'rejected', $answer['rejectedDocuments'] ?? [], sent: true);
+    }
+
+    /**
+     * Version 1.1 when the property has a certificate and key, else the unsigned version 1.0.
+     *
+     * @return array<string, mixed>
+     */
+    private function signed(PropertyEInvoiceSetting $settings, EInvoiceSubmission $record): array
+    {
+        if (blank($settings->certificate) || blank($settings->private_key)) {
+            return $record->document_snapshot;
+        }
+
+        return $this->signer->sign($record->document_snapshot, (string) $settings->certificate, (string) $settings->private_key, now());
     }
 
     /** @param  array<mixed>  $details */

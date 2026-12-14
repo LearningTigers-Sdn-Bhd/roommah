@@ -62,6 +62,11 @@ final class SaveEInvoiceSettings
                 $settings->private_key = $this->privateKey((string) $input['private_key']);
             }
 
+            if (filled($settings->certificate) && filled($settings->private_key)
+                && ! openssl_x509_check_private_key((string) $settings->certificate, (string) $settings->private_key)) {
+                throw ActionRefused::because(__('The private key does not belong to this certificate. Upload the matching pair.'), 'certificate_key_mismatch');
+            }
+
             if ($settings->enabled && $this->supplier->missing($settings) !== []) {
                 throw ActionRefused::because(__('Complete the hotel details before switching e-invoices on.'), 'details_missing');
             }
