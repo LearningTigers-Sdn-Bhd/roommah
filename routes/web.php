@@ -1,17 +1,19 @@
 <?php
 
+use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
 });
 
 require __DIR__.'/account.php';
 require __DIR__.'/admin.php';
 require __DIR__.'/guest.php';
 require __DIR__.'/self-check-in.php';
+require __DIR__.'/owner.php';
 require __DIR__.'/settings.php';
 require __DIR__.'/staff/booking-website.php';
 require __DIR__.'/staff/business-dates.php';

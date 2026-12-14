@@ -10,6 +10,7 @@ use App\Http\Middleware\EnsureBookingEngineIsActive;
 use App\Http\Middleware\EnsureChannelManagerIsActive;
 use App\Http\Middleware\EnsurePropertyAccess;
 use App\Http\Middleware\EnsurePropertyIsLive;
+use App\Http\Middleware\EnsureUnitOwnerAccess;
 use App\Http\Middleware\EnsureUnitOwnersAreActive;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -63,6 +64,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'beds' => EnsureBedsAreActive::class,
             'channels' => EnsureChannelManagerIsActive::class,
             'unit-owners' => EnsureUnitOwnersAreActive::class,
+            'unit-owner' => EnsureUnitOwnerAccess::class,
             'property.access' => EnsurePropertyAccess::class,
             'property.live' => EnsurePropertyIsLive::class,
         ]);
@@ -71,6 +73,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToPriorityList(SubstituteBindings::class, EnsurePropertyAccess::class);
         $middleware->appendToPriorityList(EnsurePropertyAccess::class, EnsurePropertyIsLive::class);
         $middleware->prependToPriorityList(SubstituteBindings::class, ThrottleStayAccess::class);
+        $middleware->appendToPriorityList(SubstituteBindings::class, EnsureUnitOwnerAccess::class);
 
         $middleware->web(append: [
             LogoutDeactivatedUsers::class,

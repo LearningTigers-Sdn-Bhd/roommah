@@ -70,6 +70,37 @@ final class UnitOwnerScope
     }
 
     /**
+     * Room blocks that are not ended, on the owner's rooms, overlapping an ownership window. A block can reach past the
+     * window, so callers clip it to the dates they show. The builder selects nothing.
+     */
+    public function blocks(): Builder
+    {
+        return DB::table('room_blocks')
+            ->join('room_owner_contracts', fn (JoinClause $join) => $join
+                ->on('room_owner_contracts.room_id', '=', 'room_blocks.room_id')
+                ->where('room_owner_contracts.unit_owner_id', $this->owner->id)
+                ->where('room_owner_contracts.property_id', $this->owner->property_id)
+                ->whereColumn('room_blocks.ends_on', '>=', 'room_owner_contracts.starts_on')
+                ->where(fn ($ends) => $ends->whereNull('room_owner_contracts.ends_on')->orWhereColumn('room_blocks.starts_on', '<=', 'room_owner_contracts.ends_on')))
+            ->where('room_blocks.property_id', $this->owner->property_id)
+            ->whereIn('room_blocks.room_id', self::wholeRoomIds($this->owner->property_id))
+            ->whereNull('room_blocks.bed_id')
+            ->whereNull('room_blocks.completed_at');
+    }
+
+    /**
+     * Rooms whose room type sells the whole room. Bed room types are never shown to an owner.
+     */
+    private static function wholeRoomIds(int $propertyId): Builder
+    {
+        return DB::table('rooms')
+            ->join('room_types', 'room_types.id', '=', 'rooms.room_type_id')
+            ->where('rooms.property_id', $propertyId)
+            ->where('room_types.sell_unit', SellUnit::Room->value)
+            ->select('rooms.id');
+    }
+
+    /**
      * Ownerships of the given owners, optionally only those that touch a month. Rooms of bed room types never count.
      *
      * @param  list<int>  $ownerIds
@@ -108,6 +139,7 @@ final class UnitOwnerScope
                 ->whereColumn('unit_nights.date', '>=', 'room_owner_contracts.starts_on')
                 ->where(fn ($ends) => $ends->whereNull('room_owner_contracts.ends_on')->orWhereColumn('unit_nights.date', '<=', 'room_owner_contracts.ends_on')))
             ->where('reservation_units.property_id', $propertyId)
-            ->whereIn('reservation_units.status', OwnerNightStatuses::VISIBLE);
+            ->whereIn('reservation_units.status', OwnerNightStatuses::VISIBLE)
+            ->whereIn('unit_nights.room_id', self::wholeRoomIds($propertyId));
     }
 }

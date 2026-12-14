@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
+use App\Enums\Owners\UnitOwnerLinkStatus;
 use App\Enums\Reservations\BookingSourceType;
 use App\Enums\Reservations\UnitStatus;
 use App\Enums\Rooms\SellUnit;
@@ -12,6 +13,7 @@ use App\Models\BusinessDates\BusinessDate;
 use App\Models\Channels\OtaChannel;
 use App\Models\Owners\RoomOwnerContract;
 use App\Models\Owners\UnitOwner;
+use App\Models\Owners\UnitOwnerUser;
 use App\Models\Property\Property;
 use App\Models\Rates\RatePlan;
 use App\Models\Reservations\BookingSource;
@@ -139,5 +141,24 @@ final class OwnersTestHelper
             'ota_channel_id' => OtaChannel::factory()->create()->id,
             'ota_commission_percent' => $commission,
         ]);
+    }
+
+    /**
+     * An owner login with an active link to the owner at the property.
+     *
+     * @return array{user: User, link: UnitOwnerUser}
+     */
+    public static function login(Property $property, UnitOwner $owner, string $email = 'owner@example.test'): array
+    {
+        $user = User::factory()->unitOwner()->create(['email' => $email]);
+        $link = UnitOwnerUser::factory()->create([
+            'property_id' => $property->id,
+            'unit_owner_id' => $owner->id,
+            'user_id' => $user->id,
+            'email' => $email,
+            'status' => UnitOwnerLinkStatus::Active,
+        ]);
+
+        return ['user' => $user, 'link' => $link];
     }
 }
