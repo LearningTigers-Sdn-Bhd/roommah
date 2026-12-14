@@ -113,3 +113,28 @@ Open before the phase can close:
 3. The LHDN sandbox run with real credentials, by the owner.
 
 Accepted gaps: individual guest buyers go into the monthly summary (D-036). Only the e-invoice webhook events are wired (D-040). There is no guest e-mail, no rejection notice and no resubmit with a tax number.
+
+## Completion
+
+Verdict: code complete. The phase now waits only for the owner's LHDN sandbox run.
+
+Built after the audit:
+
+1. Version 1.1 signing (D-042). `DocumentSigner` signs at send time when the property has a certificate and key. The test checks each LHDN step: both digests, the RSA-SHA256 signature against the certificate, the signing time, the certificate digest, the issuer and the decimal serial. A key that does not match the certificate is refused when saved (`certificate_key_mismatch`) and blocks sending (`signing_failed`).
+2. Credit notes on stays with tax (D-043). `CreditNoteSplit` ports estatell's split with the same rounding. Tests cover a part credit, the over-credit refusal, a whole credit with tourism tax, and a mixed taxed and untaxed credit whose parts add up to the sen.
+
+Fixed while building:
+
+- PostgreSQL `jsonb` reorders keys, so the sent document did not match the hash stored for it. The send step now stores the hash of the exact bytes sent.
+
+Behavior changes:
+
+- A part credit on a stay with tourism tax can be at most the amount left without the levies. The refusal names both amounts.
+- New refusal codes for the frontend: `certificate_key_mismatch` on the settings form, and the failure reason `signing_failed` on a record.
+
+Owner checks in the LHDN sandbox:
+
+1. Upload the LHDN trial certificate and key, send one folio, and confirm LHDN validates the 1.1 signature. If it answers DS300, the issuer name format is the first thing to check.
+2. Issue a part credit note on a stay with SST and confirm it validates.
+
+Checked: Pint, PHPStan (0 errors), the EInvoice (27) and CityLedger (75) feature tests, the Arch tests (9) and `composer audit`.
