@@ -73,6 +73,8 @@ test('approval holds setup read-only and opens just one business date chosen by 
 
     $approve = route('admin.properties.go-live.approve', $property);
     $this->postJson($approve, ['opening_date' => now()->addDay()->toDateString()])->assertUnprocessable();
+    $this->postJson($approve, ['opening_date' => now()->subDays(8)->toDateString()])->assertUnprocessable()
+        ->assertJsonPath('error.code', 'opening_date_too_early');
     $openingDate = now()->subDay()->toDateString();
     $this->post($approve, ['opening_date' => $openingDate])->assertRedirect(route('admin.properties.show', $property));
     $this->postJson($approve)->assertConflict();

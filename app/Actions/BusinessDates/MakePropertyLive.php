@@ -17,6 +17,8 @@ use Illuminate\Support\Facades\DB;
 
 final class MakePropertyLive
 {
+    public const int MAX_BACKDATED_DAYS = 7;
+
     public function __construct(
         private PropertyToday $propertyToday,
         private OpenBusinessDate $openBusinessDate,
@@ -54,6 +56,15 @@ final class MakePropertyLive
             $firstDate = $openingDate ?? $today;
             if ($firstDate->toDateString() > $today->toDateString()) {
                 throw ActionRefused::because(__('Choose an opening date no later than today at the property.'), 'opening_date_in_future');
+            }
+
+            // Older history is import work: every backdated day must pass night audit, and closed periods stay closed.
+            $earliest = $today->subDays(self::MAX_BACKDATED_DAYS);
+            if ($firstDate->toDateString() < $earliest->toDateString()) {
+                throw ActionRefused::because(
+                    __('Choose an opening date on or after :date. Enter older stays as current guests or import them.', ['date' => $earliest->toDateString()]),
+                    'opening_date_too_early',
+                );
             }
 
             $locked->forceFill([

@@ -35,6 +35,7 @@ Add a row when you choose something another agent must know. Never edit an old r
 | D-028 | 2026-12-14 | Require confirmed two-factor and owner consent for admin and partner support. Restrict access to read-only pages at one property and expire it after 30 minutes. Notify owners at the start. | Apply the SEC-17 controls equally and avoid giving a support actor write access to records or financial settings. |
 | D-029 | 2026-12-14 | Group reports total money independently for each currency. Support sessions cannot open group mode. | Preserve each property's accounting currency and the one-property support boundary. |
 | D-030 | 2026-12-14 | Admin booking search takes exact booking references and opens the support entry point. It exposes no guest details. | An admin can find the property without bypassing owner consent or support auditing. |
+| D-031 | 2026-12-14 | A go-live opening date may be at most 7 days before today at the property | Owner's decision. Each backdated day needs night audit, and older history belongs to import, not the live ledger |
 
 | D-AI-01 | 2026-12-14 | Use session-bound JSON chat on the existing lobby and stay pages; send the last four text turns only. Staff handover happens on a guest's explicit request, not from a model tool. | Keeps write authority with the guest and keeps provider conversation storage off. |
 
