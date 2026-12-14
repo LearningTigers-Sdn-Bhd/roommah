@@ -12,6 +12,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 require __DIR__.'/account.php';
 require __DIR__.'/admin.php';
 require __DIR__.'/guest.php';
+require __DIR__.'/group.php';
 require __DIR__.'/self-check-in.php';
 require __DIR__.'/ai-assistant.php';
 require __DIR__.'/owner.php';

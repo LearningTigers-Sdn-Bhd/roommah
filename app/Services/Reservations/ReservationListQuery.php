@@ -179,6 +179,7 @@ final class ReservationListQuery
                         $guests->selectRaw('1')
                             ->from('guests')
                             ->whereColumn('guests.id', 'reservations.booker_guest_id')
+                            ->whereColumn('guests.property_id', 'reservations.property_id')
                             ->where(static function ($g) use ($like): void {
                                 $g->where('guests.full_name', 'ilike', $like)
                                     ->orWhere('guests.email', 'ilike', $like)
