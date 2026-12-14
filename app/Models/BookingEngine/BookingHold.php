@@ -24,7 +24,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  *
  * @property int $id
  * @property int $property_id
- * @property int $booking_client_id
+ * @property int|null $booking_client_id
  * @property string $token
  * @property BookingHoldStatus $status
  * @property CarbonImmutable $arrival_date

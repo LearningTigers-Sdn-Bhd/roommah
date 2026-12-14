@@ -32,7 +32,7 @@ final class StartBookingHoldPayment
         private BookingClientReach $reach,
     ) {}
 
-    public function __invoke(BookingClient $client, BookingHold $hold, ?string $returnUrl = null): BookingHoldPaymentResult
+    public function __invoke(?BookingClient $client, BookingHold $hold, ?string $returnUrl = null): BookingHoldPaymentResult
     {
         try {
             return Cache::lock('booking-payment:'.$hold->id, 60)->block(20, fn (): BookingHoldPaymentResult => $this->start($client, $hold->refresh(), $returnUrl));
@@ -41,11 +41,12 @@ final class StartBookingHoldPayment
         }
     }
 
-    private function start(BookingClient $client, BookingHold $hold, ?string $returnUrl): BookingHoldPaymentResult
+    private function start(?BookingClient $client, BookingHold $hold, ?string $returnUrl): BookingHoldPaymentResult
     {
         $property = $hold->property;
 
-        if ($this->reach->propertyByCode($client, $property->code) === null) {
+        if (($client === null && $hold->booking_client_id !== null)
+            || ($client !== null && $this->reach->propertyByCode($client, $property->code) === null)) {
             return BookingHoldPaymentResult::refused(BookingHoldPaymentResult::REFUSAL_PROPERTY_NOT_FOUND, __('We could not find that property.'));
         }
 
@@ -53,9 +54,9 @@ final class StartBookingHoldPayment
             return BookingHoldPaymentResult::refused(BookingHoldPaymentResult::REFUSAL_HOLD_NOT_OPEN, __('This hold is no longer open. Start the booking again.'));
         }
 
-        $returnUrl = $client->type->requiresReturnAddress() ? $returnUrl : null;
+        $returnUrl = $client?->type->requiresReturnAddress() ? $returnUrl : null;
 
-        if ($client->type->requiresReturnAddress()
+        if ($client?->type->requiresReturnAddress()
             && ($returnUrl === null || ! BookingReturnAddress::query()->where('property_id', $property->id)->where('url', $returnUrl)->exists())) {
             return BookingHoldPaymentResult::refused(
                 BookingHoldPaymentResult::REFUSAL_RETURN_URL_NOT_ALLOWED,

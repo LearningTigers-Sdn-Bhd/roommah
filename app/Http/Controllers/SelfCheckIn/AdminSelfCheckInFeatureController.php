@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\SelfCheckIn;
 
 use App\Features\SelfCheckIn;
+use App\Features\WalkInBooking;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SelfCheckIn\SetSelfCheckInEnabledRequest;
 use App\Models\Property\Property;
@@ -19,7 +20,8 @@ final class AdminSelfCheckInFeatureController extends Controller
     {
         $enabled = $request->enabled();
         $feature = Feature::for($property);
-        $enabled ? $feature->activate(SelfCheckIn::class) : $feature->deactivate(SelfCheckIn::class);
+        $flag = $request->routeIs('admin.properties.walk-in-booking.feature') ? WalkInBooking::class : SelfCheckIn::class;
+        $enabled ? $feature->activate($flag) : $feature->deactivate($flag);
 
         if ($request->expectsJson()) {
             return response()->noContent();

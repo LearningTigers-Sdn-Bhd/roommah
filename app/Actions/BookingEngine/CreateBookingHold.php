@@ -37,11 +37,11 @@ final class CreateBookingHold
         private AnnounceBookingHoldRooms $announce,
     ) {}
 
-    public function __invoke(BookingClient $client, Property $property, NewBookingHoldData $data): BookingHoldResult
+    public function __invoke(?BookingClient $client, Property $property, NewBookingHoldData $data): BookingHoldResult
     {
         $guestIpHash = $this->guestIpHash($data->guestIp);
 
-        if ($guestIpHash === null && $client->type->requiresGuestIp()) {
+        if ($guestIpHash === null && ($client === null || $client->type->requiresGuestIp())) {
             return BookingHoldResult::refused(BookingHoldResult::REFUSAL_GUEST_IP_REQUIRED, __('This request needs the guest IP address.'));
         }
 
@@ -52,7 +52,7 @@ final class CreateBookingHold
         return DB::transaction(fn (): BookingHoldResult => $this->hold($client, $property, $data, $guestIpHash), self::ATTEMPTS);
     }
 
-    private function hold(BookingClient $client, Property $property, NewBookingHoldData $data, ?string $guestIpHash): BookingHoldResult
+    private function hold(?BookingClient $client, Property $property, NewBookingHoldData $data, ?string $guestIpHash): BookingHoldResult
     {
         RoomType::query()
             ->where('property_id', $property->id)
@@ -87,13 +87,13 @@ final class CreateBookingHold
 
         $hold = BookingHold::query()->create([
             'property_id' => $property->id,
-            'booking_client_id' => $client->id,
+            'booking_client_id' => $client?->id,
             'token' => Str::random(64),
             'status' => BookingHoldStatus::Held,
             'arrival_date' => $data->arrival,
             'departure_date' => $data->departure,
             'total_amount' => (string) $total->getAmount(),
-            'expires_at' => now()->addMinutes(BookingHold::MINUTES),
+            'expires_at' => now()->addMinutes($client === null ? 10 : BookingHold::MINUTES),
             'guest_name' => $data->guestName,
             'guest_email' => $data->guestEmail,
             'guest_phone' => $data->guestPhone,

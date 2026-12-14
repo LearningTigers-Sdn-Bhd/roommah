@@ -85,7 +85,7 @@ final class ConfirmBookingHold
 
         $source = BookingSource::query()
             ->where('property_id', $locked->property_id)
-            ->where('type', BookingSourceType::BookingEngine->value)
+            ->where('type', $locked->booking_client_id === null ? BookingSourceType::WalkIn->value : BookingSourceType::BookingEngine->value)
             ->where('is_system', true)
             ->first();
         $method = PaymentMethod::query()

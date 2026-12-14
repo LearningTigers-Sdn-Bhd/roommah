@@ -11,6 +11,7 @@ use App\Http\Controllers\SelfCheckIn\GuestStayPaymentController;
 use App\Http\Controllers\SelfCheckIn\GuestStayServicesController;
 use App\Http\Controllers\SelfCheckIn\StaffStayLinkController;
 use App\Http\Controllers\SelfCheckIn\StaffWifiNetworkController;
+use App\Http\Controllers\SelfCheckIn\WalkInController;
 use App\Http\Middleware\EnsureSelfCheckInIsActive;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\HandleSelfCheckInInertiaRequests;
@@ -34,6 +35,14 @@ Route::prefix('self-check-in/{property:code}')
         Route::get('/stay', 'stay')
             ->middleware([RequireStayAccess::class, HandleSelfCheckInInertiaRequests::class])
             ->name('stay');
+
+        Route::prefix('walk-in')->name('walk-in.')->middleware('throttle:20,1')->controller(WalkInController::class)->group(function (): void {
+            Route::post('search', 'search')->name('search');
+            Route::post('hold', 'hold')->block(15, 5)->name('hold');
+            Route::post('payment', 'payment')->name('payment');
+            Route::get('status', 'status')->name('status');
+            Route::delete('hold', 'release')->name('release');
+        });
 
         Route::prefix('stay')->middleware(RequireStayAccess::class)->group(function (): void {
             Route::get('eligibility', [GuestArrivalController::class, 'eligibility'])->name('eligibility');
@@ -74,3 +83,7 @@ Route::put('p/{property:code}/settings/self-check-in/wifi', StaffWifiNetworkCont
 Route::post('admin/properties/{property}/self-check-in/feature', AdminSelfCheckInFeatureController::class)
     ->middleware(['auth', 'can:admin', 'admin.2fa'])
     ->name('admin.properties.self-check-in.feature');
+
+Route::post('admin/properties/{property}/walk-in-booking/feature', AdminSelfCheckInFeatureController::class)
+    ->middleware(['auth', 'can:admin', 'admin.2fa'])
+    ->name('admin.properties.walk-in-booking.feature');
