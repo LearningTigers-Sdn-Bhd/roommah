@@ -4,16 +4,43 @@ declare(strict_types=1);
 
 use App\Actions\CityLedger\AllocateArPayment;
 use App\Actions\CityLedger\RecordArPayment;
+use App\Actions\CityLedger\SettleToCityLedger;
 use App\Data\CityLedger\NewArPaymentData;
 use App\Models\CityLedger\ArInvoice;
 use App\Models\CityLedger\ArPayment;
 use App\Models\Companies\Company;
+use App\Models\Folio\Folio;
+use App\Models\Folio\FolioLine;
 use App\Models\User;
 use App\Services\CityLedger\ArInvoiceBalance;
 use App\Services\CityLedger\ArPaymentBalance;
 use Tests\Support\AuditRace;
 use Tests\Support\CityLedgerTestHelper;
+use Tests\Support\FrontDeskTestHelper;
 use Tests\Support\PropertyTestHelper;
+
+test('concurrent settlement issues only one invoice and one direct bill line', function (): void {
+    AuditRace::isolated(function (): void {
+        $setup = FrontDeskTestHelper::setupProperty();
+        $property = $setup['property'];
+        $ownerId = CityLedgerTestHelper::owner($property)->id;
+        $company = CityLedgerTestHelper::company($property, ['direct_bill_enabled' => true]);
+        $stay = FrontDeskTestHelper::createOvernightUnit(
+            $property, $setup['roomType'], $setup['ratePlan'], $setup['source'], '2026-06-10', '2026-06-12', $setup['room101'],
+        );
+        $folioId = CityLedgerTestHelper::companyFolio($property, $stay['reservation'], $company, '500.00')->id;
+
+        $results = AuditRace::run(static function (int $index) use ($ownerId, $folioId): string {
+            $result = app(SettleToCityLedger::class)(User::query()->findOrFail($ownerId), Folio::query()->findOrFail($folioId));
+
+            return $result->refusal ?? 'settled';
+        }, atTransaction: true);
+
+        expect($results)->toEqualCanonicalizing(['settled', 'folio_not_open'])
+            ->and(ArInvoice::query()->where('folio_id', $folioId)->count())->toBe(1)
+            ->and(FolioLine::query()->where('folio_id', $folioId)->where('idempotency_key', 'like', 'city-ledger:%')->count())->toBe(1);
+    });
+})->group('concurrency');
 
 test('two allocations of one receipt cannot both pass the invoice balance', function (): void {
     AuditRace::isolated(function (): void {

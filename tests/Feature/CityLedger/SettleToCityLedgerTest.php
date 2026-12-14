@@ -8,15 +8,21 @@ use App\Actions\CityLedger\VoidArInvoice;
 use App\Actions\CityLedger\VoidInvoiceAndReopenFolio;
 use App\Actions\Folio\ReopenFolio;
 use App\Actions\Folio\ReverseLine;
+use App\Actions\Payments\RequestOnlineRefund;
 use App\Enums\CityLedger\ArInvoiceStatus;
 use App\Enums\Folio\FolioStatus;
+use App\Enums\Payments\PaymentMode;
 use App\Enums\Reservations\UnitStatus;
 use App\Models\BusinessDates\BusinessDate;
 use App\Models\Folio\FolioLine;
+use App\Models\Payments\GatewayPayment;
+use App\Models\Payments\Payment;
 use App\Services\CityLedger\ArInvoiceBalance;
 use App\Services\CityLedger\ArInvoiceResult;
 use App\Services\Folio\FolioBalance;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
+use Tests\Support\BookingEngine\BookingFixture;
 use Tests\Support\CityLedgerTestHelper;
 use Tests\Support\FrontDeskTestHelper;
 
@@ -56,6 +62,30 @@ test('settling posts one direct bill line, closes the folio and issues the invoi
     $directBill = FolioLine::query()->where('folio_id', $folio->id)->where('idempotency_key', 'like', 'city-ledger:%')->get();
     expect($directBill)->toHaveCount(1)
         ->and((string) $directBill[0]->amount)->toBe('-500.00');
+});
+
+test('a pending online refund refuses settlement before any ledger write', function (): void {
+    Notification::fake();
+    $setup = BookingFixture::make();
+    [, $token] = paymentPlaceHold($setup);
+    $orderId = (string) paymentStart($setup, $token)->json('order_id');
+    paymentWebhook(PaymentMode::Test, 'order.paid', paidOrderPayload($orderId))->assertOk();
+    $payment = Payment::query()->sole();
+    $folio = $payment->folio;
+    $owner = CityLedgerTestHelper::owner($setup['property']);
+    $company = CityLedgerTestHelper::company($setup['property'], ['direct_bill_enabled' => true]);
+    $folio->forceFill(['payer_company_id' => $company->id, 'payer_guest_id' => null])->save();
+    $folio->reservation->units()->update(['status' => UnitStatus::Cancelled]);
+    CityLedgerTestHelper::postLine($folio, '500.00');
+    app(RequestOnlineRefund::class)($owner, GatewayPayment::query()->sole(), [
+        ['payment' => $payment, 'amount' => '50.00'],
+    ], '50.00', 'pending-on-company-folio');
+
+    $lines = FolioLine::query()->where('folio_id', $folio->id)->count();
+    expect(app(SettleToCityLedger::class)($owner, $folio)->refusal)->toBe(ArInvoiceResult::REFUSAL_ONLINE_REFUND_PENDING)
+        ->and($folio->refresh()->status)->toBe(FolioStatus::Open)
+        ->and(FolioLine::query()->where('folio_id', $folio->id)->count())->toBe($lines);
+    $this->assertDatabaseCount('ar_invoices', 0);
 });
 
 test('a repeated settle writes nothing more and cannot make a second invoice', function (): void {
