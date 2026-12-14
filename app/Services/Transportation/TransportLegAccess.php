@@ -13,7 +13,7 @@ use App\Features\Transportation;
 use App\Models\Reservations\ReservationUnit;
 
 /**
- * Whether a unit's leg may still change: the mode is on, the stay is open for that direction and not day use.
+ * Whether a unit's leg may still change: mode on, stay open, and no boat legs on day use.
  */
 final class TransportLegAccess
 {
@@ -26,8 +26,8 @@ final class TransportLegAccess
             throw ActionRefused::because(__(':mode is not on for this property.', ['mode' => $mode->featureLabel()]), 'mode_off', 404);
         }
 
-        if ($unit->stay_type === StayType::DayUse) {
-            throw ActionRefused::because(__('Day use bookings have no transport legs.'), 'day_use');
+        if ($mode === TransportMode::Boat && $unit->stay_type === StayType::DayUse) {
+            throw ActionRefused::because(__('Day use bookings have no boat legs.'), 'day_use');
         }
 
         $open = $direction === TransportDirection::In

@@ -12,6 +12,8 @@ use App\Models\Reservations\ReservationUnit;
 use App\Models\User;
 use App\Services\BusinessDates\CurrentBusinessDate;
 use App\Services\FrontDesk\EarlyCheckOutRule;
+use App\Services\Reservations\StayExtras;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -26,6 +28,7 @@ final class EarlyCheckOut
         private CheckOutAndRefund $checkOutAndRefund,
         private EarlyCheckOutRule $earlyCheckOutRule,
         private PostPendingNight $postPendingNight,
+        private StayExtras $stayExtras,
     ) {}
 
     public function __invoke(
@@ -77,6 +80,8 @@ final class EarlyCheckOut
                     throw new UnitStayRefused(UnitStayResult::refused((string) $shortened->refusal));
                 }
 
+                $this->stayExtras->datesChanged($actor, $locked, $locked->arrival_date->toImmutable(), CarbonImmutable::parse($oldDeparture));
+
                 activity()
                     ->performedOn($locked->reservation)
                     ->causedBy($actor)
@@ -102,7 +107,7 @@ final class EarlyCheckOut
                 }
 
                 return $result;
-            });
+            }, 3);
         } catch (UnitStayRefused $refused) {
             return $refused->result;
         }

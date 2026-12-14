@@ -6,7 +6,7 @@ namespace App\Http\Requests\Transportation;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-final class BoatTripRequest extends FormRequest
+final class TransportTripRequest extends FormRequest
 {
     /** @return array<string, mixed> */
     public function rules(): array

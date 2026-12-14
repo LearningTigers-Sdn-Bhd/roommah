@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Transportation;
 
+use App\Enums\Transportation\TransportMode;
 use App\Features\Transportation;
 use App\Models\Folio\FolioLine;
 use App\Models\Reservations\ReservationUnit;
@@ -12,6 +13,8 @@ use Illuminate\Support\Facades\DB;
 
 final class CancelStayTransport
 {
+    public function __construct(private readonly PlaceTransferOnRun $placeTransfer) {}
+
     public function __invoke(ReservationUnit $unit): void
     {
         $modes = Transportation::modes($unit->property);
@@ -32,6 +35,12 @@ final class CancelStayTransport
         foreach ($addOns as $addOn) {
             if (FolioLine::query()->where('property_id', $unit->property_id)->where('idempotency_key', 'addon:'.$addOn->id)->doesntExist()) {
                 $addOn->delete();
+            }
+        }
+
+        foreach ($legs as $leg) {
+            if ($leg->mode === TransportMode::Road && $leg->transport_run_id !== null) {
+                ($this->placeTransfer)($unit, $leg, null, null);
             }
         }
     }

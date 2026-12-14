@@ -8,6 +8,7 @@ use App\Actions\Transportation\CancelStayTransport;
 use App\Actions\Transportation\ReserveBoatSeats;
 use App\Actions\Transportation\SyncBoatStayDates;
 use App\Actions\Transportation\SyncLegCharge;
+use App\Actions\Transportation\SyncRoadStayDates;
 use App\Enums\Transportation\TransportChargeType;
 use App\Enums\Transportation\TransportMode;
 use App\Features\Transportation;
@@ -24,6 +25,7 @@ final class TransportStayExtraSync implements StayExtraSync
         private readonly ReserveBoatSeats $reserveSeats,
         private readonly SyncBoatStayDates $syncBoatDates,
         private readonly CancelStayTransport $cancelTransport,
+        private readonly SyncRoadStayDates $syncRoadDates,
     ) {}
 
     /**
@@ -60,6 +62,7 @@ final class TransportStayExtraSync implements StayExtraSync
     public function datesChanged(?User $actor, ReservationUnit $unit, CarbonImmutable $oldArrival, CarbonImmutable $oldDeparture): void
     {
         ($this->syncBoatDates)($unit, $oldArrival, $oldDeparture);
+        ($this->syncRoadDates)($unit, $oldArrival, $oldDeparture);
     }
 
     public function cancelled(?User $actor, ReservationUnit $unit): void

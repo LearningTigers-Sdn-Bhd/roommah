@@ -26,6 +26,7 @@ final class SetTransportLeg
         private readonly TransportLegAccess $access,
         private readonly SyncLegCharge $syncCharge,
         private readonly ReserveBoatSeats $reserveBoatSeats,
+        private readonly SyncRoadStayDates $syncRoadDates,
     ) {}
 
     /**
@@ -63,9 +64,14 @@ final class SetTransportLeg
                 ->lockForUpdate()
                 ->first() ?? new UnitTransportLeg;
 
+            if ($data->mode === TransportMode::Road) {
+                $runId = $leg->transport_run_id;
+            }
+
             $chargeChanged = ! $leg->exists || $leg->charge_type !== $data->chargeType
                 || $leg->transport_route_id !== $route?->id || $leg->transport_departure_id !== $departure?->id;
-            $moved = $chargeChanged || $leg->transport_run_id !== $runId;
+            $roadTimeChanged = $data->mode === TransportMode::Road && $leg->exists && $time !== $leg->pickup_time;
+            $moved = $chargeChanged || $leg->transport_run_id !== $runId || $roadTimeChanged;
 
             $leg->fill([
                 'mode' => $data->mode,
@@ -97,7 +103,11 @@ final class SetTransportLeg
                 return new TransportLegResult($leg, false);
             }
 
-            $leg->save();
+            if ($roadTimeChanged && $runId !== null) {
+                $this->syncRoadDates->move($locked, $leg);
+            } else {
+                $leg->save();
+            }
             if ($timeChanged) {
                 $locked->forceFill([$timeField => $time])->save();
             }

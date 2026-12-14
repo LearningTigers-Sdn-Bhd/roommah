@@ -18,6 +18,7 @@ final class ClearTransportLeg
     public function __construct(
         private readonly TransportLegAccess $access,
         private readonly SyncLegCharge $syncCharge,
+        private readonly PlaceTransferOnRun $placeTransfer,
     ) {}
 
     /**
@@ -50,6 +51,9 @@ final class ClearTransportLeg
 
             $postedKept = $this->syncCharge->removeUnposted($actor, $locked, $leg);
             $leg->delete();
+            if ($mode === TransportMode::Road && $leg->transport_run_id !== null) {
+                $this->placeTransfer->removeEmpty($locked->property_id, $leg->transport_run_id);
+            }
 
             foreach ($legs->skip(1) as $later) {
                 $later->forceFill(['part' => $later->part - 1])->save();

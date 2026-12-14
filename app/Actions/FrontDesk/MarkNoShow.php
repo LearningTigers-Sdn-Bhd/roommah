@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Services\Folio\Contracts\AuditingDate;
 use App\Services\Folio\OpenBusinessDate;
 use App\Services\FrontDesk\UnitPolicyFeeQuote;
+use App\Services\Reservations\StayExtras;
 use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -34,6 +35,7 @@ final class MarkNoShow
         private RemoveUnpostedAddOns $removeUnpostedAddOns,
         private ReleaseUnitRooms $releaseUnitRooms,
         private SyncReservationStatus $syncReservationStatus,
+        private StayExtras $stayExtras,
     ) {}
 
     public function __invoke(
@@ -129,6 +131,7 @@ final class MarkNoShow
         ?int $feeLineId,
     ): void {
         $removedAddOnIds = $removeAddOns ? ($this->removeUnpostedAddOns)($actor, $locked) : [];
+        $this->stayExtras->cancelled($actor, $locked);
         $released = ($this->releaseUnitRooms)($locked);
 
         $locked->status = UnitStatus::NoShow;

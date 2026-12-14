@@ -14,6 +14,7 @@ use App\Models\Reservations\ReservationUnit;
 use App\Models\Reservations\UnitAddOn;
 use App\Models\Reservations\UnitNight;
 use App\Models\User;
+use App\Services\Reservations\StayExtras;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -24,6 +25,7 @@ final class RemoveUnit
     public function __construct(
         private SyncReservationStatus $syncReservationStatus,
         private SyncRoutingRules $syncRoutingRules,
+        private StayExtras $stayExtras,
     ) {}
 
     public function __invoke(User $actor, ReservationUnit $unit): void
@@ -75,6 +77,7 @@ final class RemoveUnit
             $lastNight = $locked->departure_date->subDay()->toDateString();
             $roomTypeId = $locked->room_type_id;
             $ratePlanId = $locked->rate_plan_id;
+            $this->stayExtras->cancelled($actor, $locked);
             $locked->delete();
 
             if ($stayType === StayType::Overnight) {

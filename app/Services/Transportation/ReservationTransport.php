@@ -89,10 +89,6 @@ final class ReservationTransport
 
     private function canChange(ReservationUnit $unit, TransportDirection $direction): bool
     {
-        if ($unit->stay_type === StayType::DayUse) {
-            return false;
-        }
-
         return $direction === TransportDirection::In
             ? $unit->status === UnitStatus::Confirmed
             : in_array($unit->status, [UnitStatus::Confirmed, UnitStatus::CheckedIn], true);
