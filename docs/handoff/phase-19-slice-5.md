@@ -72,10 +72,15 @@ Foundation commit only. No new migration.
 
 ## Results
 
-To be filled from the final run.
+Final run on the committed code, 2026-12-14:
+
+- `composer ci:check`: passed. `npm run check`, `types:check` (after `php artisan wayfinder:generate --with-form`), Pint, PHPStan 0 errors, full suite 1326 passed, 11329 assertions.
+- `composer validate --no-check-publish`, `tests/Arch`, `composer audit`: passed.
+- Migrations on a fresh PostgreSQL database: upgrade from `b0a6fa0`, rollback of the 9 phase migrations and reapply passed. Rollback differs from the base schema only in the position of `companies.portal_enabled`. Not tested with existing rows.
 
 ## Open
 
+- The first phase migration drops `companies.portal_enabled`. Its values are lost on upgrade.
 - Base of this branch is `b0a6fa0`. `main` has moved to `906bea3`. The auditor must rebase.
 - `NullCityLedgerSettlement` and `NullReservationInvoiceLookup` are never bound. `AddRatePlanCompanies` is used only by tests.
 - The dashboard lists pending invitations, but they can only be answered from the emailed link.
