@@ -8,11 +8,11 @@
 
 ## Ported from estatell
 
-| estatell file                                                   | Roommah file            | Change                                         |
-| --------------------------------------------------------------- | ----------------------- | ---------------------------------------------- |
-| `RecordArPayment`, `AllocateArPayment`, `AutoAllocateArPayment` | `Actions/CityLedger/*`  | A reused key with a changed payload is refused |
-| `ReverseAllocation`, `VoidArPayment`                            | `Actions/CityLedger/*`  | Locks the receipt first, as allocation does    |
-| `AgingReport`, `StatementBuilder`                               | `Services/CityLedger/*` | None                                           |
+| estatell file                                                   | Roommah file            | Change                                             |
+| --------------------------------------------------------------- | ----------------------- | -------------------------------------------------- |
+| `RecordArPayment`, `AllocateArPayment`, `AutoAllocateArPayment` | `Actions/CityLedger/*`  | A reused key with a changed payload is refused     |
+| `ReverseAllocation`, `VoidArPayment`                            | `Actions/CityLedger/*`  | Locks the receipt first, as allocation does        |
+| `AgingReport`, `StatementBuilder`                               | `Services/CityLedger/*` | Historical balances use the selected business date |
 
 ## Left out
 
@@ -68,5 +68,5 @@ Run on an export of exactly the staged files:
 
 ## Open
 
-- Slip review routes are delivered with the portal slice.
+- See the [portal handoff](phase-19-slice-5.md#audit-of-all-five-slices) for slip review and changes to statement dates and reversals.
 - The receipts list and statement are not paged.

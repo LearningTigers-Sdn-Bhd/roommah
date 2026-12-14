@@ -58,8 +58,6 @@ Foundation commit only. No new migration.
 
 Recorded in the slice 5 report, which holds the final full run.
 
-## Open
+## Audit checks
 
-- The due list and the reminder command price each open booking one at a time. Paginate when a property has hundreds.
-- No query-count test for the due list, for that reason.
-- The reminder email links to `portal.dashboard`, which the portal commit adds.
+The due list and reminders now load scheduled charges in batches. `PaymentScheduleTest` checks that a second booking with different charges adds no queries. The list is still unpaginated. The reminder email links to `portal.dashboard`.

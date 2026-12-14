@@ -27,7 +27,7 @@ E-invoicing hooks, old-system (migrated) invoices, bank account and payment note
 | new       | A second void-and-reopen collided on its ledger key and failed             | Reversal line keyed to the line it reverses | `SettleToCityLedgerTest` |
 | new       | After voiding only the invoice, the city ledger line could not be reversed | `ReverseLine` allows a city ledger line     | `SettleToCityLedgerTest` |
 | new       | An issued invoice changed with the company record                          | `ar_invoices.document` snapshot             | `SettleToCityLedgerTest` |
-| new       | A pending online refund gave a server error on settle                      | Refused before any write                    | None (see Open)          |
+| new       | A pending online refund gave a server error on settle                      | Refused before any write                    | `SettleToCityLedgerTest` |
 | new       | A credit note could be issued with no open business date                   | Refused `no_business_date`                  | `SettleToCityLedgerTest` |
 | new       | Voiding a credit note needed only the invoice permission                   | Permission follows the document type        | `InvoiceAccessTest`      |
 | new       | The invoice list queried once per invoice                                  | Balances read in two queries                | `InvoiceAccessTest`      |
@@ -68,7 +68,6 @@ Run on an export of exactly the staged files:
 - `tests/Feature/{CityLedger,Folio,FrontDesk}` and `tests/Arch`: 117 passed (116 in one run; the credit-note permission test was corrected and rerun).
 - Pint and `npm run check`: passed.
 
-## Open
+## Audit checks
 
-- The pending-refund refusal has no test.
-- No two-connection test for two settlements of one folio at once. The folio row lock and the unique folio index cover it.
+`ArConcurrencyTest` verified that two simultaneous settlements produce one invoice and one direct bill line. `SettleToCityLedgerTest` verified that a pending online refund leaves the folio open without a new line or invoice.

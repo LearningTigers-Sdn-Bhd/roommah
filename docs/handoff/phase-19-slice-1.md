@@ -64,7 +64,7 @@ Reservation create, add unit and company change accept `credit_override_reason`.
 
 ## Schema
 
-Nine forward migrations `2026_12_14_12000{1..9}` (foundation commit). They add company payment-schedule columns, rate plan access columns, `company_rate_plans`, `ar_invoices`, `ar_payments`, `ar_allocations`, property agent terms and reservation deadlines, `company_users`, `payment_proofs`, `agent_payment_reminders`. Migration `120001` drops the unused `companies.portal_enabled`.
+Nine forward migrations `2026_12_14_12000{1..9}` (foundation commit). They add company payment-schedule columns, rate plan access columns, `company_rate_plans`, `ar_invoices`, `ar_payments`, `ar_allocations`, property agent terms and reservation deadlines, `company_users`, `payment_proofs`, `agent_payment_reminders`. Migration `120001` preserves `companies.portal_enabled`. The [audit](phase-19-slice-5.md#audit-of-all-five-slices) added a tenth migration for immutable entries and dated reversals.
 
 ## Permissions
 
@@ -86,5 +86,4 @@ The full suite and `composer audit` run once at the end of the phase; see the sl
 
 ## Open
 
-- `AddRatePlanCompanies` has no route. It is used by tests only; the rate plan form uses `SyncRatePlanCompanies`. Keep or remove is the auditor's call.
 - No two-connection test for suspension against booking creation.
