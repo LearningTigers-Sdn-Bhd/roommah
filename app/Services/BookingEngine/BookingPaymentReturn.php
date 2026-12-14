@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\BookingEngine;
 
+use App\Integrations\Curlec\CurlecGateway;
 use App\Models\BookingEngine\BookingHold;
 use App\Models\Payments\GatewayPayment;
 
@@ -13,7 +14,21 @@ use App\Models\Payments\GatewayPayment;
  */
 final class BookingPaymentReturn
 {
-    public function url(BookingHold $hold, ?GatewayPayment $payment, bool $isPaid): string
+    public function __construct(private CurlecGateway $gateway) {}
+
+    public function destination(string $token, mixed $orderId, mixed $paymentId, mixed $signature): string
+    {
+        $hold = BookingHold::query()->with('property')->where('token', $token)->firstOrFail();
+        $payment = GatewayPayment::query()->where('property_id', $hold->property_id)->where('booking_hold_id', $hold->id)->first();
+        $isPaid = $payment !== null && $payment->order_id === $orderId
+            && $payment->gateway_account === $this->gateway->account()
+            && is_string($paymentId) && $paymentId !== '' && is_string($signature)
+            && $this->gateway->verifySignature($payment->mode, $payment->order_id, $paymentId, $signature);
+
+        return $this->url($hold, $payment, $isPaid);
+    }
+
+    private function url(BookingHold $hold, ?GatewayPayment $payment, bool $isPaid): string
     {
         $status = $isPaid ? 'confirming' : 'failed';
 

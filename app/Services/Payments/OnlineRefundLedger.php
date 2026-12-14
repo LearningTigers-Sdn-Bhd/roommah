@@ -31,6 +31,16 @@ final class OnlineRefundLedger
         $query->whereHas('refund', static fn (Builder $refund) => $refund->where('status', GatewayRefundStatus::Pending->value));
     }
 
+    /** @return Builder<GatewayRefund> */
+    public function forFolio(Folio $folio): Builder
+    {
+        return GatewayRefund::query()
+            ->where('property_id', $folio->property_id)
+            ->whereHas('parts.payment', static fn ($query) => $query
+                ->where('property_id', $folio->property_id)
+                ->where('folio_id', $folio->id));
+    }
+
     public function pendingOnPayment(Payment $payment): BigDecimal
     {
         $query = GatewayRefundPart::query()

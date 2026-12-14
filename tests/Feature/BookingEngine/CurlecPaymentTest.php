@@ -24,53 +24,8 @@ use App\Notifications\Payments\OnlinePaymentNeedsAttentionNotification;
 use App\Notifications\Payments\OnlineRefundNeedsAttentionNotification;
 use App\Notifications\Payments\UnmatchedGatewayPaymentNotification;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Testing\TestResponse;
 use Tests\Support\BookingEngine\BookingFixture;
 use Tests\Support\PropertyTestHelper;
-
-/**
- * @return array{0: TestResponse, 1: string}
- */
-function paymentPlaceHold(array $setup, string $key = 'hold-1'): array
-{
-    $response = test()->postJson(
-        "/api/booking/v1/properties/{$setup['property']->code}/holds",
-        BookingFixture::holdPayload($setup['roomType'], $setup['plan']),
-        ['Authorization' => 'Bearer '.$setup['token'], 'Idempotency-Key' => $key, 'X-Guest-IP' => '203.0.113.30'],
-    );
-
-    return [$response, (string) $response->json('token')];
-}
-
-function paymentStart(array $setup, string $holdToken, string $key = 'pay-1', array $extra = []): TestResponse
-{
-    return test()->postJson(
-        "/api/booking/v1/holds/{$holdToken}/payment",
-        [],
-        ['Authorization' => 'Bearer '.$setup['token'], 'Idempotency-Key' => $key, ...$extra],
-    );
-}
-
-/**
- * @param  array<string, mixed>  $payload
- */
-function paymentWebhook(PaymentMode $mode, string $eventType, array $payload, ?string $eventId = null): TestResponse
-{
-    [$body, $headers] = BookingFixture::webhook($mode, $eventType, $payload, $eventId);
-
-    return test()->call('POST', $mode === PaymentMode::Test ? '/webhooks/curlec/test' : '/webhooks/curlec', [], [], [], $headers, $body);
-}
-
-/**
- * @return array<string, mixed>
- */
-function paidOrderPayload(string $orderId, string $paymentId = 'pay_1', int $amount = 40000, string $currency = 'MYR'): array
-{
-    return ['payload' => [
-        'order' => ['entity' => ['id' => $orderId]],
-        'payment' => ['entity' => ['id' => $paymentId, 'order_id' => $orderId, 'amount' => $amount, 'currency' => $currency, 'status' => 'captured', 'captured' => true]],
-    ]];
-}
 
 test('starting a payment returns the checkout values and one order', function (): void {
     $setup = BookingFixture::make();
@@ -357,4 +312,17 @@ test('cancelling a multi-unit booking creates one GatewayRefund with one part pe
     ]]]], 'evt_multi_rfnd')->assertOk();
 
     expect(Payment::query()->whereNotNull('refund_of_id')->count())->toBe(2);
+});
+
+test('unsigned query parameters cannot supply a missing Curlec event', function (): void {
+    BookingFixture::make();
+    $body = '{}';
+    $headers = [
+        'CONTENT_TYPE' => 'application/json',
+        'HTTP_X-RAZORPAY-SIGNATURE' => hash_hmac('sha256', $body, 'whsec_test'),
+    ];
+
+    $this->call('POST', '/webhooks/curlec/test?event=order.paid', [], [], [], $headers, $body)->assertOk();
+
+    expect(GatewayEvent::query()->count())->toBe(0);
 });

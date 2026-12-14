@@ -120,6 +120,11 @@ test('failed online refund is exposed on the folio, retried by staff, and settle
 
     // Staff without payment.refund receives 403; another property answers 404.
     $retryUrl = route('reservations.folios.online-refunds.retry', [$setup['property'], $reservation, $folio, $refund]);
+    foreach (['abc', '99999999999999999999'] as $invalidId) {
+        $this->actingAs($staff)
+            ->post(route('reservations.folios.online-refunds.retry', [$setup['property'], $reservation, $folio, $invalidId]))
+            ->assertNotFound();
+    }
     $this->actingAs($housekeeping)->post($retryUrl)->assertForbidden();
     $otherProperty = PropertyTestHelper::createProperty(live: true);
     $otherReservation = Reservation::factory()->for($otherProperty)->create();

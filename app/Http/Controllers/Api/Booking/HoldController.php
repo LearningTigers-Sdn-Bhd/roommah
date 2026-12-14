@@ -19,11 +19,14 @@ use App\Models\BookingEngine\BookingClient;
 use App\Models\BookingEngine\BookingHold;
 use App\Models\Property\Property;
 use App\Services\BookingEngine\GuestAddress;
+use App\Services\BookingEngine\OnlineBookingLookup;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 final class HoldController extends Controller
 {
+    public function __construct(private OnlineBookingLookup $lookup) {}
+
     public function store(StoreBookingHoldRequest $request, CreateBookingHold $createBookingHold, GuestAddress $address): JsonResponse
     {
         /** @var Property $property */
@@ -112,11 +115,7 @@ final class HoldController extends Controller
         /** @var BookingClient $client */
         $client = $request->attributes->get('booking_client');
 
-        return BookingHold::query()
-            ->with('property.settings')
-            ->where('booking_client_id', $client->id)
-            ->where('token', $token)
-            ->first();
+        return $this->lookup->hold($client, $token);
     }
 
     private function notFound(): JsonResponse

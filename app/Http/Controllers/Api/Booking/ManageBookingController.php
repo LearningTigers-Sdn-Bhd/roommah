@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Api\Booking;
 
 use App\Actions\BookingEngine\CancelBookingOnline;
 use App\Data\BookingEngine\CancelBookingOnlineResult;
-use App\Enums\BookingEngine\BookingHoldStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\BookingEngine\CancelOnlineBookingRequest;
 use App\Http\Requests\BookingEngine\FindOnlineBookingRequest;
@@ -28,10 +27,12 @@ use Illuminate\Http\Request;
  */
 final class ManageBookingController extends Controller
 {
+    public function __construct(private OnlineBookingLookup $lookup) {}
+
     /**
      * Swap a booking's short code and email for its token. Every miss answers the same 404.
      */
-    public function find(FindOnlineBookingRequest $request, OnlineBookingLookup $lookup, BookingLookupLockout $lockout, GuestAddress $address): JsonResponse
+    public function find(FindOnlineBookingRequest $request, BookingLookupLockout $lockout, GuestAddress $address): JsonResponse
     {
         /** @var Property $property */
         $property = $request->attributes->get('booking_property');
@@ -45,7 +46,7 @@ final class ManageBookingController extends Controller
             ]);
         }
 
-        $hold = $lookup->find($client, $property, $request->string('short_code')->toString(), $request->string('email')->toString());
+        $hold = $this->lookup->find($client, $property, $request->string('short_code')->toString(), $request->string('email')->toString());
 
         if ($hold === null) {
             return $this->notFound();
@@ -116,13 +117,7 @@ final class ManageBookingController extends Controller
         /** @var BookingClient $client */
         $client = $request->attributes->get('booking_client');
 
-        return BookingHold::query()
-            ->with(['property.settings', 'reservation.booker', 'reservation.units.roomType'])
-            ->where('booking_client_id', $client->id)
-            ->where('token', $token)
-            ->where('status', BookingHoldStatus::Confirmed->value)
-            ->whereNotNull('reservation_id')
-            ->first();
+        return $this->lookup->hold($client, $token, confirmed: true);
     }
 
     private function notFound(): JsonResponse

@@ -20,7 +20,7 @@ final class CurlecWebhookController extends Controller
 {
     public function __invoke(Request $request, SaveGatewayEvent $saveGatewayEvent, string $paymentMode): JsonResponse
     {
-        $eventType = $request->input('event');
+        $eventType = $request->json('event');
 
         if (is_string($eventType) && $eventType !== '') {
             $event = ($saveGatewayEvent)(

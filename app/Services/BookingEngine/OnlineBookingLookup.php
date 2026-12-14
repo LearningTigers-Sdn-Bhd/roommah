@@ -17,6 +17,26 @@ use App\Models\Reservations\Reservation;
  */
 final class OnlineBookingLookup
 {
+    public function hold(BookingClient $client, string $token, bool $confirmed = false): ?BookingHold
+    {
+        $query = BookingHold::query()
+            ->with('property.settings')
+            ->where('booking_client_id', $client->id)
+            ->where('token', $token);
+
+        if ($client->property_id !== null) {
+            $query->where('property_id', $client->property_id);
+        }
+
+        if ($confirmed) {
+            $query->with(['reservation.booker', 'reservation.units.roomType'])
+                ->where('status', BookingHoldStatus::Confirmed)
+                ->whereNotNull('reservation_id');
+        }
+
+        return $query->first();
+    }
+
     public function find(BookingClient $client, Property $property, string $shortCode, string $email): ?BookingHold
     {
         $reservation = Reservation::query()

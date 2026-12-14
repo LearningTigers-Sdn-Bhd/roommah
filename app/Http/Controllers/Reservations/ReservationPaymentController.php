@@ -19,13 +19,13 @@ use App\Http\Requests\Payments\StorePaymentRequest;
 use App\Http\Requests\Payments\StoreRefundRequest;
 use App\Http\Requests\Payments\VoidPaymentRequest;
 use App\Models\Folio\Folio;
-use App\Models\Payments\GatewayRefund;
 use App\Models\Payments\Payment;
 use App\Models\Property\Property;
 use App\Models\Reservations\Reservation;
 use App\Models\Reservations\ReservationUnit;
 use App\Models\User;
 use App\Services\Payments\AvailablePaymentMethod;
+use App\Services\Payments\OnlineRefundLedger;
 use App\Services\Payments\PaymentQuote;
 use App\Services\Payments\PaymentRefusals;
 use Illuminate\Http\JsonResponse;
@@ -214,17 +214,13 @@ final class ReservationPaymentController extends Controller
         Reservation $reservation,
         Folio $folio,
         int $gatewayRefund,
+        OnlineRefundLedger $ledger,
         RetryOnlineRefund $retryOnlineRefund,
         PaymentRefusals $refusals,
     ): RedirectResponse {
         /** @var User $user */
         $user = $request->user();
-        $refund = GatewayRefund::query()
-            ->where('property_id', $property->id)
-            ->whereHas('parts.payment', static fn ($query) => $query
-                ->where('property_id', $property->id)
-                ->where('folio_id', $folio->id))
-            ->findOrFail($gatewayRefund);
+        $refund = $ledger->forFolio($folio)->findOrFail($gatewayRefund);
 
         $result = $retryOnlineRefund($user, $refund);
 

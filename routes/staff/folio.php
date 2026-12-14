@@ -94,7 +94,7 @@ Route::prefix('p/{property:code}/reservations/{reservation}')
                     ->middleware('can:'.PermissionEnum::PaymentRefund->value)
                     ->name('refund-credit.store');
                 Route::post('online-refunds/{gatewayRefund}/retry', [ReservationPaymentController::class, 'retryOnlineRefund'])
-                    ->whereNumber('gatewayRefund')
+                    ->where('gatewayRefund', '[0-9]{1,18}')
                     ->middleware('can:'.PermissionEnum::PaymentRefund->value)
                     ->name('online-refunds.retry');
 

@@ -28,6 +28,9 @@ test('site settings require permission, respect property scope and hide foreign 
     $this->actingAs($owner)->getJson("/p/{$other['property']->code}/settings/booking-website")->assertNotFound();
     $this->putJson($path, ['site_template_id' => $foreign->id])->assertNotFound();
     $this->getJson($path.'/api')->assertNotFound();
+    foreach (['abc', '99999999999999999999'] as $invalidId) {
+        $this->putJson($path.'/rates/'.$invalidId, ['bookable' => true])->assertNotFound();
+    }
 });
 
 test('staff write property content atomically and can take an API-only site offline', function (): void {

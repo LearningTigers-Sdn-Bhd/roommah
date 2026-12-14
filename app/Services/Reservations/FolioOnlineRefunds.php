@@ -28,12 +28,8 @@ final readonly class FolioOnlineRefunds
             return [];
         }
 
-        return array_values(GatewayRefund::query()
-            ->where('property_id', $folio->property_id)
+        return array_values($this->onlineRefundLedger->forFolio($folio)
             ->whereIn('status', [GatewayRefundStatus::Pending->value, GatewayRefundStatus::Failed->value])
-            ->whereHas('parts.payment', static fn ($query) => $query
-                ->where('property_id', $folio->property_id)
-                ->where('folio_id', $folio->id))
             ->with(['parts.payment' => OnlineRefundLedger::withRefundSums(...)])
             ->orderBy('id')
             ->get()
