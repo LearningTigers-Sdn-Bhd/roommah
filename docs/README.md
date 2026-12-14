@@ -34,7 +34,7 @@ Source: `../estatell/estatell` at commit `352deaf75` (main, pulled 2026-12-11). 
 | 10  | [Folio operations and payments](phases/10-folio-payments.md)               | 09       | XL   | Done            |
 | 11  | [Front desk](phases/11-front-desk.md)                                      | 10       | XL   | Done            |
 | 12  | [Registration, housekeeping, guest requests](phases/12-stay-operations.md) | 11       | M    | Done            |
-| 13  | [Night audit](phases/13-night-audit.md)                                    | 12       | L    | Not started     |
+| 13  | [Night audit](phases/13-night-audit.md)                                    | 12       | L    | Done            |
 | 14  | [Reports](phases/14-reports.md)                                            | 13       | L    | Not started     |
 | 15  | [Channel manager](phases/15-channels.md)                                   | 13       | L    | Not started     |
 | 16  | [Online payments, API and booking engine](phases/16-booking-engine.md)     | 13       | L    | Not started     |
@@ -53,7 +53,7 @@ Phases 00 to 14 are a working PMS. Phases 15 to 23 can run in any order that res
 ## Loop for each slice
 
 1. The executor reads `AGENTS.md` and one phase file, and builds **one slice**.
-2. The executor runs the definition of done, writes the handoff report and commits to its own branch.
+2. The executor runs the definition of done, writes the handoff report, runs the final formatting checks in `AGENTS.md` and commits to its own branch.
 3. The auditor checks it with [audit.md](audit.md) and answers **PASS** or **FIX** with a list.
 4. On PASS the auditor rebases the branch onto `main`, fast-forwards and updates the status above. The executor takes the next slice.
 
@@ -64,8 +64,9 @@ Read AGENTS.md, then docs/phases/NN-name.md. Build slice N only.
 Source to port from: ../estatell/estatell (read-only, commit 352deaf75).
 Follow docs/architecture.md, docs/porting-rules.md and docs/security.md.
 Backend only. Fix security and quality problems as you port; do not copy them.
-When the definition of done passes, write docs/handoff/phase-NN-slice-N.md,
-commit to a new branch as AGENTS.md says, and stop.
+Write docs/handoff/phase-NN-slice-N.md with the check results.
+Then follow "Before every commit and push" in AGENTS.md.
+Commit to a new branch as AGENTS.md says, and stop.
 ```
 
 ## Prompt for the auditor
