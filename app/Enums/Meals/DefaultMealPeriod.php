@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Enums\Meals;
+
+/**
+ * The meal periods a property starts with when Meals is switched on.
+ */
+enum DefaultMealPeriod: string
+{
+    case Breakfast = 'breakfast';
+    case Lunch = 'lunch';
+    case Dinner = 'dinner';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::Breakfast => __('Breakfast'),
+            self::Lunch => __('Lunch'),
+            self::Dinner => __('Dinner'),
+        };
+    }
+
+    public function startsAt(): string
+    {
+        return match ($this) {
+            self::Breakfast => '07:00',
+            self::Lunch => '12:00',
+            self::Dinner => '19:00',
+        };
+    }
+
+    public function endsAt(): string
+    {
+        return match ($this) {
+            self::Breakfast => '10:00',
+            self::Lunch => '14:30',
+            self::Dinner => '22:00',
+        };
+    }
+
+    public function mealType(): MealType
+    {
+        return MealType::from($this->value);
+    }
+}
