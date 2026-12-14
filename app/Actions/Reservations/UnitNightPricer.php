@@ -44,22 +44,26 @@ final class UnitNightPricer
         CarbonImmutable $departure,
         NewUnitData $data,
         int $lineIndex,
+        bool $fromChannel = false,
     ): array|ReservationResult {
         $restrictionOverride = null;
-        $violations = $this->restrictionCheck->violations($reservation->property_id, $ratePlan->id, $roomType->id, $arrival, $departure);
 
-        if ($violations !== []) {
-            $reason = trim((string) $data->restrictionOverrideReason);
+        if (! $fromChannel) {
+            $violations = $this->restrictionCheck->violations($reservation->property_id, $ratePlan->id, $roomType->id, $arrival, $departure);
 
-            if ($reason === '') {
-                return ReservationResult::refused(ReservationResult::REFUSAL_RESTRICTED, $lineIndex);
+            if ($violations !== []) {
+                $reason = trim((string) $data->restrictionOverrideReason);
+
+                if ($reason === '') {
+                    return ReservationResult::refused(ReservationResult::REFUSAL_RESTRICTED, $lineIndex);
+                }
+
+                if (! $this->hasPermission($actor, $reservation->property_id, PermissionEnum::RatesOverrideRestrictions)) {
+                    return ReservationResult::refused(ReservationResult::REFUSAL_RESTRICTION_OVERRIDE_NOT_ALLOWED, $lineIndex);
+                }
+
+                $restrictionOverride = ['reason' => $reason, 'violations' => $violations];
             }
-
-            if (! $this->hasPermission($actor, $reservation->property_id, PermissionEnum::RatesOverrideRestrictions)) {
-                return ReservationResult::refused(ReservationResult::REFUSAL_RESTRICTION_OVERRIDE_NOT_ALLOWED, $lineIndex);
-            }
-
-            $restrictionOverride = ['reason' => $reason, 'violations' => $violations];
         }
 
         if ($data->overrideTotal !== null) {
@@ -67,7 +71,7 @@ final class UnitNightPricer
                 return ReservationResult::refused(ReservationResult::REFUSAL_OVERRIDE_INVALID, $lineIndex);
             }
 
-            if (! $this->hasPermission($actor, $reservation->property_id, PermissionEnum::ReservationsChangePrice)) {
+            if (! $fromChannel && ! $this->hasPermission($actor, $reservation->property_id, PermissionEnum::ReservationsChangePrice)) {
                 return ReservationResult::refused(ReservationResult::REFUSAL_PRICE_OVERRIDE_NOT_ALLOWED, $lineIndex);
             }
 
@@ -86,13 +90,49 @@ final class UnitNightPricer
             1,
         ));
 
-        if ($quote->isRefused()) {
+        $unpricedChannelStay = $fromChannel && $data->overrideTotal !== null && $quote->isRefused();
+
+        if ($quote->isRefused() && ! $unpricedChannelStay) {
             return ReservationResult::refused((string) $quote->refusal, $lineIndex, $quote->refusalDate);
         }
 
+        $currency = $unpricedChannelStay
+            ? $reservation->property->settings->currency
+            : $quote->total->getCurrency();
+
         $overrideTotal = $data->overrideTotal === null
             ? null
-            : Money::of($data->overrideTotal, $quote->total->getCurrency());
+            : Money::of($data->overrideTotal, $currency);
+
+        if ($unpricedChannelStay) {
+            $dates = [];
+
+            for ($date = $arrival; $date->lt($departure); $date = $date->addDay()) {
+                $dates[] = $date->toDateString();
+            }
+
+            $overrides = $this->spread($overrideTotal, count($dates));
+            $nights = array_map(
+                static fn (string $date, int $index): array => [
+                    'date' => $date,
+                    'rate_plan_id' => $ratePlan->id,
+                    'base_amount' => '0.00',
+                    'extra_amount' => '0.00',
+                    'supplement_amount' => '0.00',
+                    'discount_amount' => '0.00',
+                    'override_amount' => (string) $overrides[$index]->getAmount(),
+                    'amount' => (string) $overrides[$index]->getAmount(),
+                ],
+                $dates,
+                array_keys($dates),
+            );
+
+            return [
+                'nights' => $nights,
+                'override_total' => $overrideTotal,
+                'restriction_override' => $restrictionOverride,
+            ];
+        }
 
         $overrides = $overrideTotal === null ? null : $this->spread($overrideTotal, count($quote->nights));
 

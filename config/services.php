@@ -27,6 +27,7 @@ return [
         'api_key' => env('CHANNEX_API_KEY'),
         'group_id' => env('CHANNEX_GROUP_ID'),
         'webhook_secret' => env('CHANNEX_WEBHOOK_SECRET'),
+        'previous_webhook_secret' => env('CHANNEX_PREVIOUS_WEBHOOK_SECRET'),
     ],
 
     'millionsend' => [

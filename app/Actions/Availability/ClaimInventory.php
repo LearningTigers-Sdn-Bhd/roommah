@@ -38,6 +38,7 @@ final class ClaimInventory
         CarbonInterface $departure,
         int $unitsRequested,
         Closure $claim,
+        bool $allowOverCapacity = false,
     ): mixed {
         if ($unitsRequested < 1) {
             throw ActionRefused::because(
@@ -53,7 +54,7 @@ final class ClaimInventory
             );
         }
 
-        return DB::transaction(function () use ($roomType, $arrival, $departure, $unitsRequested, $claim): mixed {
+        return DB::transaction(function () use ($roomType, $arrival, $departure, $unitsRequested, $claim, $allowOverCapacity): mixed {
             $locked = RoomType::query()
                 ->where('property_id', $roomType->property_id)
                 ->whereKey($roomType->id)
@@ -68,13 +69,15 @@ final class ClaimInventory
                 );
             }
 
-            $available = $this->availability->availableForStay($locked, $arrival, $departure);
+            if (! $allowOverCapacity) {
+                $available = $this->availability->availableForStay($locked, $arrival, $departure);
 
-            if ($available < $unitsRequested) {
-                throw ActionRefused::because(
-                    'Not enough rooms or beds are available for the selected dates. Choose different dates or another room type.',
-                    'insufficient_availability',
-                );
+                if ($available < $unitsRequested) {
+                    throw ActionRefused::because(
+                        'Not enough rooms or beds are available for the selected dates. Choose different dates or another room type.',
+                        'insufficient_availability',
+                    );
+                }
             }
 
             return $claim($locked);
@@ -91,7 +94,7 @@ final class ClaimInventory
      * @param  Closure(Collection<int, RoomType>): T  $callback
      * @return T
      */
-    public function claimMany(int $propertyId, array $claims, Closure $callback): mixed
+    public function claimMany(int $propertyId, array $claims, Closure $callback, bool $allowOverCapacity = false): mixed
     {
         if ($claims === []) {
             throw ActionRefused::because('At least one room type must be claimed.', 'invalid_claim');
@@ -103,7 +106,7 @@ final class ClaimInventory
         )));
         sort($roomTypeIds);
 
-        return DB::transaction(function () use ($propertyId, $roomTypeIds, $claims, $callback): mixed {
+        return DB::transaction(function () use ($propertyId, $roomTypeIds, $claims, $callback, $allowOverCapacity): mixed {
             $locked = RoomType::query()
                 ->where('property_id', $propertyId)
                 ->whereIn('id', $roomTypeIds)
@@ -139,24 +142,26 @@ final class ClaimInventory
                 }
             }
 
-            foreach ($demand as $roomTypeId => $byDate) {
-                if ($byDate === []) {
-                    continue;
-                }
+            if (! $allowOverCapacity) {
+                foreach ($demand as $roomTypeId => $byDate) {
+                    if ($byDate === []) {
+                        continue;
+                    }
 
-                $roomType = $locked->get($roomTypeId);
-                $dates = array_keys($byDate);
-                $minDate = CarbonImmutable::parse(min($dates));
-                $maxDate = CarbonImmutable::parse(max($dates))->addDay();
+                    $roomType = $locked->get($roomTypeId);
+                    $dates = array_keys($byDate);
+                    $minDate = CarbonImmutable::parse(min($dates));
+                    $maxDate = CarbonImmutable::parse(max($dates))->addDay();
 
-                foreach ($this->availability->nights($roomType, $minDate, $maxDate) as $night) {
-                    $needed = $byDate[$night->date->toDateString()] ?? 0;
+                    foreach ($this->availability->nights($roomType, $minDate, $maxDate) as $night) {
+                        $needed = $byDate[$night->date->toDateString()] ?? 0;
 
-                    if ($needed > 0 && $night->available < $needed) {
-                        throw ActionRefused::because(
-                            sprintf('No unit is available on %s. Choose different dates or another room type.', $night->date->format('d M Y')),
-                            'not_available',
-                        );
+                        if ($needed > 0 && $night->available < $needed) {
+                            throw ActionRefused::because(
+                                sprintf('No unit is available on %s. Choose different dates or another room type.', $night->date->format('d M Y')),
+                                'not_available',
+                            );
+                        }
                     }
                 }
             }

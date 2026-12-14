@@ -55,16 +55,10 @@ final class AddUnit
         int $lineIndex = 0,
         ?int $roomCount = null,
         bool $inventoryAlreadyLocked = false,
+        bool $fromChannel = false,
     ): ReservationResult {
         try {
-            return DB::transaction(fn (): ReservationResult => $this->add(
-                $actor,
-                $reservation,
-                $data,
-                $lineIndex,
-                $roomCount,
-                $inventoryAlreadyLocked,
-            ));
+            return DB::transaction(fn (): ReservationResult => $this->add($actor, $reservation, $data, $lineIndex, $roomCount, $inventoryAlreadyLocked, $fromChannel));
         } catch (ReservationRefused $refused) {
             return $refused->result;
         } catch (ActionRefused $refused) {
@@ -79,6 +73,7 @@ final class AddUnit
         int $lineIndex,
         ?int $roomCount,
         bool $inventoryAlreadyLocked,
+        bool $fromChannel,
     ): ReservationResult {
         $refuse = static fn (string $code, mixed $date = null): ReservationResult => ReservationResult::refused($code, $lineIndex, $date);
 
@@ -104,6 +99,10 @@ final class AddUnit
         }
 
         if ($data->stayType === StayType::DayUse) {
+            if ($fromChannel) {
+                return $refuse(ReservationResult::REFUSAL_DAY_USE_NOT_FOR_CHANNEL);
+            }
+
             return ($this->addDayUseUnit)($actor, $reservation, $data, $roomType, $ratePlan, $lineIndex);
         }
 
@@ -121,7 +120,7 @@ final class AddUnit
         $property = $reservation->property;
         $today = $this->currentBusinessDate->date($property) ?? $this->propertyToday->date($property);
 
-        if ($arrival->lt($today) && ! $data->pastStayImport) {
+        if ($arrival->lt($today) && ! $data->pastStayImport && ! $fromChannel) {
             return $refuse(ReservationResult::REFUSAL_ARRIVAL_IN_PAST);
         }
 
@@ -133,11 +132,11 @@ final class AddUnit
             return $refuse(ReservationResult::REFUSAL_CHILD_AGE_INVALID);
         }
 
-        if ($roomType->sell_unit === SellUnit::Room && ($data->adults > $roomType->max_adults || count($data->childAges) > $roomType->max_children)) {
+        if (! $fromChannel && $roomType->sell_unit === SellUnit::Room && ($data->adults > $roomType->max_adults || count($data->childAges) > $roomType->max_children)) {
             return $refuse(ReservationResult::REFUSAL_OCCUPANCY_EXCEEDED);
         }
 
-        if (($ratePlan->min_rooms !== null || $ratePlan->max_rooms !== null) && $roomType->sell_unit === SellUnit::Room) {
+        if (! $fromChannel && ($ratePlan->min_rooms !== null || $ratePlan->max_rooms !== null) && $roomType->sell_unit === SellUnit::Room) {
             $rooms = $roomCount ?? $this->roomsAfterAdding($reservation);
 
             if ($ratePlan->min_rooms !== null && $rooms < $ratePlan->min_rooms) {
@@ -153,17 +152,17 @@ final class AddUnit
             return $refuse(ReservationResult::REFUSAL_DISCOUNT_NOT_ALLOWED);
         }
 
-        $write = function (RoomType $lockedRoomType) use ($actor, $reservation, $ratePlan, $arrival, $departure, $data, $lineIndex, $property, $refuse): ReservationResult {
+        $write = function (RoomType $lockedRoomType) use ($actor, $reservation, $ratePlan, $arrival, $departure, $data, $lineIndex, $property, $refuse, $fromChannel): ReservationResult {
             $soldOut = array_find(
                 $this->availability->nights($lockedRoomType, $arrival, $departure),
                 static fn (NightAvailability $night): bool => $night->available < 1,
             );
 
-            if ($soldOut !== null) {
+            if ($soldOut !== null && ! $fromChannel) {
                 return $refuse(ReservationResult::REFUSAL_NOT_AVAILABLE, $soldOut->date);
             }
 
-            $priced = $this->pricer->price($actor, $reservation, $lockedRoomType, $ratePlan, $arrival, $departure, $data, $lineIndex);
+            $priced = $this->pricer->price($actor, $reservation, $lockedRoomType, $ratePlan, $arrival, $departure, $data, $lineIndex, $fromChannel);
 
             if ($priced instanceof ReservationResult) {
                 return $priced;
@@ -188,6 +187,7 @@ final class AddUnit
                 'property_id' => $reservation->property_id,
                 'status' => UnitStatus::Confirmed,
                 'stay_type' => StayType::Overnight,
+                'over_capacity' => $soldOut !== null,
             ])->save();
 
             $unit->nights()->createMany($priced['nights']);
@@ -204,7 +204,7 @@ final class AddUnit
                 }
             }
 
-            $this->log($actor, $reservation, $unit, $priced['restriction_override'], $priced['override_total'], $data->overrideReason);
+            $this->log($actor, $reservation, $unit, $priced['restriction_override'], $priced['override_total'], $data->overrideReason, $soldOut?->date->toDateString());
             ($this->syncReservationStatus)($reservation);
             $routing = ($this->syncRoutingRules)($reservation);
 
@@ -223,7 +223,7 @@ final class AddUnit
             return $write($roomType);
         }
 
-        return ($this->claimInventory)($roomType, $arrival, $departure, 1, $write);
+        return ($this->claimInventory)($roomType, $arrival, $departure, 1, $write, allowOverCapacity: $fromChannel);
     }
 
     private function isRoomOnlyDiscountOf(Reservation $reservation, int $discountId): bool
@@ -263,6 +263,7 @@ final class AddUnit
         ?array $restrictionOverride,
         ?Money $overrideTotal,
         ?string $overrideReason,
+        ?string $overCapacityDate = null,
     ): void {
         $properties = [
             'property_id' => $reservation->property_id,
@@ -283,14 +284,14 @@ final class AddUnit
             $properties['override_reason'] = trim((string) $overrideReason) === '' ? null : trim((string) $overrideReason);
         }
 
-        activity()
-            ->performedOn($reservation)
-            ->causedBy($actor)
-            ->event('reservation.unit_added')
-            ->withProperties($properties)
+        if ($overCapacityDate !== null) {
+            $properties['over_capacity'] = true;
+            $properties['over_capacity_date'] = $overCapacityDate;
+        }
+
+        activity()->performedOn($reservation)->causedBy($actor)->event('reservation.unit_added')->withProperties($properties)
             ->tap(static function (Activity $activity) use ($reservation): void {
                 $activity->property_id = $reservation->property_id;
-            })
-            ->log('Unit added to reservation');
+            })->log('Unit added to reservation');
     }
 }

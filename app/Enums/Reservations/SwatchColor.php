@@ -46,4 +46,19 @@ enum SwatchColor: string
             self::cases(),
         );
     }
+
+    /**
+     * The default swatch color when an OTA source is created automatically.
+     */
+    public static function forOtaChannelCode(string $code): self
+    {
+        return match ($code) {
+            'booking_com' => self::Blue,
+            'agoda' => self::Red,
+            'expedia' => self::Amber,
+            'airbnb' => self::Pink,
+            'hostelworld' => self::Orange,
+            default => self::Gray,
+        };
+    }
 }

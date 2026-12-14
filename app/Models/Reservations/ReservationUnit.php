@@ -43,6 +43,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property StayType $stay_type
  * @property int|null $discount_id
  * @property bool $late_arrival_expected
+ * @property bool $over_capacity
  * @property CarbonImmutable|null $checked_in_at
  * @property CarbonImmutable|null $checked_out_at
  * @property CarbonImmutable|null $created_at
@@ -70,6 +71,7 @@ final class ReservationUnit extends Model implements BillableUnit
             'status' => UnitStatus::class,
             'stay_type' => StayType::class,
             'late_arrival_expected' => 'boolean',
+            'over_capacity' => 'boolean',
             'checked_in_at' => 'datetime',
             'checked_out_at' => 'datetime',
         ];

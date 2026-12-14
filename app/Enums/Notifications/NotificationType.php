@@ -15,6 +15,8 @@ enum NotificationType: string
     case NightAuditCompleted = 'night_audit_completed';
     case NightAuditExceptions = 'night_audit_exceptions';
     case NightAuditFailed = 'night_audit_failed';
+    case ChannelBookingReceived = 'channel_booking_received';
+    case ChannelBookingCancelled = 'channel_booking_cancelled';
 
     /**
      * @return list<NotificationChannel>
@@ -24,7 +26,9 @@ enum NotificationType: string
         return match ($this) {
             self::NightAuditCompleted, self::NightAuditExceptions, self::NightAuditFailed,
             self::StaffJoined,
-            self::PropertyWentLive => [NotificationChannel::Database, NotificationChannel::Mail],
+            self::PropertyWentLive,
+            self::ChannelBookingReceived,
+            self::ChannelBookingCancelled => [NotificationChannel::Database, NotificationChannel::Mail],
         };
     }
 
@@ -45,7 +49,12 @@ enum NotificationType: string
         }
 
         return match ($this) {
-            self::NightAuditCompleted, self::NightAuditExceptions, self::NightAuditFailed, self::StaffJoined => true,
+            self::NightAuditCompleted,
+            self::NightAuditExceptions,
+            self::NightAuditFailed,
+            self::StaffJoined,
+            self::ChannelBookingReceived,
+            self::ChannelBookingCancelled => true,
             self::PropertyWentLive => false,
         };
     }
@@ -56,6 +65,7 @@ enum NotificationType: string
             self::NightAuditCompleted, self::NightAuditExceptions => PermissionEnum::NightAuditReceiveReport,
             self::NightAuditFailed => PermissionEnum::NightAuditRun,
             self::StaffJoined => PermissionEnum::StaffManage,
+            self::ChannelBookingReceived, self::ChannelBookingCancelled => PermissionEnum::ReservationsManage,
             self::PropertyWentLive => null,
         };
     }
@@ -64,7 +74,12 @@ enum NotificationType: string
     {
         return match ($this) {
             self::PropertyWentLive => true,
-            self::NightAuditCompleted, self::NightAuditExceptions, self::NightAuditFailed, self::StaffJoined => false,
+            self::NightAuditCompleted,
+            self::NightAuditExceptions,
+            self::NightAuditFailed,
+            self::StaffJoined,
+            self::ChannelBookingReceived,
+            self::ChannelBookingCancelled => false,
         };
     }
 
@@ -76,6 +91,8 @@ enum NotificationType: string
             self::NightAuditFailed => __('Night audit failed'),
             self::StaffJoined => __('Staff member joined'),
             self::PropertyWentLive => __('Property went live'),
+            self::ChannelBookingReceived => __('Channel booking received'),
+            self::ChannelBookingCancelled => __('Channel booking cancelled'),
         };
     }
 
@@ -87,6 +104,8 @@ enum NotificationType: string
             self::NightAuditFailed => __('The failed step and how to resume the audit.'),
             self::StaffJoined => __('Sent to staff who can manage staff when someone accepts an invitation.'),
             self::PropertyWentLive => __('Sent to property Owners when the property goes live.'),
+            self::ChannelBookingReceived => __('Sent to staff who manage reservations when an OTA booking arrives.'),
+            self::ChannelBookingCancelled => __('Sent to staff who manage reservations when an OTA booking is cancelled.'),
         };
     }
 
@@ -94,6 +113,7 @@ enum NotificationType: string
     {
         return match ($this) {
             self::NightAuditCompleted, self::NightAuditExceptions, self::NightAuditFailed => __('Night audit'),
+            self::ChannelBookingReceived, self::ChannelBookingCancelled => __('Reservations'),
             self::StaffJoined,
             self::PropertyWentLive => __('Account and setup'),
         };
@@ -103,18 +123,24 @@ enum NotificationType: string
     {
         return match ($this) {
             self::NightAuditCompleted => 'check-circle',
-            self::NightAuditExceptions,self::NightAuditFailed => 'alert-triangle',
+            self::NightAuditExceptions, self::NightAuditFailed => 'alert-triangle',
             self::StaffJoined => 'user-plus',
             self::PropertyWentLive => 'check-circle',
+            self::ChannelBookingReceived => 'calendar-plus',
+            self::ChannelBookingCancelled => 'calendar-x',
         };
     }
 
     public function tone(): string
     {
         return match ($this) {
-            self::NightAuditCompleted, self::NightAuditExceptions, self::NightAuditFailed,
+            self::NightAuditCompleted,
+            self::NightAuditExceptions,
+            self::NightAuditFailed,
             self::StaffJoined,
-            self::PropertyWentLive => 'neutral',
+            self::PropertyWentLive,
+            self::ChannelBookingReceived,
+            self::ChannelBookingCancelled => 'neutral',
         };
     }
 }
