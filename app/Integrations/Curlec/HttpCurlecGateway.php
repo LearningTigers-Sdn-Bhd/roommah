@@ -93,6 +93,32 @@ final class HttpCurlecGateway implements CurlecGateway
         return $this->matches($orderId.'|'.$paymentId, $this->credential($mode, 'key_secret'), $signature);
     }
 
+    public function capturedForOrder(PaymentMode $mode, string $orderId): ?array
+    {
+        try {
+            $response = $this->client($mode)->withOptions(['allow_redirects' => false])
+                ->get($this->url('/orders/'.rawurlencode($orderId).'/payments'));
+        } catch (ConnectionException) {
+            throw new CurlecRequestFailed('Curlec could not be reached.');
+        }
+
+        $items = $response->json('items');
+        if (! $response->successful() || ! is_array($items) || ! array_is_list($items)) {
+            throw new CurlecRequestFailed('Curlec could not verify order payments.');
+        }
+
+        foreach ($items as $item) {
+            if (! is_array($item) || ($item['order_id'] ?? null) !== $orderId || ! is_string($item['id'] ?? null)) {
+                throw new CurlecRequestFailed('Unexpected Curlec order payment.');
+            }
+            if (($item['status'] ?? null) === 'captured' && ($item['captured'] ?? null) === true) {
+                return $item;
+            }
+        }
+
+        return null;
+    }
+
     public function capturedPayment(PaymentMode $mode, string $paymentId): ?array
     {
         try {

@@ -20,6 +20,8 @@ The same room-type row lock serializes walk-in and booking-engine inventory. Nor
 
 A property admin with two-factor can toggle `admin.properties.walk-in-booking.feature`; requires the Self Check-In feature too. Same-day walk-ins require an open business date matching the property calendar date, before 23:00 local time. Checkout uses a single online order, and confirmation uses the existing signed webhook path.
 
+The property can have at most ten open walk-in holds, subject to the tighter booking-engine limits. A walk-in reserves clean capacity while held or paid and awaiting assignment. Assigned rooms are already excluded by availability. Release and expiry free the held capacity.
+
 ## Frontend contract
 
 JSON only; use `self-check-in/entry` for navigation. Prefix `/self-check-in/{property:code}/walk-in`, route names `self-check-in.walk-in.*`.
@@ -40,4 +42,4 @@ Walk-in, BookingEngine Curlec and late-payment concurrency, and architecture: 33
 
 Verify Curlec test keys, webhook secret and account configuration (`CURLEC_TEST_KEY_ID`, `CURLEC_TEST_KEY_SECRET`, `CURLEC_TEST_WEBHOOK_SECRET`, `CURLEC_ACCOUNT`) with the non-production queue worker and scheduler. Door worker and TTLock staging settings are in slice 1. The local journey uses fakes, not live provider acceptance.
 
-Shared changes: `CreateBookingHold`, `StartBookingHoldPayment`, `ConfirmBookingHold`, `BookingHold`, and `routes/self-check-in.php`. Review these against the advanced integration base.
+Shared changes: `CreateBookingHold`, `StartBookingHoldPayment`, `ConfirmBookingHold`, `BookingHold`, and `routes/self-check-in.php`. Reviewed against the integration base at `906bea3`.

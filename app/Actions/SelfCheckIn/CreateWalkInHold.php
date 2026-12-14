@@ -27,6 +27,11 @@ final class CreateWalkInHold
                 || ! $this->availability->hasReadyRoom($type, $data->arrival, $data->departure)) {
                 throw ActionRefused::because(__('No ready room is available. Search again or contact the front desk.'), 'not_available', 409);
             }
+            Property::query()->whereKey($property->id)->lockForUpdate()->firstOrFail();
+            if (BookingHold::query()->where('property_id', $property->id)->whereNull('booking_client_id')->open()->count() >= 10) {
+                throw ActionRefused::because(__('Too many bookings in progress. Try again shortly.'), 'hold_limit_reached', 409);
+            }
+
             $result = ($this->create)(null, $property, $data);
             if ($result->hold === null) {
                 throw ActionRefused::because($result->message ?? __('Search again for an available room.'), $result->refusal ?? 'not_available', 409);
@@ -40,7 +45,6 @@ final class CreateWalkInHold
 
     private function ensureSource(Property $property): void
     {
-        Property::query()->whereKey($property->id)->lockForUpdate()->firstOrFail();
         if (! BookingSource::query()->where('property_id', $property->id)->where('type', BookingSourceType::WalkIn)->where('is_system', true)->exists()) {
             $source = new BookingSource(['name' => 'Walk-in', 'type' => BookingSourceType::WalkIn, 'is_active' => true, 'sort_order' => BookingSourceType::WalkIn->listOrder(), 'badge_letters' => 'WI', 'badge_color' => 'blue']);
             $source->forceFill(['property_id' => $property->id, 'is_system' => true])->save();

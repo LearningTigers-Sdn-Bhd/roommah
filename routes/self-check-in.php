@@ -48,6 +48,7 @@ Route::prefix('self-check-in/{property:code}')
             Route::get('eligibility', [GuestArrivalController::class, 'eligibility'])->name('eligibility');
             Route::post('check-in', [GuestArrivalController::class, 'checkIn'])->name('check-in');
             Route::get('pin', [GuestArrivalController::class, 'pin'])->name('pin');
+            Route::post('pin/retry', [GuestArrivalController::class, 'retryPin'])->name('pin.retry');
             Route::get('bill', [GuestStayServicesController::class, 'bill'])->name('bill');
             Route::get('receipts/{receipt}', [GuestStayServicesController::class, 'receipt'])->where('receipt', '[0-9]{1,18}')->name('receipt');
             Route::get('information', [GuestStayServicesController::class, 'information'])->name('information');

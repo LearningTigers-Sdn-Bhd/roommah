@@ -66,18 +66,13 @@ function doorLockStaffActivePin(DoorLock $lock, ReservationUnit $unit): DoorPass
     ]);
 }
 
-function staffDoorLocksPage(Property $property): string
-{
-    return route('property.settings.door-locks.index', $property);
-}
-
 test('staff settings require authentication, the property feature, membership, and settings permission', function () {
     $property = PropertyTestHelper::createProperty();
     $other = PropertyTestHelper::createProperty();
     $owner = PropertyTestHelper::addStaff($property);
     $desk = PropertyTestHelper::addStaff($property, DefaultRoleEnum::FrontDesk);
     $otherOwner = PropertyTestHelper::addStaff($other);
-    $url = staffDoorLocksPage($property);
+    $url = route('property.settings.door-locks.index', $property);
 
     $this->get($url)->assertRedirect(route('login'));
     $this->actingAs($owner)->get($url)->assertNotFound();
@@ -103,7 +98,7 @@ test('staff receive scoped inventory and stay summaries without credentials or P
     $unit = ReservationUnit::factory()->checkedIn()->create(['property_id' => $property->id]);
     $pin = doorLockStaffActivePin($lock, $unit);
 
-    $response = $this->actingAs($owner)->get(staffDoorLocksPage($property))->assertOk()
+    $response = $this->actingAs($owner)->get(route('property.settings.door-locks.index', $property))->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('connection.username', 'property-locks@example.test')
             ->has('rooms', 1)->where('rooms.0.id', $room->id)
@@ -122,7 +117,7 @@ test('connect validates credentials without flashing passwords and reconnects on
     $gateway = new FakeTtlockGateway;
     $this->app->instance(TtlockGateway::class, $gateway);
     $url = route('property.settings.door-locks.connect', $property);
-    $page = staffDoorLocksPage($property);
+    $page = route('property.settings.door-locks.index', $property);
     $password = 'one-use-password';
 
     $this->actingAs($owner)->from($page)->post($url, ['password' => $password])
@@ -160,7 +155,7 @@ test('sync refreshes expired access, preserves mappings and marks missing locks 
     $room = Room::factory()->create(['property_id' => $property->id]);
     $missing = doorLockStaffLock($property, 1002, $room);
     $gateway->locks = [new TtlockLock(1003, 'New import', 68, true)];
-    $page = staffDoorLocksPage($property);
+    $page = route('property.settings.door-locks.index', $property);
 
     $this->actingAs($owner)->post(route('property.settings.door-locks.sync', $property))->assertRedirect($page);
 
@@ -217,7 +212,7 @@ test('mapping rejects other properties, duplicate rooms and changes while a PIN 
 
     $this->actingAs($owner)->putJson($map($foreign), ['room_id' => $room->id])->assertNotFound();
     $this->putJson($map($lock), ['room_id' => $otherRoom->id])->assertNotFound();
-    $this->put($map($lock), ['room_id' => $room->id])->assertRedirect(staffDoorLocksPage($property));
+    $this->put($map($lock), ['room_id' => $room->id])->assertRedirect(route('property.settings.door-locks.index', $property));
     $this->putJson($map($second), ['room_id' => $room->id])->assertUnprocessable()->assertJsonValidationErrors('room_id');
     $unit = ReservationUnit::factory()->checkedIn()->create(['property_id' => $property->id]);
     doorLockStaffActivePin($lock, $unit);
@@ -244,7 +239,7 @@ test('enabling reconciles checked-in units in mapped rooms, disabling cleans unr
     UnitNight::factory()->create(['reservation_unit_id' => $moved->id, 'room_id' => $room->id, 'date' => '2026-12-12']);
     UnitNight::factory()->create(['reservation_unit_id' => $moved->id, 'room_id' => $otherRoom->id, 'date' => '2026-12-13']);
     $url = route('property.settings.door-locks.enabled', $property);
-    $page = staffDoorLocksPage($property);
+    $page = route('property.settings.door-locks.index', $property);
 
     $this->actingAs($owner)->put($url, ['enabled' => true])->assertRedirect($page);
 
@@ -276,7 +271,7 @@ test('staff retry queues a forced reconciliation only for a unit in the named re
     $this->actingAs($owner)->post($route($foreign, $foreign))->assertNotFound();
     $this->post($route($wrongReservation, $unit))->assertNotFound();
     $this->post(route('reservations.units.door-locks.retry', ['property' => $property, 'reservation' => $unit->reservation_id, 'unit' => '99999999999999999999']))->assertNotFound();
-    $this->from(staffDoorLocksPage($property))->post($route($unit, $unit))->assertRedirect(staffDoorLocksPage($property));
+    $this->from(route('property.settings.door-locks.index', $property))->post($route($unit, $unit))->assertRedirect(route('property.settings.door-locks.index', $property));
 
     Queue::assertPushed(SyncStayPasscodesJob::class, 1);
     Queue::assertPushed(SyncStayPasscodesJob::class, fn (SyncStayPasscodesJob $job) => $job->propertyId === $property->id && $job->reservationUnitId === $unit->id && $job->force);
@@ -300,6 +295,6 @@ test('only platform admins can turn the feature on or off; feature off disables 
     $this->post($url, ['enabled' => false])->assertRedirect($show);
 
     expect($connection->refresh()->enabled)->toBeFalse();
-    $this->actingAs($owner)->get(staffDoorLocksPage($property))->assertNotFound();
+    $this->actingAs($owner)->get(route('property.settings.door-locks.index', $property))->assertNotFound();
     Queue::assertPushed(SyncStayPasscodesJob::class, fn (SyncStayPasscodesJob $job) => $job->reservationUnitId === $unit->id);
 });

@@ -121,3 +121,30 @@ it('allocates the final room once across independent walk-in transactions', func
         expect(DB::table('walk_in_holds')->where('property_id', $propertyId)->count())->toBe(1);
     });
 });
+
+it('reserves clean capacity until release when a second room is dirty', function (): void {
+    Http::preventStrayRequests();
+    Notification::fake();
+    $fixture = BookingFixture::make(rooms: 2);
+    $property = $fixture['property'];
+    Feature::for($property)->activate(SelfCheckIn::class);
+    Feature::for($property)->activate(WalkInBooking::class);
+    RoomStatus::query()->whereIn('room_id', $property->rooms()->pluck('id'))->update(['status' => HousekeepingStatus::Dirty]);
+    RoomStatus::query()->where('room_id', $property->rooms()->firstOrFail()->id)->update(['status' => HousekeepingStatus::Clean]);
+    $party = ['nights' => 1, 'adults' => 2, 'nationality' => 'MY'];
+    $search = route('self-check-in.walk-in.search', $property);
+    $hold = route('self-check-in.walk-in.hold', $property);
+    $this->postJson($search, $party)->assertOk()->assertJsonPath('offers.0.total', '200.00');
+    $details = $party + ['room_type_id' => $fixture['roomType']->id, 'rate_plan_id' => $fixture['plan']->id,
+        'name' => 'Test Guest', 'email' => 'walk-in@example.test', 'phone' => '+60123456789'];
+    $this->postJson($hold, $details + ['total' => '1.00'])->assertConflict();
+    $this->postJson($hold, $details + ['total' => '200.00'])->assertCreated();
+    $this->postJson($search, $party)->assertOk()->assertJsonCount(0, 'offers');
+    $this->deleteJson(route('self-check-in.walk-in.release', $property))->assertOk()->assertJsonPath('released', true);
+    $this->postJson($search, $party)->assertOk()->assertJsonCount(1, 'offers');
+    $this->postJson($hold, $details + ['total' => '200.00'])->assertCreated();
+    $this->postJson(route('self-check-in.walk-in.payment', $property))->assertOk();
+    paymentWebhook(PaymentMode::Test, 'order.paid', paidOrderPayload('order_1', amount: 20000))->assertOk();
+    $this->getJson(route('self-check-in.walk-in.status', $property))->assertOk()->assertJsonPath('status', 'confirmed');
+    $this->postJson($search, $party)->assertOk()->assertJsonCount(0, 'offers');
+});

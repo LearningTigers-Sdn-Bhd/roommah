@@ -98,6 +98,8 @@ it('withholds PINs through an outage and after a move, unpaid deposit, or depart
         ]);
     }
     $pin = route('self-check-in.pin', $property);
+    $retry = $pin.'/retry';
+    $this->postJson($retry)->assertConflict();
     $this->getJson($pin)->assertOk()->assertJsonPath('status', 'unavailable')->assertJsonPath('code', null);
     $this->postJson(route('self-check-in.check-in', $property))->assertOk();
     Queue::assertPushed(SyncStayPasscodesJob::class);
@@ -106,6 +108,16 @@ it('withholds PINs through an outage and after a move, unpaid deposit, or depart
     $sync = app(SyncStayPasscodes::class);
     expect($sync($property->id, $unit->id))->toBeTrue();
     $this->getJson($pin)->assertOk()->assertJsonPath('status', 'failed')->assertJsonPath('code', null);
+    Queue::fake([SyncStayPasscodesJob::class]);
+    $property->settings()->update(['security_deposit_amount' => '100.00']);
+    $this->postJson($retry)->assertConflict();
+    Queue::assertNotPushed(SyncStayPasscodesJob::class);
+    $property->settings()->update(['security_deposit_amount' => '0.00']);
+    $this->postJson($retry)->assertAccepted()->assertJsonPath('status', 'pending')->assertJsonMissingPath('code');
+    Queue::assertPushed(SyncStayPasscodesJob::class, fn ($job) => $job->propertyId === $property->id && $job->reservationUnitId === $unit->id);
+    $this->postJson($retry)->assertAccepted();
+    $this->postJson($retry)->assertAccepted();
+    $this->postJson($retry)->assertTooManyRequests();
     $sync($property->id, $unit->id);
     $ready = $this->getJson($pin)->assertOk()->assertJsonPath('status', 'ready')->assertJsonPath('roomNumber', '101');
     expect($ready->json('code'))->toMatch('/^\d{6}$/');

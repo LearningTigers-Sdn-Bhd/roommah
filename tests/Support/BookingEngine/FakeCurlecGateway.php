@@ -28,6 +28,17 @@ final class FakeCurlecGateway implements CurlecGateway
     /** @var array<string, array<string, mixed>> */
     public array $captures = [];
 
+    public function capturedForOrder(PaymentMode $mode, string $orderId): ?array
+    {
+        foreach ($this->captures as $key => $entity) {
+            if (str_starts_with($key, $mode->value.':') && ($entity['order_id'] ?? null) === $orderId) {
+                return $entity;
+            }
+        }
+
+        return null;
+    }
+
     public function capturedPayment(PaymentMode $mode, string $paymentId): ?array
     {
         return $this->captures[$mode->value.':'.$paymentId] ?? null;

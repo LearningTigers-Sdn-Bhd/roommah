@@ -10,6 +10,7 @@ use App\Enums\Payments\GatewayPaymentStatus;
 use App\Exceptions\ActionRefused;
 use App\Integrations\Curlec\CurlecGateway;
 use App\Integrations\Curlec\CurlecRequestFailed;
+use App\Jobs\BookingEngine\ProcessCurlecEventJob;
 use App\Models\Payments\GatewayPayment;
 use App\Models\Reservations\ReservationUnit;
 use SensitiveParameter;
@@ -35,10 +36,35 @@ final class ConfirmGuestStayPayment
             return false;
         }
 
+        return $this->post($order, $paymentId, $entity);
+    }
+
+    public function recover(GatewayPayment $order): void
+    {
+        $entity = $this->gateway->capturedForOrder($order->mode, $order->order_id);
+        if ($entity === null) {
+            return;
+        }
+
+        $id = $entity['id'] ?? null;
+        if (! is_string($id) || ($entity['order_id'] ?? null) !== $order->order_id || ! $this->post($order, $id, $entity)) {
+            throw ActionRefused::because(__('A previous payment needs review. Ask the front desk for help.'), 'payment_pending', 409);
+        }
+    }
+
+    /** @param array<string, mixed> $entity */
+    private function post(GatewayPayment $order, string $paymentId, array $entity): bool
+    {
         $payload = ['payload' => ['payment' => ['entity' => $entity]]];
         $raw = json_encode($payload, JSON_THROW_ON_ERROR);
         $event = ($this->save)($order->mode, 'browser:'.hash('sha256', $raw), 'payment.captured', $payload, $raw);
 
-        return ($this->process)($event) && $order->refresh()->status === GatewayPaymentStatus::Paid && $order->gateway_payment_id === $paymentId;
+        if (! ($this->process)($event)) {
+            ProcessCurlecEventJob::dispatch($event->id);
+
+            return false;
+        }
+
+        return $order->refresh()->status === GatewayPaymentStatus::Paid && $order->gateway_payment_id === $paymentId;
     }
 }

@@ -40,6 +40,9 @@ interface CurlecGateway
     public function verifySignature(PaymentMode $mode, string $orderId, string $paymentId, string $signature): bool;
 
     /** @return array<string, mixed>|null */
+    public function capturedForOrder(PaymentMode $mode, string $orderId): ?array;
+
+    /** @return array<string, mixed>|null */
     public function capturedPayment(PaymentMode $mode, string $paymentId): ?array;
 
     /**

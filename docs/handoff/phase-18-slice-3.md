@@ -27,21 +27,22 @@ Kiosk hardware, staff ID override, raw ID or signature exposure, geolocation cap
 
 ## Behavior changes
 
-An unready assigned room requires the desk or a later retry. Guest auto-assignment picks only clean or inspected candidates while preserving lock priority among them. A TTLock outage leaves check-in committed; guests see pending or failed PIN status and need the desk for access while the lock is unavailable.
+An unready assigned room requires the desk or a later retry. Guest auto-assignment picks only clean or inspected candidates while preserving lock priority among them. A TTLock outage leaves check-in committed; guests can retry a temporary issuance failure when `retryable` is true. Poll `GET /pin` after a retry. Permanent failures and failed removals require the desk.
 
 ## Frontend contract
 
 All routes below use `/self-check-in/{property:code}/stay` and require the verified stay session grant. No client-provided unit ID. JSON endpoints have no page components; render from `self-check-in/stay`.
 
-| Method and suffix             | Route name                            | Response                                                                                                                               |
-| ----------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /eligibility`            | `self-check-in.eligibility`           | `{eligible, reason}`; the preview does not assign a room or mutate the ledger.                                                         |
-| `POST /check-in`              | `self-check-in.check-in`              | `{checkedIn: true}` on success. No form fields. Repeats do not post or check in twice. 409 `{error: {code, message}}` for refusal.     |
-| `GET /pin`                    | `self-check-in.pin`                   | `GuestPinData {status,code,validFrom,validUntil,roomNumber}`; no secret or room number unless `ready`. Responses are private/no-store. |
-| `GET /registration`           | `self-check-in.registration.show`     | `GuestRegistrationData`: signature and ID readiness, public terms, and allowed fields.                                                 |
-| `POST /registration/details`  | `self-check-in.registration.details`  | Saves allowed details for primary guest.                                                                                               |
-| `POST /registration/identity` | `self-check-in.registration.identity` | Saves a private ID document and photos.                                                                                                |
-| `POST /registration/sign`     | `self-check-in.registration.sign`     | Signs only current terms for the primary guest's card.                                                                                 |
+| Method and suffix             | Route name                            | Response                                                                                                                           |
+| ----------------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /eligibility`            | `self-check-in.eligibility`           | `{eligible, reason}`; the preview does not assign a room or mutate the ledger.                                                     |
+| `POST /check-in`              | `self-check-in.check-in`              | `{checkedIn: true}` on success. No form fields. Repeats do not post or check in twice. 409 `{error: {code, message}}` for refusal. |
+| `GET /pin`                    | `self-check-in.pin`                   | `GuestPinData {status,code,validFrom,validUntil,roomNumber,retryable}`. Only `ready` includes a code and room. Private/no-store.   |
+| `POST /pin/retry`             | `self-check-in.pin.retry`             | No fields. Returns 202 pending, 409 if ineligible or 429 after three retries per stay in ten minutes.                              |
+| `GET /registration`           | `self-check-in.registration.show`     | `GuestRegistrationData`: signature and ID readiness, public terms, and allowed fields.                                             |
+| `POST /registration/details`  | `self-check-in.registration.details`  | Saves allowed details for primary guest.                                                                                           |
+| `POST /registration/identity` | `self-check-in.registration.identity` | Saves a private ID document and photos.                                                                                            |
+| `POST /registration/sign`     | `self-check-in.registration.sign`     | Signs only current terms for the primary guest's card.                                                                             |
 
 Registration writes return the refreshed `GuestRegistrationData`. Details accepts name, nationality, date of birth, gender, phone, address, vehicle plate and remarks when visible. Email and client-selected identity document IDs are refused. Identity accepts document type and number, optional issuing country and expiry, and real JPEG, PNG or WebP files up to 5 MiB each (4096 px per side, 8 MP); required MyKad needs both sides. Sign accepts locale, expected terms ID, consent, checklist ticks, signature PNG, signer name and optional marketing consent. Validation failures return 422. Missing grants return 404.
 

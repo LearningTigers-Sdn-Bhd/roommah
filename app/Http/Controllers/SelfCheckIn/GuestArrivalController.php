@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\SelfCheckIn;
 
 use App\Actions\SelfCheckIn\CheckInGuestStay;
+use App\Actions\SelfCheckIn\RetryGuestStayPin;
 use App\Exceptions\ActionRefused;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\RequireStayAccess;
@@ -33,6 +34,17 @@ final class GuestArrivalController extends Controller
         }
 
         return response()->json(['checkedIn' => true]);
+    }
+
+    public function retryPin(Request $request, Property $property, RetryGuestStayPin $retry): JsonResponse
+    {
+        try {
+            $retry($property, RequireStayAccess::grantId($request));
+        } catch (ActionRefused $refused) {
+            return ApiError::response($refused->errorCode, $refused->getMessage(), $refused->status);
+        }
+
+        return response()->json(['status' => 'pending'], 202);
     }
 
     public function pin(Request $request, Property $property, GuestStayPin $pin): JsonResponse

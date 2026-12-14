@@ -23,6 +23,8 @@ Browser signatures alone do not authorize ledger postings. Browser confirmation 
 
 Stay orders inherit the property's booking-site payment mode and retain it with their amount, currency and purpose. Checkout with a held deposit or pending refund requires staff. Schema adds a scoped stay target to `gateway_payments`, exactly one target per order, and `property_wifi_networks`. Down migration refuses to remove persisted stay payment history.
 
+Payment retries check open orders with Curlec before quoting a balance. A recovered capture follows the same verification and posting path as a webhook. A 409 with `nothing_due` means refresh the bill. On `payment_pending`, wait for reconciliation and contact staff if it persists. Do not initiate another payment.
+
 ## Frontend contract
 
 JSON under `/self-check-in/{property}/stay`; no new page components. All guest endpoints require the verified grant. Routes use the `self-check-in.` name prefix.
@@ -46,4 +48,4 @@ Focused payment, booking and folio regressions plus architecture: 38 tests, 208 
 
 ## Open
 
-Shared files: Curlec gateway contract and HTTP adapter, `GatewayPayment`, `ProcessCurlecEvent`, `CloseFolio`, and `routes/self-check-in.php`. Final upgrade and rollback rehearsal remains required.
+Shared files: Curlec gateway contract and HTTP adapter, `GatewayPayment`, `ProcessCurlecEvent`, `CloseFolio`, and `routes/self-check-in.php`. Upgrade, rollback and reapplication passed on a seeded database before any live payments.

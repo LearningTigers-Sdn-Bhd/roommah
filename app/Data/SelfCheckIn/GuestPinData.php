@@ -17,5 +17,6 @@ final class GuestPinData extends Data
         public ?string $validFrom = null,
         public ?string $validUntil = null,
         public ?string $roomNumber = null,
+        public bool $retryable = false,
     ) {}
 }

@@ -46,7 +46,7 @@ final class GuestStayPin
             }
 
             if ($pin->status === PasscodeStatus::Failed || $pin->status === PasscodeStatus::RevocationFailed) {
-                return new GuestPinData('failed');
+                return new GuestPinData('failed', retryable: $pin->status === PasscodeStatus::Failed && $pin->retryable);
             }
 
             if ($pin->status !== PasscodeStatus::Active || $pin->valid_from->gt(now()) || $pin->valid_until->lte(now()) || $pin->code === null) {
