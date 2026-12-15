@@ -68,7 +68,11 @@ Routes: `admin.channels.index`, `admin.channels.store`, `admin.channels.reorder`
 
 ### 4. Commissions
 
-Status: pending.
+Status: done.
+
+- **Pages (5):** `admin/commissions/index`, `admin/commissions/vouchers/index`, `admin/commissions/vouchers/show`, `admin/properties/commissions`, `admin/settings/commissions`.
+- **Backend changes:** None.
+- **Checks:** `npm run check`, `npm run types:check`, `npm run build`, `composer lint:check`. Full suite and `composer audit` pending PR CI.
 
 | Page                             | Controller         | Props                                      |
 | -------------------------------- | ------------------ | ------------------------------------------ |
