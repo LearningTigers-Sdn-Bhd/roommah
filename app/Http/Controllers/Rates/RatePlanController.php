@@ -14,6 +14,7 @@ use App\Enums\Rates\PricingBasis;
 use App\Enums\Rates\RateDerivation;
 use App\Enums\Rates\RatePlanStatus;
 use App\Enums\Rates\Weekday;
+use App\Features\Packages;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Rates\CreateRatePlanRequest;
 use App\Http\Requests\Rates\UpdateRatePlanRequest;
@@ -25,12 +26,14 @@ use App\Support\Toast;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
+use Laravel\Pennant\Feature;
 
 final class RatePlanController extends Controller
 {
     public function index(Property $property): Response
     {
         $ratePlans = $property->ratePlans()
+            ->when(! Feature::for($property)->active(Packages::class), fn ($query) => $query->whereNull('fixed_nights'))
             ->with(['roomTypes', 'parent', 'arrivalWeekdays'])
             ->orderByRaw('archived_at IS NOT NULL')
             ->ordered()

@@ -64,6 +64,8 @@ final class CreateRatePlanRequest extends FormRequest
                     }
                 },
             ],
+            'fixed_nights' => ['exclude_unless:pricing_basis,package', 'required', 'integer', 'between:0,30'],
+            'package_unit' => ['exclude_unless:pricing_basis,package', 'required', 'in:per_guest,per_room'],
             'day_use_min_hours' => ['exclude_unless:pricing_basis,day_use', 'required', 'integer', 'between:1,24'],
             'day_use_max_hours' => ['exclude_unless:pricing_basis,day_use', 'required', 'integer', 'between:1,24', 'gte:day_use_min_hours'],
             'room_type_ids' => ['nullable', 'array'],
@@ -83,6 +85,9 @@ final class CreateRatePlanRequest extends FormRequest
                 }
 
                 $property = $this->property();
+                if ($this->input('pricing_basis') === 'package' && $this->integer('fixed_nights') === 0 && $this->roomTypeIds() !== []) {
+                    $validator->errors()->add('room_type_ids', __('Remove room types from the day tour.'));
+                }
                 $eligible = $coverage->sellableRoomTypeIds(
                     $property->id,
                     PricingBasis::from($this->string('pricing_basis')->value()),
@@ -103,6 +108,8 @@ final class CreateRatePlanRequest extends FormRequest
         $validated = $this->validated();
 
         return array_filter([
+            'fixed_nights' => $validated['fixed_nights'] ?? null,
+            'package_unit' => $validated['package_unit'] ?? null,
             'name' => (string) $validated['name'],
             'pricing_basis' => (string) $validated['pricing_basis'],
             'day_use_min_hours' => isset($validated['day_use_min_hours']) ? (int) $validated['day_use_min_hours'] : null,

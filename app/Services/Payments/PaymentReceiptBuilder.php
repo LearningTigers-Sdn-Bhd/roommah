@@ -62,7 +62,7 @@ final class PaymentReceiptBuilder
                 : $payment->received_on->format('j M Y'),
             'payerName' => $payerName,
             'referenceLabel' => $folio->reservation_id === null ? __('Event') : __('Reservation'),
-            'reservationReference' => $folio->reservation?->reference ?? $folio->event?->number,
+            'reservationReference' => $folio->reservation->reference ?? $folio->event?->number,
             'folioNumber' => $folio->number,
             'method' => $payment->paymentMethod->name,
             'reference' => $payment->reference,

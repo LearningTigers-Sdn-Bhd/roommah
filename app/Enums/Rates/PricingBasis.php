@@ -6,6 +6,7 @@ namespace App\Enums\Rates;
 
 use App\Enums\Rooms\SellUnit;
 use App\Features\BedRoomTypes;
+use App\Features\Packages;
 use App\Models\Property\Property;
 use Laravel\Pennant\Feature;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -20,6 +21,7 @@ enum PricingBasis: string
     case PerGuest = 'per_guest';
     case PerBed = 'per_bed';
     case DayUse = 'day_use';
+    case Package = 'package';
 
     public function label(): string
     {
@@ -28,6 +30,7 @@ enum PricingBasis: string
             self::PerGuest => __('Per guest'),
             self::PerBed => __('Per bed'),
             self::DayUse => __('Day use'),
+            self::Package => __('Package'),
         };
     }
 
@@ -37,7 +40,7 @@ enum PricingBasis: string
     public function family(): string
     {
         return match ($this) {
-            self::PerRoom, self::PerGuest, self::DayUse => __('Room'),
+            self::PerRoom, self::PerGuest, self::DayUse, self::Package => __('Room'),
             self::PerBed => __('Bed'),
         };
     }
@@ -49,6 +52,7 @@ enum PricingBasis: string
     {
         return match ($this) {
             self::PerRoom, self::PerGuest, self::DayUse => $sellUnit === SellUnit::Room,
+            self::Package => true,
             self::PerBed => $sellUnit === SellUnit::Bed,
         };
     }
@@ -66,6 +70,10 @@ enum PricingBasis: string
      */
     public function channelRefusal(): ?string
     {
+        if ($this === self::Package) {
+            return (string) __('Sell arrival-based packages through the package booking form.');
+        }
+
         return $this === self::DayUse ? (string) __('Day use plans are sold at the front desk only.') : null;
     }
 
@@ -77,9 +85,7 @@ enum PricingBasis: string
      */
     public static function availableFor(Property $property): array
     {
-        return Feature::for($property)->active(BedRoomTypes::class)
-            ? self::cases()
-            : array_values(array_filter(self::cases(), static fn (self $basis): bool => $basis !== self::PerBed));
+        return array_values(array_filter(self::cases(), static fn (self $basis): bool => ($basis !== self::Package || Feature::for($property)->active(Packages::class)) && ($basis !== self::PerBed || Feature::for($property)->active(BedRoomTypes::class))));
     }
 
     /**

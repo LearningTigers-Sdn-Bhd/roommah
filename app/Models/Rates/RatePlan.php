@@ -7,6 +7,8 @@ namespace App\Models\Rates;
 use App\Enums\Companies\CompanyAccess;
 use App\Enums\Companies\CompanyRateMarket;
 use App\Enums\Rates\EarlyDeparturePolicy;
+use App\Enums\Rates\PackageDropOutPricing;
+use App\Enums\Rates\PackageUnit;
 use App\Enums\Rates\PricingBasis;
 use App\Enums\Rates\RateDerivation;
 use App\Models\Companies\Company;
@@ -51,6 +53,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property bool $company_at_desk
  * @property bool $company_in_portal
  * @property CompanyRateMarket $company_market
+ * @property int|null $fixed_nights
+ * @property PackageUnit|null $package_unit
+ * @property int|null $extra_night_rate_plan_id
+ * @property int|null $extra_bed_night_rate_plan_id
+ * @property PackageDropOutPricing|null $drop_out_pricing
+ * @property int|null $tour_facility_id
+ * @property string|null $single_supplement_percent
+ * @property string|null $bed_single_supplement_percent
+ * @property bool $child_with_one_adult_pays_adult
  * @property int $position
  * @property CarbonImmutable|null $archived_at
  * @property CarbonImmutable|null $created_at
@@ -83,6 +94,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'company_at_desk',
     'company_in_portal',
     'company_market',
+    'fixed_nights',
+    'package_unit',
+    'extra_night_rate_plan_id',
+    'extra_bed_night_rate_plan_id',
+    'drop_out_pricing',
+    'tour_facility_id',
+    'single_supplement_percent',
+    'bed_single_supplement_percent',
+    'child_with_one_adult_pays_adult',
     'position',
     'archived_at',
 ])]
@@ -147,6 +167,18 @@ final class RatePlan extends Model
         return $this->hasMany(RatePlanStayDiscount::class);
     }
 
+    /** @return HasMany<PackagePrice, $this> */
+    public function packagePrices(): HasMany
+    {
+        return $this->hasMany(PackagePrice::class);
+    }
+
+    /** @return HasMany<RatePlanActivity, $this> */
+    public function activities(): HasMany
+    {
+        return $this->hasMany(RatePlanActivity::class);
+    }
+
     /** @return HasMany<Rate, $this> */
     public function rates(): HasMany
     {
@@ -162,7 +194,7 @@ final class RatePlan extends Model
     /** @param  Builder<RatePlan>  $query */
     public function scopeNightly(Builder $query): void
     {
-        $query->where('pricing_basis', '<>', PricingBasis::DayUse);
+        $query->where('pricing_basis', '<>', PricingBasis::DayUse)->where(fn ($q) => $q->whereNull('fixed_nights')->orWhere('fixed_nights', '>', 0));
     }
 
     /** @param  Builder<RatePlan>  $query */
@@ -172,9 +204,15 @@ final class RatePlan extends Model
     }
 
     /** @param  Builder<RatePlan>  $query */
+    public function scopePackages(Builder $query): void
+    {
+        $query->where('pricing_basis', PricingBasis::Package);
+    }
+
+    /** @param  Builder<RatePlan>  $query */
     public function scopeUsingChildPrices(Builder $query): void
     {
-        $query->where('pricing_basis', PricingBasis::PerGuest);
+        $query->where(fn ($q) => $q->where('pricing_basis', PricingBasis::PerGuest)->orWhere('package_unit', PackageUnit::PerGuest));
     }
 
     /**
@@ -192,7 +230,7 @@ final class RatePlan extends Model
     {
         // Company rates are contract prices and are never shown to the public.
         $query->whereNull('archived_at')
-            ->where('pricing_basis', '<>', PricingBasis::DayUse->value)
+            ->nightly()
             ->where('company_access', CompanyAccess::Everyone->value);
     }
 
@@ -229,6 +267,12 @@ final class RatePlan extends Model
             'max_rooms' => 'integer',
             'group_rate_plan_id' => 'integer',
             'needs_child_price_review' => 'boolean',
+            'fixed_nights' => 'integer',
+            'package_unit' => PackageUnit::class,
+            'drop_out_pricing' => PackageDropOutPricing::class,
+            'single_supplement_percent' => 'decimal:2',
+            'bed_single_supplement_percent' => 'decimal:2',
+            'child_with_one_adult_pays_adult' => 'boolean',
             'position' => 'integer',
             'archived_at' => 'immutable_datetime',
         ];

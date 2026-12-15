@@ -35,7 +35,7 @@ final class DerivedRatePlans
             ->active()
             ->whereKeyNot($plan->id)
             ->whereNull('parent_rate_plan_id')
-            ->where('pricing_basis', $plan->pricing_basis->value)
+            ->where('pricing_basis', $plan->pricing_basis->value)->where('fixed_nights', $plan->fixed_nights)->where('package_unit', $plan->package_unit)
             ->ordered()
             ->get()
             ->filter(static fn (RatePlan $parent): bool => array_diff($sold, $parent->roomTypes->pluck('id')->all()) === [])

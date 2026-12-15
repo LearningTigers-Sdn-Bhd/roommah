@@ -9,6 +9,7 @@ use App\Data\Rates\RatePlanChildPriceData;
 use App\Data\Rates\RatePlanData;
 use App\Data\Rates\RatePlanSwitchData;
 use App\Enums\Catalogues\AgeBandPricing;
+use App\Enums\Rates\PackageUnit;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Rates\SaveRatePlanChildPricesRequest;
 use App\Models\Property\Property;
@@ -24,7 +25,7 @@ final class RatePlanChildPriceController extends Controller
 {
     public function edit(Property $property, RatePlan $ratePlan): Response
     {
-        abort_unless($ratePlan->pricing_basis->usesChildPrices(), 404);
+        abort_unless(($ratePlan->pricing_basis->usesChildPrices() || $ratePlan->package_unit === PackageUnit::PerGuest), 404);
 
         $ratePlan->load(['roomTypes', 'parent', 'arrivalWeekdays']);
 

@@ -119,6 +119,7 @@ final class FolioStatement
     public function name(Folio $folio, array $unitLabels): string
     {
         return match ($folio->type) {
+            FolioType::Event => __('Event'),
             FolioType::Master => __('Master'),
             FolioType::Unit => __('Unit :unit', ['unit' => $unitLabels[$folio->reservation_unit_id] ?? '—']),
             FolioType::ThirdParty => __('Third party'),

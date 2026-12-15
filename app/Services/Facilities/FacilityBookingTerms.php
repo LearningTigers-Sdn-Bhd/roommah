@@ -27,7 +27,7 @@ final class FacilityBookingTerms
         $ends = substr((string) ($input['ends_at'] ?? $booking?->ends_at), 0, 5).':00';
         $quantity = (int) ($input['quantity'] ?? $booking->quantity ?? 0);
         $private = (bool) ($input['private'] ?? $booking->private ?? false);
-        $bookedBy = $booking?->booked_by ?? $facility->booked_by;
+        $bookedBy = $booking->booked_by ?? $facility->booked_by;
         $children = $bookedBy === FacilityBookedBy::Person ? (int) ($input['children'] ?? $booking->children ?? 0) : 0;
         if ($children > $quantity) {
             throw ActionRefused::because(__('Children cannot exceed the guest count.'), 'children_exceed_guests');
@@ -50,7 +50,7 @@ final class FacilityBookingTerms
         return [
             'booking_date' => $date, 'starts_at' => $starts, 'ends_at' => $ends,
             'quantity' => $quantity, 'children' => $children, 'private' => $private, 'unit_amount' => $amount,
-            'booked_by' => $bookedBy, 'rate_basis' => $booking?->rate_basis ?? $facility->rate_basis,
+            'booked_by' => $bookedBy, 'rate_basis' => $booking->rate_basis ?? $facility->rate_basis,
             'notes' => array_key_exists('notes', $input) ? $input['notes'] : $booking?->notes,
         ];
     }

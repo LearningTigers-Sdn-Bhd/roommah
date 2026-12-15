@@ -47,7 +47,7 @@ final class CompanyBookedLiability
 
         $total = BigDecimal::zero();
         foreach ($folios as $folio) {
-            $total = $total->plus($projections[$folio->reservation_id]->totalForFolio($folio->id, null));
+            $total = $total->plus($projections[(int) $folio->reservation_id]->totalForFolio($folio->id, null));
         }
 
         return (string) $total->toScale(2);

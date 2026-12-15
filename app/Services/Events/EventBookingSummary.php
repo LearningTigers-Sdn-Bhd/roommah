@@ -37,7 +37,7 @@ final class EventBookingSummary
             ->whereIn('idempotency_key', $bookings->map(static fn (FacilityBooking $booking): string => 'facility:'.$booking->id))
             ->pluck('id', 'idempotency_key');
 
-        return $bookings->map(fn (FacilityBooking $booking): array => $this->facilities->row($booking, $posted->has('facility:'.$booking->id)))->values()->all();
+        return array_values($bookings->map(fn (FacilityBooking $booking): array => $this->facilities->row($booking, $posted->has('facility:'.$booking->id)))->values()->all());
     }
 
     /**

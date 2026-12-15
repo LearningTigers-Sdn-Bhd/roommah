@@ -93,7 +93,7 @@ final class FolioInvoiceBuilder
             'folioNumber' => $folio->number,
             'closedAt' => ($folio->closed_at ?? now())->setTimezone($timeZone)->format('j M Y'),
             'referenceLabel' => $reservation === null ? __('Event') : __('Reservation'),
-            'reservationReference' => $reservation?->reference ?? $folio->event?->number,
+            'reservationReference' => $reservation->reference ?? $folio->event?->number,
             'externalReference' => $reservation?->external_reference,
             'billTo' => $this->billTo($folio, $reservation),
             'currency' => $currency,

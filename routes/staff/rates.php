@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Packages\PackageSetupController;
 use App\Http\Controllers\Rates\RateBulkController;
 use App\Http\Controllers\Rates\RateCalendarController;
 use App\Http\Controllers\Rates\RatePlanChildPriceController;
@@ -21,6 +22,10 @@ Route::prefix('p/{property:code}/settings/rate-plans')
     ->group(function (): void {
         Route::get('/', [RatePlanController::class, 'index'])->name('index');
         Route::post('/', [RatePlanController::class, 'store'])->name('store');
+        Route::middleware('packages')->group(function (): void {
+            Route::get('{ratePlan}/package', [PackageSetupController::class, 'show'])->name('package.show');
+            Route::put('{ratePlan}/package', [PackageSetupController::class, 'update'])->name('package.update');
+        });
         Route::put('order', [RatePlanStatusController::class, 'reorder'])->name('reorder');
         Route::get('{ratePlan}', [RatePlanController::class, 'edit'])->name('edit');
         Route::put('{ratePlan}', [RatePlanController::class, 'update'])->name('update');

@@ -21,9 +21,9 @@ final class FacilityBookingQuote
      */
     public function forReservation(Property $property, array $input): array
     {
-        $facility = Facility::query()->where('property_id', $property->id)->with(['sessions', 'chargeItem.transactionCode'])->findOrFail($input['facility_id']);
+        $facility = Facility::query()->where('property_id', $property->id)->with(['sessions', 'chargeItem.transactionCode'])->findOrFail((int) $input['facility_id']);
         $facility->setRelation('property', $property);
-        $reservation = Reservation::query()->where('property_id', $property->id)->with('booker')->findOrFail($input['reservation_id']);
+        $reservation = Reservation::query()->where('property_id', $property->id)->with('booker')->findOrFail((int) $input['reservation_id']);
         $folio = isset($input['folio_id']) ? Folio::query()->where('property_id', $property->id)->where('reservation_id', $reservation->id)
             ->with('payerGuest')->findOrFail($input['folio_id']) : null;
         try {

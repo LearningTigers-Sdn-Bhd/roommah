@@ -56,6 +56,10 @@ final class SaveRatePlanDerivation
                 throw ActionRefused::because(__('Day use plans cannot follow another plan.'), 'day_use_cannot_derive');
             }
 
+            if ($locked->pricing_basis === PricingBasis::Package && $derivation !== RateDerivation::Percent) {
+                throw ActionRefused::because(__('Choose a percentage for a derived package.'), 'package_requires_percent');
+            }
+
             if ($derivation === null || $value === null) {
                 throw ActionRefused::because(__('Enter a derivation type and value.'), 'derivation_incomplete');
             }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Rates;
 
 use App\Enums\Catalogues\AgeBandPricing;
+use App\Enums\Rates\PackageUnit;
 use App\Enums\Rates\PricingBasis;
 use App\Events\Rates\RatePlanStructureChanged;
 use App\Exceptions\ActionRefused;
@@ -61,7 +62,7 @@ final class CreateRatePlan
                     $ratePlan->roomTypes()->attach($wantedRoomTypes);
                 }
 
-                if ($ratePlan->pricing_basis->usesChildPrices()) {
+                if (($ratePlan->pricing_basis->usesChildPrices() || $ratePlan->package_unit === PackageUnit::PerGuest)) {
                     foreach ($lockedProperty->ageGroups()->get() as $index => $ageGroup) {
                         $ratePlan->childPrices()->create($index === 0
                             ? ['property_age_group_id' => $ageGroup->id, 'pricing' => AgeBandPricing::Free, 'value' => null]

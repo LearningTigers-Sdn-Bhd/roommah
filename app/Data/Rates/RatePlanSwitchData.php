@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Data\Rates;
 
+use App\Enums\Rates\PackageUnit;
 use App\Enums\Rates\PricingBasis;
 use App\Models\Property\Property;
 use App\Models\Rates\RatePlan;
@@ -33,7 +34,7 @@ final class RatePlanSwitchData extends Data
                 id: $plan->id,
                 name: $plan->name,
                 pricingBasis: $plan->pricing_basis,
-                usesChildPrices: $plan->pricing_basis->usesChildPrices(),
+                usesChildPrices: ($plan->pricing_basis->usesChildPrices() || $plan->package_unit === PackageUnit::PerGuest),
             ))
             ->all());
     }

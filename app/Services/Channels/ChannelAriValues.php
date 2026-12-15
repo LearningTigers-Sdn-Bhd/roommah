@@ -133,7 +133,7 @@ final class ChannelAriValues
     ): array {
         $pricingPlan = $plan->parent ?? $plan;
 
-        if ($pricingPlan->pricing_basis === PricingBasis::DayUse) {
+        if (in_array($pricingPlan->pricing_basis, [PricingBasis::DayUse, PricingBasis::Package], true)) {
             return [];
         }
 
@@ -175,6 +175,7 @@ final class ChannelAriValues
     private function strategyFor(PricingBasis $basis): StayPricing
     {
         return match ($basis) {
+            PricingBasis::Package => throw new \LogicException('Package prices require an arrival date.'),
             PricingBasis::PerRoom => $this->perRoomPricing,
             PricingBasis::PerGuest => $this->perGuestPricing,
             PricingBasis::PerBed => $this->perBedPricing,

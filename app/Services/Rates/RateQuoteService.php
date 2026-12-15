@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 namespace App\Services\Rates;
 
+use App\Enums\Catalogues\AgeBandPricing;
 use App\Enums\Rates\PricingBasis;
 use App\Enums\Rooms\SellUnit;
-use App\Models\Property\PropertyAgeGroup;
+use App\Features\Packages;
 use App\Models\Rates\RatePlan;
 use App\Models\Rooms\RoomType;
 use App\Services\BusinessDates\FirstBusinessDate;
 use App\Services\Rates\Pricing\DayUsePricing;
 use App\Services\Rates\Pricing\NightPrice;
+use App\Services\Rates\Pricing\PackagePricing;
 use App\Services\Rates\Pricing\PerBedPricing;
 use App\Services\Rates\Pricing\PerGuestPricing;
 use App\Services\Rates\Pricing\PerRoomPricing;
@@ -23,6 +25,7 @@ use Brick\Money\Money;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use InvalidArgumentException;
+use Laravel\Pennant\Feature;
 use LogicException;
 
 /**
@@ -32,6 +35,7 @@ use LogicException;
 final class RateQuoteService
 {
     public function __construct(
+        private PackagePricing $packagePricing,
         private PerRoomPricing $perRoomPricing,
         private PerGuestPricing $perGuestPricing,
         private PerBedPricing $perBedPricing,
@@ -53,6 +57,32 @@ final class RateQuoteService
         $nights = $this->stayDiscount->apply($request->ratePlan->stayDiscounts, $priced->nights, $priced->discountUnits);
 
         return RateQuote::quoted($nights);
+    }
+
+    /** @param list<int> $ages */
+    public function dayTour(RatePlan $plan, CarbonImmutable $date, int $adults, array $ages): RateQuote
+    {
+        if ($plan->fixed_nights !== 0 || $plan->archived_at !== null || $adults < 1 || ! Feature::for($plan->loadMissing('property')->property)->active(Packages::class)) {
+            return RateQuote::refused(RateQuote::REFUSAL_INVALID_STAY);
+        }
+        $parent = $plan->parent_rate_plan_id === null ? $plan : $plan->parent()->where('property_id', $plan->property_id)->active()->first();
+        if (! $parent || $parent->fixed_nights !== 0) {
+            return RateQuote::refused(RateQuote::REFUSAL_PLAN_ARCHIVED);
+        }
+        $room = new RoomType;
+        $room->sell_unit = SellUnit::Room;
+        $room->base_occupancy = 1;
+        $room->property_id = $plan->property_id;
+        $currency = $this->currencyFor($plan);
+        $stay = $this->stayContext(new RateQuoteRequest($plan, $room, $date, $date, $adults, $ages), $parent, $currency);
+        try {
+            [$base,$extra] = $this->packagePricing->amounts($stay, $date);
+        } catch (QuoteRefused $error) {
+            return RateQuote::refused($error->reason, $error->date);
+        }
+        $price = NightPrice::of($date, $base, $extra, Money::zero($currency));
+
+        return RateQuote::quoted([$this->derivedRateResolver->resolve($price, $plan, 1)]);
     }
 
     public function quoteDayUse(
@@ -108,7 +138,7 @@ final class RateQuoteService
 
         $pricingPlan = $plan->parent_rate_plan_id === null ? $plan : $plan->loadMissing('parent')->parent;
 
-        if ($pricingPlan === null || $pricingPlan->archived_at !== null) {
+        if ($pricingPlan === null || $pricingPlan->property_id !== $plan->property_id || $pricingPlan->archived_at !== null) {
             throw new QuoteRefused(RateQuote::REFUSAL_PLAN_ARCHIVED);
         }
 
@@ -118,6 +148,9 @@ final class RateQuoteService
 
         $currency = $this->currencyFor($plan);
         $stay = $this->stayContext($request, $pricingPlan, $currency);
+        if ($pricingPlan->pricing_basis === PricingBasis::Package && ! Feature::for($plan->property)->active(Packages::class)) {
+            throw new QuoteRefused(RateQuote::REFUSAL_PLAN_NOT_NIGHTLY);
+        }
         $strategy = $this->strategyFor($pricingPlan->pricing_basis);
         $unpriced = [];
 
@@ -148,6 +181,9 @@ final class RateQuoteService
             );
         }
 
+        if ($strategy instanceof PackagePricing && $nights !== []) {
+            $nights = $strategy->fit($plan, $nights, $stay->adults + count($stay->childAgeGroupIds));
+        }
         $all = [...$unpriced, ...$nights];
 
         if ($all === []) {
@@ -171,6 +207,7 @@ final class RateQuoteService
             PricingBasis::PerRoom => $this->perRoomPricing,
             PricingBasis::PerGuest => $this->perGuestPricing,
             PricingBasis::PerBed => $this->perBedPricing,
+            PricingBasis::Package => $this->packagePricing,
             PricingBasis::DayUse => throw new LogicException('Day use plans are not priced with a nightly strategy.'),
         };
     }
@@ -190,16 +227,23 @@ final class RateQuoteService
     private function stayContext(RateQuoteRequest $request, RatePlan $pricingPlan, string $currency): StayContext
     {
         $pricingPlan->loadMissing('childPrices');
-        [$adults, $childAgeGroupIds] = $this->mapAges($pricingPlan->property_id, $request->adults, $request->childAges);
+        [$adults, $childAgeGroupIds] = GuestAges::mapAges($pricingPlan->property_id, $request->adults, $request->childAges);
+
+        $pax = $adults;
+        if ($pricingPlan->pricing_basis === PricingBasis::Package) {
+            $free = $pricingPlan->childPrices->where('pricing', AgeBandPricing::Free)->pluck('property_age_group_id')->all();
+            $pax = $adults + $request->adults * ($request->beds - 1) + count(array_diff($childAgeGroupIds, $free));
+        }
 
         return new StayContext(
+            partyPax: $pax,
             ratePlan: $pricingPlan,
             roomType: $request->roomType,
             adults: $adults,
             childAgeGroupIds: $childAgeGroupIds,
             beds: $request->beds,
             currency: $currency,
-            sharesWithChild: $adults === 1 && $this->hasOlderChild($pricingPlan->property_id, $childAgeGroupIds),
+            sharesWithChild: $adults === 1 && GuestAges::hasOlderChild($pricingPlan->property_id, $childAgeGroupIds),
         );
     }
 
@@ -213,49 +257,5 @@ final class RateQuoteService
         $goLive = $this->firstBusinessDate->date($pricingPlan->property);
 
         return $goLive !== null && $refused->date->toImmutable()->startOfDay()->lt($goLive) ? $goLive : null;
-    }
-
-    /**
-     * @param  list<int>  $childAgeGroupIds
-     */
-    private function hasOlderChild(int $propertyId, array $childAgeGroupIds): bool
-    {
-        if ($childAgeGroupIds === []) {
-            return false;
-        }
-
-        $groups = PropertyAgeGroup::query()->where('property_id', $propertyId)->orderBy('min_age')->pluck('id')->all();
-        $infantBand = count($groups) > 1 ? (int) $groups[0] : null;
-
-        return array_any($childAgeGroupIds, static fn (int $groupId): bool => $groupId !== $infantBand);
-    }
-
-    /**
-     * Maps each child age to the property's age group. Ages past the last group count as adults.
-     *
-     * @param  list<int>  $childAges
-     * @return array{0: int, 1: list<int>}
-     */
-    private function mapAges(int $propertyId, int $adults, array $childAges): array
-    {
-        $groupIds = [];
-
-        if ($childAges === []) {
-            return [$adults, $groupIds];
-        }
-
-        $groups = PropertyAgeGroup::query()->where('property_id', $propertyId)->orderBy('min_age')->get();
-
-        foreach ($childAges as $age) {
-            $group = $groups->first(static fn (PropertyAgeGroup $group): bool => $age >= $group->min_age && $age <= $group->max_age);
-
-            if ($group === null) {
-                $adults++;
-            } else {
-                $groupIds[] = $group->id;
-            }
-        }
-
-        return [$adults, $groupIds];
     }
 }

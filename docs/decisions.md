@@ -51,6 +51,8 @@ Add a row when you choose something another agent must know. Never edit an old r
 
 | D-AI-03 | 2026-12-14 | Use one priced OpenAI model and a default USD 10 estimated monthly cap per property. Serialize turns across web and API; refuse new model calls once the spend reaches the cap. | Prevents concurrent turns from bypassing the budget. The turn that crosses the threshold is the last permitted call. |
 | D-AI-04 | 2026-12-14 | External chat uses a property bearer token and opaque Roommah thread IDs, not channel phone numbers or a contact directory. Keep only encrypted local conversation text for 90 days and preserve usage without text. | External clients keep their contact mapping; the assistant does not need guest identity. |
+| D-PKG-01 | 2026-12-15 | Per-room packages charge extra_child_amount once per child per stay. Only adults above base occupancy incur extra_adult_amount. | Owner confirmed estatell 352deaf75, Roommah PerRoomPricing and Channex agree. One adult and one child pay RM640 on a RM600 room with a RM40 child fee and base occupancy two. |
+| D-PKG-02 | 2026-12-15 | Apply the derived plan percentage to day packages using the same rounding as overnight packages. | The owner confirmed that the rate calendar and derived package tests take precedence over the missing adjustment in estatell dayTour(). RM600 less 10% is RM540. |
 
 | D-033 | 2026-12-14 | A voucher's lines are a join table, `payout_voucher_entries`, not a `payout_voucher_id` column on `commission_entries`. Replaces estatell's column, which the docs fill once. | Entries stay immutable with no exception, so the database rejects every update and delete. |
 

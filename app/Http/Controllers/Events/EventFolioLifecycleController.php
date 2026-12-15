@@ -105,7 +105,7 @@ final class EventFolioLifecycleController extends Controller
         abort_if($folio->status === FolioStatus::Voided, 404);
         $ids = array_map(intval(...), $request->validated('lines'));
 
-        return $pdf->fromView('pdf.folio-voucher', $voucher->build($property, $event, $folio, $ids))->stream('voucher.pdf');
+        return $pdf->fromView('pdf.folio-voucher', $voucher->build($property, $event, $folio, array_values($ids)))->stream('voucher.pdf');
     }
 
     public function invoice(Property $property, Event $event, Folio $folio, FolioInvoiceBuilder $invoiceBuilder, SafePdfFactory $pdf): Response

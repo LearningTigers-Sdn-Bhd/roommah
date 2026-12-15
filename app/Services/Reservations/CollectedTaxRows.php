@@ -134,6 +134,7 @@ final class CollectedTaxRows
     private function folioName(Folio $folio): string
     {
         return match ($folio->type) {
+            FolioType::Event => __('Event'),
             FolioType::Master => __('Master'),
             FolioType::ThirdParty => $folio->payerCompany->name ?? __('Third party'),
             FolioType::Unit => __('Unit folio'),

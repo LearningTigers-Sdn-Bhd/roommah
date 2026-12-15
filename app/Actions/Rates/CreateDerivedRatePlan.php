@@ -42,7 +42,7 @@ final class CreateDerivedRatePlan
                 $lockedParent->archived_at !== null
                 || $lockedParent->pricing_basis === PricingBasis::DayUse
                 || $lockedParent->parent_rate_plan_id !== null
-                || $wanted === []
+                || ($wanted === [] && $lockedParent->fixed_nights !== 0)
                 || array_diff($wanted, $parentRoomTypeIds) !== []
             ) {
                 throw ActionRefused::because(
@@ -53,7 +53,7 @@ final class CreateDerivedRatePlan
 
             $ratePlan = ($this->createRatePlan)($property, $actor, [
                 'name' => $name,
-                'pricing_basis' => $lockedParent->pricing_basis->value,
+                'pricing_basis' => $lockedParent->pricing_basis->value, 'fixed_nights' => $lockedParent->fixed_nights, 'package_unit' => $lockedParent->package_unit,
             ], $wanted);
 
             ($this->saveRatePlanDerivation)($actor, $ratePlan, $lockedParent->id, $derivation, $signedValue);

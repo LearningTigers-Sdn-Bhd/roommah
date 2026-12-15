@@ -75,6 +75,7 @@ final class UpdateRatePlanRequest extends FormRequest
             'arrival_weekdays.*' => ['required', 'string', Rule::enum(Weekday::class), 'distinct'],
             ...$this->roomLimitRules($property, $current),
             ...match ($current->pricing_basis) {
+                PricingBasis::Package => [],
                 PricingBasis::PerRoom => ['extra_adult_amount' => $amount, 'extra_child_amount' => $amount],
                 PricingBasis::PerGuest => ['single_supplement' => $amount],
                 PricingBasis::PerBed => [],

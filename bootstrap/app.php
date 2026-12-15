@@ -11,6 +11,7 @@ use App\Http\Middleware\EnsureChannelManagerIsActive;
 use App\Http\Middleware\EnsureCityLedgerScope;
 use App\Http\Middleware\EnsureFacilitiesAreActive;
 use App\Http\Middleware\EnsureMealsAreActive;
+use App\Http\Middleware\EnsurePackagesAreActive;
 use App\Http\Middleware\EnsurePropertyAccess;
 use App\Http\Middleware\EnsurePropertyIsLive;
 use App\Http\Middleware\EnsureTransportationIsActive;
@@ -70,6 +71,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'beds' => EnsureBedsAreActive::class,
             'channels' => EnsureChannelManagerIsActive::class,
             'meals' => EnsureMealsAreActive::class,
+            'packages' => EnsurePackagesAreActive::class,
             'facilities' => EnsureFacilitiesAreActive::class,
             'transportation' => EnsureTransportationIsActive::class,
             'unit-owners' => EnsureUnitOwnersAreActive::class,

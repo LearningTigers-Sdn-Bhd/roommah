@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Data\Rates;
 
 use App\Enums\Rates\EarlyDeparturePolicy;
+use App\Enums\Rates\PackageUnit;
 use App\Enums\Rates\PricingBasis;
 use App\Enums\Rates\RateDerivation;
 use App\Enums\Rates\RatePlanStatus;
@@ -79,7 +80,7 @@ final class RatePlanData extends Data
             minRooms: $ratePlan->min_rooms,
             maxRooms: $ratePlan->max_rooms,
             groupRatePlanId: $ratePlan->group_rate_plan_id,
-            usesChildPrices: $ratePlan->pricing_basis->usesChildPrices(),
+            usesChildPrices: ($ratePlan->pricing_basis->usesChildPrices() || $ratePlan->package_unit === PackageUnit::PerGuest),
             family: $ratePlan->pricing_basis->family(),
             pricingLabel: self::pricingLabel($ratePlan),
             extraAdultAmount: $ratePlan->extra_adult_amount,

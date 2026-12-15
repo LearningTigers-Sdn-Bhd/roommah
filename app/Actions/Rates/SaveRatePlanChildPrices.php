@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Rates;
 
 use App\Enums\Catalogues\AgeBandPricing;
+use App\Enums\Rates\PackageUnit;
 use App\Events\Rates\RatesChanged;
 use App\Exceptions\ActionRefused;
 use App\Models\Platform\Activity;
@@ -35,7 +36,7 @@ final class SaveRatePlanChildPrices
                 );
             }
 
-            if (! $locked->pricing_basis->usesChildPrices()) {
+            if (! ($locked->pricing_basis->usesChildPrices() || $locked->package_unit === PackageUnit::PerGuest)) {
                 throw ActionRefused::because(
                     __('Only per-guest rate plans use child age-group prices.'),
                     'child_prices_not_supported',

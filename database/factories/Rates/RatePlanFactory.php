@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Factories\Rates;
 
 use App\Enums\Rates\EarlyDeparturePolicy;
+use App\Enums\Rates\PackageUnit;
 use App\Enums\Rates\PricingBasis;
 use App\Enums\Rates\RateDerivation;
 use App\Models\Property\Property;
@@ -56,6 +57,12 @@ final class RatePlanFactory extends Factory
     public function perGuest(): static
     {
         return $this->state(['pricing_basis' => PricingBasis::PerGuest]);
+    }
+
+    /** A 3 night package priced per guest. Zero nights makes a day package. */
+    public function package(int $nights = 3, PackageUnit $unit = PackageUnit::PerGuest): static
+    {
+        return $this->state(['pricing_basis' => PricingBasis::Package, 'fixed_nights' => $nights, 'package_unit' => $unit]);
     }
 
     public function perBed(): static

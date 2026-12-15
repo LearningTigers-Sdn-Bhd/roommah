@@ -46,6 +46,7 @@ final class FolioStatementLines
 
         return $folios->sortBy(static fn (Folio $folio): array => [
             match ($folio->type) {
+                FolioType::Event => 3,
                 FolioType::Master => 0,
                 FolioType::Unit => 1,
                 FolioType::ThirdParty => 2,

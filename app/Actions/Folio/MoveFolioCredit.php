@@ -190,6 +190,7 @@ final class MoveFolioCredit
     private function folioLabel(Folio $folio): string
     {
         return match ($folio->type) {
+            FolioType::Event => __('Event'),
             FolioType::Master => __('Master'),
             FolioType::Unit => __('Unit folio :number', ['number' => $folio->number]),
             FolioType::ThirdParty => __('Third party :number', ['number' => $folio->number]),

@@ -49,7 +49,7 @@ final class ReadinessFolios
                 default => null,
             };
 
-            if ($check !== null) {
+            if ($check !== null && $folio->reservation_id !== null) {
                 $findings[$check->value][$folio->reservation_id][] = [$folio, $balance];
             }
         }

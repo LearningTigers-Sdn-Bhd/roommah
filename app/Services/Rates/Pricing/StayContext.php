@@ -23,5 +23,6 @@ final readonly class StayContext
         public int $beds,
         public string $currency,
         public bool $sharesWithChild = false,
+        public int $partyPax = 1,
     ) {}
 }

@@ -139,14 +139,14 @@ final class ActivityCalendar
         }
 
         return [
-            'guides' => FacilityGuide::withTrashed()->where('property_id', $propertyId)
+            'guides' => array_values(FacilityGuide::withTrashed()->where('property_id', $propertyId)
                 ->where(fn ($query) => $query->where(fn ($active) => $active->where('active', true)->whereNull('deleted_at'))->orWhereIn('id', $guideIds))
                 ->orderBy('name')->orderBy('id')->get(['id', 'name', 'active', 'deleted_at'])
-                ->map(fn (FacilityGuide $guide): array => ['id' => $guide->id, 'name' => $guide->name, 'active' => $guide->active && ! $guide->trashed()])->all(),
-            'boats' => FacilityBoat::withTrashed()->where('property_id', $propertyId)
+                ->map(fn (FacilityGuide $guide): array => ['id' => $guide->id, 'name' => $guide->name, 'active' => $guide->active && ! $guide->trashed()])->all()),
+            'boats' => array_values(FacilityBoat::withTrashed()->where('property_id', $propertyId)
                 ->where(fn ($query) => $query->where(fn ($active) => $active->where('active', true)->whereNull('deleted_at'))->orWhereIn('id', $boatIds))
                 ->orderBy('name')->orderBy('id')->get(['id', 'name', 'active', 'deleted_at', 'seats'])
-                ->map(fn (FacilityBoat $boat): array => ['id' => $boat->id, 'name' => $boat->name, 'active' => $boat->active && ! $boat->trashed(), 'seats' => $boat->seats])->all(),
+                ->map(fn (FacilityBoat $boat): array => ['id' => $boat->id, 'name' => $boat->name, 'active' => $boat->active && ! $boat->trashed(), 'seats' => $boat->seats])->all()),
         ];
     }
 }

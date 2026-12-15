@@ -110,9 +110,9 @@ final class EventDirectory
     /** @return list<array{id: int, name: string}> */
     public function companyOptions(Property $property): array
     {
-        return Company::query()->where('property_id', $property->id)->where('status', CompanyStatus::Active)
+        return array_values(Company::query()->where('property_id', $property->id)->where('status', CompanyStatus::Active)
             ->orderBy('name')->get(['id', 'name'])
-            ->map(static fn (Company $company): array => ['id' => $company->id, 'name' => $company->name])->all();
+            ->map(static fn (Company $company): array => ['id' => $company->id, 'name' => $company->name])->all());
     }
 
     /** @return array{0: CarbonImmutable, 1: CarbonImmutable}|null */

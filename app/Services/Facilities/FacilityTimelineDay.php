@@ -51,7 +51,7 @@ final class FacilityTimelineDay
         return [
             'id' => $booking->id,
             'reservationId' => $booking->reservation?->id,
-            'reference' => $booking->reservation?->reference ?? $booking->event?->number,
+            'reference' => $booking->reservation->reference ?? $booking->event?->number,
             'eventId' => $booking->event?->id,
             'eventName' => $booking->event?->name,
             'guestName' => $guest?->full_name,
