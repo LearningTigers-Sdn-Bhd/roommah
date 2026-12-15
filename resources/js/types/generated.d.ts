@@ -1,5 +1,23 @@
 declare namespace App {
     namespace Data {
+        namespace Catalogues {
+            export type TaxData = {
+                id: number;
+                name: string;
+                code: string;
+                rate_type: App.Enums.Catalogues.TaxRateType;
+                rate: string;
+                bed_rate: string | null;
+                is_inclusive: boolean;
+                foreign_guests_only: boolean;
+                collect_at_check_in: boolean;
+                can_be_waived: boolean;
+                registration_number: string | null;
+                enabled: boolean;
+                posting_code: string;
+                applies_to: string[];
+            };
+        }
         namespace Accounts {
             export type AuthUserData = {
                 id: number;
@@ -206,6 +224,9 @@ declare namespace App {
         }
     }
     namespace Enums {
+        namespace Catalogues {
+            export type TaxRateType = 'percent' | 'flat';
+        }
         namespace Accounts {
             export type SignInResult =
                 | 'succeeded'
@@ -252,69 +273,5 @@ declare namespace App {
                 | 'homestay';
             export type WeekendNights = 'fri_sat' | 'sat_sun';
         }
-        namespace Staff {
-            export type DefaultRoleEnum =
-                | 'owner'
-                | 'manager'
-                | 'front_desk'
-                | 'housekeeping'
-                | 'finance';
-            export type PermissionEnum =
-                | 'settings.manage'
-                | 'staff.view'
-                | 'staff.manage'
-                | 'roles.manage';
-        }
-    }
-}
-declare namespace Illuminate {
-    export type CursorPaginator<TKey, TValue> = {
-        data: TKey extends string ? Record<TKey, TValue> : TValue[];
-        links: {
-            url: string | null;
-            label: string;
-            active: boolean;
-        }[];
-        meta: {
-            path: string;
-            per_page: number;
-            next_cursor: string | null;
-            next_page_url: string | null;
-            prev_cursor: string | null;
-            prev_page_url: string | null;
-        };
-    };
-    export type CursorPaginatorInterface<TKey, TValue> =
-        Illuminate.CursorPaginator<TKey, TValue>;
-    export type LengthAwarePaginator<TKey, TValue> = {
-        data: TKey extends string ? Record<TKey, TValue> : TValue[];
-        links: {
-            url: string | null;
-            label: string;
-            active: boolean;
-        }[];
-        meta: {
-            total: number;
-            current_page: number;
-            first_page_url: string;
-            from: number | null;
-            last_page: number;
-            last_page_url: string;
-            next_page_url: string | null;
-            path: string;
-            per_page: number;
-            prev_page_url: string | null;
-            to: number | null;
-        };
-    };
-    export type LengthAwarePaginatorInterface<TKey, TValue> =
-        Illuminate.LengthAwarePaginator<TKey, TValue>;
-}
-declare namespace Spatie {
-    namespace LaravelData {
-        export type CursorPaginatedDataCollection<TKey, TValue> =
-            Illuminate.CursorPaginator<TKey, TValue>;
-        export type PaginatedDataCollection<TKey, TValue> =
-            Illuminate.LengthAwarePaginator<TKey, TValue>;
     }
 }

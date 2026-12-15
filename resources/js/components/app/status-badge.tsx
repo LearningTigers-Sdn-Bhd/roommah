@@ -1,0 +1,23 @@
+import type { ReactNode } from 'react';
+import { Badge } from '@/components/ui/badge';
+const tones = {
+    neutral: 'bg-muted text-muted-foreground',
+    success:
+        'bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
+    warning: 'bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-300',
+    danger: 'bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-300',
+};
+export function StatusBadge({
+    tone = 'neutral',
+    children,
+}: {
+    tone?: keyof typeof tones;
+    children: ReactNode;
+}) {
+    return (
+        <Badge variant="secondary" className={tones[tone]}>
+            <span aria-hidden className="size-1.5 rounded-full bg-current" />
+            {children}
+        </Badge>
+    );
+}

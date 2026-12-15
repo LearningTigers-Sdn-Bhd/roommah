@@ -12,6 +12,10 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             sidebarOpen: boolean;
+            currentProperty: App.Data.Property.CurrentPropertyData | null;
+            accessibleProperties: App.Data.Property.PropertySummaryData[];
+            propertyPermissions: App.Data.Staff.PropertyPermissionsData | null;
+            unreadNotificationsCount: number | null;
             [key: string]: unknown;
         };
     }
