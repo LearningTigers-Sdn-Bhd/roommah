@@ -1,6 +1,9 @@
 import { Link, usePage } from '@inertiajs/react';
 import { usePermissions } from '@/hooks/use-permissions';
 import { cn } from '@/lib/utils';
+import { edit as bookingWebsite } from '@/actions/App/Http/Controllers/BookingEngine/BookingSiteSettingsController';
+import { index as unitOwners } from '@/actions/App/Http/Controllers/Owners/UnitOwnerController';
+import { index as webhooks } from '@/actions/App/Http/Controllers/Webhooks/WebhookEndpointController';
 import {
     ageGroups,
     agentPayments,
@@ -127,6 +130,29 @@ export function PropertySettingsNav() {
                     label: 'Guest emails',
                     href: guestEmails.url(code),
                     permission: 'settings.manage',
+                },
+            ],
+        },
+        {
+            title: 'Integrations',
+            items: [
+                {
+                    label: 'Booking website',
+                    href: bookingWebsite.url(code),
+                    permission: 'settings.manage',
+                    matchPrefix: true,
+                },
+                {
+                    label: 'Unit owners',
+                    href: unitOwners.url(code),
+                    permission: 'settings.manage',
+                    matchPrefix: true,
+                },
+                {
+                    label: 'Webhooks',
+                    href: webhooks.url(code),
+                    permission: 'settings.manage',
+                    matchPrefix: true,
                 },
             ],
         },

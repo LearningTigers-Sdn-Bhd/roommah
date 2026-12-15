@@ -10,7 +10,7 @@ Branch `feat/setup-pages`. Paths below start at `resources/js/` unless stated ot
 | 2. Property basics (6)       | Verified | Build, types, lint and Pint pass          |
 | 3. People and access (3)     | Verified | Build, types, lint, PHPStan and Pest pass |
 | 4. Operations (6)            | Verified | Build, types, lint and Pint pass          |
-| 5. Website, owners, webhooks | Pending  |                                           |
+| 5. Website, owners, webhooks | Verified | Build, types, lint, PHPStan and Pest pass |
 | 6. Account (2)               | Pending  |                                           |
 
 ## 1. Catalogues
@@ -63,4 +63,14 @@ Pages live under `pages/property/settings/{door-locks,agent-payments}.tsx`, `pag
 - `settings/registration-card/terms/edit`: `document`, `editor` (`RegistrationTermsController`). Publishes immutable per-locale terms versions with placeholder list and history.
 - `settings/guest-emails/index`: `templates` (`GuestEmailSettingsController`). Edits plain-text guest email subject/body with placeholder reference and reset-to-default.
 - **Backend changes:** None.
+- **Not verified:** Browser visual check could not run because the local dev server is not running.
+
+## 5. Website, owners, webhooks
+
+Pages live under `pages/settings/booking-website/{general,content,api}.tsx`, `pages/settings/unit-owners/{index,configuration}.tsx`, and `pages/settings/webhooks/{index,deliveries,delivery}.tsx`, with `features/unit-owners/unit-owner-dialog.tsx`. Added the **Integrations** group to `PropertySettingsNav`.
+
+- `settings/booking-website/{general,content,api}`: `BookingSiteSettingsController`, `BookingContentSettingsController`, `BookingApiSettingsController`. Manages slug, template, publication, payment mode, online rate plans, FAQs, topics, arrival notes, allowed return URLs, and one-time API token issuance/revocation.
+- `settings/unit-owners/{index,configuration}`: `UnitOwnerController`, `OwnerSettingsController`. Manages individual/company owners (create, edit, archive), portal display, revenue base, default share, and OTA commissions.
+- `settings/webhooks/{index,deliveries,delivery}`: `WebhookEndpointController`, `WebhookDeliveryController`. Manages HTTPS endpoints, event subscriptions, secret rotation (shown once via flashed `webhookSecret`), test dispatches, delivery log, and delivery retries.
+- **Backend changes:** Updated `WebhookEndpointController::index` to pass one-time session-flashed `webhookSecret` (never reads stored secrets) with `tests/Feature/Webhooks/WebhookEndpointPageTest.php` (committed separately).
 - **Not verified:** Browser visual check could not run because the local dev server is not running.
