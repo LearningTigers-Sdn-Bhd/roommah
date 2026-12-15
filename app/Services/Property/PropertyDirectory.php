@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Property;
 
+use App\Data\Property\PropertySummaryData;
 use App\Enums\Property\PropertyStatus;
 use App\Enums\Property\PropertyType;
 use App\Models\Property\Property;
@@ -58,6 +59,15 @@ final class PropertyDirectory
         $this->applySearch($query, $search);
 
         return $query->orderBy('name')->orderBy('id')->limit(10)->get(['id', 'code', 'name']);
+    }
+
+    /** @return list<PropertySummaryData> */
+    public function ungrouped(): array
+    {
+        return array_values(Property::query()->whereNull('property_group_id')
+            ->orderBy('name')->orderBy('id')
+            ->get(['id', 'code', 'name', 'status'])
+            ->map(PropertySummaryData::fromProperty(...))->all());
     }
 
     /**

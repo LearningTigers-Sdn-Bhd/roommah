@@ -3,14 +3,12 @@ import {
     BookOpen,
     Building2,
     CalendarDays,
-    ChartNoAxesCombined,
     FileText,
     Home,
 } from 'lucide-react';
 import {
     bookings,
     calendar,
-    forecast,
     index,
     show,
     statements,
@@ -27,6 +25,5 @@ export function ownerNav(code?: string): NavItem[] {
         { title: 'Bookings', href: bookings(code), icon: BookOpen },
         { title: 'Summary', href: summary(code), icon: BarChart3 },
         { title: 'Statements', href: statements(code), icon: FileText },
-        { title: 'Forecast', href: forecast(code), icon: ChartNoAxesCombined },
     ];
 }

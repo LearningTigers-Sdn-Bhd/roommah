@@ -17,8 +17,8 @@ type Props = {
     review: WizardReview | null;
     progress: {
         current: string;
-        done: number;
-        total: number;
+        requiredDone: number;
+        requiredTotal: number;
         steps: WizardStep[];
     };
 };
@@ -35,18 +35,18 @@ export default function OnboardingWizard({
         progress.steps.find((s) => s.step === selectedStep) ??
         progress.steps[0];
     const percent =
-        progress.total > 0
-            ? Math.round((progress.done / progress.total) * 100)
+        progress.requiredTotal > 0
+            ? Math.round((progress.requiredDone / progress.requiredTotal) * 100)
             : 0;
     const flagged = new Set(review?.flags ?? []);
-    const readyForGoLive = progress.done === progress.total;
+    const readyForGoLive = progress.requiredDone === progress.requiredTotal;
 
     return (
-        <main className="mx-auto grid w-full max-w-6xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-6xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title={`Setup · ${property.name}`} />
             <PageHeader
                 title={`Set up ${property.name}`}
-                description={`${progress.done} of ${progress.total} required steps completed.`}
+                description={`${progress.requiredDone} of ${progress.requiredTotal} required steps completed.`}
                 actions={
                     <StatusBadge
                         tone={
@@ -129,6 +129,6 @@ export default function OnboardingWizard({
                     />
                 )}
             </div>
-        </main>
+        </div>
     );
 }

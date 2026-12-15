@@ -24,8 +24,8 @@ type Props = {
     property: App.Data.Property.CurrentPropertyData;
     progress: {
         current: string;
-        done: number;
-        total: number;
+        requiredDone: number;
+        requiredTotal: number;
         steps: StepItem[];
     };
     review: {
@@ -64,7 +64,7 @@ export default function GoLiveReview({
     }
 
     return (
-        <main className="mx-auto grid w-full max-w-5xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-5xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title={`Go-live review · ${property.name}`} />
             <div className="text-sm">
                 <Link href={propertyShow(property.code)} className="underline">
@@ -73,7 +73,7 @@ export default function GoLiveReview({
             </div>
             <PageHeader
                 title="Go-live readiness review"
-                description={`${progress.done} of ${progress.total} required steps completed.`}
+                description={`${progress.requiredDone} of ${progress.requiredTotal} required steps completed.`}
                 actions={
                     <StatusBadge tone="warning">Pending approval</StatusBadge>
                 }
@@ -248,6 +248,6 @@ export default function GoLiveReview({
                     </section>
                 </div>
             )}
-        </main>
+        </div>
     );
 }

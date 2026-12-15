@@ -10,6 +10,8 @@ import { Label } from '@/components/ui/label';
 import { index as chargeItemsIndex } from '@/routes/catalogues/charge-items';
 import { index as discountsIndex } from '@/routes/catalogues/discounts';
 import { index as paymentMethodsIndex } from '@/routes/catalogues/payment-methods';
+import { index as companiesIndex } from '@/routes/finance/city-ledger/companies';
+import { index as roomRevenueIndex } from '@/routes/catalogues/room-revenue';
 import { index as taxesIndex } from '@/routes/catalogues/taxes';
 import { skip, unskip } from '@/routes/property/onboarding';
 import {
@@ -95,6 +97,7 @@ function stepLinks(propertyCode: string, step: string) {
         case 'taxes':
             return [
                 { label: 'Taxes catalogue', href: taxesIndex(propertyCode) },
+                { label: 'Room revenue', href: roomRevenueIndex(propertyCode) },
             ];
         case 'payment-methods':
             return [
@@ -103,6 +106,8 @@ function stepLinks(propertyCode: string, step: string) {
                     href: paymentMethodsIndex(propertyCode),
                 },
             ];
+        case 'companies':
+            return [{ label: 'Companies', href: companiesIndex(propertyCode) }];
         case 'basic-rate':
             return [
                 { label: 'Rate plans', href: ratePlansIndex(propertyCode) },
@@ -137,7 +142,8 @@ export function OnboardingStepPanel({
     const [busy, setBusy] = useState(false);
     const roomTypeForm = useForm({
         name: '',
-        code: '',
+        print_label: '',
+        base_occupancy: 2,
         sell_unit: 'room',
         max_adults: 2,
         max_children: 0,
@@ -292,14 +298,13 @@ export function OnboardingStepPanel({
                 </p>
             ) : (
                 <>
-                    {links.length > 0 && (
+                    {!readOnly && links.length > 0 && (
                         <div className="flex flex-wrap gap-2">
                             {links.map((item) => (
                                 <Button
                                     key={item.label}
                                     asChild
                                     variant="secondary"
-                                    disabled={readOnly}
                                 >
                                     <Link href={item.href}>
                                         Open {item.label}
@@ -324,7 +329,7 @@ export function OnboardingStepPanel({
                             }}
                         >
                             <p className="text-sm font-medium sm:col-span-2">
-                                Quick-add a room type
+                                Quick-add a private room type for two adults
                             </p>
                             <div className="grid gap-1">
                                 <Label htmlFor="onb-rt-name">Name</Label>
@@ -344,20 +349,22 @@ export function OnboardingStepPanel({
                                 />
                             </div>
                             <div className="grid gap-1">
-                                <Label htmlFor="onb-rt-code">Code</Label>
+                                <Label htmlFor="onb-rt-label">
+                                    Print label (optional)
+                                </Label>
                                 <Input
-                                    id="onb-rt-code"
-                                    value={roomTypeForm.data.code}
+                                    id="onb-rt-label"
+                                    value={roomTypeForm.data.print_label}
                                     onChange={(e) =>
                                         roomTypeForm.setData(
-                                            'code',
+                                            'print_label',
                                             e.target.value.toUpperCase(),
                                         )
                                     }
-                                    required
+                                    maxLength={12}
                                 />
                                 <InputError
-                                    message={roomTypeForm.errors.code}
+                                    message={roomTypeForm.errors.print_label}
                                 />
                             </div>
                             <div className="sm:col-span-2">

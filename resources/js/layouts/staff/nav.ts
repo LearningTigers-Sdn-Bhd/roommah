@@ -218,6 +218,7 @@ export function staffNav(code?: string, support = false): StaffItem[] {
             icon: Network,
             href: channels(code),
             permission: 'channel.view',
+            liveOnly: true,
             feature: 'channels',
         },
         {

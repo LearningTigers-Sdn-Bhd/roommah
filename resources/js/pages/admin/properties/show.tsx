@@ -65,7 +65,7 @@ export default function PropertyShow({
     const locked = Boolean(usePage().props.adminRequiresTwoFactor);
 
     return (
-        <main className="mx-auto grid w-full max-w-6xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-6xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title={`${property.name} (${property.code})`} />
             <div className="text-sm">
                 <Link href={propertiesIndex()} className="underline">
@@ -90,16 +90,20 @@ export default function PropertyShow({
                         <Button asChild size="sm" variant="outline">
                             <Link href={ownerShow(property.code)}>Owner</Link>
                         </Button>
-                        <Button asChild size="sm" variant="outline">
-                            <Link href={channelsShow(property.code)}>
-                                Channels
-                            </Link>
-                        </Button>
-                        <Button asChild size="sm" variant="outline">
-                            <Link href={propertyCommissions(property.code)}>
-                                Commissions
-                            </Link>
-                        </Button>
+                        {features.channels && (
+                            <Button asChild size="sm" variant="outline">
+                                <Link href={channelsShow(property.code)}>
+                                    Channels
+                                </Link>
+                            </Button>
+                        )}
+                        {!locked && (
+                            <Button asChild size="sm" variant="outline">
+                                <Link href={propertyCommissions(property.code)}>
+                                    Commissions
+                                </Link>
+                            </Button>
+                        )}
                         <Button asChild size="sm" variant="outline">
                             <Link href={supportAccessShow(property.code)}>
                                 Support view
@@ -295,6 +299,6 @@ export default function PropertyShow({
                 partners={partners}
                 locked={locked}
             />
-        </main>
+        </div>
     );
 }

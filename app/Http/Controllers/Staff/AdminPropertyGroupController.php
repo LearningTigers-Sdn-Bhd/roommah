@@ -9,13 +9,13 @@ use App\Actions\Property\CreatePropertyGroup;
 use App\Actions\Property\RenamePropertyGroup;
 use App\Actions\Staff\RemovePropertyFromGroup;
 use App\Data\Property\PropertyGroupData;
-use App\Data\Property\PropertySummaryData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Staff\StorePropertyGroupRequest;
 use App\Http\Requests\Staff\UpdatePropertyGroupRequest;
 use App\Models\Property\Property;
 use App\Models\Property\PropertyGroup;
 use App\Models\User;
+use App\Services\Property\PropertyDirectory;
 use App\Support\Toast;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,7 +24,7 @@ use Inertia\Response;
 
 final class AdminPropertyGroupController extends Controller
 {
-    public function index(): Response
+    public function index(PropertyDirectory $directory): Response
     {
         $groups = PropertyGroup::query()
             ->with('properties:id,code,name,status,property_group_id')
@@ -36,13 +36,7 @@ final class AdminPropertyGroupController extends Controller
                 static fn (PropertyGroup $group): PropertyGroupData => PropertyGroupData::fromGroup($group),
                 $groups->all(),
             )),
-            'availableProperties' => Property::query()
-                ->whereNull('property_group_id')
-                ->orderBy('name')
-                ->get(['id', 'code', 'name', 'status'])
-                ->map(static fn (Property $property): PropertySummaryData => PropertySummaryData::fromProperty($property))
-                ->values()
-                ->all(),
+            'availableProperties' => $directory->ungrouped(),
         ]);
     }
 
