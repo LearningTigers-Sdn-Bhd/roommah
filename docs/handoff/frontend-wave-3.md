@@ -7,3 +7,10 @@ Branch `feat/back-office-pages`. Staff only. No price, tax, balance, posting or 
 - `night-audit/panel`: new authorized GET on NightAuditController returns the existing AuditPanel as `panel`. The JSON routes remain available. ManualAuditTest covers property isolation, denied staff and operator-only readiness.
 - Staff can inspect blockers, fees, warnings, schedule, current progress and the last result. Entry actions open reservations, folios and checkout, preview check-in, assign, extend, mark no-show, retry charges or dismiss with a reason. Run, force with a reason and resume use the current date id and attempt. Polling refreshes the shared business date. No posting logic in the client.
 - Verified: npm check, types and production build, composer lint, dirty Pint, PHPStan (0 errors), composer audit (no advisories), NightAudit Pest (87 passed, 675 assertions). Browser walkthrough pending integration.
+
+## 2. Reports
+
+- DailyReportController: reports/daily-report uses overview, filters, tabs and new reports menu. ReportRegistry excludes unavailable and restricted definitions. The daily charges shortcut clamps long ranges to its 31-day limit and labels the change.
+- ReportPageController (reports/show) and GuestListController (reports/guest-list): ReportPageData, guest tab counts, server dates, groups, sort, pagination, totals, notes, chart breakdowns and column layouts. New fixedOrder disables sorting where the report controls order. All 30 registry definitions use the same viewer, including meal summary, manifests and facilities when enabled.
+- Staff can download all matching or selected rows as PDF, CSV or Excel. Layout managers can preview a PDF, change orientation, reorder, align, hide, save and reset columns. The server logs exports and controls document access.
+- Verified: npm check, types, production build and composer lint passed. Dirty Pint fixed imports and spacing. PHPStan clean, composer audit clean, Reports Pest 99 passed (627 assertions). Browser checks deferred to integration.
