@@ -51,7 +51,7 @@ export default function PortalBookingsIndex({
     }
 
     return (
-        <main className="mx-auto grid w-full max-w-6xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-6xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title={`Bookings · ${company.name}`} />
             <PageHeader
                 title="Corporate bookings"
@@ -167,6 +167,6 @@ export default function PortalBookingsIndex({
                     </table>
                 </div>
             )}
-        </main>
+        </div>
     );
 }

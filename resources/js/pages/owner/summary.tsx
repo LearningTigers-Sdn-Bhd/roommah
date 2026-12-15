@@ -35,7 +35,7 @@ export default function OwnerSummary({
     }
 
     return (
-        <main className="mx-auto grid w-full max-w-5xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-5xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title={`Summary · ${year}`} />
             <PageHeader
                 title={`Annual summary · ${year}`}
@@ -121,6 +121,6 @@ export default function OwnerSummary({
                     </tbody>
                 </table>
             </div>
-        </main>
+        </div>
     );
 }

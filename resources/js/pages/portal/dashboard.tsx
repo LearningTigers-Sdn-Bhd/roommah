@@ -23,7 +23,7 @@ type Props = {
 
 export default function PortalDashboard({ invitations, properties }: Props) {
     return (
-        <main className="mx-auto grid w-full max-w-5xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-5xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title="Company portal" />
             <PageHeader
                 title="Company portal"
@@ -101,6 +101,6 @@ export default function PortalDashboard({ invitations, properties }: Props) {
                     )}
                 </div>
             )}
-        </main>
+        </div>
     );
 }

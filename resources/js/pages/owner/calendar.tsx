@@ -39,7 +39,7 @@ export default function OwnerCalendar({ month, days, rows, today }: Props) {
     }
 
     return (
-        <main className="mx-auto grid w-full max-w-7xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-7xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title={`Calendar · ${month}`} />
             <PageHeader
                 title={`Unit calendar · ${month}`}
@@ -147,6 +147,6 @@ export default function OwnerCalendar({ month, days, rows, today }: Props) {
                     </table>
                 </div>
             )}
-        </main>
+        </div>
     );
 }

@@ -76,7 +76,7 @@ export default function PropertiesIndex({
     }
 
     return (
-        <main className="mx-auto grid w-full max-w-7xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-7xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title="Properties" />
             <PageHeader
                 title="Properties"
@@ -262,6 +262,6 @@ export default function PropertiesIndex({
                     <span />
                 )}
             </nav>
-        </main>
+        </div>
     );
 }

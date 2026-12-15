@@ -40,7 +40,7 @@ const statusTone = (status: string) =>
 
 export default function AdminVouchersIndex({ vouchers, totals }: Props) {
     return (
-        <main className="mx-auto grid w-full max-w-6xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-6xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title="Payout vouchers" />
             <PageHeader
                 title="Payout vouchers"
@@ -156,6 +156,6 @@ export default function AdminVouchersIndex({ vouchers, totals }: Props) {
                     <span />
                 )}
             </nav>
-        </main>
+        </div>
     );
 }

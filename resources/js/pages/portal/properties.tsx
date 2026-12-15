@@ -16,7 +16,7 @@ type Props = {
 
 export default function PortalProperties({ properties }: Props) {
     return (
-        <main className="mx-auto grid w-full max-w-5xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-5xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title="Authorized properties" />
             <PageHeader
                 title="Authorized properties"
@@ -66,6 +66,6 @@ export default function PortalProperties({ properties }: Props) {
                     )}
                 </div>
             )}
-        </main>
+        </div>
     );
 }

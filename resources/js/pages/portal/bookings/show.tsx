@@ -65,7 +65,7 @@ export default function PortalBookingShow({ company, booking }: Props) {
     const bookingError = (errors as Record<string, string>).booking;
 
     return (
-        <main className="mx-auto grid w-full max-w-5xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-5xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title={`Booking ${booking.reference}`} />
             {propertyCode && (
                 <div className="text-sm">
@@ -227,6 +227,6 @@ export default function PortalBookingShow({ company, booking }: Props) {
                     ))}
                 </ul>
             </section>
-        </main>
+        </div>
     );
 }

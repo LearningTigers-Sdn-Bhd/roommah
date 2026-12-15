@@ -29,7 +29,7 @@ export default function OwnerIndex({ properties, invitations }: Props) {
     }
 
     return (
-        <main className="mx-auto grid w-full max-w-5xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-5xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title="Owner portal" />
             <PageHeader
                 title="Your properties"
@@ -108,6 +108,6 @@ export default function OwnerIndex({ properties, invitations }: Props) {
                     ))}
                 </div>
             )}
-        </main>
+        </div>
     );
 }

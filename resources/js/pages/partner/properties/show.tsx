@@ -12,7 +12,7 @@ type Props = {
 
 export default function PartnerPropertyShow({ partner, property }: Props) {
     return (
-        <main className="mx-auto grid w-full max-w-4xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-4xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title={`${property.name} · ${partner.name}`} />
             <div className="text-sm">
                 <Link href={index()} className="underline">
@@ -53,6 +53,6 @@ export default function PartnerPropertyShow({ partner, property }: Props) {
                     property owner.
                 </p>
             </section>
-        </main>
+        </div>
     );
 }

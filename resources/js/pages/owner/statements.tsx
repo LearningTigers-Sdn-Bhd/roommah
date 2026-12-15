@@ -33,7 +33,7 @@ export default function OwnerStatements({
     const propertyCode = usePage().props.currentProperty?.code ?? '';
 
     return (
-        <main className="mx-auto grid w-full max-w-5xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-5xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title="Owner statements" />
             <PageHeader
                 title="Issued statements"
@@ -151,6 +151,6 @@ export default function OwnerStatements({
                     </table>
                 </div>
             )}
-        </main>
+        </div>
     );
 }

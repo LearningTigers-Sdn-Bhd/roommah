@@ -18,7 +18,7 @@ type Props = Filters & {
 };
 export default function MailLog({ counts, events, ...options }: Props) {
     return (
-        <main className="mx-auto grid w-full max-w-6xl min-w-0 gap-5 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-6xl min-w-0 gap-5 p-4 sm:p-8">
             <Head title="Mail log" />
             <PageHeader
                 title="Mail log"
@@ -93,6 +93,6 @@ export default function MailLog({ counts, events, ...options }: Props) {
                     </Link>
                 )}
             </nav>
-        </main>
+        </div>
     );
 }

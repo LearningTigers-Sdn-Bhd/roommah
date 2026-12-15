@@ -18,7 +18,7 @@ type Props = {
 
 export default function PartnerPropertiesIndex({ partner, properties }: Props) {
     return (
-        <main className="mx-auto grid w-full max-w-6xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-6xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title={`Partner portal · ${partner.name}`} />
             <PageHeader
                 title={partner.name}
@@ -83,6 +83,6 @@ export default function PartnerPropertiesIndex({ partner, properties }: Props) {
                     <span />
                 )}
             </nav>
-        </main>
+        </div>
     );
 }

@@ -36,7 +36,7 @@ export default function PortalProperty({
     const currency = propertyCurrency ?? 'MYR';
 
     return (
-        <main className="mx-auto grid w-full max-w-5xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-5xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title={`${currentProperty?.name ?? 'Property'} · Portal`} />
             <PageHeader
                 title={currentProperty?.name ?? company.name}
@@ -124,6 +124,6 @@ export default function PortalProperty({
                     </div>
                 )}
             </section>
-        </main>
+        </div>
     );
 }

@@ -72,7 +72,7 @@ export default function AdminChannelsIndex({
     }
 
     return (
-        <main className="mx-auto grid w-full max-w-5xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-5xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title="OTA channels" />
             <PageHeader
                 title="OTA channels"
@@ -259,6 +259,6 @@ export default function AdminChannelsIndex({
                     ))}
                 </ul>
             )}
-        </main>
+        </div>
     );
 }

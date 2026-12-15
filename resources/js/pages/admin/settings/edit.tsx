@@ -11,7 +11,7 @@ export default function Settings({
 }) {
     const locked = Boolean(usePage().props.adminRequiresTwoFactor);
     return (
-        <main className="mx-auto grid w-full max-w-3xl gap-6 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-3xl gap-6 p-4 sm:p-8">
             <Head title="Platform settings" />
             <PageHeader
                 title="Platform settings"
@@ -85,6 +85,6 @@ export default function Settings({
                     </>
                 )}
             </Form>
-        </main>
+        </div>
     );
 }

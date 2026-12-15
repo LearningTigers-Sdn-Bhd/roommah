@@ -15,7 +15,7 @@ type Props = {
 
 export default function GroupReports({ group, filters, report }: Props) {
     return (
-        <main className="mx-auto grid w-full max-w-7xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-7xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title={`Reports · ${group.name}`} />
             <PageHeader
                 title={`Group reports · ${group.name}`}
@@ -28,6 +28,6 @@ export default function GroupReports({ group, filters, report }: Props) {
                     url={reportsRoute.url(group.id)}
                 />
             </Deferred>
-        </main>
+        </div>
     );
 }

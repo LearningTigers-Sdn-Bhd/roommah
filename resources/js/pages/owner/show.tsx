@@ -54,7 +54,7 @@ export default function OwnerShow({
     currency,
 }: Props) {
     return (
-        <main className="mx-auto grid w-full max-w-6xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-6xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title={`${propertyName} · Owner portal`} />
             <PageHeader
                 title={propertyName}
@@ -242,6 +242,6 @@ export default function OwnerShow({
                     </div>
                 </section>
             )}
-        </main>
+        </div>
     );
 }

@@ -13,7 +13,7 @@ export default function Admins({
     const { auth, adminRequiresTwoFactor: locked } = usePage().props;
     const active = admins.filter((a) => !a.isDeactivated).length;
     return (
-        <main className="mx-auto grid w-full max-w-5xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-5xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title="Administrators" />
             <PageHeader
                 title="Administrators"
@@ -72,6 +72,6 @@ export default function Admins({
                     </li>
                 ))}
             </ul>
-        </main>
+        </div>
     );
 }

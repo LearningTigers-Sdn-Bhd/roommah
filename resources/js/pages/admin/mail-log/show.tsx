@@ -10,7 +10,7 @@ export default function MailDetails({
     event: App.Data.Notifications.AdminMailEventData;
 }) {
     return (
-        <main className="mx-auto grid w-full max-w-4xl min-w-0 gap-5 p-4 wrap-anywhere sm:p-8">
+        <div className="mx-auto grid w-full max-w-4xl min-w-0 gap-5 p-4 wrap-anywhere sm:p-8">
             <Head title="Delivery details" />
             <Link className="text-sm underline" href={index()}>
                 Mail log
@@ -48,6 +48,6 @@ export default function MailDetails({
                     </div>
                 ))}
             </dl>
-        </main>
+        </div>
     );
 }

@@ -105,7 +105,7 @@ export default function AdminChannelMap({
     }
 
     return (
-        <main className="mx-auto grid w-full max-w-7xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-7xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title={`Map ${connection.otaName}`} />
             <div className="text-sm">
                 <Link href={channelsShow(propertyCode)} className="underline">
@@ -369,6 +369,6 @@ export default function AdminChannelMap({
                     </Button>
                 </form>
             </section>
-        </main>
+        </div>
     );
 }

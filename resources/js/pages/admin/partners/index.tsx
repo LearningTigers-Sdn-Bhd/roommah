@@ -69,7 +69,7 @@ export default function PartnersIndex({ partners }: Props) {
     }
 
     return (
-        <main className="mx-auto grid w-full max-w-6xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-6xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title="Partners" />
             <PageHeader
                 title="Partners"
@@ -267,6 +267,6 @@ export default function PartnersIndex({ partners }: Props) {
                     <span />
                 )}
             </nav>
-        </main>
+        </div>
     );
 }

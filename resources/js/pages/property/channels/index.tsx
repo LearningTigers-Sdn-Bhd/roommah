@@ -43,7 +43,7 @@ export default function PropertyChannelsIndex({
     recentBookings,
 }: Props) {
     return (
-        <main className="mx-auto grid w-full max-w-6xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-6xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title="Channels" />
             <PageHeader
                 title="Connected channels"
@@ -196,6 +196,6 @@ export default function PropertyChannelsIndex({
                     </div>
                 )}
             </section>
-        </main>
+        </div>
     );
 }
