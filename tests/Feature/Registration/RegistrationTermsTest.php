@@ -20,6 +20,7 @@ use App\Services\Registration\TermsRenderer;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
+use Laravel\Pennant\Feature;
 use Spatie\Permission\Models\Permission;
 use Tests\Support\PropertyTestHelper;
 
@@ -163,7 +164,10 @@ test('terms routes enforce permissions, property isolation, malformed IDs, and f
 
     expect(app(ApplyTermsPreset::class)($docA, Locale::English, $ownerA))->toBeNull();
 
-    // Fixed query count on terms index with 1 vs 8 documents
+    // Fixed query count on terms index with 1 vs 8 documents. Warm up once, then
+    // flush Pennant's in-memory cache so each count looks like a fresh request.
+    $this->actingAs($ownerA)->get(route('property.settings.registration-card.terms', $propertyA))->assertOk();
+    Feature::flushCache();
     DB::enableQueryLog();
     DB::flushQueryLog();
     $this->actingAs($ownerA)
@@ -176,6 +180,7 @@ test('terms routes enforce permissions, property isolation, malformed IDs, and f
         app(CreateTermsDocument::class)($propertyA, $ownerA, TermsDocumentKind::RegistrationTerms, "Terms {$i}", TermsPreset::StandardHotel);
     }
 
+    Feature::flushCache();
     DB::flushQueryLog();
     $this->actingAs($ownerA)
         ->get(route('property.settings.registration-card.terms', $propertyA))
