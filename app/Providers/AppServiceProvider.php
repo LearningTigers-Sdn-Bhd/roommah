@@ -74,6 +74,7 @@ use App\Services\Guests\Contracts\GuestMergeRepoint;
 use App\Services\Guests\Contracts\GuestPrivacyGuard;
 use App\Services\Notifications\MailActorResolver;
 use App\Services\Notifications\MailSendTracker;
+use App\Services\Platform\ProductionSettings;
 use App\Services\Reservations\ReservationGuestMergeRepoint;
 use App\Services\Reservations\ReservationGuestPrivacyGuard;
 use App\Services\Reservations\ReservationOccupancySource;
@@ -175,6 +176,10 @@ final class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        if ($this->app->isProduction() && ! $this->app->runningConsoleCommand('package:discover')) {
+            ProductionSettings::verify();
+        }
+
         $this->configureDefaults();
         $this->configureMailers();
         $this->configureMailContext();

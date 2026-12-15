@@ -13,6 +13,8 @@ use App\Console\Commands\SendAgentPaymentRemindersCommand;
 use App\Console\Commands\SendOnboardingReminders;
 use Illuminate\Support\Facades\Schedule;
 
+Schedule::command('horizon:snapshot')->everyFiveMinutes()->onOneServer();
+
 Schedule::command(PurgeExpiredIdentityScansCommand::class)->dailyAt('03:30')->onOneServer()->name('purge-expired-identity-scans');
 Schedule::command(PurgeAssistantTextCommand::class)->dailyAt('03:35')->withoutOverlapping()->onOneServer();
 Schedule::command(PruneSignInEventsCommand::class)->dailyAt('03:40')->onOneServer();

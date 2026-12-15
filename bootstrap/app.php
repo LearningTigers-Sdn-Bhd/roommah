@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Actions\Platform\ReportIncident;
 use App\Exceptions\ActionRefused;
+use App\Http\Controllers\Platform\HealthController;
 use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\EnsureBedsAreActive;
 use App\Http\Middleware\EnsureBookingClientReach;
@@ -54,8 +56,8 @@ return Application::configure(basePath: dirname(__DIR__))
         web: __DIR__.'/../routes/web.php',
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
-        health: '/up',
         then: function (): void {
+            Route::get('/up', HealthController::class)->middleware('throttle:60,1,health')->name('health');
             Route::middleware('throttle:300,1,webhooks')->group(__DIR__.'/../routes/webhooks.php');
         },
     )
@@ -102,6 +104,22 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->dontReport([ActionRefused::class]);
+        $exceptions->report(function (Throwable $error): ?bool {
+            if (! app()->environment(['production', 'staging'])) {
+                return null;
+            }
+
+            app(ReportIncident::class)($error);
+
+            return false;
+        });
+        $exceptions->render(function (Throwable $error, Request $request): ?Response {
+            if (! $request->is('up') || $error instanceof HttpExceptionInterface) {
+                return null;
+            }
+
+            return response()->json(['ok' => false], 503);
+        });
         $exceptions->dontFlash(['current_password', 'password', 'password_confirmation', 'number', 'identity_number', 'id_numbers', 'guests']);
 
         $exceptions->shouldRenderJsonWhen(

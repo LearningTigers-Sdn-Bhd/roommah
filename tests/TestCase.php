@@ -23,10 +23,11 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
-        DB::listen(static function (QueryExecuted $query): void {
+        $slowQueries = Log::channel('daily');
+        DB::listen(static function (QueryExecuted $query) use ($slowQueries): void {
             if ($query->time >= 100) {
                 // Literal SQL and bindings can contain guest data.
-                Log::channel('daily')->warning('Slow test query', [
+                $slowQueries->warning('Slow test query', [
                     'milliseconds' => $query->time,
                     'fingerprint' => hash('sha256', $query->sql),
                 ]);
