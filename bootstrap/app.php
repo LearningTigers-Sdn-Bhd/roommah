@@ -120,7 +120,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
             return response()->json(['ok' => false], 503);
         });
-        $exceptions->dontFlash(['current_password', 'password', 'password_confirmation', 'number', 'identity_number', 'id_numbers', 'guests']);
+        $exceptions->dontFlash(['current_password', 'password', 'password_confirmation', 'number', 'account_number', 'identity_number', 'pic_identity_number', 'id_numbers', 'guests']);
 
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request): bool => $request->is('api/*') || $request->expectsJson(),
