@@ -86,7 +86,12 @@ Routes: `admin.commissions.index`, `admin.commissions.vouchers.index`, `admin.co
 
 ### 5. Setup and support
 
-Status: pending.
+Status: done.
+
+- **Pages (2):** `onboarding/wizard`, `support/view-as`. Reviewed existing `property/not-live` and `property/suspended`.
+- **Features & shared updates:** `features/onboarding/onboarding-step-panel.tsx`; added persistent support-session notice and End Support Access action to `layouts/staff/staff-layout.tsx` (shared file — additive wrapper around `layout.children`).
+- **Backend changes:** None.
+- **Checks:** `npm run check`, `npm run types:check`, `npm run build`, `composer lint:check`. Full suite and `composer audit` pending PR CI.
 
 | Page              | Controller    | Props                                                               |
 | ----------------- | ------------- | ------------------------------------------------------------------- |
