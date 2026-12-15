@@ -102,7 +102,12 @@ Routes: `property.onboarding.basic-rate.update`, `property.onboarding.basic-rate
 
 ### 6. Owner
 
-Status: pending.
+Status: done.
+
+- **Pages (10):** `owner/index`, `owner/show`, `owner/accept-invitation`, `owner/invitation-unavailable`, `owner/bookings`, `owner/calendar`, `owner/forecast`, `owner/statements`, `owner/statement`, `owner/summary`.
+- **Layout:** Added `Summary` link to `layouts/owner/nav.ts`.
+- **Backend changes:** None.
+- **Checks:** `npm run check`, `npm run types:check`, `npm run build`, `composer lint:check`. Full suite and `composer audit` pending PR CI.
 
 | Page                         | Controller           | Props                                                                                                 |
 | ---------------------------- | -------------------- | ----------------------------------------------------------------------------------------------------- |
