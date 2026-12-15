@@ -1,4 +1,4 @@
-import type { Auth } from '@/types/auth';
+import type { User } from '@/types/auth';
 
 declare module 'react' {
     interface InputHTMLAttributes<T> {
@@ -10,7 +10,7 @@ declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {
             name: string;
-            auth: Auth;
+            auth: { user: User | null };
             sidebarOpen: boolean;
             currentProperty: App.Data.Property.CurrentPropertyData | null;
             accessibleProperties: App.Data.Property.PropertySummaryData[];

@@ -1,21 +1,42 @@
 import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { SidebarProvider } from '@/components/ui/sidebar';
-import type { AppVariant } from '@/types/ui';
+import { AppSidebar } from '@/components/app/app-sidebar';
+import { Breadcrumbs } from '@/components/app/breadcrumbs';
+import {
+    SidebarProvider,
+    SidebarInset,
+    SidebarTrigger,
+} from '@/components/ui/sidebar';
+import type { NavItem } from '@/types/navigation';
+import type { AppLayoutProps } from '@/types/ui';
 
-type Props = {
-    children: ReactNode;
-    variant?: AppVariant;
-};
-
-export function AppShell({ children, variant = 'sidebar' }: Props) {
-    const isOpen = usePage().props.sidebarOpen;
-
-    if (variant === 'header') {
-        return (
-            <div className="flex min-h-screen w-full flex-col">{children}</div>
-        );
-    }
-
-    return <SidebarProvider defaultOpen={isOpen}>{children}</SidebarProvider>;
+export function AppShell({
+    children,
+    breadcrumbs = [],
+    items,
+    portal,
+    header,
+    guest = false,
+}: AppLayoutProps & {
+    items: NavItem[];
+    portal: string;
+    header?: ReactNode;
+    guest?: boolean;
+}) {
+    const { sidebarOpen } = usePage().props;
+    return (
+        <SidebarProvider defaultOpen={sidebarOpen}>
+            <AppSidebar items={items} portal={portal} guest={guest} />
+            <SidebarInset className="min-w-0 overflow-x-clip">
+                <header className="flex min-h-16 items-center gap-3 border-b px-4 sm:px-6">
+                    <SidebarTrigger className="-ml-1" />
+                    <div className="hidden md:block">
+                        <Breadcrumbs breadcrumbs={breadcrumbs} />
+                    </div>
+                    {header}
+                </header>
+                {children}
+            </SidebarInset>
+        </SidebarProvider>
+    );
 }

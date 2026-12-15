@@ -1,16 +1,66 @@
-import AppLayoutTemplate from '@/layouts/staff/app-sidebar-layout';
-import type { BreadcrumbItem } from '@/types/navigation';
+import { Link, router, usePage } from '@inertiajs/react';
+import { Bell } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { AppShell } from '@/components/app/app-shell';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Combobox } from '@/components/ui/combobox';
+import { usePermissions } from '@/hooks/use-permissions';
+import { staffNav } from '@/layouts/staff/nav';
+import { index as inbox } from '@/routes/account/inbox';
+import { dashboard } from '@/routes/property';
+import type { AppLayoutProps } from '@/types/ui';
 
 export default function StaffLayout({
-    breadcrumbs = [],
-    children,
-}: {
-    breadcrumbs?: BreadcrumbItem[];
-    children: React.ReactNode;
-}) {
+    businessDate,
+    ...layout
+}: AppLayoutProps & { businessDate?: ReactNode }) {
+    const { currentProperty, accessibleProperties, unreadNotificationsCount } =
+        usePage().props;
+    const { can } = usePermissions();
+    const items = staffNav(currentProperty?.code).filter(
+        (item) => !item.permission || can(item.permission),
+    );
+    const header = (
+        <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-4">
+            {businessDate}
+            {accessibleProperties.length > 0 && (
+                <Combobox
+                    label="Property"
+                    placeholder="Choose property"
+                    value={currentProperty?.code}
+                    options={accessibleProperties.map((property) => ({
+                        value: property.code,
+                        label: property.name + ' · ' + property.code,
+                    }))}
+                    onValueChange={(code) => router.visit(dashboard(code))}
+                />
+            )}
+            {unreadNotificationsCount !== null && (
+                <Button
+                    asChild
+                    variant="ghost"
+                    size="icon"
+                    className="relative shrink-0"
+                >
+                    <Link
+                        href={inbox()}
+                        aria-label={
+                            'Inbox, ' + unreadNotificationsCount + ' unread'
+                        }
+                    >
+                        <Bell />
+                        {unreadNotificationsCount > 0 && (
+                            <Badge className="absolute -top-1 -right-1 rounded-full px-1.5 py-0 tabular-nums">
+                                {unreadNotificationsCount}
+                            </Badge>
+                        )}
+                    </Link>
+                </Button>
+            )}
+        </div>
+    );
     return (
-        <AppLayoutTemplate breadcrumbs={breadcrumbs}>
-            {children}
-        </AppLayoutTemplate>
+        <AppShell {...layout} portal="Staff" items={items} header={header} />
     );
 }

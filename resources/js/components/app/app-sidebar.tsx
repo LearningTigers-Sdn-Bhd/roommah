@@ -1,7 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { BookOpen, FolderGit2, LayoutGrid } from 'lucide-react';
-import AppLogo from '@/components/app/app-logo';
-import { NavFooter } from '@/components/app/nav-footer';
+import { Hotel } from 'lucide-react';
 import { NavMain } from '@/components/app/nav-main';
 import { NavUser } from '@/components/app/nav-user';
 import {
@@ -13,53 +11,50 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { dashboard } from '@/routes';
 import type { NavItem } from '@/types/navigation';
 
-const mainNavItems: NavItem[] = [
-    {
-        title: 'Dashboard',
-        href: dashboard(),
-        icon: LayoutGrid,
-    },
-];
-
-const footerNavItems: NavItem[] = [
-    {
-        title: 'Repository',
-        href: 'https://github.com/laravel/react-starter-kit',
-        icon: FolderGit2,
-    },
-    {
-        title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits#react',
-        icon: BookOpen,
-    },
-];
-
-export function AppSidebar() {
+export function AppSidebar({
+    items,
+    portal,
+    guest,
+}: {
+    items: NavItem[];
+    portal: string;
+    guest: boolean;
+}) {
     return (
         <Sidebar collapsible="icon" variant="inset">
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton size="lg" asChild>
-                            <Link href={dashboard()} prefetch>
-                                <AppLogo />
+                        <SidebarMenuButton asChild size="lg">
+                            <Link href={items[0].href}>
+                                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+                                    <Hotel className="size-5" />
+                                </span>
+                                <span className="grid min-w-0 text-left leading-tight">
+                                    <span className="font-semibold">
+                                        Roommah
+                                    </span>
+                                    <span className="truncate text-xs text-muted-foreground">
+                                        {portal}
+                                    </span>
+                                </span>
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 </SidebarMenu>
             </SidebarHeader>
-
             <SidebarContent>
-                <NavMain items={mainNavItems} />
+                <nav aria-label={portal}>
+                    <NavMain items={items} />
+                </nav>
             </SidebarContent>
-
-            <SidebarFooter>
-                <NavFooter items={footerNavItems} className="mt-auto" />
-                <NavUser />
-            </SidebarFooter>
+            {!guest && (
+                <SidebarFooter>
+                    <NavUser />
+                </SidebarFooter>
+            )}
         </Sidebar>
     );
 }

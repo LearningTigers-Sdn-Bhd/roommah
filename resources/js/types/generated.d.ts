@@ -264,7 +264,11 @@ declare namespace App {
         }
         namespace Property {
             export type Locale = 'en' | 'ms';
-            export type PropertyStatus = 'onboarding' | 'live' | 'suspended';
+            export type PropertyStatus =
+                | 'onboarding'
+                | 'pending_approval'
+                | 'live'
+                | 'suspended';
             export type PropertyType =
                 | 'hotel'
                 | 'hostel'
