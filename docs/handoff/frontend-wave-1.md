@@ -97,3 +97,32 @@ All eight pages under `pages/settings/rate-plans/{index,edit,room-types,pricing,
 
 - If a property exceeds ~200 rooms on `front-desk/timeline` or `rates/calendar`, approve `@tanstack/react-virtual` in `docs/decisions.md` to add row virtualization on top of the memoized rows.
 - Browser visual walkthrough was not executed interactively because no dev server was running in this session; production assets built cleanly and all static/type/lint/PHP checks passed.
+
+## Audit
+
+Verdict for wave 1 (slices 1 to 7): **PASS after fixes**. Reviewed PR #4 on 2026-12-15, rebased onto `main` at `5e8bf4e`.
+
+### Fixed during audit
+
+- **CI failed on two tests.** Both came from combining this branch with the release audit on `main`.
+    - `FileSizeTest`: `AppServiceProvider` reached 301 lines. The five contracts that reservations supply to lower modules now bind in a new `ReservationsServiceProvider`.
+    - `RegistrationTermsTest`: the shared `propertyFeatures` prop reads Pennant, which caches in memory after a test's first request, so the two query counts differed (20 and 16). The test now warms up once and flushes the Pennant cache before each count. It failed without the change.
+- **`pages/rates/bulk.tsx` held its whole form (306 lines).** The form moved to `features/rates/bulk-rate-form.tsx`, and the plan price list to `features/rates/bulk-plan-prices.tsx`. The page is 59 lines. The behavior is unchanged.
+- **File size rule.** `frontend-plan.md` now treats 300 lines as a soft limit for the frontend (D-047).
+
+### Checked and accepted
+
+- Backend changes are scoped by property. Staff lookups for housekeeping and guest requests now go through `ActivePropertyStaff`, which also checks the membership is active. Before, an id was looked up with no property check. Guest stay history joins only rows of the guest's property. The new list filters go through `GuestRequestIndexRequest`.
+- The folder structure follows the plan: pages in `pages/`, forms and dialogs in `features/{area}/`, shared parts in `components/app/`. Routes come from Wayfinder. Money stays a string and is shown with `money-text`. No `any`, no raw `fetch`, no hard-coded URLs.
+- `npm run check`, `npm run types:check`, `npm run build`, Pint and PHPStan pass. The full suite passes: 2,050 tests.
+
+### Carried
+
+- `transport-leg-dialog.tsx` (312 lines) and `create-line-card.tsx` (304) each do one job. They stay as they are under D-047.
+- Five places load JSON previews with `http.getClient().request(...)` and parse errors themselves: `detail-preview.ts`, `unit-action-preview-dialog.tsx`, `apply-discount-dialog.tsx`, `use-booking-quote.ts` and `reservations/Import.tsx`. One shared helper would remove the repetition.
+- `check-out.tsx` compares amounts with `Number(...) > 0`. This is only a sign check, but a string check would keep money away from floats.
+- One `eslint-disable` for hook dependencies in `unit-action-preview-dialog.tsx`.
+
+### Not verified
+
+No dev server was running, so no page was opened in a browser. The owner should click through the wave 1 pages once on `main`, in light and dark mode.
