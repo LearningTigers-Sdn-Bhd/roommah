@@ -153,6 +153,7 @@ The estimates assume one person working with AI help, after wave 0 sets the patt
 | Navigation per role                 | Staff, platform admin, owner, company portal, partner, group. Each has its own sidebar                                                                                                            |
 | Property switcher and business date | Shown in the staff header                                                                                                                                                                         |
 | One finished sample page            | `catalogues/taxes`: list, create, edit, archive. It proves every pattern                                                                                                                          |
+| Auth                                | `auth/verify-device`, `auth/accept-invitation`, `auth/invitation-unavailable`, `auth/accept-partner-invitation`, `auth/partner-invitation-unavailable`                                            |
 
 ### Wave 1: Daily PMS (2 to 3 weeks)
 
