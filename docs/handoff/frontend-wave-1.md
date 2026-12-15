@@ -1,0 +1,64 @@
+# Frontend wave 1: daily PMS
+
+Branch `feat/daily-pms-pages`. Paths below start at `resources/js/` unless stated otherwise.
+
+## Progress
+
+| Slice                                       | Status   | Commits              |
+| ------------------------------------------- | -------- | -------------------- |
+| 1. Dashboards, rooms, guests and operations | Verified | `5e81b53f..e02d0bd5` |
+| 2. Reservations                             | Pending  | —                    |
+| 3. Folio                                    | Pending  | —                    |
+| 4. Reservation create                       | Pending  | —                    |
+| 5. Rate plans                               | Pending  | —                    |
+| 6. Rate calendar and bulk edit              | Pending  | —                    |
+| 7. Front desk                               | Pending  | —                    |
+
+## 1. Dashboards, rooms, guests and operations
+
+Pages live under `pages/` at the paths below with a `.tsx` extension. Components live in `features/{dashboard,rooms,guests,housekeeping,guest-requests}`. No deferred props.
+
+| Page                                      | Props and access                                                                                                                                                                                                                                                        |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dashboard`                               | Signed-in property chooser. Shared `accessibleProperties[]`: code, name, status. Existing owner and partner redirects still apply.                                                                                                                                      |
+| `property/dashboard`                      | Live member, `property`, shared `businessDate` and `propertyTimeZone`. `stays` is null without both `front-desk.view` and `reservations.view`. Otherwise arrivals and departures each have total and remaining, plus an in-house count.                                 |
+| `property/not-live`, `property/suspended` | `property`. Not-live also gets nullable `onboardingUrl` for owners. Setup wizard belongs to a later wave.                                                                                                                                                               |
+| `rooms/rooms/index`                       | `rooms`, `groups`, `roomTypes`, `beds`, `bedPrefixes`, `generateLimit`, `bedLimit`, `canManage`, `bedsOn`. View requires `rooms.view`; writes require `rooms.manage`. Dorm bed changes also require `bedsOn`.                                                           |
+| `rooms/room-types/index`                  | `roomTypes`, `sellUnits`, `bedsOn`, `canManage`. Same grants as rooms.                                                                                                                                                                                                  |
+| `rooms/room-types/edit`                   | `roomType`, `photos`, `amenities`, `photoLimit`, `photoMaxKb`, `sellUnits`, `bedsOn`, `canManage`. Existing terms assignment stays unchanged: no terms picker prop.                                                                                                     |
+| `rooms/room-blocks/index`                 | `rooms.block`. `openBlocks`, `pastBlocks`, `rooms` with beds, `reasons`, `today`, `statuses`, `maxNights`. First and last nights are inclusive. Out of service is a blocked room, not a housekeeping status change.                                                     |
+| `guests/index`                            | `guests.view`. Spatie `guests.data/meta`, `filters`, `sort`, `statuses`, `tags`, `contactOptions`. Existing directory supports nested search, five sorts and pages of 25.                                                                                               |
+| `guests/show`                             | `guest`, `tab`, `canViewDocuments`. Details include `duplicates` and nullable `stayHistory`. Notes include `notes`. Documents use `documents` and require `guests.view-documents`. Profiles and notes require `guests.view`.                                            |
+| `housekeeping/index`                      | `housekeeping.view`. `board` with date, counts, rooms, beds and allowed moves, plus `staff`, `canUpdate`, `canInspect`, `canEditTimes`. Assignment and status require `housekeeping.update`; inspection also requires `housekeeping.inspect`.                           |
+| `guest-requests/index`                    | `guest-requests.view`. `filters`, `roomFilters`, `assigneeFilters`, `rooms`, `staff`, `stays`, optional `matchedStays`, `counts`, `requests` with server-authorized actions, `types`, `sources`, `canManage`, `canResolve`. Managing and resolving use separate grants. |
+
+### Backend changes
+
+- Property home uses the front desk service’s stay counts without fetching rates, availability or revenue. The route name stays the same.
+- Guest details include checked-in and checked-out stays where the guest was an occupant, latest first, ten per page. No history for archived guests or staff without `reservations.view`.
+- Active property membership and an active account are required to assign work. Housekeeping and guest requests use the same scoped staff lookup.
+
+### Checks and browser
+
+Production assets served through the Laravel test kernel with isolated PostgreSQL fixtures. Chromium screenshots stay in `storage/framework/testing/daily/` in this worktree, not in Git.
+
+- Chromium: 12 pages, 48 renders at 1366 and 390 px, light and dark. No horizontal page overflow, JS exceptions or console errors in passing runs. Tables scroll inside their boxes.
+- Exercised property switching and access notices, room and bed create/edit/archive/restore, search, type policies, unsaved changes, amenity, photo upload/order/removal and sell-unit lock. Created, changed, cancelled and ended blocks. Tested past dates, missing notes, overlap and room selection errors.
+- Exercised guest search, all five sorts, filters, directory and history pagination, duplicate profile, notes and expired document display. Housekeeping: mobile filters, assign/unassign, mark dirty, clean, inspect, change a bed and confirm a whole dorm. Requests: room, checked-in stay and past reference, validation, filters, assign, start, resolve, reopen and cancel.
+- Passed: `npm run check`, `npm run build`, `npm run types:check`, `composer lint:check`, Pint dirty, PHPStan (0 errors), Node room filter test (1 pass). Vite warns about a chunk over 500 kB.
+- Pest: 121 passed, 2,728 assertions for dashboard, access, Guests, GuestRequests, Housekeeping and module direction. After PHPStan required explicit string casts in the history projection, Guests passed again (71 tests, 884 assertions).
+
+## Improvements
+
+- Generated declarations are split by module. Existing staff, pagination and foundation types stay in place. The transformer still warns about unrelated `Locale`, `ReadinessGroup` and `UnitNight` references.
+- `useJsonForm` uses Inertia form state and its HTTP client for JSON-only endpoints. It preserves business refusals that Inertia’s standard JSON helper otherwise treats as empty field errors on HTTP 422.
+- Grouped staff navigation keeps operations and setup separate. Pending approval and support viewing hide writes. Restricted support sessions see only permitted destinations.
+
+## Behavior changes
+
+- Staff can choose a property and see daily work instead of the starter dashboard. Dorm-wide status changes ask for confirmation because they affect every active bed, including blocked beds.
+- Staff whose membership has ended no longer appear in assignment pickers or qualify for new assignments, even with an active account elsewhere.
+
+## Open questions for the owner
+
+None.
