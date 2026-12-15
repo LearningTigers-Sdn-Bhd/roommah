@@ -4,15 +4,15 @@ Branch `feat/daily-pms-pages`. Paths below start at `resources/js/` unless state
 
 ## Progress
 
-| Slice                                       | Status   | Commits              |
-| ------------------------------------------- | -------- | -------------------- |
-| 1. Dashboards, rooms, guests and operations | Verified | `5e81b53f..e02d0bd5` |
-| 2. Reservations                             | Pending  | —                    |
-| 3. Folio                                    | Pending  | —                    |
-| 4. Reservation create                       | Pending  | —                    |
-| 5. Rate plans                               | Pending  | —                    |
-| 6. Rate calendar and bulk edit              | Pending  | —                    |
-| 7. Front desk                               | Pending  | —                    |
+| Slice                                       | Status   | Commits            |
+| ------------------------------------------- | -------- | ------------------ |
+| 1. Dashboards, rooms, guests and operations | Verified | `c8759ce..61a2384` |
+| 2. Reservations                             | Verified | `18f9f1a..86bfa4a` |
+| 3. Folio                                    | Pending  | —                  |
+| 4. Reservation create                       | Pending  | —                  |
+| 5. Rate plans                               | Pending  | —                  |
+| 6. Rate calendar and bulk edit              | Pending  | —                  |
+| 7. Front desk                               | Pending  | —                  |
 
 ## 1. Dashboards, rooms, guests and operations
 
@@ -47,6 +47,13 @@ Production assets served through the Laravel test kernel with isolated PostgreSQ
 - Exercised guest search, all five sorts, filters, directory and history pagination, duplicate profile, notes and expired document display. Housekeeping: mobile filters, assign/unassign, mark dirty, clean, inspect, change a bed and confirm a whole dorm. Requests: room, checked-in stay and past reference, validation, filters, assign, start, resolve, reopen and cancel.
 - Passed: `npm run check`, `npm run build`, `npm run types:check`, `composer lint:check`, Pint dirty, PHPStan (0 errors), Node room filter test (1 pass). Vite warns about a chunk over 500 kB.
 - Pest: 121 passed, 2,728 assertions for dashboard, access, Guests, GuestRequests, Housekeeping and module direction. After PHPStan required explicit string casts in the history projection, Guests passed again (71 tests, 884 assertions).
+
+## 2. Reservations
+
+Pages live under `pages/reservations/{index,show,check-out,facilities,transport}.tsx` and `pages/reservations/Import.tsx` (resolved case-tolerantly for `Inertia::render('Reservations/Import')` on both case-insensitive macOS and case-sensitive Linux). Feature components live in `features/{reservations,facilities,transportation}` and shared hub navigation lives in `components/app/reservation-nav.tsx`.
+
+- **Backend changes**: Shared lazy `propertyCurrency`, `currencyDecimals`, and `propertyFeatures` (`facilities`, `transportation`) on staff pages; added `bookingSources` and `statuses` on `reservations/index`; added `editOptions` and `confirmationLetters` on `reservations/show`; scoped group check-out result flash per user/property/reservation; added `reference`, `units`, `sessions`, and booking kind metadata on `reservations/facilities`; added `reference`, `units`, `routes`, and boat `departures` on `reservations/transport`.
+- **Checks**: `npm run check` (196 files, 0 warnings), `npm run build`, `npm run types:check` (0 errors), `composer lint:check` (3,399 files), `vendor/bin/phpstan analyse --memory-limit=1G` (0 errors), `node --test resources/js/features/reservations/import-eligibility.test.mjs` (2 passed), and Pest (`ReservationContextTest`, `ReservationListTest`, `ReservationPageTest`, `FacilityBookingTest`, `GroupCheckOutTest`, `TransportLegTest`: 35 passed).
 
 ## Improvements
 
