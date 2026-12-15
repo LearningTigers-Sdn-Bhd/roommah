@@ -9,7 +9,7 @@ Last updated: 2026-12-15.
 | Part     | State                                                       | Next step                                                                                          |
 | -------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | Backend  | **Built.** Phases 00 to 24 are on `main`. 2,031 tests pass. | Staging round for the provider checks, then the owner signs off phase 24.                          |
-| Frontend | Waves 0 and 1 merged and audited.                           | Waves 2 to 5, each through a pull request.                                                         |
+| Frontend | Waves 0 to 3 on `main`.                                     | Portals are in progress separately.                                                                |
 | Release  | Deploy and rollback scripts ready. Nothing deployed.        | The owner sets up staging and production with [deploy.md](deploy.md) and [staging.md](staging.md). |
 
 New backend work is now only fixes, and the small changes the frontend needs (for example a missing prop). Phase 25 starts only when the owner asks.
@@ -87,16 +87,16 @@ Details, page lists and estimates are in [frontend-plan.md](frontend-plan.md).
 | ---- | -------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | 0    | Foundation: layouts, navigation, shared components, taxes page | Merged. [Report](handoff/frontend-wave-0.md)                                 |
 | 1    | Daily PMS: dashboard, reservations, folio, front desk, rates   | Merged and audited. [Report](handoff/frontend-wave-1.md). Browser check open |
-| 2    | Setup: catalogues, property settings, account                  | Audited, PR open. [Report](handoff/frontend-wave-2.md#audit)                 |
-| 3    | Back office: reports, finance, city ledger                     | Not started                                                                  |
-| 4    | Portals and admin: platform admin, owner, company, partner     | Not started                                                                  |
+| 2    | Setup: catalogues, property settings, account                  | On `main`. [Report](handoff/frontend-wave-2.md#audit)                        |
+| 3    | Back office: reports, finance, city ledger                     | Audited. [Report](handoff/frontend-wave-3.md#independent-audit)              |
+| 4    | Portals and admin: platform admin, owner, company, partner     | In progress on a separate branch                                             |
 | 5    | Guest-facing and extras                                        | Not started                                                                  |
 
 ## How work runs now
 
 The backend is finished. Changes reach `main` by the rule in [AGENTS.md](../AGENTS.md#how-a-change-reaches-main-d-048) (D-048):
 
-- **Big changes go through a pull request:** a new feature, a frontend wave or slice, a big fix, a migration, money or tax logic, sign-in, permissions or security, a new package. Branch from `main`, open a pull request, wait for CI to pass, then **Squash and merge** and delete the branch (D-049).
+- **Big changes go through a pull request:** a new feature, a frontend wave or slice, a big fix, a migration, money or tax logic, sign-in, permissions or security, a new package. Branch from `main`, open a pull request, wait for CI to pass, then merge with **Create a merge commit** and delete the branch (D-050).
 - **Small changes by the owner go straight to `main`:** docs, typos, config tweaks, a small fix in one to three files with no migration.
 - **Other contributors always use a branch and a pull request**, for every change.
 - A frontend wave uses one branch, such as `feat/setup-pages`. Each slice is one area of the wave, in its own commits, with a section in `docs/handoff/frontend-wave-N.md`.

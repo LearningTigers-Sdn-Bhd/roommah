@@ -45,7 +45,7 @@ type Server = {
 type Props<T> = {
     columns: ColumnDef<T>[];
     data: T[];
-    getRowId: (row: T) => string;
+    getRowId: (row: T, index: number) => string;
     label: string;
     empty?: ReactNode;
     server?: Server;

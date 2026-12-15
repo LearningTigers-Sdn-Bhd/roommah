@@ -1,5 +1,11 @@
 import {
+    Banknote,
     BedDouble,
+    BookOpenText,
+    ChartColumn,
+    FileSpreadsheet,
+    Landmark,
+    Moon,
     Blocks,
     BookOpenCheck,
     CalendarDays,
@@ -19,6 +25,12 @@ import { dashboard } from '@/routes';
 import { index as chargeItems } from '@/routes/catalogues/charge-items';
 import { index as channels } from '@/routes/channels';
 import { index as taxes } from '@/routes/catalogues/taxes';
+import { index as companies } from '@/routes/finance/city-ledger/companies';
+import { index as eInvoices } from '@/routes/finance/e-invoices';
+import { index as statements } from '@/routes/finance/owner-statements';
+import { index as payouts } from '@/routes/finance/payouts';
+import { panel } from '@/routes/night-audit';
+import { dailyReport } from '@/routes/reports';
 import { dashboard as frontDesk } from '@/routes/front-desk';
 import { index as groups } from '@/routes/group';
 import { index as requests } from '@/routes/guest-requests';
@@ -38,7 +50,8 @@ import type { NavItem } from '@/types/navigation';
 type StaffItem = NavItem & {
     permission?: App.Enums.Staff.PermissionEnum;
     support?: boolean;
-    feature?: 'channels';
+    liveOnly?: boolean;
+    feature?: 'channels' | 'unitOwners' | 'payouts';
 };
 export function staffNav(code?: string, support = false): StaffItem[] {
     if (!code)
@@ -119,6 +132,52 @@ export function staffNav(code?: string, support = false): StaffItem[] {
             icon: MessageSquareText,
             href: requests(code),
             permission: 'guest-requests.view',
+        },
+        {
+            title: 'Night audit',
+            group: 'Operations',
+            icon: Moon,
+            href: panel(code),
+            permission: 'night-audit.run',
+            liveOnly: true,
+        },
+        {
+            title: 'Reports',
+            group: 'Back office',
+            icon: ChartColumn,
+            href: dailyReport(code),
+            permission: 'reports.view',
+        },
+        {
+            title: 'City ledger',
+            group: 'Back office',
+            icon: BookOpenText,
+            href: companies(code),
+            permission: 'company.view',
+        },
+        {
+            title: 'E-invoices',
+            group: 'Back office',
+            icon: FileSpreadsheet,
+            href: eInvoices(code),
+            permission: 'einvoice.view',
+        },
+        {
+            title: 'Owner statements',
+            group: 'Back office',
+            icon: Landmark,
+            href: statements(code),
+            permission: 'owner_statements.view',
+            feature: 'unitOwners',
+            liveOnly: true,
+        },
+        {
+            title: 'Payouts',
+            group: 'Back office',
+            icon: Banknote,
+            href: payouts(code),
+            permission: 'payouts.view',
+            feature: 'payouts',
         },
         {
             title: 'Rate plans',

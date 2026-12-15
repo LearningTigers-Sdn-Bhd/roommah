@@ -45,6 +45,9 @@ test('a booking is reminded before check-in and a second run sends nothing', fun
         ->and(app(SendAgentPaymentReminders::class)())->toBe(0);
 
     Notification::assertSentOnDemandTimes(AgentPaymentReminderNotification::class, 1);
+    $this->actingAs($this->owner)->get(route('finance.city-ledger.payments-due', $this->property))
+        ->assertInertia(fn ($page) => $page->where('rows.0.last_reminder', fn ($kind) => str_ends_with($kind, 'schedule'))
+            ->where('rows.0.reminded_at', now()->toIso8601String())->has('rows.0.company_id'));
     Notification::assertSentOnDemand(
         AgentPaymentReminderNotification::class,
         fn (AgentPaymentReminderNotification $mail): bool => $mail->kind === 'schedule' && $mail->amountDue === '400.00',

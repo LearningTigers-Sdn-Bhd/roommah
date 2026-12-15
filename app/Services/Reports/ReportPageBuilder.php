@@ -68,6 +68,7 @@ final class ReportPageBuilder
             sort: $sort,
             maxRangeDays: $report->maxRangeDays(),
             oneDate: $report->maxRangeDays() === null,
+            fixedOrder: $report->fixedOrder(),
             canEditLayout: $canEditLayout,
             canExport: true,
             currency: (string) ($property->loadMissing('settings')->settings->currency ?? ''),

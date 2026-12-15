@@ -16,7 +16,7 @@ import type {
     StayViewStay,
     StayViewWindow,
 } from '@/features/front-desk/front-desk-types';
-import { UnitActionPreviewDialog } from '@/features/front-desk/unit-action-preview-dialog';
+import { UnitActionPreviewDialog } from '@/components/app/unit-action-preview-dialog';
 import { usePermissions } from '@/hooks/use-permissions';
 
 type Props = {

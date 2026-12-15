@@ -1,5 +1,6 @@
 import type { FormDataConvertible } from '@inertiajs/core';
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { folio } from '@/routes/reservations';
 import { useState } from 'react';
 import { store } from '@/actions/App/Http/Controllers/FrontDesk/GroupCheckOutController';
 import { EmptyState } from '@/components/app/empty-state';
@@ -9,8 +10,6 @@ import { PageHeader } from '@/components/app/page-header';
 import { ReservationNav } from '@/components/app/reservation-nav';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Label } from '@/components/ui/label';
 import { CheckOutResult } from '@/features/reservations/check-out-result';
 import { CheckOutRow } from '@/features/reservations/check-out-row';
 import type {
@@ -65,7 +64,6 @@ export default function CheckOut({ checkOut, canPrintReceipts }: Props) {
             ]),
         ),
     );
-    const [settleMaster, setSettleMaster] = useState(false);
     const form = useForm({});
 
     if (
@@ -116,7 +114,7 @@ export default function CheckOut({ checkOut, canPrintReceipts }: Props) {
                 property: currentProperty!.code,
                 reservation: checkOut.reservation_id,
             }),
-            { rows, settle_master: settleMaster },
+            { rows },
             { preserveScroll: true },
         );
     }
@@ -201,21 +199,19 @@ export default function CheckOut({ checkOut, canPrintReceipts }: Props) {
                                     />
                                 </p>
                             </div>
-                            {preview.master?.can_settle_to_city_ledger && (
-                                <Label
-                                    htmlFor="settle_master"
-                                    className="flex items-center gap-2 font-normal"
-                                >
-                                    <Checkbox
-                                        id="settle_master"
-                                        checked={settleMaster}
-                                        onCheckedChange={(checked) =>
-                                            setSettleMaster(checked === true)
-                                        }
-                                    />
-                                    Settle master folio to city ledger
-                                </Label>
-                            )}
+                            {preview.master?.can_settle_to_city_ledger &&
+                                can('city-ledger.invoice') && (
+                                    <Link
+                                        className="text-sm underline"
+                                        href={folio([
+                                            currentProperty.code,
+                                            checkOut.reservation_id,
+                                        ])}
+                                    >
+                                        After check-out, settle the master folio
+                                        in City ledger
+                                    </Link>
+                                )}
                             <Button
                                 type="button"
                                 disabled={

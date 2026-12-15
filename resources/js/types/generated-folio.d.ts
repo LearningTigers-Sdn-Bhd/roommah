@@ -89,6 +89,9 @@ declare namespace App.Data.Folio {
         canManageManually: boolean;
         paymentUnitId: number | null;
         payerCompanyName: string | null;
+        canSettle: boolean;
+        creditWarning: string | null;
+        arInvoiceId: number | null;
         collectedTaxNote: CollectedTaxNoteData | null;
         onlineRefunds: OnlineRefundData[];
     };

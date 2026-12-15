@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\CityLedger;
 
 use App\Actions\CityLedger\SettleToCityLedger;
+use App\Enums\Staff\PermissionEnum;
 use App\Http\Controllers\Controller;
 use App\Models\Folio\Folio;
 use App\Models\Property\Property;
@@ -37,6 +38,10 @@ final class ReservationSettlementController extends Controller
         }
 
         Toast::success(__('Settled to the city ledger as invoice :number.', ['number' => (string) $result->invoice?->number]));
+
+        if (! $actor->can(PermissionEnum::CompanyView->value)) {
+            return back();
+        }
 
         return to_route('finance.city-ledger.invoices.show', [
             'property' => $property->code,

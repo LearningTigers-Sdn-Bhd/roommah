@@ -15,11 +15,11 @@ import type { AppLayoutProps } from '@/types/ui';
 export default function StaffLayout(layout: AppLayoutProps) {
     const {
         currentProperty,
+        propertyFeatures,
         supportAccess,
         accessibleProperties,
         unreadNotificationsCount,
         businessDate,
-        propertyFeatures,
     } = usePage().props;
     const { can } = usePermissions();
     const items = staffNav(
@@ -30,7 +30,8 @@ export default function StaffLayout(layout: AppLayoutProps) {
     ).filter(
         (item) =>
             (!item.permission || can(item.permission)) &&
-            (!item.feature || Boolean(propertyFeatures?.[item.feature])),
+            (!item.liveOnly || currentProperty?.status === 'live') &&
+            (!item.feature || propertyFeatures?.[item.feature]),
     );
     const header = (
         <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-4">

@@ -2,6 +2,8 @@ import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import { index } from '@/actions/App/Http/Controllers/Reservations/ReservationListController';
 import { DateText } from '@/components/app/date-text';
+import { Can } from '@/components/app/can';
+import { show as account } from '@/routes/finance/city-ledger/companies';
 import { PageHeader } from '@/components/app/page-header';
 import { ReservationNav } from '@/components/app/reservation-nav';
 import { Button } from '@/components/ui/button';
@@ -35,6 +37,20 @@ export default function Show(page: App.Data.Reservations.ReservationPageData) {
                                 <ArrowLeft /> All reservations
                             </Link>
                         </Button>
+                        {page.company && (
+                            <Can permission="company.view">
+                                <Button size="sm" variant="outline" asChild>
+                                    <Link
+                                        href={account([
+                                            detail.params.property,
+                                            page.company.id,
+                                        ])}
+                                    >
+                                        Company account
+                                    </Link>
+                                </Button>
+                            </Can>
+                        )}
                         {detail.guests && <DetailDocuments detail={detail} />}
                     </div>
                 }

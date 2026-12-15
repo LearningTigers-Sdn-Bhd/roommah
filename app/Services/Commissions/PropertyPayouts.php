@@ -6,6 +6,7 @@ namespace App\Services\Commissions;
 
 use App\Enums\Commissions\PayoutVoucherStatus;
 use App\Models\Commissions\PayoutVoucher;
+use App\Models\Commissions\PropertyCommissionPeriod;
 use App\Models\Property\Property;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -31,11 +32,28 @@ final class PropertyPayouts
         ];
     }
 
+    public function isShown(Property $property): bool
+    {
+        $today = $this->cycle->today()->toDateString();
+
+        $vouchers = PayoutVoucher::query()->select('property_id')
+            ->where('property_id', $property->id)
+            ->whereIn('status', self::visibleStatuses());
+
+        return PropertyCommissionPeriod::query()->select('property_id')
+            ->where('property_id', $property->id)
+            ->where('starts_on', '<=', $today)
+            ->where(fn ($query) => $query->whereNull('ends_on')->orWhere('ends_on', '>=', $today))
+            ->unionAll($vouchers)
+            ->exists();
+    }
+
     /** @return LengthAwarePaginator<int, PayoutVoucher> */
     public function vouchers(Property $property): LengthAwarePaginator
     {
         return PayoutVoucher::query()->where('property_id', $property->id)->whereIn('status', self::visibleStatuses())
-            ->orderByDesc('period_end')->orderByDesc('id')->paginate(25);
+            ->orderByDesc('period_end')->orderByDesc('id')
+            ->paginate(25, ['id', 'number', 'period_start', 'period_end', 'due_on', 'amount', 'status', 'paid_on', 'paid_reference']);
     }
 
     /** A voucher the property may open. Drafts and other properties' vouchers answer 404. */

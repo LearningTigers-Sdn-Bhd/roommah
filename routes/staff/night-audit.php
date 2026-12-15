@@ -12,6 +12,7 @@ Route::prefix('p/{property:code}/night-audit')
     ->scopeBindings()
     ->group(function (): void {
         Route::get('/', [NightAuditController::class, 'show'])->name('show');
+        Route::get('/panel', [NightAuditController::class, 'panel'])->name('panel');
         Route::post('/run', [NightAuditController::class, 'run'])->name('run');
         Route::get('/results/{audit}', [NightAuditController::class, 'result'])->where('audit', '[0-9]{1,18}')->name('result');
         Route::post('/reservations/{reservation}/fix', [NightAuditController::class, 'fix'])->middleware('can:reservations.manage')->name('fix');

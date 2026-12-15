@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\CityLedger;
 
 use App\Data\CityLedger\NewArPaymentData;
+use App\Enums\Staff\PermissionEnum;
 use App\Support\Input;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
@@ -14,7 +15,7 @@ final class RecordArPaymentRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return ! $this->boolean('allocate') || $this->user()?->can(PermissionEnum::CityLedgerAllocate->value) === true;
     }
 
     protected function prepareForValidation(): void

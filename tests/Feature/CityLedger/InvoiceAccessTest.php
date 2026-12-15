@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\CityLedger\AllocateArPayment;
 use App\Actions\CityLedger\IssueCreditNote;
 use App\Actions\CityLedger\SettleToCityLedger;
 use App\Enums\Staff\PermissionEnum;
@@ -43,6 +44,20 @@ test('staff open the invoice page and its PDF', function (): void {
     $this->get(invoiceUrl($this, 'pdf', ['invoice' => $this->invoice->id]))
         ->assertOk()
         ->assertHeader('content-type', 'application/pdf');
+});
+
+test('an invoice links its folio, credit notes and reversible payments and explains blocked actions', function (): void {
+    $url = invoiceUrl($this, 'show', ['invoice' => $this->invoice]);
+    $this->actingAs($this->owner)->get($url)->assertInertia(fn ($page) => $page
+        ->where('invoice.reservationId', $this->invoice->folio->reservation_id)->where('invoice.canReopen', true));
+    $note = app(IssueCreditNote::class)($this->owner, $this->invoice, '100.00', 'Goodwill')->invoice;
+    $payment = CityLedgerTestHelper::payment($this->company, ['amount' => '400.00']);
+    app(AllocateArPayment::class)($this->owner, $payment, [$this->invoice->id => '400.00']);
+    $this->get($url)->assertInertia(fn ($page) => $page->where('invoice.creditNotes.0.id', $note->id)
+        ->where('invoice.allocations.0.paymentId', $payment->id)->where('invoice.canReopen', false)
+        ->where('invoice.canVoid', false)->where('invoice.canCreditNote', false)->has('invoice.blockedBy', 1));
+    $this->get(invoiceUrl($this, 'show', ['invoice' => $note]))->assertInertia(fn ($page) => $page
+        ->where('invoice.originalId', $this->invoice->id)->where('invoice.canReopen', false));
 });
 
 test('another property cannot read the invoice', function (): void {

@@ -28,6 +28,7 @@ declare module '@inertiajs/core' {
                 channels?: boolean;
                 unitOwners: boolean;
                 doorLocks: boolean;
+                payouts: boolean;
             } | null;
             supportAccess?: {
                 reason?: string;

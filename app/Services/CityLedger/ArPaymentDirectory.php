@@ -33,7 +33,8 @@ final class ArPaymentDirectory
         $payments = ArPayment::query()
             ->where('property_id', $company->property_id)
             ->where('company_id', $company->id)
-            ->with('paymentMethod:id,name')
+            ->with(['paymentMethod:id,name', 'allocations' => fn ($query) => $query
+                ->where('property_id', $company->property_id)->active()->with('invoice:id,number')->orderBy('id')])
             ->orderByDesc('received_on')
             ->orderByDesc('id')
             ->get();
@@ -50,6 +51,10 @@ final class ArPaymentDirectory
             unallocated: $unallocated[$payment->id] ?? '0.00',
             voided: $payment->voided_at !== null,
             statusLabel: $payment->voided_at === null ? __('Recorded') : __('Voided'),
+            allocations: array_values($payment->allocations->map(static fn ($allocation): array => [
+                'id' => $allocation->id, 'invoiceId' => $allocation->ar_invoice_id,
+                'number' => (string) $allocation->invoice?->number, 'amount' => (string) $allocation->amount,
+            ])->all()),
         )))->all());
     }
 
@@ -88,6 +93,30 @@ final class ArPaymentDirectory
         }
 
         return $rows;
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function slips(Company $company): array
+    {
+        return array_values($company->paymentProofs()
+            ->where('property_id', $company->property_id)
+            ->with(['uploader:id,name', 'bankAccount:id,bank_name', 'invoice:id,number'])
+            ->latest('id')
+            ->get()
+            ->map(static fn ($proof): array => [
+                'id' => $proof->id,
+                'amount' => (string) $proof->amount,
+                'reference' => $proof->reference,
+                'status' => $proof->status->value,
+                'status_label' => $proof->status->label(),
+                'sent_on' => $proof->created_at?->toDateString(),
+                'sent_by' => $proof->uploader?->name,
+                'invoice_number' => $proof->invoice?->number,
+                'invoice_id' => $proof->ar_invoice_id,
+                'reservation_id' => $proof->reservation_id,
+                'bank' => $proof->bankAccount?->bank_name,
+                'reject_reason' => $proof->reject_reason,
+            ])->all());
     }
 
     /**

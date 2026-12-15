@@ -37,6 +37,7 @@ final class ReportPageData extends Data
         public string $sort,
         public ?int $maxRangeDays,
         public bool $oneDate,
+        public bool $fixedOrder,
         public bool $canEditLayout,
         public bool $canExport,
         public string $currency,

@@ -51,6 +51,7 @@ export function useJsonForm<T extends FormDataType<T>>(initial: T) {
                     const body: {
                         errors?: Record<string, string[]>;
                         message?: string;
+                        refusals?: Record<string, { message: string }>;
                         error?: string | { message: string };
                     } = headers['content-type']?.includes('application/json')
                         ? JSON.parse(data)
@@ -69,6 +70,10 @@ export function useJsonForm<T extends FormDataType<T>>(initial: T) {
                                 ? body.error
                                 : body.error?.message) ??
                                 body.message ??
+                                (body.refusals &&
+                                    Object.values(body.refusals)
+                                        .map(({ message }) => message)
+                                        .join(' ')) ??
                                 'Request failed (' +
                                     status +
                                     '). Refresh and try again.',

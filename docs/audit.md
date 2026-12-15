@@ -96,7 +96,7 @@ Not checked: what was not, and why
 
 PASS needs zero blocks. Small items may move to the next phase only if listed here by the auditor.
 
-On PASS, update the status in `docs/README.md`. Commit message: what changed, in plain words, without phase numbers. A pull request merges with **Squash and merge** only after its CI passes (D-048, D-049). One commit per pull request, no merge commits.
+On PASS, update the status in `docs/README.md`. Commit message: what changed, in plain words, without phase numbers. A pull request merges with **Create a merge commit** only after its CI passes (D-048, D-050). Every branch commit stays on `main`.
 
 ## Writing the next phase prompt
 
