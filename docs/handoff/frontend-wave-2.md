@@ -71,8 +71,8 @@ Pages live under `pages/settings/booking-website/{general,content,api}.tsx`, `pa
 
 - `settings/booking-website/{general,content,api}`: `BookingSiteSettingsController`, `BookingContentSettingsController`, `BookingApiSettingsController`. Manages slug, template, publication, payment mode, online rate plans, FAQs, topics, arrival notes, allowed return URLs, and one-time API token issuance/revocation.
 - `settings/unit-owners/{index,configuration}`: `UnitOwnerController`, `OwnerSettingsController`. Manages individual/company owners (create, edit, archive), portal display, revenue base, default share, and OTA commissions.
-- `settings/webhooks/{index,deliveries,delivery}`: `WebhookEndpointController`, `WebhookDeliveryController`. Manages HTTPS endpoints, event subscriptions, secret rotation (shown once via flashed `webhookSecret`), test dispatches, delivery log, and delivery retries.
-- **Backend changes:** Updated `WebhookEndpointController::index` to pass one-time session-flashed `webhookSecret` (never reads stored secrets) with `tests/Feature/Webhooks/WebhookEndpointPageTest.php` (committed separately).
+- `settings/webhooks/{index,deliveries,delivery}`: `WebhookEndpointController`, `WebhookDeliveryController`. Manages HTTPS endpoints, event subscriptions, secret rotation (shown once through Inertia flash data, `webhookSecret`), test dispatches, delivery log, and delivery retries.
+- **Backend changes:** Updated `WebhookEndpointController::index` to pass the one-time `webhookSecret` (never reads stored secrets) with `tests/Feature/Webhooks/WebhookEndpointPageTest.php` (committed separately).
 - **Not verified:** Browser visual check could not run because the local dev server is not running.
 
 ## 6. Account
@@ -83,3 +83,43 @@ Pages live under `pages/account/{inbox,notifications}.tsx`. Added `Inbox` and `N
 - `account/notifications`: `rows` (`UserNotificationPreferenceController`). Plain-text rendering of notification labels and descriptions, per-channel toggles, mandatory badges, and `Off by property` indicators.
 - **Backend changes:** None.
 - **Not verified:** Browser visual check could not run because the local dev server is not running.
+
+## Audit
+
+Date: 2026-12-15. **Verdict: FIX.** No blocking defect is left in the pages that were built. Unit owners stays open because its main actions have no screen yet.
+
+### Open before this area is complete
+
+Routes and props exist for all of these. The sections above did not list them as missing.
+
+1. **Unit owners:** assign a unit, end a contract, change a share, save bank details and resend the portal invitation. Without these, staff can add an owner but cannot connect them to a room or a payout account.
+2. **Booking website:** upload design images, manage nearby places, and edit the remaining transport fields (distances, pickup, shuttle, transfer price and lead hours).
+
+### Fixed during audit
+
+- **Blank pages.** `DateText` threw on a timestamp without a time zone. Invited staff, door locks, registration terms, a terms document and webhook deliveries went blank as soon as they had data. It now uses the property's time zone, and the reader's own on account pages.
+- **Booking website.** The payment mode list offered values the server refuses. The page always said "Unpublished" and could not unpublish. The API tab never appeared. A colour nobody chose was saved.
+- **Repeated saves.** A second save duplicated new FAQs and topics, and replaced new age groups, which dropped their child prices. The forms now restart from the saved rows. Saved FAQs and topics are hidden with "Visible", because the server does not delete them.
+- **Child prices.** A charge item with an adult price showed and saved "Free" for an age group without a price. It now shows 100 percent, the server's own default.
+- **Permissions and navigation.** Booking website and registration terms controls check the permission their route needs. Links to features that are off, and to pages support sessions cannot open, are hidden. Staff has its own sidebar link, for users without `settings.manage`.
+- **Errors and messages.** Row errors show next to their row. A blank number is refused instead of becoming 0. Failed previews and token requests say so. Saves that were silent now confirm.
+- **Safety.** Rotating or revoking a secret, deactivating staff, revoking an invitation, deleting a terms document, removing a logo or photo, and resetting a guest email ask first. Choosing another guest email no longer drops unsaved text. The one-time webhook secret no longer returns with the browser's Back button.
+- **Lists.** Webhook deliveries and door lock PINs have paging.
+
+### Behavior changes
+
+- New shared props: `propertyFeatures.bookingWebsite`, `propertyFeatures.unitOwners`, `propertyFeatures.doorLocks`.
+- `webhookSecret` is Inertia flash data, no longer a page prop.
+
+### Checked
+
+- Pint, PHPStan, `npm run check`, types, build and `composer audit`: pass.
+- 603 affected tests, 4,365 assertions: pass.
+- All 39 page addresses in a headless browser with seeded data, at 1366 px light and 390 px dark: one heading each, no script errors, no sideways scroll.
+- The fixed saves above, in the browser, as owner. Navigation and access as manager and front desk.
+
+### Not checked
+
+- TTLock, Curlec and outgoing webhook calls against the real services.
+- A support session, logo and photo upload, and drag or keyboard reorder other than card fields.
+- Safari, Firefox and a screen reader.
