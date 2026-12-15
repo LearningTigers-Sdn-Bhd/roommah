@@ -8,7 +8,10 @@ import {
     profile,
 } from '@/routes/property/settings';
 import { index as amenities } from '@/routes/property/settings/amenities';
+import { index as notifications } from '@/routes/property/settings/notifications';
 import { index as photos } from '@/routes/property/settings/photos';
+import { index as roles } from '@/routes/property/settings/roles';
+import { index as staff } from '@/routes/property/settings/staff';
 
 type SettingsLink = {
     label: string;
@@ -66,6 +69,27 @@ export function PropertySettingsNav() {
                 {
                     label: 'Age groups',
                     href: ageGroups.url(code),
+                    permission: 'settings.manage',
+                },
+            ],
+        },
+        {
+            title: 'People & access',
+            items: [
+                {
+                    label: 'Staff',
+                    href: staff.url(code),
+                    permission: 'staff.view',
+                    matchPrefix: true,
+                },
+                {
+                    label: 'Roles',
+                    href: roles.url(code),
+                    permission: 'roles.manage',
+                },
+                {
+                    label: 'Notifications',
+                    href: notifications.url(code),
                     permission: 'settings.manage',
                 },
             ],

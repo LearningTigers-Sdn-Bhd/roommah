@@ -4,14 +4,14 @@ Branch `feat/setup-pages`. Paths below start at `resources/js/` unless stated ot
 
 ## Progress
 
-| Slice                        | Status   | Notes                            |
-| ---------------------------- | -------- | -------------------------------- |
-| 1. Catalogues (8)            | Verified | Build, types, lint and Pint pass |
-| 2. Property basics (6)       | Verified | Build, types, lint and Pint pass |
-| 3. People and access (3)     | Pending  |                                  |
-| 4. Operations (6)            | Pending  |                                  |
-| 5. Website, owners, webhooks | Pending  |                                  |
-| 6. Account (2)               | Pending  |                                  |
+| Slice                        | Status   | Notes                                     |
+| ---------------------------- | -------- | ----------------------------------------- |
+| 1. Catalogues (8)            | Verified | Build, types, lint and Pint pass          |
+| 2. Property basics (6)       | Verified | Build, types, lint and Pint pass          |
+| 3. People and access (3)     | Verified | Build, types, lint, PHPStan and Pest pass |
+| 4. Operations (6)            | Pending  |                                           |
+| 5. Website, owners, webhooks | Pending  |                                           |
+| 6. Account (2)               | Pending  |                                           |
 
 ## 1. Catalogues
 
@@ -40,4 +40,14 @@ Pages live under `pages/property/settings/{general,business,profile,photos,ameni
 - `property/settings/amenities`: `amenities` (`PropertyAmenityController`). Grouped by category with immediate toggle saves and retired-amenity badges.
 - `property/settings/age-groups`: `ageGroups` (`AgeGroupController`). Editable child age bands (0–17).
 - **Backend changes:** None.
+- **Not verified:** Browser visual check could not run because the local dev server is not running.
+
+## 3. People and access
+
+Pages live under `pages/property/settings/{staff,roles,notifications}.tsx` with `features/staff/invite-staff-dialog.tsx`. Added the **People & access** group to `PropertySettingsNav` (checking `staff.view`, `roles.manage`, and `settings.manage`).
+
+- `property/settings/staff`: `tab` (`active` | `deactivated` | `invited`), `staff`, `invitations`, `assignableRoles` (`StaffController`, `StaffInvitationController`). Enforces privilege boundaries in the UI: never offers editing own role, deactivating self, deactivating the last active Owner, or assigning/managing roles outside `assignableRoles`.
+- `property/settings/roles`: `roles`, `permissions`, `editableRoleIds` (`RoleController`). Locks the Owner role, the actor's own role, and any role with permissions the actor lacks; disables individual permission checkboxes the actor does not hold.
+- `property/settings/notifications`: `rows` (`PropertyNotificationSettingsController`). Renders labels and descriptions as plain text only, with immediate per-channel toggles and mandatory badges.
+- **Backend changes:** Added server-computed `editableRoleIds` via `RoleGuard` to `RoleController::index` with `tests/Feature/Staff/RolePageTest.php` (committed separately).
 - **Not verified:** Browser visual check could not run because the local dev server is not running.
