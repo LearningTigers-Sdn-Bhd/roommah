@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { useState } from 'react';
 import { voidMethod } from '@/actions/App/Http/Controllers/Reservations/ReservationPaymentController';
 import InputError from '@/components/app/input-error';
@@ -33,7 +33,7 @@ export function VoidPaymentDialog({
     onClose: () => void;
 }) {
     const [idempotencyKey] = useState(newKey);
-    const form = useForm({
+    const form = useRefusableForm({
         notes: '',
         idempotency_key: idempotencyKey,
     });
@@ -65,10 +65,7 @@ export function VoidPaymentDialog({
                     onSubmit={(e) => {
                         e.preventDefault();
                         if (form.processing) return;
-                        form.submit(action, {
-                            preserveScroll: true,
-                            onSuccess: onClose,
-                        });
+                        form.send(action, onClose);
                     }}
                 >
                     <Field>
@@ -96,6 +93,7 @@ export function VoidPaymentDialog({
                                 }
                             />
                         ))}
+                    <InputError role="alert" message={form.refusal} />
                     <SaveBar
                         processing={form.processing}
                         label="Void payment"

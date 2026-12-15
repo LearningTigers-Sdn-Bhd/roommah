@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { useState } from 'react';
 import { set } from '@/actions/App/Http/Controllers/Transportation/ReservationTransportController';
 import { EnumSelect } from '@/components/app/enum-select';
@@ -44,7 +44,7 @@ export function TransportLegDialog({
 }) {
     const [discard, setDiscard] = useState(false);
     const matchingRoutes = routes.filter((r) => r.mode === row.mode);
-    const form = useForm({
+    const form = useRefusableForm({
         charge_type: row.chargeType ?? chargeTypes[0]?.value ?? 'per_person',
         transport_route_id: row.routeId ? String(row.routeId) : '',
         transport_departure_id: row.departureId ? String(row.departureId) : '',
@@ -116,10 +116,7 @@ export function TransportLegDialog({
                     onSubmit={(e) => {
                         e.preventDefault();
                         if (form.processing) return;
-                        form.submit(action, {
-                            preserveScroll: true,
-                            onSuccess: onClose,
-                        });
+                        form.send(action, onClose);
                     }}
                 >
                     <fieldset
@@ -295,6 +292,7 @@ export function TransportLegDialog({
                             ))}
                         </div>
                     </fieldset>
+                    <InputError role="alert" message={form.refusal} />
                     <SaveBar
                         processing={form.processing}
                         label="Save transport"

@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { useState } from 'react';
 import {
     store,
@@ -47,7 +47,7 @@ export function PaymentMethodDialog({
     currencyDecimals,
     onClose,
 }: Props) {
-    const form = useForm({
+    const form = useRefusableForm({
         name: method?.name ?? '',
         code: method?.code ?? '',
         type: method?.type ?? types[0]?.value ?? '',
@@ -105,14 +105,14 @@ export function PaymentMethodDialog({
                                     ? null
                                     : Number(data.surcharge_charge_item_id),
                         }));
-                        form.submit(
+                        form.send(
                             method
                                 ? update({
                                       property,
                                       paymentMethod: method.id,
                                   })
                                 : store(property),
-                            { preserveScroll: true, onSuccess: onClose },
+                            onClose,
                         );
                     }}
                 >
@@ -313,6 +313,8 @@ export function PaymentMethodDialog({
                             </Field>
                         </div>
                     </FormSection>
+
+                    <InputError role="alert" message={form.refusal} />
 
                     <SaveBar
                         processing={form.processing}

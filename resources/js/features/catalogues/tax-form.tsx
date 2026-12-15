@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { useState } from 'react';
 import {
     store,
@@ -43,8 +43,16 @@ export function TaxForm({
     currencyDecimals,
     onClose,
 }: Props) {
-    const { data, setData, errors, isDirty, processing, submit, clearErrors } =
-        useForm(taxFields(tax, currencyDecimals));
+    const {
+        data,
+        setData,
+        errors,
+        isDirty,
+        processing,
+        send,
+        refusal,
+        clearErrors,
+    } = useRefusableForm(taxFields(tax, currencyDecimals));
     const [discard, setDiscard] = useState(false);
     function close() {
         if (processing) return;
@@ -90,22 +98,11 @@ export function TaxForm({
                     onSubmit={(event) => {
                         event.preventDefault();
                         if (processing) return;
-                        submit(
+                        send(
                             tax
                                 ? update({ property, tax: tax.id })
                                 : store(property),
-                            {
-                                preserveScroll: true,
-                                onSuccess: onClose,
-                                onError: () =>
-                                    requestAnimationFrame(() =>
-                                        document
-                                            .querySelector<HTMLElement>(
-                                                '[aria-invalid="true"]',
-                                            )
-                                            ?.focus(),
-                                    ),
-                            },
+                            onClose,
                         );
                     }}
                 >
@@ -242,6 +239,7 @@ export function TaxForm({
                             ))}
                         </div>
                     </FormSection>
+                    <InputError role="alert" message={refusal} />
                     <SaveBar
                         processing={processing}
                         onCancel={close}

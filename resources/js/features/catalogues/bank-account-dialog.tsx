@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { useState } from 'react';
 import {
     store,
@@ -27,7 +27,7 @@ type Props = {
 };
 
 export function BankAccountDialog({ property, account, onClose }: Props) {
-    const form = useForm({
+    const form = useRefusableForm({
         bank_name: account?.bank_name ?? '',
         account_name: account?.account_name ?? '',
         account_number: account?.account_number ?? '',
@@ -64,14 +64,14 @@ export function BankAccountDialog({ property, account, onClose }: Props) {
                     onSubmit={(event) => {
                         event.preventDefault();
                         if (form.processing) return;
-                        form.submit(
+                        form.send(
                             account
                                 ? update({
                                       property,
                                       bankAccount: account.id,
                                   })
                                 : store(property),
-                            { preserveScroll: true, onSuccess: onClose },
+                            onClose,
                         );
                     }}
                 >
@@ -180,6 +180,7 @@ export function BankAccountDialog({ property, account, onClose }: Props) {
                             </Field>
                         </div>
                     </FormSection>
+                    <InputError role="alert" message={form.refusal} />
                     <SaveBar
                         processing={form.processing}
                         onCancel={close}

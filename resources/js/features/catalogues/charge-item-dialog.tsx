@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { useState } from 'react';
 import {
     store,
@@ -95,7 +95,7 @@ export function ChargeItemDialog({
     onClose,
 }: Props) {
     const isEdit = Boolean(item);
-    const form = useForm({
+    const form = useRefusableForm({
         name: item?.name ?? '',
         code: item?.code ?? '',
         category: item?.category ?? categories[0]?.value ?? '',
@@ -181,12 +181,9 @@ export function ChargeItemDialog({
                         event.preventDefault();
                         if (form.processing) return;
                         if (item) {
-                            form.submit(
+                            form.send(
                                 update({ property, chargeItem: item.id }),
-                                {
-                                    preserveScroll: true,
-                                    onSuccess: onClose,
-                                },
+                                onClose,
                             );
                         } else {
                             form.transform((data) => ({
@@ -194,10 +191,7 @@ export function ChargeItemDialog({
                                 code: data.code,
                                 category: data.category,
                             }));
-                            form.submit(store(property), {
-                                preserveScroll: true,
-                                onSuccess: onClose,
-                            });
+                            form.send(store(property), onClose);
                         }
                     }}
                 >
@@ -513,6 +507,8 @@ export function ChargeItemDialog({
                             </FormSection>
                         </>
                     )}
+
+                    <InputError role="alert" message={form.refusal} />
 
                     <SaveBar
                         processing={form.processing}

@@ -96,7 +96,7 @@ Details, page lists and estimates are in [frontend-plan.md](frontend-plan.md).
 
 The backend is finished. Changes reach `main` by the rule in [AGENTS.md](../AGENTS.md#how-a-change-reaches-main-d-048) (D-048):
 
-- **Big changes go through a pull request:** a new feature, a frontend wave or slice, a big fix, a migration, money or tax logic, sign-in, permissions or security, a new package. Branch from `main`, open a pull request, wait for CI to pass, then **Rebase and merge**.
+- **Big changes go through a pull request:** a new feature, a frontend wave or slice, a big fix, a migration, money or tax logic, sign-in, permissions or security, a new package. Branch from `main`, open a pull request, wait for CI to pass, then **Squash and merge** and delete the branch (D-049).
 - **Small changes by the owner go straight to `main`:** docs, typos, config tweaks, a small fix in one to three files with no migration.
 - **Other contributors always use a branch and a pull request**, for every change.
 - A frontend wave uses one branch, such as `feat/setup-pages`. Each slice is one area of the wave, in its own commits, with a section in `docs/handoff/frontend-wave-N.md`.

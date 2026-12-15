@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { useState } from 'react';
 import { moveCharges } from '@/actions/App/Http/Controllers/Reservations/ReservationRoutingController';
 import { EnumSelect } from '@/components/app/enum-select';
@@ -47,7 +47,7 @@ export function MoveChargesDialog({
             r.actions.includes('move'),
     );
 
-    const form = useForm({
+    const form = useRefusableForm({
         target_folio_id: targets[0]?.key ?? '',
         line_ids: movable.map((r) => r.lineId!),
     });
@@ -84,12 +84,12 @@ export function MoveChargesDialog({
                     onSubmit={(e) => {
                         e.preventDefault();
                         if (form.processing) return;
-                        form.submit(
+                        form.send(
                             moveCharges({
                                 property,
                                 reservation: reservationId,
                             }),
-                            { preserveScroll: true, onSuccess: onClose },
+                            onClose,
                         );
                     }}
                 >
@@ -166,6 +166,7 @@ export function MoveChargesDialog({
                             message={typeof msg === 'string' ? msg : undefined}
                         />
                     ))}
+                    <InputError role="alert" message={form.refusal} />
                     <SaveBar
                         processing={form.processing}
                         disabled={
