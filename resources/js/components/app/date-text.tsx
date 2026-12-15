@@ -1,4 +1,6 @@
+import { usePage } from '@inertiajs/react';
 import { formatDate } from '@/lib/format-date';
+
 export function DateText({
     value,
     timeZone,
@@ -6,5 +8,17 @@ export function DateText({
     value: string;
     timeZone?: string;
 }) {
-    return <time dateTime={value}>{formatDate(value, timeZone)}</time>;
+    const { propertyTimeZone } = usePage().props;
+
+    return (
+        <time dateTime={value} suppressHydrationWarning>
+            {formatDate(
+                value,
+                timeZone ??
+                    propertyTimeZone ??
+                    // Account pages have no property, so they use the reader's own time zone.
+                    Intl.DateTimeFormat().resolvedOptions().timeZone,
+            )}
+        </time>
+    );
 }
