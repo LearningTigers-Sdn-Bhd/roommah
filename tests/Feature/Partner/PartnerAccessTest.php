@@ -7,6 +7,7 @@ use App\Models\Platform\Partner;
 use App\Models\User;
 use App\Notifications\Platform\PartnerInvitationNotice;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\PropertyTestHelper;
 
@@ -81,6 +82,25 @@ test('accepting a renewed invitation creates one verified partner and retires it
 
     auth()->logout();
     $this->postJson($accept, $fields)->assertUnprocessable();
+});
+
+test('refused partner passwords use up submissions, not page views', function (): void {
+    $token = Str::random(64);
+    Partner::factory()->create()->invitation()->create([
+        'email' => 'north@partner.test',
+        'invited_by' => User::factory()->admin()->create()->id,
+        'token_hash' => hash('sha256', $token),
+        'expires_at' => now()->addDay(),
+    ]);
+    $page = route('partner-invitations.show', $token);
+    $fields = ['name' => 'Partner Operator', 'password' => 'Partner-password-test-2026', 'password_confirmation' => 'different'];
+
+    foreach (range(1, 6) as $attempt) {
+        $this->from($page)->post(route('partner-invitations.accept', $token), $fields)->assertRedirect($page);
+        $this->get($page)->assertOk();
+    }
+
+    $this->post(route('partner-invitations.accept', $token), $fields)->assertTooManyRequests();
 });
 
 test('suspending a partner ends their web access while keeping properties assigned', function (): void {
