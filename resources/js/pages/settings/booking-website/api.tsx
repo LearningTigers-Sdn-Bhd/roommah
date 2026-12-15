@@ -1,6 +1,7 @@
 import { Head, http, Link, router, useForm } from '@inertiajs/react';
 import { Check, Copy, KeyRound, Plus, ShieldOff, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import {
     addresses as saveAddresses,
     edit as apiEdit,
@@ -11,6 +12,8 @@ import { edit as contentEdit } from '@/actions/App/Http/Controllers/BookingEngin
 import { edit as generalEdit } from '@/actions/App/Http/Controllers/BookingEngine/BookingSiteSettingsController';
 import { DateText } from '@/components/app/date-text';
 import { FormSection } from '@/components/app/form-section';
+import { RowErrors } from '@/components/app/row-errors';
+import { ConfirmButton } from '@/components/app/confirm-button';
 import InputError from '@/components/app/input-error';
 import { PageHeader } from '@/components/app/page-header';
 import { PropertySettingsNav } from '@/components/app/property-settings-nav';
@@ -39,8 +42,12 @@ export default function SettingsBookingWebsiteApi({
     client,
     return_addresses,
 }: Props) {
-    const { propertyCode, locked, editable } =
-        useSetupAccess('settings.manage');
+    const { propertyCode, locked, editable } = useSetupAccess(
+        'booking-website.api',
+    );
+    const { hasPermission: canManageSite } = useSetupAccess(
+        'booking-website.manage',
+    );
     const [issuedToken, setIssuedToken] = useState<string | null>(null);
     const [issuing, setIssuing] = useState(false);
     const [copiedText, copy] = useClipboard();
@@ -66,6 +73,11 @@ export default function SettingsBookingWebsiteApi({
                     router.reload({ only: ['client'] });
                 }
             })
+            .catch(() =>
+                toast.error(
+                    'The token could not be issued. Reload the page and try again.',
+                ),
+            )
             .finally(() => setIssuing(false));
     }
 
@@ -78,18 +90,22 @@ export default function SettingsBookingWebsiteApi({
                 description="Issue or revoke the API token for a custom booking frontend and manage allowed return URLs."
             />
             <div className="flex flex-wrap gap-1.5">
-                <Link
-                    href={generalEdit.url(propertyCode)}
-                    className="rounded-md border border-border bg-background px-3 py-1.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
-                >
-                    General
-                </Link>
-                <Link
-                    href={contentEdit.url(propertyCode)}
-                    className="rounded-md border border-border bg-background px-3 py-1.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
-                >
-                    Content
-                </Link>
+                {canManageSite && (
+                    <>
+                        <Link
+                            href={generalEdit.url(propertyCode)}
+                            className="rounded-md border border-border bg-background px-3 py-1.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                        >
+                            General
+                        </Link>
+                        <Link
+                            href={contentEdit.url(propertyCode)}
+                            className="rounded-md border border-border bg-background px-3 py-1.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                        >
+                            Content
+                        </Link>
+                    </>
+                )}
                 <Link
                     href={apiEdit.url(propertyCode)}
                     aria-current="page"
@@ -161,23 +177,37 @@ export default function SettingsBookingWebsiteApi({
                     </div>
                     {editable && (
                         <div className="flex flex-wrap gap-2">
-                            <Button
-                                type="button"
-                                size="sm"
-                                disabled={issuing}
-                                onClick={handleIssueToken}
-                            >
-                                <KeyRound className="size-4" />
-                                {client && !client.revoked_at
-                                    ? 'Rotate token'
-                                    : 'Issue token'}
-                            </Button>
-                            {client && !client.revoked_at && (
+                            {client && !client.revoked_at ? (
+                                <ConfirmButton
+                                    size="sm"
+                                    disabled={issuing}
+                                    title="Rotate the API token?"
+                                    description="The current token stops working at once. Update your booking site with the new token."
+                                    confirmLabel="Rotate token"
+                                    onConfirm={handleIssueToken}
+                                >
+                                    <KeyRound className="size-4" />
+                                    Rotate token
+                                </ConfirmButton>
+                            ) : (
                                 <Button
                                     type="button"
                                     size="sm"
+                                    disabled={issuing}
+                                    onClick={handleIssueToken}
+                                >
+                                    <KeyRound className="size-4" />
+                                    Issue token
+                                </Button>
+                            )}
+                            {client && !client.revoked_at && (
+                                <ConfirmButton
+                                    size="sm"
                                     variant="destructive"
-                                    onClick={() => {
+                                    title="Revoke the API token?"
+                                    description="Your custom booking site stops working until you issue a new token."
+                                    confirmLabel="Revoke token"
+                                    onConfirm={() => {
                                         setIssuedToken(null);
                                         router.delete(
                                             revokeToken.url(propertyCode),
@@ -187,7 +217,7 @@ export default function SettingsBookingWebsiteApi({
                                 >
                                     <ShieldOff className="size-4" />
                                     Revoke
-                                </Button>
+                                </ConfirmButton>
                             )}
                         </div>
                     )}
@@ -200,11 +230,6 @@ export default function SettingsBookingWebsiteApi({
                 onSubmit={(event) => {
                     event.preventDefault();
                     if (!editable || form.processing) return;
-                    form.transform((data) => ({
-                        urls: data.urls
-                            .map((u) => u.trim())
-                            .filter((u) => u.length > 0),
-                    }));
                     form.submit(saveAddresses(propertyCode), {
                         preserveScroll: true,
                     });
@@ -213,9 +238,14 @@ export default function SettingsBookingWebsiteApi({
                 <FormSection title="Allowed return URLs">
                     <div className="space-y-2.5">
                         {form.data.urls.map((url, idx) => (
-                            <div key={idx} className="flex items-center gap-2">
+                            <div
+                                key={idx}
+                                className="flex flex-wrap items-center gap-2"
+                            >
                                 <Input
                                     type="url"
+                                    className="min-w-0 flex-1"
+                                    aria-label={`Return URL ${idx + 1}`}
                                     disabled={!editable}
                                     placeholder="https://yourhotel.com/booking/return"
                                     value={url}
@@ -246,6 +276,10 @@ export default function SettingsBookingWebsiteApi({
                                         <Trash2 className="size-4" />
                                     </Button>
                                 )}
+                                <RowErrors
+                                    errors={form.errors}
+                                    row={`urls.${idx}`}
+                                />
                             </div>
                         ))}
                         {editable && (

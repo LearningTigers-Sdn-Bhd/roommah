@@ -33,13 +33,13 @@ type SiteTemplate = {
 
 type BookingSite = {
     id: number;
-    mode: string;
+    mode: 'microsite' | 'api-only';
     site_template_id: number | null;
     main_color: string | null;
     seo_title: string | null;
     seo_description: string | null;
-    published: boolean;
-    payment_mode: string;
+    published_at: string | null;
+    payment_mode: 'test' | 'live';
 };
 
 type OnlineRatePlan = {
@@ -56,9 +56,8 @@ type Props = {
 };
 
 const PAYMENT_MODES = [
-    { value: 'none', label: 'No online payment (pay at property)' },
-    { value: 'optional', label: 'Optional online payment' },
-    { value: 'required', label: 'Require online payment' },
+    { value: 'test', label: 'Test payments (no real money)' },
+    { value: 'live', label: 'Live payments' },
 ];
 
 export default function SettingsBookingWebsiteGeneral({
@@ -67,8 +66,14 @@ export default function SettingsBookingWebsiteGeneral({
     templates,
     rate_plans,
 }: Props) {
-    const { propertyCode, locked, editable } =
-        useSetupAccess('settings.manage');
+    const { propertyCode, locked, editable } = useSetupAccess(
+        'booking-website.manage',
+    );
+    const { editable: canPublish } = useSetupAccess('booking-website.publish');
+    const { editable: canSetPaymentMode } = useSetupAccess(
+        'booking-website.payment-mode',
+    );
+    const { hasPermission: canOpenApi } = useSetupAccess('booking-website.api');
 
     const form = useForm({
         slug: slug ?? '',
@@ -77,13 +82,13 @@ export default function SettingsBookingWebsiteGeneral({
             : templates[0]
               ? String(templates[0].id)
               : '',
-        main_color: site?.main_color ?? '#18181b',
+        main_color: site?.main_color ?? '',
         seo_title: site?.seo_title ?? '',
         seo_description: site?.seo_description ?? '',
     });
     const unsaved = useUnsavedChanges(form.isDirty);
 
-    const isApiOnly = site?.mode === 'api_only';
+    const isApiOnly = site?.mode === 'api-only';
     const subTabs = [
         { label: 'General', href: generalEdit.url(propertyCode), active: true },
         {
@@ -91,7 +96,7 @@ export default function SettingsBookingWebsiteGeneral({
             href: contentEdit.url(propertyCode),
             active: false,
         },
-        ...(isApiOnly
+        ...(isApiOnly && canOpenApi
             ? [
                   {
                       label: 'API access',
@@ -143,17 +148,19 @@ export default function SettingsBookingWebsiteGeneral({
                                 </p>
                                 <StatusBadge
                                     tone={
-                                        site.published ? 'success' : 'neutral'
+                                        site.published_at
+                                            ? 'success'
+                                            : 'neutral'
                                     }
                                 >
-                                    {site.published
+                                    {site.published_at
                                         ? 'Published'
                                         : 'Unpublished'}
                                 </StatusBadge>
                             </div>
                             <Switch
-                                disabled={!editable}
-                                checked={site.published}
+                                disabled={!canPublish}
+                                checked={site.published_at !== null}
                                 aria-label="Publish booking website"
                                 onCheckedChange={(v) =>
                                     router.put(
@@ -170,7 +177,7 @@ export default function SettingsBookingWebsiteGeneral({
                             </FieldLabel>
                             <EnumSelect
                                 id="bw-paymode"
-                                disabled={!editable}
+                                disabled={!canSetPaymentMode}
                                 value={site.payment_mode}
                                 options={PAYMENT_MODES}
                                 onValueChange={(v) =>

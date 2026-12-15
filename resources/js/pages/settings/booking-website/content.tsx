@@ -7,6 +7,7 @@ import {
 import { edit as generalEdit } from '@/actions/App/Http/Controllers/BookingEngine/BookingSiteSettingsController';
 import { FormSection } from '@/components/app/form-section';
 import InputError from '@/components/app/input-error';
+import { RowErrors } from '@/components/app/row-errors';
 import { PageHeader } from '@/components/app/page-header';
 import { PropertySettingsNav } from '@/components/app/property-settings-nav';
 import { SaveBar } from '@/components/app/save-bar';
@@ -50,13 +51,10 @@ type Props = {
     transport: TransportDetails | null;
 };
 
-export default function SettingsBookingWebsiteContent({
-    faqs,
-    topics,
-    transport,
-}: Props) {
-    const { propertyCode, locked, editable } =
-        useSetupAccess('settings.manage');
+function BookingWebsiteContentForm({ faqs, topics, transport }: Props) {
+    const { propertyCode, locked, editable } = useSetupAccess(
+        'booking-website.manage',
+    );
 
     const form = useForm({
         faqs: faqs.map((f) => ({
@@ -161,6 +159,7 @@ export default function SettingsBookingWebsiteContent({
                                         <FieldLabel>Question</FieldLabel>
                                         <Input
                                             disabled={!editable}
+                                            aria-label={`Question ${idx + 1}`}
                                             value={faq.question}
                                             onChange={(e) =>
                                                 form.setData(
@@ -185,6 +184,7 @@ export default function SettingsBookingWebsiteContent({
                                         </FieldLabel>
                                         <Input
                                             disabled={!editable}
+                                            aria-label={`Topic ${idx + 1}`}
                                             value={faq.topic}
                                             onChange={(e) =>
                                                 form.setData(
@@ -209,6 +209,7 @@ export default function SettingsBookingWebsiteContent({
                                     <Textarea
                                         rows={2}
                                         disabled={!editable}
+                                        aria-label={`Answer ${idx + 1}`}
                                         value={faq.answer}
                                         onChange={(e) =>
                                             form.setData(
@@ -226,6 +227,10 @@ export default function SettingsBookingWebsiteContent({
                                         }
                                     />
                                 </Field>
+                                <RowErrors
+                                    errors={form.errors}
+                                    row={`faqs.${idx}`}
+                                />
                                 <div className="flex items-center justify-between">
                                     <label className="flex items-center gap-2 text-sm">
                                         <Switch
@@ -247,7 +252,7 @@ export default function SettingsBookingWebsiteContent({
                                         />
                                         <span>Visible</span>
                                     </label>
-                                    {editable && (
+                                    {editable && !faq.id && (
                                         <Button
                                             type="button"
                                             size="sm"
@@ -304,6 +309,7 @@ export default function SettingsBookingWebsiteContent({
                                     <FieldLabel>Title</FieldLabel>
                                     <Input
                                         disabled={!editable}
+                                        aria-label={`Title ${idx + 1}`}
                                         value={topic.title}
                                         onChange={(e) =>
                                             form.setData(
@@ -326,6 +332,7 @@ export default function SettingsBookingWebsiteContent({
                                     <Textarea
                                         rows={2}
                                         disabled={!editable}
+                                        aria-label={`Details ${idx + 1}`}
                                         value={topic.body}
                                         onChange={(e) =>
                                             form.setData(
@@ -343,6 +350,10 @@ export default function SettingsBookingWebsiteContent({
                                         }
                                     />
                                 </Field>
+                                <RowErrors
+                                    errors={form.errors}
+                                    row={`topics.${idx}`}
+                                />
                                 <div className="flex items-center justify-between">
                                     <label className="flex items-center gap-2 text-sm">
                                         <Switch
@@ -365,7 +376,7 @@ export default function SettingsBookingWebsiteContent({
                                         />
                                         <span>Visible</span>
                                     </label>
-                                    {editable && (
+                                    {editable && !topic.id && (
                                         <Button
                                             type="button"
                                             size="sm"
@@ -458,6 +469,24 @@ export default function SettingsBookingWebsiteContent({
                                 }
                             />
                         </Field>
+                        <Field>
+                            <FieldLabel htmlFor="bw-transport-notes">
+                                Other transport notes
+                            </FieldLabel>
+                            <Textarea
+                                id="bw-transport-notes"
+                                rows={2}
+                                disabled={!editable}
+                                value={form.data.transport.transport_notes}
+                                onChange={(e) =>
+                                    form.setData('transport', {
+                                        ...form.data.transport,
+                                        transport_notes: e.target.value,
+                                    })
+                                }
+                            />
+                        </Field>
+                        <RowErrors errors={form.errors} row="transport" />
                         <div className="flex items-center justify-between">
                             <FieldLabel htmlFor="bw-transfer">
                                 Offer airport transfer
@@ -495,4 +524,11 @@ export default function SettingsBookingWebsiteContent({
             />
         </div>
     );
+}
+
+/** Starts again from the saved rows when a save adds some, so the next save updates them instead of adding copies. */
+export default function SettingsBookingWebsiteContent(props: Props) {
+    const savedRows = [...props.faqs, ...props.topics].map((row) => row.id);
+
+    return <BookingWebsiteContentForm key={savedRows.join()} {...props} />;
 }
