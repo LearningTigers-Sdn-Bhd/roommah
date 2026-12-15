@@ -15,7 +15,7 @@ Route::prefix('p/{property:code}/settings/booking-website')->name('settings.book
             Route::put('/', [BookingSiteSettingsController::class, 'update'])->name('general.update');
             Route::get('content', [BookingContentSettingsController::class, 'edit'])->name('content.edit');
             Route::put('content', [BookingContentSettingsController::class, 'update'])->name('content.update');
-            Route::put('rates/{ratePlan}', [BookingContentSettingsController::class, 'rate'])->whereNumber('ratePlan')->name('rates.update');
+            Route::put('rates/{ratePlan}', [BookingContentSettingsController::class, 'rate'])->where('ratePlan', '[0-9]{1,18}')->name('rates.update');
             Route::post('design/images/{slot}', BookingSiteImageController::class)->where('slot', '[a-z0-9-]{1,50}')->name('design.images.store');
         });
 

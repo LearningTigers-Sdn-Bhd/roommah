@@ -19,13 +19,18 @@ final class RateLimitingServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
+        RateLimiter::for('public-web', static fn (Request $request): Limit => in_array('auth', $request->route()?->gatherMiddleware() ?? [], true)
+            ? Limit::none()
+            : Limit::perMinute(180)->by((string) $request->ip()));
+
         RateLimiter::for('two-factor', function (Request $request): Limit {
             return Limit::perMinute(5)->by($request->session()->get('login.id'));
         });
 
         RateLimiter::for('login', function (Request $request): Limit {
+            $username = $request->input(Fortify::username());
             $throttleKey = Str::transliterate(
-                Str::lower((string) $request->input(Fortify::username())).'|'.$request->ip(),
+                Str::lower(is_string($username) ? $username : '').'|'.$request->ip(),
             );
 
             return Limit::perMinute(5)->by($throttleKey)->response(function (Request $request, array $headers): never {
@@ -43,7 +48,7 @@ final class RateLimitingServiceProvider extends ServiceProvider
 
         RateLimiter::for('passkeys', function (Request $request): Limit {
             return Limit::perMinute(10)->by(
-                ($request->input('credential.id') ?: $request->session()->getId()).'|'.$request->ip(),
+                (is_string($request->input('credential.id')) ? $request->input('credential.id') : $request->session()->getId()).'|'.$request->ip(),
             );
         });
 

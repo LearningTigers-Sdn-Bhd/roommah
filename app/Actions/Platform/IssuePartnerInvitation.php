@@ -53,7 +53,7 @@ final class IssuePartnerInvitation
     {
         $token = Str::random(48);
         $partner->invitation()->updateOrCreate([], [
-            'email' => $email, 'token_hash' => hash('sha256', $token), 'expires_at' => now()->addDays(7), 'invited_by' => $admin->id,
+            'email' => $email, 'token_hash' => hash('sha256', $token), 'expires_at' => now()->addHours(72), 'invited_by' => $admin->id,
         ]);
         Notification::route('mail', $email)->notify(new PartnerInvitationNotice($partner->name, $token));
 

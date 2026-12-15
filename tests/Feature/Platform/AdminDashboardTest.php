@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\Property\PropertyStatus;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\BusinessDates\BusinessDate;
 use App\Models\Guests\Guest;
 use App\Models\Property\Property;
@@ -83,6 +84,7 @@ test('dashboard aggregate query count does not grow with the number of propertie
     $headers = [
         'X-Inertia' => 'true', 'X-Inertia-Partial-Component' => 'admin/dashboard',
         'X-Inertia-Partial-Data' => 'summary,todo',
+        'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request()),
     ];
 
     $this->get($url, $headers)->assertOk();

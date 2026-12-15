@@ -9,7 +9,6 @@ use App\Actions\CityLedger\VoidArInvoice;
 use App\Actions\CityLedger\VoidInvoiceAndReopenFolio;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CityLedger\IssueCreditNoteRequest;
-use App\Http\Requests\CityLedger\VoidArInvoiceRequest;
 use App\Models\CityLedger\ArInvoice;
 use App\Models\Property\Property;
 use App\Models\User;
@@ -39,7 +38,7 @@ final class ArInvoiceActionController extends Controller
     }
 
     public function void(
-        VoidArInvoiceRequest $request,
+        Request $request,
         Property $property,
         ArInvoice $invoice,
         VoidArInvoice $voidArInvoice,

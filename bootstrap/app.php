@@ -24,6 +24,7 @@ use App\Http\Middleware\ProtectSelfCheckInResponses;
 use App\Http\Middleware\ReplayIdempotentRequest;
 use App\Http\Middleware\RequireAdminTwoFactor;
 use App\Http\Middleware\RestrictSupportSession;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\ThrottleStayAccess;
 use App\Http\Middleware\TrackOnboardingSettings;
 use App\Http\Middleware\TrackSignInActivity;
@@ -55,11 +56,12 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         then: function (): void {
-            Route::group([], __DIR__.'/../routes/webhooks.php');
+            Route::middleware('throttle:300,1,webhooks')->group(__DIR__.'/../routes/webhooks.php');
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(ProtectSelfCheckInResponses::class);
+        $middleware->prepend(SecurityHeaders::class);
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
         $middleware->alias([
@@ -88,6 +90,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToPriorityList(EnsurePropertyIsLive::class, EnsureCityLedgerScope::class);
 
         $middleware->web(append: [
+            'throttle:public-web',
             LogoutDeactivatedUsers::class,
             TrackSignInActivity::class,
             HandleAppearance::class,

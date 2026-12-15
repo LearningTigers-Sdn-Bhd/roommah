@@ -96,7 +96,8 @@ test('a document is stored encrypted with a property-scoped HMAC and scans on pr
         ->and($samePropDoc->number_hmac)->toBe($document->number_hmac)
         ->and(GuestIdentityDocument::query()->forNumber($property->id, '900101141234')->count())->toBe(2);
 
-    $log = Activity::query()->where('event', 'guest.document_added')->first();
+    $log = Activity::query()->where('event', 'guest.document_added')
+        ->where('properties->document_id', $document->id)->sole();
     expect($log->property_id)->toBe($property->id)
         ->and($log->properties['type'])->toBe('mykad')
         ->and($log->properties->toJson())->not->toContain('900101');

@@ -54,6 +54,7 @@ test('accepting a renewed invitation creates one verified partner and retires it
     $this->actingAs($admin)->post(route('admin.partners.invite'), ['name' => 'North Partners', 'email' => 'North@partner.test'])->assertRedirect();
     $partner = Partner::query()->sole();
     $this->postJson(route('admin.partners.invite'), ['name' => 'Another Partner', 'email' => 'north@partner.test'])->assertUnprocessable();
+    expect($partner->invitation()->sole()->expires_at->equalTo(now()->addHours(72)))->toBeTrue();
     $original = $partner->invitation()->sole()->token_hash;
 
     $this->post(route('admin.partners.resend', $partner))->assertRedirect();
@@ -108,7 +109,7 @@ test('expired partner invitations can be renewed and revoked invitations cannot 
         return true;
     });
 
-    $this->travel(8)->days();
+    $this->travel(72)->hours();
     auth()->logout();
     $this->get(route('partner-invitations.show', $token))->assertInertia(fn (Assert $page) => $page->component('auth/partner-invitation-unavailable'));
 

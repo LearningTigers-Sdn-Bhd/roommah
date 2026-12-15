@@ -24,8 +24,8 @@ Route::prefix('p/{property:code}/finance/city-ledger')
             ->middleware('can:'.PermissionEnum::CityLedgerCreditNote->value)
             ->name('invoices.credit-notes.store');
 
-        // Authorized by the request: the permission depends on whether the document is a credit note.
-        Route::post('invoices/{invoice}/void', [ArInvoiceActionController::class, 'void'])->name('invoices.void');
+        // Credit notes and invoices have separate permissions.
+        Route::post('invoices/{invoice}/void', [ArInvoiceActionController::class, 'void'])->middleware('can:void-document,invoice')->name('invoices.void');
 
         Route::middleware('can:'.PermissionEnum::CityLedgerInvoice->value)->group(function (): void {
             Route::post('invoices/{invoice}/void-and-reopen', [ArInvoiceActionController::class, 'voidAndReopen'])->name('invoices.void-and-reopen');

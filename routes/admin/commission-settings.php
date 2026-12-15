@@ -14,8 +14,8 @@ Route::middleware('admin.2fa')->group(function (): void {
         Route::get('/', [PropertyCommissionController::class, 'index']);
         Route::post('periods', [PropertyCommissionController::class, 'start'])->name('.start');
         Route::put('periods/{commissionPeriod}/stop', [PropertyCommissionController::class, 'stop'])
-            ->where('commissionPeriod', '[1-9][0-9]{0,18}')->name('.stop');
+            ->where('commissionPeriod', '[1-9][0-9]{0,17}')->name('.stop');
         Route::delete('periods/{commissionPeriod}', [PropertyCommissionController::class, 'cancel'])
-            ->where('commissionPeriod', '[1-9][0-9]{0,18}')->name('.cancel');
+            ->where('commissionPeriod', '[1-9][0-9]{0,17}')->name('.cancel');
     });
 });

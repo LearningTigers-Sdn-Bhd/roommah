@@ -10,6 +10,7 @@ use App\Http\Responses\PortalLoginResponse;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
@@ -32,6 +33,7 @@ final class FortifyServiceProvider extends ServiceProvider
 
     public function register(): void
     {
+        Route::pattern('passkey', '[0-9]{1,18}');
         $this->app->singleton(LoginResponseContract::class, PortalLoginResponse::class);
         $this->app->singleton(TwoFactorLoginResponseContract::class, PortalLoginResponse::class);
     }

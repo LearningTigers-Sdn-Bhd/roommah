@@ -80,6 +80,9 @@ test('dashboard enforces permissions, falls back to Today without reports.view, 
             ->has('tiles')
             ->where('tiles.month', null));
 
+    $this->get(route('front-desk.dashboard', ['property' => $ctx['property'], 'tab' => ['invalid']]))
+        ->assertOk();
+
     // Owner with reports.view defaults to Performance tab and is blocked from foreign property (404).
     $owner = PropertyTestHelper::addStaff($ctx['property'], DefaultRoleEnum::Owner);
     $this->actingAs($owner)

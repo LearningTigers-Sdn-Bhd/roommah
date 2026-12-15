@@ -34,6 +34,6 @@ final class PartnerInvitationNotice extends Notification implements ShouldBeEncr
         return (new MailMessage)->subject(__('Roommah partner invitation'))
             ->line(__('You are invited to manage properties for :name.', ['name' => $this->partnerName]))
             ->action(__('Accept invitation'), route('partner-invitations.show', ['token' => $this->token]))
-            ->line(__('This one-time link expires in seven days.'));
+            ->line(__('This one-time link expires in 72 hours.'));
     }
 }

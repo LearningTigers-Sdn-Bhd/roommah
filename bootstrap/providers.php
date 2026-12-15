@@ -2,6 +2,7 @@
 
 use App\Providers\AiAssistantServiceProvider;
 use App\Providers\AppServiceProvider;
+use App\Providers\AuthorizationServiceProvider;
 use App\Providers\BookingEngineServiceProvider;
 use App\Providers\ChannelServiceProvider;
 use App\Providers\CityLedgerServiceProvider;
@@ -22,6 +23,7 @@ use App\Providers\TypeScriptTransformerServiceProvider;
 
 return [
     AppServiceProvider::class,
+    AuthorizationServiceProvider::class,
     FacilitiesServiceProvider::class,
     AiAssistantServiceProvider::class,
     BookingEngineServiceProvider::class,

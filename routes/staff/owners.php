@@ -21,7 +21,7 @@ Route::prefix('p/{property:code}/settings/unit-owners')
         Route::get('configuration', [OwnerSettingsController::class, 'show'])->name('configuration');
         Route::put('configuration', [OwnerSettingsController::class, 'update'])->name('configuration.update');
         Route::put('configuration/sources/{bookingSource}', [OwnerSettingsController::class, 'commission'])
-            ->whereNumber('bookingSource')
+            ->where('bookingSource', '[0-9]{1,18}')
             ->name('configuration.commission');
 
         Route::put('{unitOwner}', [UnitOwnerController::class, 'update'])->name('update');

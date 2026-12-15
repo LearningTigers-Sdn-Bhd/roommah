@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('p/{property:code}/onboarding')
     ->name('property.onboarding.')
-    ->middleware(['auth', 'property.access', 'verified', EnsureOnboardingOwner::class])
+    ->middleware(['auth', 'property.access', 'can:access-property,property', 'verified', EnsureOnboardingOwner::class])
     ->scopeBindings()
     ->group(function (): void {
         Route::post('/go-live', [OwnerGoLiveController::class, 'submit'])->name('go-live.submit');
@@ -75,7 +75,7 @@ Route::prefix('p/{property:code}/onboarding')
 
 Route::prefix('p/{property:code}/setup-recommendations')
     ->name('property.setup-recommendations.')
-    ->middleware(['auth', 'property.access', 'verified', 'property.live', 'can:settings.manage'])
+    ->middleware(['auth', 'property.access', 'can:access-property,property', 'verified', 'property.live', 'can:settings.manage'])
     ->group(function (): void {
         Route::get('/', [RecommendedSetupController::class, 'index'])->name('index');
         Route::post('/{item}/dismiss', [RecommendedSetupController::class, 'dismiss'])

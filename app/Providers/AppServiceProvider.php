@@ -79,7 +79,6 @@ use App\Services\Reservations\ReservationGuestPrivacyGuard;
 use App\Services\Reservations\ReservationOccupancySource;
 use App\Services\Reservations\ReservationStayLedgerRepository;
 use Carbon\CarbonImmutable;
-use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Log\Context\Repository as ContextRepository;
@@ -91,7 +90,6 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -178,7 +176,6 @@ final class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
-        $this->configureGates();
         $this->configureMailers();
         $this->configureMailContext();
         $this->configureLocalMailbox();
@@ -265,19 +262,11 @@ final class AppServiceProvider extends ServiceProvider
         });
     }
 
-    private function configureGates(): void
-    {
-        Gate::define('admin', fn (User $user): Response => $user->isPlatformAdmin()
-            ? Response::allow()
-            : Response::denyAsNotFound(),
-        );
-    }
-
     private function configureDefaults(): void
     {
         Date::use(CarbonImmutable::class);
         Markdown::withSecuredEncoding();
-        Model::shouldBeStrict(! app()->isProduction());
+        Model::shouldBeStrict();
         Relation::enforceMorphMap(self::MORPH_MAP);
 
         DB::prohibitDestructiveCommands(

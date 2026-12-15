@@ -14,5 +14,5 @@ Route::prefix('p/{property:code}/finance/payouts')
         Route::get('/', [PropertyPayoutController::class, 'index'])->name('index');
         Route::get('vouchers', [PropertyPayoutController::class, 'vouchers'])->name('vouchers');
         Route::get('vouchers/{payoutVoucher}', [PropertyPayoutController::class, 'voucher'])
-            ->whereNumber('payoutVoucher')->name('vouchers.show');
+            ->where('payoutVoucher', '[0-9]{1,18}')->name('vouchers.show');
     });

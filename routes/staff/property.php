@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('p/{property:code}')
     ->name('property.')
-    ->middleware(['auth', 'property.access'])
+    ->middleware(['auth', 'property.access', 'can:access-property,property'])
     ->group(function (): void {
         Route::get('/suspended', [PropertyStatusController::class, 'suspended'])->name('suspended');
         Route::get('/not-live', [PropertyStatusController::class, 'notLive'])->name('not-live');

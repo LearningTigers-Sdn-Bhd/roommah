@@ -41,7 +41,8 @@ final class DashboardController extends Controller
         $canViewReports = $user->can(PermissionEnum::ReportsView->value);
         $canViewReservations = $user->can(PermissionEnum::ReservationsView->value);
 
-        $requestedTab = DashboardTab::tryFrom((string) $request->query('tab', ''));
+        $tabInput = $request->query('tab');
+        $requestedTab = is_string($tabInput) ? DashboardTab::tryFrom($tabInput) : null;
         $tab = $canViewReports
             ? ($requestedTab ?? DashboardTab::Performance)
             : DashboardTab::Today;
