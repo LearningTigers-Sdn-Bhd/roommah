@@ -7,6 +7,7 @@ namespace App\Actions\Facilities;
 use App\Actions\Folio\PostFolioCharge;
 use App\Enums\Facilities\FacilityBookingStatus;
 use App\Enums\Folio\FolioStatus;
+use App\Events\Facilities\FacilityBookingPosted;
 use App\Exceptions\ActionRefused;
 use App\Features\Facilities;
 use App\Models\Facilities\FacilityBooking;
@@ -41,6 +42,9 @@ final class PostFacilityBooking
             $existing = FolioLine::query()->where('property_id', $booking->property_id)->where('idempotency_key', $key)->first();
             if ($existing !== null) {
                 return $existing;
+            }
+            if ($booking->status === FacilityBookingStatus::Tentative) {
+                throw ActionRefused::because(__('Confirm the booking before posting it.'), 'facility_booking_tentative');
             }
             if ($booking->status !== FacilityBookingStatus::Confirmed || $booking->unit_amount === null || $booking->included_in_package) {
                 throw ActionRefused::because(__('Only a confirmed booking with a price can be posted.'), 'facility_not_postable');
@@ -77,7 +81,10 @@ final class PostFacilityBooking
             $description .= ' · '.$service;
         }
 
-        return ($this->post)($actor, $folio, $code, $description, $quantity, $unitAmount, $tax, $key, $date,
+        $line = ($this->post)($actor, $folio, $code, $description, $quantity, $unitAmount, $tax, $key, $date,
             source: $booking, serviceDate: min($date, $service), audit: $audit)[0];
+        FacilityBookingPosted::dispatch($booking->property_id, $booking->id, $actor?->id);
+
+        return $line;
     }
 }

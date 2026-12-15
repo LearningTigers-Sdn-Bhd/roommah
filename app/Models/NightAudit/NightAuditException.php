@@ -6,6 +6,7 @@ namespace App\Models\NightAudit;
 
 use App\Enums\NightAudit\AuditExceptionType;
 use App\Enums\NightAudit\AuditStep;
+use App\Models\Facilities\FacilityBooking;
 use App\Models\Property\Property;
 use App\Models\Reservations\ReservationUnit;
 use App\Models\User;
@@ -24,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property AuditStep $step
  * @property int|null $reservation_unit_id
  * @property int|null $add_on_id
+ * @property int|null $facility_booking_id
  * @property AuditExceptionType $type
  * @property string $message
  * @property CarbonImmutable|null $resolved_at
@@ -34,10 +36,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read Property $property
  * @property-read NightAudit $audit
  * @property-read ReservationUnit|null $unit
+ * @property-read FacilityBooking|null $facilityBooking
  * @property-read User|null $resolvedBy
  */
 #[Fillable([
-    'property_id', 'night_audit_id', 'step', 'reservation_unit_id', 'add_on_id', 'type', 'message',
+    'property_id', 'night_audit_id', 'step', 'reservation_unit_id', 'add_on_id', 'facility_booking_id', 'type', 'message',
     'resolved_at', 'resolved_by', 'resolution_reason', 'created_at', 'updated_at',
 ])]
 final class NightAuditException extends Model
@@ -70,6 +73,14 @@ final class NightAuditException extends Model
     }
 
     /**
+     * @return BelongsTo<FacilityBooking, $this>
+     */
+    public function facilityBooking(): BelongsTo
+    {
+        return $this->belongsTo(FacilityBooking::class);
+    }
+
+    /**
      * @return BelongsTo<User, $this>
      */
     public function resolvedBy(): BelongsTo
@@ -97,6 +108,7 @@ final class NightAuditException extends Model
             'step' => AuditStep::class,
             'reservation_unit_id' => 'integer',
             'add_on_id' => 'integer',
+            'facility_booking_id' => 'integer',
             'type' => AuditExceptionType::class,
             'resolved_at' => 'immutable_datetime',
             'resolved_by' => 'integer',

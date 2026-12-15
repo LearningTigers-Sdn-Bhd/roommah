@@ -35,6 +35,7 @@ final class AuditReadiness
         private AuditGate $gate,
         private FolioRefusals $refusals,
         private UnitPolicyFeeQuote $policyFeeQuote,
+        private ReadinessFacilities $facilities,
     ) {}
 
     /** @return list<ReadinessGroup> */
@@ -131,6 +132,7 @@ final class AuditReadiness
         }
 
         array_push($groups, ...$this->folios->groups($property, $canOpen));
+        array_push($groups, ...$this->facilities->groups($property, $day, $open));
         $entries = [];
         $units = [];
         foreach ($this->exceptions->carried($id, $day)
@@ -150,6 +152,7 @@ final class AuditReadiness
                 AuditExceptionType::OverdueDeparture => __('Overdue departure'),
                 AuditExceptionType::RoomCharge => __('Room charge'),
                 AuditExceptionType::AddOn => __('Scheduled add-on'),
+                AuditExceptionType::Facility => __('Facility booking'),
                 AuditExceptionType::UnexpectedError => __('Audit exception'),
             };
             $entries[$reservationId][] = new ReadinessEntry(
@@ -202,6 +205,8 @@ final class AuditReadiness
             'policy_not_found' => __('There is no no-show policy to charge.'),
             'night_before_go_live' => __('This night belongs to the old system and cannot be charged here.'),
             'night_not_found' => __('No scheduled night exists for this stay on the audited date.'),
+            'facility_booking_tentative' => __('The facility booking is still Tentative, so it was not charged.'),
+            'folio_not_open' => __('The folio was closed, so the facility could not be charged.'),
             'exceeds_night_amount' => __('The night price is less than its inclusions, so it could not be split.'),
             default => $this->refusals->message($code, __('The audit could not finish this item. Review the reservation before trying again.')),
         };

@@ -36,6 +36,7 @@ final class RunAuditSteps
         private ExtendStay $extendStay,
         private PostRoomCharges $postRoomCharges,
         private PostScheduledAddOns $postAddOns,
+        private PostAuditFacilityCharges $postFacilityCharges,
         private RecordAuditException $recordException,
     ) {}
 
@@ -54,6 +55,7 @@ final class RunAuditSteps
             AuditStep::PostRoomCharges => $this->forUnits($audit, $owner, $step, $this->units->chargeableNights($propertyId, $date), AuditExceptionType::RoomCharge,
                 fn (ReservationUnit $unit): ?string => ($this->postRoomCharges)(null, $unit, $date, audit: $owner)->refusal),
             AuditStep::PostScheduledAddOns => $this->addOns($audit, $owner, $step, $date),
+            AuditStep::PostFacilityCharges => ($this->postFacilityCharges)($audit, $owner, $step, $date),
             default => throw new LogicException('Not an item processing step.'),
         };
     }

@@ -10,5 +10,6 @@ enum AuditExceptionType: string
     case OverdueDeparture = 'overdue_departure';
     case RoomCharge = 'room_charge';
     case AddOn = 'add_on';
+    case Facility = 'facility';
     case UnexpectedError = 'unexpected_error';
 }

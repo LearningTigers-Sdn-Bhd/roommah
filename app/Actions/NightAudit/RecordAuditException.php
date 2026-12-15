@@ -11,15 +11,16 @@ use App\Models\Reservations\ReservationUnit;
 
 final class RecordAuditException
 {
-    public function __invoke(NightAudit $audit, AuditStep $step, AuditExceptionType $type, string $code, ReservationUnit $unit, ?int $addOnId): void
+    public function __invoke(NightAudit $audit, AuditStep $step, AuditExceptionType $type, string $code, ?ReservationUnit $unit, ?int $addOnId, ?int $facilityBookingId = null): void
     {
         $audit->exceptions()->create([
             'property_id' => $audit->property_id,
             'step' => $step,
             'type' => $type,
             'message' => self::safeCode($code),
-            'reservation_unit_id' => $unit->id,
+            'reservation_unit_id' => $unit?->id,
             'add_on_id' => $addOnId,
+            'facility_booking_id' => $facilityBookingId,
         ]);
     }
 

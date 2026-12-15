@@ -18,6 +18,7 @@ final readonly class ReadinessEntry
         public ?string $exception_code = null,
         public ?string $amount = null,
         public ?string $no_show_fee = null,
+        public ?int $facility_booking_id = null,
     ) {}
 
     /** @return array<string, mixed> */
