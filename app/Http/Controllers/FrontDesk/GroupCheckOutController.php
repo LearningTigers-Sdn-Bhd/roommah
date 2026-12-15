@@ -39,7 +39,6 @@ final class GroupCheckOutController extends Controller
         /** @var User $user */
         $user = $request->user();
         $data = $preview->forReservation($reservation, $user, folioLock: $folioLock);
-        $reservation->loadMissing(['booker', 'company']);
         $property->loadMissing('settings');
 
         return Inertia::render('reservations/check-out', [
@@ -48,6 +47,7 @@ final class GroupCheckOutController extends Controller
                 'reference' => $reservation->reference,
                 'currency' => $property->settings->currency ?? 'MYR',
                 'preview' => $data->toArray(),
+                'result' => $request->session()->get("group_check_out.{$user->id}.{$property->id}.{$reservation->id}"),
                 'reservation_url' => route('reservations.show', ['property' => $property, 'reservation' => $reservation]),
             ],
             'canWaiveFees' => $user->can(PermissionEnum::FrontDeskWaiveFees->value),
@@ -104,7 +104,7 @@ final class GroupCheckOutController extends Controller
 
         return redirect($page)
             ->with('status', trans_choice(':count room checked out.|:count rooms checked out.', count($result->checkedOutUnitIds)))
-            ->with('group_check_out', $result->toArray());
+            ->with("group_check_out.{$user->id}.{$property->id}.{$reservation->id}", $result->toArray());
     }
 
     public function receipts(

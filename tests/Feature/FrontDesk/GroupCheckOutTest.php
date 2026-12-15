@@ -40,6 +40,7 @@ use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\Process\Process;
 use Tests\Support\FrontDeskTestHelper;
 use Tests\Support\PropertyTestHelper;
@@ -444,6 +445,44 @@ test('group checkout HTTP routes enforce permissions, foreign isolation, malform
             'payments' => $res->paymentIds,
         ]))
         ->assertForbidden();
+});
+
+test('check-out redirects to the completed rooms, totals and receipt IDs for this visit only', function (): void {
+    $env = makeGroupEnv();
+    $group = createGroupStay($env, roomCount: 1);
+    $unit = $group['units'][0];
+    $folio = postUnitCharge($env, $group['reservation'], $unit, '75.00');
+    $route = ['property' => $env['property'], 'reservation' => $group['reservation']];
+    $page = route('reservations.check-out', $route);
+    $payload = ['rows' => [['unit_id' => $unit->id, 'collect' => [
+        'amount' => '75.00',
+        'payment_method_id' => $env['cashMethod']->id,
+        'idempotency_key' => (string) Str::uuid(),
+    ]]]];
+
+    $this->actingAs($env['user'])->post(route('reservations.check-out.store', $route), $payload)->assertRedirect($page);
+    $payment = Payment::query()->where('property_id', $env['property']->id)->where('folio_id', $folio->id)->sole();
+    $this->get($page)->assertOk()->assertInertia(fn (Assert $view) => $view
+        ->component('reservations/check-out')
+        ->where('checkOut.result.checked_out_unit_ids', [$unit->id])
+        ->where('checkOut.result.payment_ids', [$payment->id])
+        ->where('checkOut.result.collected_total', '75.00')
+        ->where('canPrintReceipts', true));
+    $this->get($page)->assertInertia(fn (Assert $view) => $view->where('checkOut.result', null));
+});
+
+test('check-out results require check-out permission and a reservation in the current property', function (): void {
+    $env = makeGroupEnv();
+    $group = createGroupStay($env, roomCount: 1);
+    $route = ['property' => $env['property'], 'reservation' => $group['reservation']];
+    $viewer = makeLimitedStaff($env['property'], [PermissionEnum::ReservationsView->value]);
+    $this->actingAs($viewer)->get(route('reservations.check-out', $route))->assertForbidden();
+    $this->post(route('reservations.check-out.store', $route))->assertForbidden();
+
+    $other = makeGroupEnv();
+    $route['reservation'] = createGroupStay($other, roomCount: 1)['reservation'];
+    $this->actingAs($env['user'])->get(route('reservations.check-out', $route))->assertNotFound();
+    $this->post(route('reservations.check-out.store', $route))->assertNotFound();
 });
 
 test('two concurrent group checkout submissions with the same one-payment key record exactly one payment in PostgreSQL', function (): void {
