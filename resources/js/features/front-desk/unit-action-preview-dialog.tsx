@@ -106,6 +106,8 @@ export function UnitActionPreviewDialog({
                     if (toast?.type === 'error') setRefusal(toast.message);
                     else onClose();
                 },
+                onError: (errors) =>
+                    setRefusal(Object.values(errors).join(' ')),
                 onFinish: () => setSubmitting(false),
             },
         );
