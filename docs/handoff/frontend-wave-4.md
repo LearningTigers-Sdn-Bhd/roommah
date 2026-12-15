@@ -148,7 +148,12 @@ Routes: `portal.dashboard`, `portal.invitations.show`, `portal.invitations.accep
 
 ### 8. Partner and group
 
-Status: pending.
+Status: done.
+
+- **Pages (8):** `partner/properties/index`, `partner/properties/show`, `group/index`, `group/dashboard`, `group/forecast`, `group/property-reports`, `group/reports`, `group/reservations`.
+- **Features & layout:** `features/group/group-performance-view.tsx`; added `Property reports` link to `layouts/group/nav.ts`.
+- **Backend changes:** None.
+- **Checks:** `npm run check`, `npm run types:check`, `npm run build`, `composer lint:check`. Full suite and `composer audit` pending PR CI.
 
 | Page                     | Controller           | Props                                                              |
 | ------------------------ | -------------------- | ------------------------------------------------------------------ |
