@@ -16,6 +16,7 @@ Source: `../estatell/estatell` at commit `352deaf75` (main, pulled 2026-12-11). 
 | [decisions.md](decisions.md)               | Decision log                                       |
 | [audit.md](audit.md)                       | How the auditor checks a slice                     |
 | [handoff/TEMPLATE.md](handoff/TEMPLATE.md) | Report the executor writes after each slice        |
+| [frontend-plan.md](frontend-plan.md)       | Page order, shared pieces and estimates for the UI |
 
 Agents may suggest [optional parallel development with pull requests](parallel-workflow.md) when they detect other work. The normal slice workflow applies unless the owner opts in.
 
