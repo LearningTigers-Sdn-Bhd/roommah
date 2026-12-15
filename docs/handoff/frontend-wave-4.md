@@ -30,7 +30,12 @@ Routes: `admin.dashboard`, `admin.admins.index`, `admin.admins.store`, `admin.ad
 
 ### 2. Property administration
 
-Status: pending.
+Status: done.
+
+- **Pages (6):** `admin/properties/index`, `admin/properties/show`, `admin/properties/owner`, `admin/properties/go-live-review`, `admin/property-groups/index`, `admin/partners/index`.
+- **Features:** `features/admin/{create-property-dialog,property-features-card}.tsx`.
+- **Backend change:** Added `app/Services/Property/AdminPropertyFeatures.php`; updated `AdminPropertyController::show` to pass `features`, `partnerId`, and active `partners`; updated `AdminPropertyGroupController::index` to pass `availableProperties` (unassigned properties), with assertions in `AdminPropertyTest` and `PropertyGroupAccessTest`.
+- **Checks:** `npm run check`, `npm run types:check`, `npm run build`, `composer lint:check`, PHPStan (0 errors), `tests/Arch`, `AdminPropertyTest` (7 passed), `PropertyGroupAccessTest` (3 passed). Full suite and `composer audit` pending PR CI.
 
 | Page                            | Controller         | Props                                                                                        |
 | ------------------------------- | ------------------ | -------------------------------------------------------------------------------------------- |
