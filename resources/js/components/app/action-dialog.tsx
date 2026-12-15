@@ -21,6 +21,7 @@ export function ActionDialog({
     fields = [],
     values = {},
     confirm = 'Confirm',
+    initiallyOpen = false,
     children,
 }: {
     title: string;
@@ -29,9 +30,10 @@ export function ActionDialog({
     fields?: FieldSpec[];
     values?: Record<string, string | boolean | number>;
     confirm?: string;
+    initiallyOpen?: boolean;
     children?: ReactNode;
 }) {
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useState(initiallyOpen);
     const form = useRefusableForm<Record<string, string | boolean | number>>({
         ...Object.fromEntries(
             fields.map((f) => [f.name, f.type === 'checkbox' ? false : '']),
