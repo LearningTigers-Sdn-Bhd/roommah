@@ -33,9 +33,9 @@ class HandleInertiaRequests extends Middleware
         private readonly StaffProperties $staffProperties,
         private readonly RoleGuard $roleGuard,
         private readonly NotificationInbox $notificationInbox,
+        private readonly PropertyPayouts $payouts,
         private readonly PropertyBusinessDate $propertyBusinessDate,
         private readonly PropertyToday $propertyToday,
-        private readonly PropertyPayouts $payouts,
     ) {}
 
     /**
