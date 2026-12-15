@@ -25,6 +25,7 @@ use App\Models\Guests\Tag;
 use App\Models\Property\Property;
 use App\Models\User;
 use App\Services\BusinessDates\PropertyToday;
+use App\Services\Guests\Contracts\GuestStayHistory;
 use App\Services\Guests\CountryOptions;
 use App\Services\Guests\GuestDirectory;
 use App\Services\Guests\GuestMatcher;
@@ -40,6 +41,7 @@ final class GuestController extends Controller
     public function __construct(
         private CountryOptions $countryOptions,
         private PropertyToday $propertyToday,
+        private GuestStayHistory $stayHistory,
     ) {}
 
     public function index(Request $request, Property $property, GuestDirectory $guestDirectory): Response
@@ -102,6 +104,9 @@ final class GuestController extends Controller
         }
 
         return $this->renderTab($user, $property, $guest, 'details', [
+            'stayHistory' => $guest->anonymized_at === null && $user->can(PermissionEnum::ReservationsView->value)
+                ? $this->stayHistory->paginate($guest)
+                : null,
             'formOptions' => $canEdit ? $this->formOptions($property) : null,
             ...($canViewDocuments && $guest->anonymized_at === null ? $this->documentProps($user, $property, $guest) : []),
             'duplicates' => array_map(
