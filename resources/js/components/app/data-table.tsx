@@ -79,7 +79,8 @@ export function DataTable<T>({
         });
     }
     return (
-        <div className="space-y-4">
+        // min-w-0 lets the table scroll sideways inside a grid page instead of being cut off.
+        <div className="min-w-0 space-y-4">
             {server?.search !== undefined && (
                 <FilterBar
                     search={server.search}
