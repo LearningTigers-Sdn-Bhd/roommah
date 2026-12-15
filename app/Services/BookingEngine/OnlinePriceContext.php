@@ -7,6 +7,7 @@ namespace App\Services\BookingEngine;
 use App\Models\Catalogues\Tax;
 use App\Models\Catalogues\TransactionCode;
 use App\Models\Property\Property;
+use App\Services\Folio\NightInclusions;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -21,6 +22,7 @@ final readonly class OnlinePriceContext
      */
     public function __construct(
         public Property $property,
+        public NightInclusions $rules,
         public ?TransactionCode $roomCode,
         public Collection $taxes,
         public array $flaggedTaxIds,

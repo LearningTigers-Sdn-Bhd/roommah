@@ -20,6 +20,7 @@ use App\Services\Folio\CollectedTaxPayer;
 use App\Services\Folio\DayUseChargeQuote;
 use App\Services\Folio\FolioRouter;
 use App\Services\Folio\NightChargeQuote;
+use App\Services\Folio\NightInclusions;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 
 /**
@@ -84,6 +85,7 @@ final class ScheduledFolioRows
         $dayUseCode = $codes->get(SystemTransactionCode::DayUseRevenue->value);
 
         $propertyTaxes = $this->nightChargeQuote->propertyTaxes($property);
+        $rules = NightInclusions::load($property);
         $goLive = $this->firstBusinessDate->date($property)?->toDateString();
         $projections = [];
 
@@ -149,7 +151,7 @@ final class ScheduledFolioRows
                         continue;
                     }
 
-                    $quote = $this->nightChargeQuote->quote($property, $propertyTaxes, $unit, $night, $isFirst, $roomCode, $nationality, null, $waivedIds);
+                    $quote = $this->nightChargeQuote->quote($property, $propertyTaxes, $unit, $night, $isFirst, $roomCode, $nationality, null, $waivedIds, $rules);
 
                     if ($quote->isRefused()) {
                         $problems[] = ['code' => (string) $quote->refusal, 'message' => __('Scheduled room night could not be quoted.'), 'unit_id' => $unit->id, 'source_key' => $nightKey];

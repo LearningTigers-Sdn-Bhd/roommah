@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Tests;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Laravel\Fortify\Features;
 
 abstract class TestCase extends BaseTestCase
@@ -19,6 +22,16 @@ abstract class TestCase extends BaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        DB::listen(static function (QueryExecuted $query): void {
+            if ($query->time >= 100) {
+                // Literal SQL and bindings can contain guest data.
+                Log::channel('daily')->warning('Slow test query', [
+                    'milliseconds' => $query->time,
+                    'fingerprint' => hash('sha256', $query->sql),
+                ]);
+            }
+        });
 
         if ($this->fakesVite) {
             $this->withoutVite();

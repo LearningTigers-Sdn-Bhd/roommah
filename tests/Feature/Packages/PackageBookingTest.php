@@ -23,7 +23,9 @@ use App\Models\Rates\RatePlan;
 use App\Models\Rates\RatePlanActivity;
 use App\Models\Rates\RatePlanInclusion;
 use App\Models\Reservations\Reservation;
+use App\Services\Reservations\ReservationFolioProjection;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Laravel\Pennant\Feature;
 use Tests\Support\FrontDeskTestHelper;
 use Tests\Support\PropertyTestHelper;
@@ -43,6 +45,25 @@ beforeEach(function (): void {
     $this->plan->roomTypes()->attach($room);
     PackagePrice::factory()->create(['property_id' => $property->id, 'rate_plan_id' => $this->plan->id, 'room_type_id' => $room->id, 'amount' => '600.01']);
     $this->data = ['rate_plan_id' => $this->plan->id, 'guest_id' => Guest::factory()->for($property)->create()->id, 'arrival' => '2026-12-14', 'rooms' => [['room_type_id' => $room->id, 'adults' => 1]]];
+});
+
+it('reads package inclusions once for the entire stay', function (): void {
+    $property = $this->ctx['property'];
+    RatePlanInclusion::factory()->create(['property_id' => $property->id, 'rate_plan_id' => $this->plan->id, 'allocated_amount' => '25.00']);
+    $id = $this->postJson($this->url, $this->data)->assertCreated()->json('reservation_id');
+    $reservation = $property->reservations()->findOrFail($id);
+    expect($reservation->units()->sole()->nights()->count())->toBe(2);
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    try {
+        app(ReservationFolioProjection::class)->forReservation($property, $reservation);
+        $reads = collect(DB::getQueryLog())->filter(fn (array $query): bool => str_contains($query['query'], 'from "rate_plan_inclusions"'));
+        expect($reads)->toHaveCount(1);
+    } finally {
+        DB::disableQueryLog();
+        DB::flushQueryLog();
+    }
 });
 
 it('books, moves and cancels an included activity with the stay', function (): void {

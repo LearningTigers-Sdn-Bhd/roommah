@@ -20,6 +20,7 @@ use App\Models\NightAudit\NightAuditStep;
 use App\Models\Reservations\ReservationUnit;
 use App\Models\Reservations\UnitAddOn;
 use App\Models\Rooms\RoomType;
+use App\Services\Folio\NightInclusions;
 use App\Services\NightAudit\AuditOwnership;
 use App\Services\NightAudit\AuditUnits;
 use Carbon\CarbonImmutable;
@@ -44,6 +45,7 @@ final class RunAuditSteps
     {
         $settings = $audit->property->settings ?? throw new LogicException('Property settings missing.');
         $propertyId = $audit->property_id;
+        $rules = $step->step === AuditStep::PostRoomCharges ? NightInclusions::load($audit->property) : null;
 
         match ($step->step) {
             AuditStep::ResolveMissedArrivals => $settings->missed_arrival_policy === MissedArrivalPolicy::MarkNoShow
@@ -53,7 +55,7 @@ final class RunAuditSteps
             AuditStep::ResolveOverdueDepartures => $this->forUnits($audit, $owner, $step, $this->units->overdueDepartures($propertyId, $date), AuditExceptionType::OverdueDeparture,
                 fn (ReservationUnit $unit): ?string => $this->extend($unit, $owner, $date, $settings->overdue_departure_policy)),
             AuditStep::PostRoomCharges => $this->forUnits($audit, $owner, $step, $this->units->chargeableNights($propertyId, $date), AuditExceptionType::RoomCharge,
-                fn (ReservationUnit $unit): ?string => ($this->postRoomCharges)(null, $unit, $date, audit: $owner)->refusal),
+                fn (ReservationUnit $unit): ?string => ($this->postRoomCharges)(null, $unit, $date, audit: $owner, rules: $rules)->refusal),
             AuditStep::PostScheduledAddOns => $this->addOns($audit, $owner, $step, $date),
             AuditStep::PostFacilityCharges => ($this->postFacilityCharges)($audit, $owner, $step, $date),
             default => throw new LogicException('Not an item processing step.'),

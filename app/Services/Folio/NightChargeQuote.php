@@ -6,12 +6,10 @@ namespace App\Services\Folio;
 
 use App\Enums\Catalogues\DiscountType;
 use App\Enums\Catalogues\TaxRateType;
-use App\Features\Packages;
 use App\Models\Catalogues\Discount;
 use App\Models\Catalogues\Tax;
 use App\Models\Catalogues\TransactionCode;
 use App\Models\Property\Property;
-use App\Models\Rates\RatePlanInclusion;
 use App\Services\Catalogues\TaxCalculationResult;
 use App\Services\Catalogues\TaxCalculator;
 use App\Services\Folio\Contracts\BillableNight;
@@ -22,7 +20,6 @@ use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Brick\Money\Money;
 use Illuminate\Support\Collection;
-use Laravel\Pennant\Feature;
 
 /**
  * Calculates the room line, stay/booking discounts, and taxes for one unit night without writing.
@@ -57,6 +54,7 @@ final class NightChargeQuote
         ?string $nationality,
         ?string $key = null,
         ?array $waivedTaxIds = null,
+        ?NightInclusions $rules = null,
     ): NightQuote {
         $currency = $property->settings !== null ? $property->settings->currency : 'MYR';
         $effectiveTaxes = $this->effectiveTaxesForUnit($propertyTaxes, $unit, $waivedTaxIds);
@@ -70,7 +68,7 @@ final class NightChargeQuote
                 ->plus($night->nightSupplementAmount());
 
         $key ??= 'night:'.$night->nightId();
-        $inclusions = $this->includedCharges($property, $effectiveTaxes, $unit, $night, $gross, $firstNight, $roomCode, $nationality, $key);
+        $inclusions = $this->includedCharges($property, $effectiveTaxes, $unit, $night, $gross, $firstNight, $roomCode, $nationality, $key, $rules);
         foreach ($inclusions as $charge) {
             $gross = $gross->minus($charge->unitAmount);
         }
@@ -145,17 +143,12 @@ final class NightChargeQuote
     /** @param Collection<int,Tax> $taxes
      * @return list<QuotedCharge>
      */
-    private function includedCharges(Property $property, Collection $taxes, BillableUnit $unit, BillableNight $night, Money $gross, bool $first, TransactionCode $room, ?string $nationality, string $key): array
+    private function includedCharges(Property $property, Collection $taxes, BillableUnit $unit, BillableNight $night, Money $gross, bool $first, TransactionCode $room, ?string $nationality, string $key, ?NightInclusions $rules): array
     {
-        if (! Feature::for($property)->active(Packages::class)) {
-            return [];
-        }
-        $items = RatePlanInclusion::query()->where('property_id', $property->id)
-            ->where('rate_plan_id', $night->nightRatePlanId())->whereHas('ratePlan', fn ($q) => $q->packages())
-            ->with('chargeItem.transactionCode')->orderBy('position')->get()->keyBy('id');
+        $items = ($rules ?? NightInclusions::load($property, $night))->forNight($property, $night);
         $charges = [];
         foreach ($this->allocator->lines($items, $gross, $unit->unitGuestCount(), $first) as $id => $amount) {
-            $item = $items->get($id)->chargeItem;
+            $item = $items[$id]->chargeItem;
             $code = $item->transactionCode;
             abort_unless($item->property_id === $property->id && $code->property_id === $property->id, 404);
             $tax = $this->calculateTax($property, $taxes, $code, $amount, $nationality);

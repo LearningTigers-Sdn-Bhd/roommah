@@ -19,6 +19,7 @@ use App\Services\Catalogues\CalculatedTax;
 use App\Services\Catalogues\TaxCalculator;
 use App\Services\Folio\DayUseChargeQuote;
 use App\Services\Folio\NightChargeQuote;
+use App\Services\Folio\NightInclusions;
 use App\Services\Folio\NightQuote;
 use App\Services\Reservations\UnitNationality;
 use Brick\Math\BigDecimal;
@@ -62,6 +63,7 @@ final class ChargeForecast
         $this->dayUseCode = $codes->get(Code::DayUseRevenue->value);
         $currency = (string) ($property->loadMissing('settings')->settings->currency ?? 'MYR');
         $this->propertyTaxes = $this->nightChargeQuote->propertyTaxes($property);
+        $rules = NightInclusions::load($property);
         $units = $this->units($property, $from, $to);
         $posted = $this->postedKeys($units);
         $nationalities = $this->unitNationality->forUnits($units);
@@ -78,7 +80,7 @@ final class ChargeForecast
                     continue;
                 }
 
-                $this->addQuote($totals, $date, $this->nightChargeQuote->quote($property, $this->propertyTaxes, $unit, $night, $index === 0, $this->roomCode, $nationality, null, $waived));
+                $this->addQuote($totals, $date, $this->nightChargeQuote->quote($property, $this->propertyTaxes, $unit, $night, $index === 0, $this->roomCode, $nationality, null, $waived, $rules));
             }
 
             $dayUse = $unit->stay_type === StayType::DayUse ? $unit->dayUse : null;

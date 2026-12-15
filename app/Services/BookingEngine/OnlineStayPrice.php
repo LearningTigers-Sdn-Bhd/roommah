@@ -18,6 +18,7 @@ use App\Services\Catalogues\CalculatedTax;
 use App\Services\Catalogues\CheckInTaxRule;
 use App\Services\Catalogues\TaxCalculationResult;
 use App\Services\Folio\NightChargeQuote;
+use App\Services\Folio\NightInclusions;
 use App\Services\Rates\Pricing\NightPrice;
 use App\Services\Rates\RateQuote;
 use Brick\Money\Money;
@@ -50,6 +51,7 @@ final class OnlineStayPrice
                 ->where('system_key', SystemTransactionCode::RoomRevenue->value)
                 ->first(),
             taxes: $this->nightChargeQuote->propertyTaxes($property),
+            rules: NightInclusions::load($property),
             flaggedTaxIds: array_values(array_map(intval(...), $this->checkInTaxRule->flaggedTaxes($property)->modelKeys())),
             businessDate: $this->currentBusinessDate->date($property) ?? $this->propertyToday->date($property),
         );
@@ -97,6 +99,7 @@ final class OnlineStayPrice
                 $nationality,
                 'night:'.$index,
                 [],
+                $context->rules,
             );
 
             if ($nightQuote->isRefused()) {
@@ -115,6 +118,7 @@ final class OnlineStayPrice
     {
         $night = (new UnitNight)->forceFill([
             'date' => $price->date,
+            'rate_plan_id' => $plan->id,
             'base_amount' => (string) $price->base->getAmount(),
             'extra_amount' => (string) $price->extra->getAmount(),
             'supplement_amount' => (string) $price->supplement->getAmount(),

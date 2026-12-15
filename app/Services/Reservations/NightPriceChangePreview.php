@@ -23,6 +23,7 @@ use App\Services\BusinessDates\CurrentBusinessDate;
 use App\Services\Folio\Contracts\StayLedgerRepository;
 use App\Services\Folio\FolioRouter;
 use App\Services\Folio\NightChargeQuote;
+use App\Services\Folio\NightInclusions;
 use App\Services\Folio\NightQuote;
 use App\Services\Folio\QuotedCharge;
 use Brick\Math\BigDecimal;
@@ -136,6 +137,7 @@ final class NightPriceChangePreview
         }
 
         $taxes = $this->nightChargeQuote->propertyTaxes($property);
+        $rules = NightInclusions::load($property);
         $nationality = $this->stays->nationalityForUnit($unit);
         $firstDate = substr((string) $unit->nights()->min('date'), 0, 10);
         $planned = [];
@@ -147,7 +149,7 @@ final class NightPriceChangePreview
             $repriced = clone $night;
             $repriced->override_amount = (string) $newPrice->getAmount();
             $fixKey = $isCharged ? 'night:'.$night->id.':fix:'.$this->nextFix($unit->property_id, $night->id) : null;
-            $quote = $this->nightChargeQuote->quote($property, $taxes, $unit, $repriced, $isFirst, $roomCode, $nationality, $fixKey);
+            $quote = $this->nightChargeQuote->quote($property, $taxes, $unit, $repriced, $isFirst, $roomCode, $nationality, $fixKey, rules: $rules);
 
             if ($quote->isRefused()) {
                 return NightPricePlan::refused((string) $quote->refusal);
@@ -174,7 +176,7 @@ final class NightPriceChangePreview
             $lines = array_values($liveLines->where('source_id', $night->id)->all());
             $oldTotal = $isCharged
                 ? array_reduce($lines, fn (Money $sum, FolioLine $l): Money => $sum->plus($this->treeTotal($l, $currency)), Money::zero($currency))
-                : $this->scheduledTotal($property, $taxes, $unit, $night, $isFirst, $roomCode, $nationality, $currency);
+                : $this->scheduledTotal($property, $taxes, $unit, $night, $isFirst, $roomCode, $nationality, $currency, $rules);
             $newTotal = $this->quoteTotal($quote, $currency);
             $difference = $difference->plus($newTotal)->minus($oldTotal);
 
@@ -242,9 +244,9 @@ final class NightPriceChangePreview
     /**
      * @param  Collection<int, Tax>  $taxes
      */
-    private function scheduledTotal(Property $property, Collection $taxes, ReservationUnit $unit, UnitNight $night, bool $isFirst, TransactionCode $roomCode, ?string $nationality, string $currency): Money
+    private function scheduledTotal(Property $property, Collection $taxes, ReservationUnit $unit, UnitNight $night, bool $isFirst, TransactionCode $roomCode, ?string $nationality, string $currency, NightInclusions $rules): Money
     {
-        $quote = $this->nightChargeQuote->quote($property, $taxes, $unit, $night, $isFirst, $roomCode, $nationality);
+        $quote = $this->nightChargeQuote->quote($property, $taxes, $unit, $night, $isFirst, $roomCode, $nationality, rules: $rules);
 
         return $quote->isRefused() || $quote->taxRefusal() !== null
             ? Money::of($night->amount, $currency)

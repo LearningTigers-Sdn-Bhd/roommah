@@ -18,6 +18,7 @@ use App\Services\Folio\Contracts\BillableUnit;
 use App\Services\Folio\Contracts\StayLedgerRepository;
 use App\Services\Folio\FolioRouter;
 use App\Services\Folio\NightChargeQuote;
+use App\Services\Folio\NightInclusions;
 use App\Services\Folio\NightQuote;
 use App\Services\Folio\OpenBusinessDate;
 use App\Services\Folio\QuotedDiscount;
@@ -41,10 +42,10 @@ final class PostRoomCharges
         private StayLedgerRepository $stays,
     ) {}
 
-    public function __invoke(?User $actor, BillableUnit $unit, CarbonImmutable $date, ?AuditingDate $audit = null): PostingResult
+    public function __invoke(?User $actor, BillableUnit $unit, CarbonImmutable $date, ?AuditingDate $audit = null, ?NightInclusions $rules = null): PostingResult
     {
         try {
-            return DB::transaction(fn (): PostingResult => $this->post($actor, $unit, $date, $audit));
+            return DB::transaction(fn (): PostingResult => $this->post($actor, $unit, $date, $audit, $rules));
         } catch (ActionRefused $refused) {
             return PostingResult::refused($refused->errorCode, $refused->getMessage());
         } catch (UniqueConstraintViolationException) {
@@ -62,7 +63,7 @@ final class PostRoomCharges
         }
     }
 
-    private function post(?User $actor, BillableUnit $unit, CarbonImmutable $date, ?AuditingDate $audit): PostingResult
+    private function post(?User $actor, BillableUnit $unit, CarbonImmutable $date, ?AuditingDate $audit, ?NightInclusions $rules): PostingResult
     {
         $propertyId = $unit->unitPropertyId();
         $locked = $this->stays->lockUnit($propertyId, $unit->unitId());
@@ -105,10 +106,10 @@ final class PostRoomCharges
         }
 
         return $this->replayExisting($propertyId, 'night:'.$night->nightId())
-            ?? $this->quoteNight($actor, $locked, $night, $businessDate, $audit);
+            ?? $this->quoteNight($actor, $locked, $night, $businessDate, $audit, $rules);
     }
 
-    private function quoteNight(?User $actor, BillableUnit $locked, BillableNight $night, CarbonImmutable $businessDate, ?AuditingDate $audit): PostingResult
+    private function quoteNight(?User $actor, BillableUnit $locked, BillableNight $night, CarbonImmutable $businessDate, ?AuditingDate $audit, ?NightInclusions $rules): PostingResult
     {
         $property = $locked->unitProperty();
         $propertyId = $locked->unitPropertyId();
@@ -139,6 +140,7 @@ final class PostRoomCharges
             $firstNight,
             $roomCode,
             $this->stays->nationalityForUnit($locked),
+            rules: $rules,
         );
 
         if ($quote->isRefused()) {
