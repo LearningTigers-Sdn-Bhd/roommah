@@ -75,6 +75,7 @@ export default function PortalStatements({
 }: Props) {
     const { currentProperty, errors } = usePage().props;
     const propertyCode = currentProperty?.code ?? '';
+    const [fileKey, setFileKey] = useState(0);
     const [from, setFrom] = useState(statement.from ?? '');
     const [to, setTo] = useState(statement.to ?? '');
     const proofForm = useForm<{
@@ -110,7 +111,11 @@ export default function PortalStatements({
         proofForm.submit(storeProof(propertyCode), {
             forceFormData: true,
             preserveScroll: true,
-            onSuccess: () => proofForm.reset(),
+            onSuccess: () => {
+                proofForm.reset();
+                // The browser keeps the old file name until the input is replaced.
+                setFileKey((key) => key + 1);
+            },
         });
     }
 
@@ -285,6 +290,7 @@ export default function PortalStatements({
                             Slip file (PDF/image)
                         </Label>
                         <Input
+                            key={fileKey}
                             id="proof-file"
                             type="file"
                             accept=".pdf,image/*"
@@ -470,7 +476,7 @@ export default function PortalStatements({
                                     <div className="flex items-center gap-2">
                                         <StatusBadge
                                             tone={
-                                                proof.status === 'approved'
+                                                proof.status === 'accepted'
                                                     ? 'success'
                                                     : proof.status ===
                                                         'rejected'

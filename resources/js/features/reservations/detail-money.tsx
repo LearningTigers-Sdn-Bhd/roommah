@@ -1,5 +1,5 @@
-import { DateText } from '@/components/app/date-text';
 import { MoneyText } from '@/components/app/money-text';
+import { PaymentSchedule } from '@/components/app/payment-schedule';
 import { StatusBadge } from '@/components/app/status-badge';
 import { Card } from '@/components/ui/card';
 import type { Detail } from '@/features/reservations/detail-access';
@@ -48,47 +48,13 @@ export function DetailMoney({ detail }: { detail: Detail }) {
                 ))}
             </dl>
             {schedule && (
-                <section className="space-y-3 border-t pt-3">
-                    <h3 className="font-semibold">
-                        Payment schedule · {schedule.deposit_percent}% deposit
-                    </h3>
-                    <p>
-                        Paid{' '}
-                        <MoneyText amount={schedule.paid} {...detail.money} /> ·
-                        Remaining{' '}
-                        <MoneyText amount={schedule.left} {...detail.money} />
-                    </p>
-                    {schedule.stages.map((stage) => (
-                        <div key={stage.label} className="grid gap-1">
-                            <div className="flex flex-wrap justify-between gap-2">
-                                <span>{stage.label}</span>
-                                <MoneyText
-                                    amount={stage.amount}
-                                    {...detail.money}
-                                />
-                            </div>
-                            <div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground">
-                                <DateText
-                                    value={stage.due_at}
-                                    timeZone={detail.propertyTimeZone}
-                                />
-                                <StatusBadge
-                                    tone={
-                                        stage.status === 'overdue'
-                                            ? 'danger'
-                                            : stage.status === 'paid'
-                                              ? 'success'
-                                              : 'neutral'
-                                    }
-                                >
-                                    {stage.status === 'proof'
-                                        ? 'Proof sent'
-                                        : stage.status}
-                                </StatusBadge>
-                            </div>
-                        </div>
-                    ))}
-                </section>
+                <div className="border-t pt-3">
+                    <PaymentSchedule
+                        schedule={schedule}
+                        money={detail.money}
+                        timeZone={detail.propertyTimeZone}
+                    />
+                </div>
             )}
         </Card>
     );

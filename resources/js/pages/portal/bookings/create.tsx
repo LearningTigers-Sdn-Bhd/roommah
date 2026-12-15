@@ -135,7 +135,11 @@ export default function PortalBookingsCreate({
                     },
                 ],
             },
-            { onFinish: () => setSubmitting(false) },
+            {
+                // The price or the rooms may have changed, so the old quote cannot be confirmed again.
+                onError: () => setQuoteData(null),
+                onFinish: () => setSubmitting(false),
+            },
         );
     }
 
@@ -171,7 +175,20 @@ export default function PortalBookingsCreate({
                     onSubmit={submitBooking}
                     className="grid gap-5 rounded-xl border p-5"
                 >
-                    <InputError message={pageErrors.booking} />
+                    {Object.entries(pageErrors)
+                        .filter(
+                            ([name]) =>
+                                name === 'booking' ||
+                                name === 'external_reference' ||
+                                /^lines\.\d+\.(?!guests\.)/.test(name),
+                        )
+                        .map(([name, message]) => (
+                            <InputError
+                                key={name}
+                                role="alert"
+                                message={message}
+                            />
+                        ))}
                     <fieldset
                         className="grid min-w-0 gap-5"
                         disabled={quoting || submitting}

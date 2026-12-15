@@ -5,6 +5,10 @@ import { DateText } from '@/components/app/date-text';
 import InputError from '@/components/app/input-error';
 import { MoneyText } from '@/components/app/money-text';
 import { PageHeader } from '@/components/app/page-header';
+import {
+    PaymentSchedule,
+    type PaymentScheduleDetails,
+} from '@/components/app/payment-schedule';
 import { StatusBadge } from '@/components/app/status-badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -40,14 +44,14 @@ type Props = {
         free_until: string | null;
         cancellation_requested: boolean;
     };
-    paymentSchedule: {
-        label?: string;
-        due_date?: string;
-        amount?: string;
-    } | null;
+    paymentSchedule: PaymentScheduleDetails | null;
 };
 
-export default function PortalBookingShow({ company, booking }: Props) {
+export default function PortalBookingShow({
+    company,
+    booking,
+    paymentSchedule,
+}: Props) {
     const { currentProperty, propertyCurrency, errors } = usePage().props;
     const propertyCode = currentProperty?.code ?? '';
     const currency = propertyCurrency ?? 'MYR';
@@ -195,6 +199,15 @@ export default function PortalBookingShow({ company, booking }: Props) {
                     </p>
                 </div>
             </div>
+
+            {paymentSchedule && (
+                <div className="rounded-xl border p-5 text-sm">
+                    <PaymentSchedule
+                        schedule={paymentSchedule}
+                        money={{ currency, decimals: 2 }}
+                    />
+                </div>
+            )}
 
             <section className="grid gap-3 rounded-xl border p-5">
                 <h2 className="font-semibold">Booked rooms</h2>
