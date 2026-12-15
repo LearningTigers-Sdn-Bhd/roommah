@@ -9,6 +9,7 @@ use App\Data\Property\CurrentPropertyData;
 use App\Data\Property\PropertySummaryData;
 use App\Data\Staff\PropertyPermissionsData;
 use App\Features\BookingEngine;
+use App\Features\ChannelManager;
 use App\Features\DoorLocks;
 use App\Features\Facilities;
 use App\Features\Transportation;
@@ -114,12 +115,13 @@ class HandleInertiaRequests extends Middleware
             'propertyFeatures' => $staffProperty instanceof Property
                 ? function () use ($staffProperty): array {
                     // Loads every flag in one query.
-                    Feature::for($staffProperty)->load([Facilities::class, Transportation::class, BookingEngine::class, UnitOwners::class, DoorLocks::class]);
+                    Feature::for($staffProperty)->load([Facilities::class, Transportation::class, BookingEngine::class, ChannelManager::class, UnitOwners::class, DoorLocks::class]);
 
                     return [
                         'facilities' => Feature::for($staffProperty)->active(Facilities::class),
                         'transportation' => Transportation::modes($staffProperty) !== [],
                         'bookingWebsite' => Feature::for($staffProperty)->active(BookingEngine::class),
+                        'channels' => Feature::for($staffProperty)->active(ChannelManager::class),
                         'unitOwners' => Feature::for($staffProperty)->active(UnitOwners::class),
                         'doorLocks' => Feature::for($staffProperty)->active(DoorLocks::class),
                     ];
