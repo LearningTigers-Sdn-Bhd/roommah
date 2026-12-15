@@ -2,9 +2,18 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { ConfirmButton } from '@/components/app/confirm-button';
 import { PageHeader } from '@/components/app/page-header';
+import InputError from '@/components/app/input-error';
 import { StatusBadge } from '@/components/app/status-badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+    choicesFor,
+    makePrimary,
+    toLines,
+    withPrimaries,
+    type MapOption,
+    type MapRow,
+} from '@/features/channels/mapping-lines';
 import {
     activate,
     disconnect,
@@ -13,27 +22,6 @@ import {
     unmappedRatePlan,
 } from '@/routes/admin/properties/channels';
 import { save } from '@/routes/admin/properties/channels/mapping';
-
-type MapRow = {
-    key: string;
-    roomCode: string;
-    roomTitle: string;
-    rateCode: string;
-    rateTitle: string;
-    occupancy: number | null;
-    ratePlanMappingId: string | null;
-    isPrimary: boolean;
-    rateType: string | null;
-};
-
-type Option = {
-    value: string;
-    roomTypeId: number;
-    roomType: string;
-    ratePlan: string;
-    perRoom: boolean;
-    occupancies: number[];
-};
 
 type Props = {
     propertyCode: string;
@@ -45,7 +33,7 @@ type Props = {
         unmappedRatePlanId: string | null;
     };
     rows: MapRow[];
-    options: Option[];
+    options: MapOption[];
     rateParams: string[];
     rateTypes: {
         value?: string;
@@ -61,10 +49,13 @@ export default function AdminChannelMap({
     connection,
     rows,
     options,
+    rateParams,
     rateTypes,
     unmappedRatePlans,
 }: Props) {
-    const locked = Boolean(usePage().props.adminRequiresTwoFactor);
+    const { adminRequiresTwoFactor, errors } = usePage().props;
+    const locked = Boolean(adminRequiresTwoFactor);
+    const usesPrimary = rateParams.includes('primary_occ');
     const [draft, setDraft] = useState<MapRow[]>(rows);
     const [busy, setBusy] = useState(false);
     const unmappedForm = useForm({
@@ -73,24 +64,19 @@ export default function AdminChannelMap({
 
     function updateRow(key: string, patch: Partial<MapRow>) {
         setDraft((prev) =>
-            prev.map((row) => (row.key === key ? { ...row, ...patch } : row)),
+            withPrimaries(
+                prev.map((row) =>
+                    row.key === key ? { ...row, ...patch } : row,
+                ),
+            ),
         );
     }
 
     function saveMappings() {
-        const lines = draft
-            .filter((row) => row.ratePlanMappingId)
-            .map((row) => ({
-                rate_plan_mapping_id: Number(row.ratePlanMappingId),
-                occupancy: row.occupancy ?? 1,
-                ota: `${row.roomCode}|${row.rateCode}`,
-                is_primary: row.isPrimary,
-                rate_type: row.rateType || null,
-            }));
         setBusy(true);
         router.post(
             save.url({ property: propertyCode, connection: connection.id }),
-            { lines },
+            { lines: toLines(draft, options) },
             { preserveScroll: true, onFinish: () => setBusy(false) },
         );
     }
@@ -204,6 +190,14 @@ export default function AdminChannelMap({
                         </Button>
                     )}
                 </div>
+                <InputError
+                    role="alert"
+                    message={
+                        Object.entries(errors).find(([name]) =>
+                            name.startsWith('lines'),
+                        )?.[1]
+                    }
+                />
                 <div className="overflow-x-auto rounded-lg border">
                     <table className="w-full text-left text-sm">
                         <thead className="border-b bg-muted/40 text-xs text-muted-foreground uppercase">
@@ -214,7 +208,9 @@ export default function AdminChannelMap({
                                 <th className="px-3 py-2.5">
                                     Roommah rate plan
                                 </th>
-                                <th className="px-3 py-2.5">Primary</th>
+                                {usesPrimary && (
+                                    <th className="px-3 py-2.5">Primary</th>
+                                )}
                                 {rateTypes.length > 0 && (
                                     <th className="px-3 py-2.5">Rate type</th>
                                 )}
@@ -234,7 +230,7 @@ export default function AdminChannelMap({
                                     </td>
                                     <td className="px-3 py-2.5">
                                         <select
-                                            aria-label={`Map ${row.roomTitle} ${row.rateTitle}`}
+                                            aria-label={`Map ${row.roomTitle} ${row.rateTitle}, ${row.occupancy ?? 'any'} guests`}
                                             className="w-full min-w-52 rounded-md border bg-background px-2.5 py-1.5 text-sm"
                                             value={row.ratePlanMappingId ?? ''}
                                             disabled={locked || busy}
@@ -246,35 +242,41 @@ export default function AdminChannelMap({
                                             }
                                         >
                                             <option value="">Not mapped</option>
-                                            {options.map((opt) => (
-                                                <option
-                                                    key={opt.value}
-                                                    value={opt.value}
-                                                >
-                                                    {opt.roomType} ·{' '}
-                                                    {opt.ratePlan}
-                                                </option>
-                                            ))}
+                                            {choicesFor(row, options).map(
+                                                (opt) => (
+                                                    <option
+                                                        key={opt.value}
+                                                        value={opt.value}
+                                                    >
+                                                        {opt.roomType} ·{' '}
+                                                        {opt.ratePlan}
+                                                    </option>
+                                                ),
+                                            )}
                                         </select>
                                     </td>
-                                    <td className="px-3 py-2.5">
-                                        <Checkbox
-                                            checked={row.isPrimary}
-                                            disabled={
-                                                locked ||
-                                                busy ||
-                                                !row.ratePlanMappingId
-                                            }
-                                            onCheckedChange={(checked) =>
-                                                updateRow(row.key, {
-                                                    isPrimary: Boolean(checked),
-                                                })
-                                            }
-                                        />
-                                    </td>
+                                    {usesPrimary && (
+                                        <td className="px-3 py-2.5">
+                                            <Checkbox
+                                                aria-label={`Primary line: ${row.roomTitle} ${row.rateTitle}, ${row.occupancy ?? 'any'} guests`}
+                                                checked={row.isPrimary}
+                                                disabled={
+                                                    locked ||
+                                                    busy ||
+                                                    !row.ratePlanMappingId
+                                                }
+                                                onCheckedChange={() =>
+                                                    setDraft((prev) =>
+                                                        makePrimary(prev, row),
+                                                    )
+                                                }
+                                            />
+                                        </td>
+                                    )}
                                     {rateTypes.length > 0 && (
                                         <td className="px-3 py-2.5">
                                             <select
+                                                aria-label={`Rate type: ${row.roomTitle} ${row.rateTitle}, ${row.occupancy ?? 'any'} guests`}
                                                 className="rounded-md border bg-background px-2 py-1.5 text-sm"
                                                 value={row.rateType ?? ''}
                                                 disabled={
