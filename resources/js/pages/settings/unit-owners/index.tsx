@@ -1,12 +1,21 @@
 import { Head, Link, router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { Archive, Pencil, Plus } from 'lucide-react';
+import {
+    Archive,
+    DoorOpen,
+    Ellipsis,
+    Landmark,
+    Mail,
+    Pencil,
+    Plus,
+} from 'lucide-react';
 import { useState } from 'react';
 import { show as configRoute } from '@/actions/App/Http/Controllers/Owners/OwnerSettingsController';
 import {
     destroy as archiveOwner,
     index as ownersRoute,
 } from '@/actions/App/Http/Controllers/Owners/UnitOwnerController';
+import { resend } from '@/actions/App/Http/Controllers/Owners/UnitOwnerLoginController';
 import { DataTable } from '@/components/app/data-table';
 import { EmptyState } from '@/components/app/empty-state';
 import { PageHeader } from '@/components/app/page-header';
@@ -23,16 +32,23 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import {
-    UnitOwnerDialog,
-    type UnitOwnerRow,
-} from '@/features/unit-owners/unit-owner-dialog';
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { OwnerBankDialog } from '@/features/unit-owners/owner-bank-dialog';
+import { OwnerUnitsDialog } from '@/features/unit-owners/owner-units-dialog';
+import type { OwnableRoom, UnitOwnerRow } from '@/features/unit-owners/types';
+import { UnitOwnerDialog } from '@/features/unit-owners/unit-owner-dialog';
 import { useSetupAccess } from '@/hooks/use-setup-access';
 
 type Option = { value: string; label: string };
 
 type Props = {
     owners: UnitOwnerRow[];
-    rooms: { id: number; number: string; roomTypeName: string }[];
+    rooms: OwnableRoom[];
     kinds: Option[];
     genders: Option[];
     defaultShare: string | null;
@@ -41,17 +57,26 @@ type Props = {
 
 type DialogState =
     | { mode: 'edit'; owner?: UnitOwnerRow }
+    | { mode: 'units' | 'bank'; ownerId: number }
     | { mode: 'archive'; owner: UnitOwnerRow };
 
 export default function SettingsUnitOwnersIndex({
     owners,
+    rooms,
     kinds,
     genders,
+    defaultShare,
+    today,
 }: Props) {
     const { propertyCode, locked, editable } =
         useSetupAccess('settings.manage');
     const [dialog, setDialog] = useState<DialogState | null>(null);
     const [archiving, setArchiving] = useState(false);
+    // Read from the latest owners, so the open dialog shows what was just saved.
+    const managed =
+        dialog && 'ownerId' in dialog
+            ? owners.find((owner) => owner.id === dialog.ownerId)
+            : undefined;
 
     const columns: ColumnDef<UnitOwnerRow>[] = [
         {
@@ -71,12 +96,19 @@ export default function SettingsUnitOwnersIndex({
         {
             id: 'units',
             header: 'Units',
-            cell: ({ row: { original: o } }) =>
-                o.units.length > 0 ? (
-                    <span>{o.units.map((u) => u.roomNumber).join(', ')}</span>
+            cell: ({ row: { original: o } }) => {
+                const held = o.units.filter(
+                    (unit) => !unit.endsOn || unit.endsOn >= today,
+                );
+
+                return held.length > 0 ? (
+                    <span>
+                        {[...new Set(held.map((u) => u.roomNumber))].join(', ')}
+                    </span>
                 ) : (
                     <span className="text-muted-foreground">None</span>
-                ),
+                );
+            },
         },
         {
             id: 'portal',
@@ -106,20 +138,70 @@ export default function SettingsUnitOwnersIndex({
                         type="button"
                         size="sm"
                         variant="outline"
-                        onClick={() => setDialog({ mode: 'edit', owner: o })}
+                        aria-label={`Units of ${o.name}`}
+                        onClick={() =>
+                            setDialog({ mode: 'units', ownerId: o.id })
+                        }
                     >
-                        <Pencil />
-                        Edit
+                        <DoorOpen />
+                        Units
                     </Button>
-                    <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => setDialog({ mode: 'archive', owner: o })}
-                    >
-                        <Archive />
-                        Archive
-                    </Button>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                aria-label={`More actions for ${o.name}`}
+                            >
+                                <Ellipsis />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                                onSelect={() =>
+                                    setDialog({ mode: 'edit', owner: o })
+                                }
+                            >
+                                <Pencil />
+                                Edit owner
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                onSelect={() =>
+                                    setDialog({ mode: 'bank', ownerId: o.id })
+                                }
+                            >
+                                <Landmark />
+                                Bank details
+                            </DropdownMenuItem>
+                            {o.canResend && (
+                                <DropdownMenuItem
+                                    onSelect={() =>
+                                        router.post(
+                                            resend.url({
+                                                property: propertyCode,
+                                                unitOwner: o.id,
+                                            }),
+                                            {},
+                                            { preserveScroll: true },
+                                        )
+                                    }
+                                >
+                                    <Mail />
+                                    Resend invitation
+                                </DropdownMenuItem>
+                            )}
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                                onSelect={() =>
+                                    setDialog({ mode: 'archive', owner: o })
+                                }
+                            >
+                                <Archive />
+                                Archive
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 </div>
             ),
         });
@@ -179,6 +261,23 @@ export default function SettingsUnitOwnersIndex({
                     owner={dialog.owner}
                     kinds={kinds}
                     genders={genders}
+                    onClose={() => setDialog(null)}
+                />
+            )}
+            {editable && managed && dialog?.mode === 'units' && (
+                <OwnerUnitsDialog
+                    property={propertyCode}
+                    owner={managed}
+                    rooms={rooms}
+                    defaultShare={defaultShare}
+                    today={today}
+                    onClose={() => setDialog(null)}
+                />
+            )}
+            {editable && managed && dialog?.mode === 'bank' && (
+                <OwnerBankDialog
+                    property={propertyCode}
+                    owner={managed}
                     onClose={() => setDialog(null)}
                 />
             )}

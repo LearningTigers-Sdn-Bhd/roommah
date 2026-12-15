@@ -41,7 +41,8 @@ final class UnitOwnerDirectory
     }
 
     /**
-     * Active rooms that sell as a whole room and have no ownership that is still running on the date.
+     * Active rooms that sell as a whole room and have no open-ended ownership. A room whose ownership has a last night
+     * is offered from the day after it, so the next owner or share can be entered ahead.
      *
      * @return list<UnitOwnerRoomOptionData>
      */
@@ -50,13 +51,22 @@ final class UnitOwnerDirectory
         $rooms = $property->rooms()
             ->active()
             ->whereHas('roomType', fn ($types) => $types->where('sell_unit', SellUnit::Room->value))
-            ->whereDoesntHave('ownerContracts', fn ($contracts) => $contracts->notEndedBefore($today))
+            ->whereDoesntHave('ownerContracts', fn ($contracts) => $contracts->whereNull('ends_on'))
+            ->withMax('ownerContracts as last_owned_night', 'ends_on')
             ->with('roomType:id,name')
             ->ordered()
             ->get();
 
         return array_values($rooms
-            ->map(static fn (Room $room): UnitOwnerRoomOptionData => UnitOwnerRoomOptionData::fromRoom($room))
+            ->map(fn (Room $room): UnitOwnerRoomOptionData => UnitOwnerRoomOptionData::fromRoom($room, $this->availableFrom($room, $today)))
             ->all());
+    }
+
+    /** The day after the room's last owned night, or today when that has passed. */
+    private function availableFrom(Room $room, CarbonImmutable $today): CarbonImmutable
+    {
+        $lastNight = $room->getAttribute('last_owned_night');
+
+        return is_string($lastNight) ? CarbonImmutable::parse($lastNight)->addDay()->max($today) : $today;
     }
 }
