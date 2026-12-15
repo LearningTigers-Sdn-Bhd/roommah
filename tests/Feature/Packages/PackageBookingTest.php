@@ -23,6 +23,7 @@ use App\Models\Rates\RatePlan;
 use App\Models\Rates\RatePlanActivity;
 use App\Models\Rates\RatePlanInclusion;
 use App\Models\Reservations\Reservation;
+use App\Models\Staff\Role;
 use App\Services\Reservations\ReservationFolioProjection;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -175,6 +176,20 @@ it('refuses disabled package routes and staff without permission', function (str
     Feature::for($p)->activate(Packages::class);
     $this->actingAs(PropertyTestHelper::addStaff($p, DefaultRoleEnum::Housekeeping))->json($method, $url)->assertForbidden();
 })->with([['POST', ''], ['POST', '/quote'], ['PUT', '/{id}/dates'], ['POST', '/{id}/cancel'], ['POST', '/tours']]);
+
+it('requires facilities permission for both selected and default activities', function (): void {
+    $property = $this->ctx['property'];
+    $activity = RatePlanActivity::factory()->create(['property_id' => $property->id, 'rate_plan_id' => $this->plan->id,
+        'facility_id' => Facility::factory()->for($property)->create()->id, 'is_default_selected' => true]);
+    $role = Role::query()->create(['property_id' => $property->id, 'name' => 'Reservations only', 'guard_name' => 'web']);
+    setPermissionsTeamId($property->id);
+    $role->givePermissionTo('reservations.manage');
+    $this->actingAs(PropertyTestHelper::addStaff($property, $role));
+    $this->postJson($this->url, $this->data)->assertForbidden();
+    $this->postJson($this->url, [...$this->data, 'activity_ids' => [$activity->id]])->assertForbidden();
+    expect($property->reservations()->count())->toBe(0);
+    $this->postJson($this->url, [...$this->data, 'activity_ids' => []])->assertCreated();
+});
 
 it('rolls the reservation back when the selected activity belongs to another plan', function (): void {
     $other = RatePlanActivity::factory()->create();

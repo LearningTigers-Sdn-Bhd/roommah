@@ -40,7 +40,6 @@ enum PermissionEnum: string
     case FolioReopen = 'folio.reopen';
     case FolioPrintVoucher = 'folio.print-voucher';
     case FolioManual = 'folio.manual';
-    case FolioViewManualEntries = 'folio.view-manual-entries';
     case FolioWaiveTax = 'folio.waive-tax';
     case PaymentRecord = 'payment.record';
     case PaymentRefund = 'payment.refund';
@@ -68,7 +67,6 @@ enum PermissionEnum: string
     case NightAuditReceiveReport = 'night-audit.receive-report';
     case ReportsView = 'reports.view';
     case ChannelView = 'channel.view';
-    case ChannelManage = 'channel.manage';
     case BookingWebsiteManage = 'booking-website.manage';
     case BookingWebsitePublish = 'booking-website.publish';
     case BookingWebsiteApi = 'booking-website.api';
@@ -121,7 +119,6 @@ enum PermissionEnum: string
             self::FolioReopen => __('Reopen closed folios'),
             self::FolioPrintVoucher => __('Print folio vouchers and invoices'),
             self::FolioManual => __('Use the Manual Folio Editor'),
-            self::FolioViewManualEntries => __('See which folio lines were entered manually'),
             self::FolioWaiveTax => __('Waive taxes paid elsewhere'),
             self::PaymentRecord => __('Record payments and download receipts'),
             self::PaymentRefund => __('Refund payments'),
@@ -149,7 +146,6 @@ enum PermissionEnum: string
             self::NightAuditReceiveReport => __('Receive night audit reports'),
             self::ReportsView => __('View performance metrics and reports'),
             self::ChannelView => __('View channels and their status'),
-            self::ChannelManage => __('Manage channels and their mappings'),
             self::BookingWebsiteManage => __('Set up the booking website, except the API token'),
             self::BookingWebsitePublish => __('Publish or unpublish the booking website'),
             self::BookingWebsiteApi => __('Manage the booking API token and return addresses'),
@@ -205,7 +201,6 @@ enum PermissionEnum: string
             self::FolioReopen,
             self::FolioPrintVoucher,
             self::FolioManual,
-            self::FolioViewManualEntries,
             self::FolioWaiveTax,
             self::PaymentRecord,
             self::PaymentRefund,
@@ -230,7 +225,7 @@ enum PermissionEnum: string
             self::NightAuditRun,
             self::NightAuditForce,
             self::NightAuditReceiveReport => __('Night audit'),
-            self::ChannelView, self::ChannelManage => __('Channels'),
+            self::ChannelView => __('Channels'),
             self::ReportsView => __('Reports'),
             self::BookingWebsiteManage,
             self::BookingWebsitePublish,

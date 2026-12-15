@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Integrations\MillionSend\MillionSendTransport;
+use App\Integrations\Webhooks\HostResolver;
+use App\Integrations\Webhooks\SystemHostResolver;
 use App\Models\BusinessDates\BusinessDate;
 use App\Models\BusinessDates\DocumentSequence;
 use App\Models\Catalogues\ChargeItem;
@@ -66,9 +68,7 @@ use App\Models\Staff\Role;
 use App\Models\Staff\StaffInvitation;
 use App\Models\User;
 use App\Notifications\Notifications\PropertyDatabaseChannel;
-use App\Services\Availability\Contracts\HoldSource;
 use App\Services\Availability\Contracts\OccupancySource;
-use App\Services\Availability\NullHoldSource;
 use App\Services\Folio\Contracts\StayLedgerRepository;
 use App\Services\Guests\Contracts\GuestMergeRepoint;
 use App\Services\Guests\Contracts\GuestPrivacyGuard;
@@ -168,7 +168,7 @@ final class AppServiceProvider extends ServiceProvider
         $this->app->bind(DatabaseChannel::class, PropertyDatabaseChannel::class);
         $this->app->singleton(MailSendTracker::class);
         $this->app->bind(OccupancySource::class, ReservationOccupancySource::class);
-        $this->app->bind(HoldSource::class, NullHoldSource::class);
+        $this->app->bind(HostResolver::class, SystemHostResolver::class);
         $this->app->bind(StayLedgerRepository::class, ReservationStayLedgerRepository::class);
         $this->app->bind(GuestPrivacyGuard::class, ReservationGuestPrivacyGuard::class);
         $this->app->bind(GuestMergeRepoint::class, ReservationGuestMergeRepoint::class);

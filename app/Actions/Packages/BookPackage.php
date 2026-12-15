@@ -63,7 +63,7 @@ final class BookPackage
                 throw ValidationException::withMessages(['legs' => __('Include a stay at the selling property.')]);
             }
             $this->link($sale, $stays, $external);
-            ($this->activities)($actor, $sale, $plan, $input['activity_ids'] ?? null);
+            ($this->activities)($actor, $sale, $plan, $input['activity_ids']);
 
             return $sale;
         }, 3);

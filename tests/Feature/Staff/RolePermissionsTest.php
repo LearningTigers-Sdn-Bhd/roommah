@@ -2,12 +2,25 @@
 
 declare(strict_types=1);
 
+use App\Data\Staff\PropertyPermissionsData;
+use App\Data\Staff\RoleData;
 use App\Enums\Staff\DefaultRoleEnum;
 use App\Enums\Staff\PermissionEnum;
 use App\Models\Staff\Role;
 use App\Services\Staff\RoleGuard;
 use Spatie\Permission\Models\Permission;
 use Tests\Support\PropertyTestHelper;
+
+test('retired grants stay out of role and session props without deleting history', function (): void {
+    $property = PropertyTestHelper::createProperty(live: true);
+    $role = Role::query()->where('property_id', $property->id)->where('default_role', DefaultRoleEnum::Manager)->sole();
+    $old = Permission::query()->create(['name' => 'channel.manage', 'guard_name' => 'web']);
+    $role->permissions()->attach($old->id);
+    $names = $role->load('permissions')->permissions->pluck('name')->all();
+    expect(RoleData::fromRole($role)->permissions)->not->toContain($old->name)
+        ->and((new PropertyPermissionsData($names))->permissions)->not->toContain($old->name)
+        ->and($names)->toContain($old->name);
+});
 
 test('permissions:sync is idempotent and never restores a permission an owner removed', function () {
     $property = PropertyTestHelper::createProperty(live: true);

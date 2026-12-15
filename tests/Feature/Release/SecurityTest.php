@@ -2,16 +2,25 @@
 
 declare(strict_types=1);
 
+use App\Integrations\Webhooks\HostResolver;
+use App\Integrations\Webhooks\SystemHostResolver;
 use App\Models\Companies\CompanyUser;
 use App\Models\Owners\UnitOwnerUser;
 use App\Models\Staff\StaffInvitation;
 use App\Services\Platform\AdminTwoFactor;
+use App\Services\Webhooks\WebhookUrlGuard;
 use App\Support\SearchPattern;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+
+test('the application resolves the webhook guard without a test DNS binding', function () {
+    expect(app(HostResolver::class))->toBeInstanceOf(SystemHostResolver::class);
+    $guard = app(WebhookUrlGuard::class);
+    expect(fn () => $guard->pinnedAddress('https://127.0.0.1/hook'))->toThrow(RuntimeException::class);
+});
 
 test('invites replace recoverable passwords', function () {
     expect(Schema::hasColumn('users', 'temporary_password'))->toBeFalse()

@@ -25,7 +25,7 @@ final class PackageBookingController
 
     public function store(PackageBookingRequest $request, Property $property, BookPackage $book): JsonResponse
     {
-        $sale = $book($request->user(), $property, $request->validated());
+        $sale = $book($request->user(), $property, $request->booking());
 
         return response()->json(['reservation_id' => $sale->id, 'reference' => $sale->reference], 201);
     }

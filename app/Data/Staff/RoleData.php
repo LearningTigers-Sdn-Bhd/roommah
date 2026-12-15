@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Data\Staff;
 
 use App\Enums\Staff\DefaultRoleEnum;
+use App\Enums\Staff\PermissionEnum;
 use App\Models\Staff\Role;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -28,6 +29,7 @@ final class RoleData extends Data
         /** @var list<string> $permissions */
         $permissions = $role->permissions
             ->pluck('name')
+            ->filter(static fn (string $name): bool => PermissionEnum::tryFrom($name) !== null)
             ->sort()
             ->values()
             ->all();

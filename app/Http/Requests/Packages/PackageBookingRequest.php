@@ -4,10 +4,33 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Packages;
 
+use App\Features\Facilities;
+use App\Models\Property\Property;
+use App\Models\Rates\RatePlanActivity;
 use Illuminate\Foundation\Http\FormRequest;
+use Laravel\Pennant\Feature;
 
 final class PackageBookingRequest extends FormRequest
 {
+    /** @return array<string, mixed> */
+    public function booking(): array
+    {
+        $input = $this->validated();
+        $property = $this->route('property');
+        abort_unless($property instanceof Property, 404);
+
+        // Freeze the default selection so a concurrent settings change cannot add unauthorized activities.
+        $ids = $input['activity_ids'] ?? RatePlanActivity::query()
+            ->where('property_id', $property->id)->where('rate_plan_id', $input['rate_plan_id'])
+            ->where('is_default_selected', true)->pluck('id')->all();
+        if ($ids !== []) {
+            abort_unless(Feature::for($property)->active(Facilities::class), 404);
+            abort_unless($this->user()?->can('facilities.book'), 403);
+        }
+
+        return [...$input, 'activity_ids' => $ids];
+    }
+
     /** @return array<string,string> */
     public function rules(): array
     {
