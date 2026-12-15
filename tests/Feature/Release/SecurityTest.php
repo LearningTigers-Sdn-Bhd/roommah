@@ -56,7 +56,7 @@ test('search treats SQL wildcards literally', function () {
 test('responses outside local protect sessions and framing', function () {
     $this->get('/')->assertOk()
         ->assertHeader('Strict-Transport-Security', 'max-age=31536000')
-        ->assertHeader('Referrer-Policy', 'no-referrer')
+        ->assertHeader('Referrer-Policy', 'same-origin')
         ->assertHeader('X-Content-Type-Options', 'nosniff')
         ->assertHeader('Content-Security-Policy', "frame-ancestors 'none'");
 

@@ -17,7 +17,10 @@ final class SecurityHeaders
         if (! app()->isLocal()) {
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000');
             $response->headers->set('X-Content-Type-Options', 'nosniff');
-            $response->headers->set('Referrer-Policy', 'no-referrer');
+            // Forms need the same-site referrer: back() returns to it after a refusal. Other sites still get none.
+            if (! $response->headers->has('Referrer-Policy')) {
+                $response->headers->set('Referrer-Policy', 'same-origin');
+            }
             $response->headers->set('Content-Security-Policy', "frame-ancestors 'none'", false);
         }
 
