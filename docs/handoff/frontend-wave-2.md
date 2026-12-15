@@ -86,14 +86,18 @@ Pages live under `pages/account/{inbox,notifications}.tsx`. Added `Inbox` and `N
 
 ## Audit
 
-Date: 2026-12-15. **Verdict: FIX.** No blocking defect is left in the pages that were built. Unit owners stays open because its main actions have no screen yet.
+Date: 2026-12-15. **Verdict: PASS.** The first answer was FIX, because unit owners had no screen for its main actions. They were then built on this branch, by the same agent that did the audit, so no second reader has checked them.
 
-### Open before this area is complete
+### Carried
 
-Routes and props exist for all of these. The sections above did not list them as missing.
+1. **Booking website:** upload design images, manage nearby places, and edit the remaining transport fields (distances, pickup, shuttle, transfer price and lead hours). Routes and props exist.
+2. **Refused actions close some dialogs.** A refusal that is not a field error comes back as a normal page with an error toast, so dialogs that close on success also close and lose the input. Unit owners and rooms use `hooks/use-refusable-form.ts`, which keeps them open. The catalogue, folio, reservation, transport, facility and front desk dialogs do not yet.
 
-1. **Unit owners:** assign a unit, end a contract, change a share, save bank details and resend the portal invitation. Without these, staff can add an owner but cannot connect them to a room or a payout account.
-2. **Booking website:** upload design images, manage nearby places, and edit the remaining transport fields (distances, pickup, shuttle, transfer price and lead hours).
+### Unit owner actions added
+
+- **Units** (`features/unit-owners/owner-units-dialog.tsx`): assign a unit with its dates and share, change a share, end an ownership. `RoomOwnershipController`.
+- **Bank details** (`owner-bank-dialog.tsx`): the saved number is masked, so any change needs the full number again. `UnitOwnerBankController`.
+- **Resend invitation:** in the row menu while an invitation is pending. `UnitOwnerLoginController`.
 
 ### Fixed during audit
 
@@ -104,18 +108,21 @@ Routes and props exist for all of these. The sections above did not list them as
 - **Permissions and navigation.** Booking website and registration terms controls check the permission their route needs. Links to features that are off, and to pages support sessions cannot open, are hidden. Staff has its own sidebar link, for users without `settings.manage`.
 - **Errors and messages.** Row errors show next to their row. A blank number is refused instead of becoming 0. Failed previews and token requests say so. Saves that were silent now confirm.
 - **Safety.** Rotating or revoking a secret, deactivating staff, revoking an invitation, deleting a terms document, removing a logo or photo, and resetting a guest email ask first. Choosing another guest email no longer drops unsaved text. The one-time webhook secret no longer returns with the browser's Back button.
-- **Lists.** Webhook deliveries and door lock PINs have paging.
+- **Lists.** Webhook deliveries and door lock PINs have paging. On phones, the shared table was cut off on grid pages, which hid its action buttons. It now scrolls sideways.
+- **Account numbers.** A refused bank form kept the full account number in the session in plain text. It no longer does. The same applies to the identity number of a company's person in charge.
 
 ### Behavior changes
 
 - New shared props: `propertyFeatures.bookingWebsite`, `propertyFeatures.unitOwners`, `propertyFeatures.doorLocks`.
 - `webhookSecret` is Inertia flash data, no longer a page prop.
+- A room whose ownership has a last night is offered for the next owner at once, starting the day after. Before, it was hidden until that night had passed. `rooms` on the unit owners page gains `availableFrom`.
 
 ### Checked
 
 - Pint, PHPStan, `npm run check`, types, build and `composer audit`: pass.
 - 603 affected tests, 4,365 assertions: pass.
 - All 39 page addresses in a headless browser with seeded data, at 1366 px light and 390 px dark: one heading each, no script errors, no sideways scroll.
+- Unit owners in the browser: assign, refused overlap, change share, end, hand over from the next day, bank details, and resend refused within five minutes. 215 owner and architecture tests pass.
 - The fixed saves above, in the browser, as owner. Navigation and access as manager and front desk.
 
 ### Not checked
