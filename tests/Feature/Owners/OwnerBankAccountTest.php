@@ -73,6 +73,16 @@ test('spaces in the number are dropped and malformed numbers are refused', funct
     $this->actingAs($staff)->put(bankUrl($property->code, $owner->id), ['account_number' => ['x']])->assertSessionHasErrors(['bank_name', 'account_number']);
 });
 
+test('a refused form does not keep the account number in the session', function () {
+    ['property' => $property, 'staff' => $staff] = OwnersTestHelper::world();
+    $owner = OwnersTestHelper::owner($property);
+
+    $this->actingAs($staff)->put(bankUrl($property->code, $owner->id), [...bankPayload(), 'swift_code' => 'BAD'])
+        ->assertSessionHasErrors('swift_code')
+        ->assertSessionHas('_old_input.bank_name', 'Maybank')
+        ->assertSessionMissing('_old_input.account_number');
+});
+
 test('settings permission is required and another property answers 404', function () {
     ['property' => $property, 'staff' => $staff] = OwnersTestHelper::world();
     $owner = OwnersTestHelper::owner($property);
