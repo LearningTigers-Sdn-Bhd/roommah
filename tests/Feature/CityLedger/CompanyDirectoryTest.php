@@ -9,6 +9,7 @@ use App\Enums\Staff\PermissionEnum;
 use App\Models\Companies\Company;
 use App\Models\Staff\Role;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Tests\Support\CityLedgerTestHelper;
 use Tests\Support\PropertyTestHelper;
 
@@ -61,6 +62,20 @@ test('a company is created with credit terms and its name is unique per property
     ])->assertSessionHasErrors('name');
 
     expect(Company::query()->count())->toBe(1);
+});
+
+test('staff can distinguish a pending and expired invitation without seeing the token', function (): void {
+    Notification::fake();
+    $company = CityLedgerTestHelper::company($this->property);
+    $args = [$this->property, $company];
+    $this->actingAs($this->owner)->put(route('finance.city-ledger.companies.portal.update', $args), [
+        'portal_email' => 'invited@example.test', 'portal_cancel_cutoff_days' => 5,
+    ])->assertSessionHasNoErrors();
+    $url = route('finance.city-ledger.companies.show', $args);
+    $this->get($url)->assertInertia(fn ($page) => $page->where('invitationExpired', false)
+        ->where('company.portalEmail', 'invited@example.test')->missing('company.token_hash'));
+    $this->travel(73)->hours();
+    $this->get($url)->assertInertia(fn ($page) => $page->where('invitationExpired', true));
 });
 
 test('another property may reuse a company name and a foreign company answers 404', function (): void {
