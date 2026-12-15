@@ -28,10 +28,14 @@ function Entry({
     return (
         <li className="grid gap-2 py-3">
             <p>
-                <strong>{entry.label}</strong> · {entry.detail}{' '}
+                <strong>{entry.label}</strong> ·{' '}
+                {entry.amount === null ? (
+                    entry.detail
+                ) : (
+                    <PropertyMoney amount={entry.amount} />
+                )}{' '}
                 {entry.audit_date && <DateText value={entry.audit_date} />}
             </p>
-            {entry.amount !== null && <PropertyMoney amount={entry.amount} />}
             {entry.no_show_fee !== null && (
                 <p>
                     No-show fee: <PropertyMoney amount={entry.no_show_fee} />
