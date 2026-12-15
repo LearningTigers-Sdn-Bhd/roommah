@@ -7,7 +7,7 @@ Branch `feat/setup-pages`. Paths below start at `resources/js/` unless stated ot
 | Slice                        | Status   | Notes                            |
 | ---------------------------- | -------- | -------------------------------- |
 | 1. Catalogues (8)            | Verified | Build, types, lint and Pint pass |
-| 2. Property basics (6)       | Pending  |                                  |
+| 2. Property basics (6)       | Verified | Build, types, lint and Pint pass |
 | 3. People and access (3)     | Pending  |                                  |
 | 4. Operations (6)            | Pending  |                                  |
 | 5. Website, owners, webhooks | Pending  |                                  |
@@ -28,3 +28,16 @@ Pages live under `pages/catalogues/{charge-items,discounts,payment-methods,bank-
 - **Navigation:** Added `Catalogues` entry under Setup in `layouts/staff/nav.ts` (permission `settings.manage`, support-mode read-only) linking to `CatalogueNav`.
 - **Backend changes:** None.
 - **Not verified:** Browser visual check (light/dark, 390 px / 1366 px) could not run because the local dev server at `http://localhost:8000` is not running.
+
+## 2. Property basics
+
+Pages live under `pages/property/settings/{general,business,profile,photos,amenities,age-groups}.tsx`. Shared grouped `PropertySettingsNav` lives in `components/app/property-settings-nav.tsx` and is linked from `layouts/staff/nav.ts` under Setup (`Property settings`, permission `settings.manage`, support-mode read-only).
+
+- `property/settings/general`: `settings`, `coreSettingsLocked`, `locales`, `weekendNights` (`PropertySettingsController`). Locks currency and time zone when `coreSettingsLocked` is true.
+- `property/settings/business`: `legal_name`, `registration_number`, `tin`, `licences` (`PropertyBusinessController`). Dynamic licence list with document visibility toggles.
+- `property/settings/profile`: `property`, `countryLocked`, `logo` (`PropertyProfileController`, `PropertyLogoController`). Profile/address form plus logo upload/removal.
+- `property/settings/photos`: `photos`, `limit` (`PropertyPhotoController`). Multi-photo upload up to `limit`, keyboard-accessible reorder, and removal.
+- `property/settings/amenities`: `amenities` (`PropertyAmenityController`). Grouped by category with immediate toggle saves and retired-amenity badges.
+- `property/settings/age-groups`: `ageGroups` (`AgeGroupController`). Editable child age bands (0–17).
+- **Backend changes:** None.
+- **Not verified:** Browser visual check could not run because the local dev server is not running.

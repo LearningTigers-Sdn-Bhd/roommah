@@ -7,6 +7,7 @@ import {
     LayoutDashboard,
     MessageSquareText,
     ReceiptText,
+    Settings,
     SprayCan,
     Tags,
     Users,
@@ -19,6 +20,7 @@ import { index as requests } from '@/routes/guest-requests';
 import { index as guests } from '@/routes/guests';
 import { index as housekeeping } from '@/routes/housekeeping';
 import { dashboard as propertyDashboard } from '@/routes/property';
+import { general as propertySettings } from '@/routes/property/settings';
 import { index as reservations } from '@/routes/reservations';
 import { index as blocks } from '@/routes/rooms/room-blocks';
 import { index as types } from '@/routes/rooms/room-types';
@@ -132,6 +134,14 @@ export function staffNav(code?: string, support = false): StaffItem[] {
             support: true,
             icon: ReceiptText,
             href: taxes(code),
+            permission: 'settings.manage',
+        },
+        {
+            title: 'Property settings',
+            group: 'Setup',
+            support: true,
+            icon: Settings,
+            href: propertySettings(code),
             permission: 'settings.manage',
         },
     ];
