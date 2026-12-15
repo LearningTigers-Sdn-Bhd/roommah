@@ -77,19 +77,19 @@ Route::prefix('p/{property:code}/boats')->name('boats.')
     ->group(function (): void {
         Route::get('/', [BoatBoardController::class, 'index'])->middleware('can:'.PermissionEnum::ReservationsView->value)->name('index');
         Route::get('manifest', BoatManifestController::class)->middleware('can:'.PermissionEnum::ReservationsView->value)->name('manifest');
-        Route::patch('trips/{leg}', [TransportTripController::class, 'boat'])->whereNumber('leg')
+        Route::patch('trips/{leg}', [TransportTripController::class, 'boat'])->where('leg', '[0-9]{1,18}')
             ->middleware('can:'.PermissionEnum::ReservationsManage->value)->name('trips.update');
         Route::post('runs', [IndependentBoatRunController::class, 'store'])
             ->middleware('can:'.PermissionEnum::ReservationsManage->value)->name('runs.store');
-        Route::put('runs/{run}', [IndependentBoatRunController::class, 'update'])->whereNumber('run')
+        Route::put('runs/{run}', [IndependentBoatRunController::class, 'update'])->where('run', '[0-9]{1,18}')
             ->middleware('can:'.PermissionEnum::ReservationsManage->value)->name('runs.update');
         Route::prefix('departures/{transportDeparture}/sailings/{date}')
             ->where(['date' => '[0-9]{4}-[0-9]{2}-[0-9]{2}'])
             ->middleware('can:'.PermissionEnum::ReservationsManage->value)
             ->group(function (): void {
                 Route::post('/', [BoatSailingController::class, 'store'])->name('sailings.store');
-                Route::put('{run}', [BoatSailingController::class, 'update'])->whereNumber('run')->name('sailings.update');
-                Route::delete('{run?}', [BoatSailingController::class, 'destroy'])->whereNumber('run')->name('sailings.destroy');
+                Route::put('{run}', [BoatSailingController::class, 'update'])->where('run', '[0-9]{1,18}')->name('sailings.update');
+                Route::delete('{run?}', [BoatSailingController::class, 'destroy'])->where('run', '[0-9]{1,18}')->name('sailings.destroy');
             });
     });
 
@@ -102,11 +102,11 @@ Route::prefix('p/{property:code}/transfers')->name('transfers.')
         });
         Route::middleware('can:'.PermissionEnum::ReservationsManage->value)->group(function (): void {
             Route::put('run', TransferAssignmentController::class)->name('run');
-            Route::put('{transfer}/assign', TransferAssignmentController::class)->whereNumber('transfer')->name('assign');
-            Route::patch('legs/{leg}', [TransportTripController::class, 'road'])->whereNumber('leg')->name('legs.update');
+            Route::put('{transfer}/assign', TransferAssignmentController::class)->where('transfer', '[0-9]{1,18}')->name('assign');
+            Route::patch('legs/{leg}', [TransportTripController::class, 'road'])->where('leg', '[0-9]{1,18}')->name('legs.update');
             Route::post('jobs', [VanJobController::class, 'store'])->name('jobs.store');
-            Route::put('jobs/{run}', [VanJobController::class, 'update'])->whereNumber('run')->name('jobs.update');
-            Route::delete('jobs/{run}', [VanJobController::class, 'destroy'])->whereNumber('run')->name('jobs.destroy');
-            Route::patch('jobs/{run}/done', [VanJobController::class, 'done'])->whereNumber('run')->name('jobs.done');
+            Route::put('jobs/{run}', [VanJobController::class, 'update'])->where('run', '[0-9]{1,18}')->name('jobs.update');
+            Route::delete('jobs/{run}', [VanJobController::class, 'destroy'])->where('run', '[0-9]{1,18}')->name('jobs.destroy');
+            Route::patch('jobs/{run}/done', [VanJobController::class, 'done'])->where('run', '[0-9]{1,18}')->name('jobs.done');
         });
     });
