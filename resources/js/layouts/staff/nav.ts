@@ -5,7 +5,9 @@ import {
     CalendarDays,
     ConciergeBell,
     LayoutDashboard,
+    Layers,
     MessageSquareText,
+    Network,
     ReceiptText,
     Settings,
     SprayCan,
@@ -15,8 +17,10 @@ import {
 } from 'lucide-react';
 import { dashboard } from '@/routes';
 import { index as chargeItems } from '@/routes/catalogues/charge-items';
+import { index as channels } from '@/routes/channels';
 import { index as taxes } from '@/routes/catalogues/taxes';
 import { dashboard as frontDesk } from '@/routes/front-desk';
+import { index as groups } from '@/routes/group';
 import { index as requests } from '@/routes/guest-requests';
 import { index as guests } from '@/routes/guests';
 import { index as housekeeping } from '@/routes/housekeeping';
@@ -34,11 +38,13 @@ import type { NavItem } from '@/types/navigation';
 type StaffItem = NavItem & {
     permission?: App.Enums.Staff.PermissionEnum;
     support?: boolean;
+    feature?: 'channels';
 };
 export function staffNav(code?: string, support = false): StaffItem[] {
     if (!code)
         return [
             { title: 'Dashboard', icon: LayoutDashboard, href: dashboard() },
+            { title: 'Property groups', icon: Layers, href: groups() },
         ];
     const items: StaffItem[] = [
         {
@@ -145,6 +151,15 @@ export function staffNav(code?: string, support = false): StaffItem[] {
             icon: Settings,
             href: propertySettings(code),
             permission: 'settings.manage',
+        },
+        {
+            title: 'Channels',
+            group: 'Setup',
+            support: true,
+            icon: Network,
+            href: channels(code),
+            permission: 'channel.view',
+            feature: 'channels',
         },
         {
             title: 'Staff',

@@ -1,14 +1,16 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, setLayoutProps } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
-import AuthLayout from '@/layouts/auth-layout';
 import { login } from '@/routes';
 
 export default function PortalInvitationUnavailable() {
+    setLayoutProps({
+        title: 'Invitation unavailable',
+        description:
+            'This company portal invitation link has expired, been used or was declined.',
+    });
+
     return (
-        <AuthLayout
-            title="Invitation unavailable"
-            description="This company portal invitation link has expired, been used or was declined."
-        >
+        <>
             <Head title="Invitation unavailable" />
             <div className="grid gap-4 text-sm text-muted-foreground">
                 <p>
@@ -18,6 +20,6 @@ export default function PortalInvitationUnavailable() {
                     <Link href={login()}>Go to sign in</Link>
                 </Button>
             </div>
-        </AuthLayout>
+        </>
     );
 }

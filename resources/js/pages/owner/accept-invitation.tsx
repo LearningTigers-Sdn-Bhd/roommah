@@ -1,9 +1,8 @@
-import { Head, useForm, usePage } from '@inertiajs/react';
+import { Head, setLayoutProps, useForm, usePage } from '@inertiajs/react';
 import InputError from '@/components/app/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import AuthLayout from '@/layouts/auth-layout';
 import { accept } from '@/routes/owner/invitations';
 
 type Props = {
@@ -29,11 +28,13 @@ export default function OwnerAcceptInvitation({
         form.submit(accept(token));
     }
 
+    setLayoutProps({
+        title: `Join ${propertyName}`,
+        description: `Set up your owner portal login for ${email}.`,
+    });
+
     return (
-        <AuthLayout
-            title={`Join ${propertyName}`}
-            description={`Set up your owner portal login for ${email}.`}
-        >
+        <>
             <Head title="Accept owner invitation" />
             <form onSubmit={submit} className="grid gap-4">
                 <div className="grid gap-1.5">
@@ -81,6 +82,6 @@ export default function OwnerAcceptInvitation({
                     {form.processing ? 'Activating…' : 'Activate owner account'}
                 </Button>
             </form>
-        </AuthLayout>
+        </>
     );
 }

@@ -1,14 +1,16 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, setLayoutProps } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
-import AuthLayout from '@/layouts/auth-layout';
 import { login } from '@/routes';
 
 export default function OwnerInvitationUnavailable() {
+    setLayoutProps({
+        title: 'Invitation unavailable',
+        description:
+            'This owner invitation link has expired, been used or was revoked.',
+    });
+
     return (
-        <AuthLayout
-            title="Invitation unavailable"
-            description="This owner invitation link has expired, been used or was revoked."
-        >
+        <>
             <Head title="Invitation unavailable" />
             <div className="grid gap-4 text-sm text-muted-foreground">
                 <p>
@@ -19,6 +21,6 @@ export default function OwnerInvitationUnavailable() {
                     <Link href={login()}>Go to sign in</Link>
                 </Button>
             </div>
-        </AuthLayout>
+        </>
     );
 }

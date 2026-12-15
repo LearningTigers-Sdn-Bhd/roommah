@@ -19,6 +19,7 @@ export default function StaffLayout(layout: AppLayoutProps) {
         accessibleProperties,
         unreadNotificationsCount,
         businessDate,
+        propertyFeatures,
     } = usePage().props;
     const { can } = usePermissions();
     const items = staffNav(
@@ -26,7 +27,11 @@ export default function StaffLayout(layout: AppLayoutProps) {
             ? undefined
             : currentProperty?.code,
         Boolean(supportAccess),
-    ).filter((item) => !item.permission || can(item.permission));
+    ).filter(
+        (item) =>
+            (!item.permission || can(item.permission)) &&
+            (!item.feature || Boolean(propertyFeatures?.[item.feature])),
+    );
     const header = (
         <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-4">
             {businessDate && (

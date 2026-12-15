@@ -25,6 +25,7 @@ declare module '@inertiajs/core' {
                 facilities: boolean;
                 transportation: boolean;
                 bookingWebsite: boolean;
+                channels?: boolean;
                 unitOwners: boolean;
                 doorLocks: boolean;
             } | null;

@@ -170,4 +170,51 @@ Routes: `group.dashboard`, `group.forecast`, `group.property-reports`, `group.re
 
 ### 9. Integration
 
-Status: pending.
+Status: done.
+
+- **Layout & navigation audit:** Verified `resources/js/app.tsx` portal layout routing across all 51 Wave 4 pages. Switched the 4 public invitation pages (`owner/accept-invitation`, `owner/invitation-unavailable`, `portal/invitations/show`, `portal/invitations/unavailable`) to `setLayoutProps()` so `AuthLayout` is never double-wrapped. Added `Summary` to `layouts/owner/nav.ts`, `Property reports` to `layouts/group/nav.ts`, and feature-gated `Channels` + `Property groups` to `layouts/staff/nav.ts`.
+- **Coverage verification:** Confirmed all 51 expected pages exist at their exact `Inertia::render(...)` paths (0 missing).
+
+## Shared files modified & Wave 3 integration risks
+
+| Shared file                                     | Change                                                                                                                                               | Wave 3 conflict risk                                                                              |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `app/Http/Middleware/HandleInertiaRequests.php` | Added nullable `adminRequiresTwoFactor` on `admin.*` routes and `channels` flag inside existing single-query `propertyFeatures` load                 | Low–medium: additive keys only; easy merge if Wave 3 also adds shared props                       |
+| `resources/js/types/global.d.ts`                | Added `adminRequiresTwoFactor?: boolean                                                                                                              | null`and`propertyFeatures.channels?: boolean`                                                     | Low: additive optional fields |
+| `resources/js/layouts/staff/staff-layout.tsx`   | Wrapped `layout.children` with persistent read-only support-session banner + End Support Access button; filtered nav items by optional `feature` key | Low–medium: additive wrapper and filter predicate                                                 |
+| `resources/js/layouts/staff/nav.ts`             | Added `Property groups` (no-property state) and feature-gated `Channels` (`channel.view`)                                                            | Medium: Wave 3 adds Staff Reports, Night Audit, Finance and City Ledger entries to the same array |
+
+No edits were made to `docs/README.md` tracker or any Wave 3 finance/reports/city-ledger files.
+
+## Backend changes
+
+1. `app/Http/Middleware/HandleInertiaRequests.php` — Share nullable `adminRequiresTwoFactor` on `admin.*` routes (regression tested in `tests/Feature/Platform/AdminTwoFactorTest.php`) and `channels` in `propertyFeatures` (zero extra queries; verified by `RegistrationTermsTest`).
+2. `app/Services/Property/AdminPropertyFeatures.php`, `app/Http/Controllers/Property/AdminPropertyController.php`, `app/Http/Controllers/Staff/AdminPropertyGroupController.php` — Expose property feature flags, active partner list and unassigned properties for admin property/group screens (tested in `AdminPropertyTest` and `PropertyGroupAccessTest`).
+
+## Verification results
+
+- `npm run check`: passed (0 warnings/errors across 368 files)
+- `npm run types:check`: passed (`tsc --noEmit`, 0 errors)
+- `npm run build`: passed (production assets built cleanly)
+- `composer lint:check`: passed (3,404 files)
+- `vendor/bin/phpstan analyse --memory-limit=1G`: passed (0 errors)
+- Isolated PostgreSQL (`roommah_wave4_testing`, `APP_ENV=testing`):
+    - `tests/Arch`: 9 passed
+    - `tests/Feature/Platform`: 31 passed (345 assertions)
+    - `tests/Feature/Property/AdminPropertyTest.php`: 7 passed (94 assertions)
+    - `tests/Feature/Staff/PropertyGroupAccessTest.php`: 3 passed (39 assertions)
+    - `tests/Feature/Onboarding`: passed
+    - `tests/Feature/Portal`: 33 passed (203 assertions)
+    - `tests/Feature/Group`: 3 passed (133 assertions)
+    - `tests/Feature/Registration/RegistrationTermsTest.php`: 16 passed (135 assertions)
+    - `tests/Feature/Channels`: 54 passed (441 assertions)
+    - `tests/Feature/Commissions`: 28 passed (216 assertions)
+    - `tests/Feature/Owners`: 206 passed (1,117 assertions)
+- Full test suite and `composer audit`: deferred to PR CI per `docs/parallel-workflow.md`.
+- **Browser verification:** Interactive browser walkthrough was not executed because no isolated Wave 4 dev server was running and starting a dev server/watcher is prohibited by `AGENTS.md`. Production bundle built cleanly and all static/type/lint/feature suites passed.
+
+## Roadmap differences & outstanding items
+
+- `portal/bookings/create`: `PortalRatePlans::options()` currently returns `room_type_ids` without room type names; the form labels them `Room type #<id>` until room type names are added to `PortalRatePlans::options()` (left unchanged to keep backend diff minimal).
+- `admin/commissions/vouchers/show`: `AdminVoucherDetail::props()` returns the voucher model without a `currency` field; amounts display formatted exact decimal strings from the server.
+- No live Channex sync, live payment gateway calls or external provider mutations were performed.

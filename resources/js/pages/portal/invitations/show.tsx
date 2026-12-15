@@ -1,11 +1,10 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, router, setLayoutProps, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import { ConfirmButton } from '@/components/app/confirm-button';
 import InputError from '@/components/app/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import AuthLayout from '@/layouts/auth-layout';
 import { accept, decline } from '@/routes/portal/invitations';
 
 type Props = {
@@ -47,11 +46,13 @@ export default function PortalInvitationShow({
 
     const invitationError = (form.errors as Record<string, string>).invitation;
 
+    setLayoutProps({
+        title: `Join ${propertyName}`,
+        description: `${companyName} invited ${email} to the corporate booking portal.`,
+    });
+
     return (
-        <AuthLayout
-            title={`Join ${propertyName}`}
-            description={`${companyName} invited ${email} to the corporate booking portal.`}
-        >
+        <>
             <Head title="Company portal invitation" />
             <form onSubmit={submitAccept} className="grid gap-4">
                 <InputError message={invitationError} />
@@ -121,6 +122,6 @@ export default function PortalInvitationShow({
                     </ConfirmButton>
                 </div>
             </form>
-        </AuthLayout>
+        </>
     );
 }
