@@ -88,7 +88,7 @@ Paths are relative to `resources/js/pages`. The numbered sections above list the
 
 ### Executor review
 
-Base `e0d6342`. Reviewed the branch against the Wave 3 plan and the applicable checks in `docs/audit.md`. The independent review is still open.
+Base `e0d6342`. Reviewed the branch against the Wave 3 plan and the applicable checks in `docs/audit.md`. See the independent audit below.
 
 - Fixed the missing authorization in `RecordArPaymentRequest::authorize`. A clerk with payment rights could submit `allocate=true` despite the hidden option. The new CityLedgerPagesTest checks denial before posting, a permitted unallocated receipt and an authorized automatic allocation.
 - Fixed `features/night-audit/readiness.tsx`. With a checked-out unit and an unpaid master folio, both warnings opened the same default folio. Chromium reproduced this before the fix and verified that the links now select distinct folio IDs. Each warning now shows its balance once.
@@ -102,3 +102,12 @@ Base `e0d6342`. Reviewed the branch against the Wave 3 plan and the applicable c
 - Inspected owner, manager and housekeeping navigation. Checked the receipt review, duplicate-reference warning, editing after review, allocation selection and void confirmation. A simulated HTTP 422 preserved the reference and amount. Browser tests did not post payments.
 - Final local build and TypeScript passed sequentially after concurrent checks timed out. Vite warned about the main bundle size and optional font fallback optimization. The focused Pest results are above. PHPStan reported no errors. Composer audit reported no advisories. The local full suite was stopped under heavy machine load. Use the PR's eight test jobs for the complete result.
 - No live MyInvois calls, external payments or production data. Browser testing used captured test responses, so live queue progress, real exports, every write and restrictive role combination, Safari, Firefox and screen readers remain unverified.
+
+### Independent audit
+
+PASS after two fixes. A different model from the builder read the full backend diff, the routes and the action forms.
+
+- Fixed `features/finance/property-costs/cost-table.tsx`. The table cells depended on the whole page props object, which is new on every visit. A refused edit remounted the dialog, so it closed with no reason shown and lost the input. Edit also reloads after Stop repeating, so it cannot restore the old end month.
+- Fixed `features/finance/owner-statements/statement-actions.tsx`. After a reissue on the same page, Void still sent the previous revision and the server refused it as stale.
+- Checked property scope, permissions, credential handling, the check-in credit override, the allocation permission, invoice void and credit rules, and stale form state in the other dialogs. No other finding.
+- The cause of the first bug was confirmed in the React Compiler output. The fixes were not exercised in a browser and have no automated test, because the repository has no frontend test runner.

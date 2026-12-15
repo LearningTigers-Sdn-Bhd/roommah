@@ -52,6 +52,7 @@ export function StatementActions({
             {manage && !d.isDraft && (
                 <>
                     <ActionDialog
+                        key={revision}
                         title="Void statement"
                         description={
                             'Void ' + name + ' revision ' + revision + '?'

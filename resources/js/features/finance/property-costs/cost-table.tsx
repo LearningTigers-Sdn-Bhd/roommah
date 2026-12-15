@@ -14,6 +14,16 @@ export function CostTable({
     property: string;
     manage: boolean;
 }) {
+    const { rooms, recurrences, scopes, month } = data;
+    // Page props are a new object on every visit. Passing them whole would remount the cells and drop a refused form.
+    const choices = {
+        rooms,
+        recurrences,
+        scopes,
+        month,
+        categories: data.categories,
+        allocations: data.allocations,
+    };
     const categories = options(data.categories),
         allocations = options(data.allocations);
     return (
@@ -49,7 +59,8 @@ export function CostTable({
                     ) : manage ? (
                         <div className="flex gap-2">
                             <CostDialog
-                                data={data}
+                                key={JSON.stringify(r)}
+                                data={choices}
                                 property={property}
                                 cost={r}
                             />

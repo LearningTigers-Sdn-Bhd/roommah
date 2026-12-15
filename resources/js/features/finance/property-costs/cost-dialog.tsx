@@ -21,7 +21,7 @@ export function CostDialog({
     property,
     cost,
 }: {
-    data: Costs;
+    data: Omit<Costs, 'costs' | 'canManage'>;
     property: string;
     cost?: Cost;
 }) {
