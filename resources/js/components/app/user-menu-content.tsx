@@ -1,5 +1,7 @@
 import { Link, router } from '@inertiajs/react';
-import { LogOut, Settings } from 'lucide-react';
+import { Bell, Inbox, LogOut, Settings } from 'lucide-react';
+import { index as inboxRoute } from '@/actions/App/Http/Controllers/Notifications/NotificationInboxController';
+import { edit as notificationsRoute } from '@/actions/App/Http/Controllers/Notifications/UserNotificationPreferenceController';
 import {
     DropdownMenuGroup,
     DropdownMenuItem,
@@ -33,6 +35,26 @@ export function UserMenuContent({ user }: Props) {
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
+                <DropdownMenuItem asChild>
+                    <Link
+                        className="block w-full cursor-pointer"
+                        href={inboxRoute.url()}
+                        onClick={cleanup}
+                    >
+                        <Inbox className="mr-2" />
+                        Inbox
+                    </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                    <Link
+                        className="block w-full cursor-pointer"
+                        href={notificationsRoute.url()}
+                        onClick={cleanup}
+                    >
+                        <Bell className="mr-2" />
+                        Notifications
+                    </Link>
+                </DropdownMenuItem>
                 <DropdownMenuItem asChild>
                     <Link
                         className="block w-full cursor-pointer"
