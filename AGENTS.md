@@ -145,7 +145,7 @@ When in doubt, treat it as big.
 2. Run the checks under **Before every commit and push**, then push the branch.
 3. Open a pull request to `main` with `gh pr create`. Fill in [the template](.github/pull_request_template.md): what changed, why, how it was tested and what was not checked. Keep it short.
 4. Wait until every CI check on the pull request passes. Fix failures on the branch. A red or missing check blocks the merge.
-5. Merge with **Squash and merge**, and set the message yourself so GitHub does not paste every commit into the body: `gh pr merge <number> --squash --delete-branch --subject "<type>(<scope>): <summary>" --body ""`. The subject is the one commit on `main`, so it must follow Conventional Commits. `--subject` also stops GitHub adding `(#N)`. On the GitHub web button, clear the body box before you confirm. A whole pull request then reverts with one `git revert <hash>`. Never use a merge commit or Rebase and merge, and never push the branch's commits to `main` by hand.
+5. Merge with **Create a merge commit**: `gh pr merge <number> --merge --delete-branch`. Every commit of the branch appears on `main`, followed by GitHub's `Merge pull request #N` commit, so each one must be clean and follow Conventional Commits. A whole pull request reverts with `git revert -m 1 <merge-hash>`. Never use Squash and merge or Rebase and merge, and never push the branch's commits to `main` by hand.
 6. **Delete the branch after a successful merge**, on GitHub and locally. `--delete-branch` does the remote one; run `git branch -d <branch>` for the local one. Never delete a branch before its pull request is merged.
 
 - Never force-push `main`. Never commit secrets or guest data.
