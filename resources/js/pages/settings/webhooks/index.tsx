@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { Check, Copy, KeyRound, Plus, RefreshCw, Send } from 'lucide-react';
 import { useState } from 'react';
 import { index as deliveriesRoute } from '@/actions/App/Http/Controllers/Webhooks/WebhookDeliveryController';
@@ -12,6 +12,7 @@ import {
 import { EmptyState } from '@/components/app/empty-state';
 import { FormSection } from '@/components/app/form-section';
 import InputError from '@/components/app/input-error';
+import { ConfirmButton } from '@/components/app/confirm-button';
 import { PageHeader } from '@/components/app/page-header';
 import { PropertySettingsNav } from '@/components/app/property-settings-nav';
 import { SaveBar } from '@/components/app/save-bar';
@@ -48,7 +49,6 @@ type Props = {
     property: { code: string };
     endpoints: EndpointRow[];
     events: EventOption[];
-    webhookSecret?: string | null;
 };
 
 function EndpointDialog({
@@ -198,8 +198,8 @@ export default function SettingsWebhooksIndex({
     property,
     endpoints,
     events,
-    webhookSecret,
 }: Props) {
+    const webhookSecret = usePage().flash.webhookSecret as string | undefined;
     const { locked, editable } = useSetupAccess('settings.manage');
     const [dialog, setDialog] = useState<{ endpoint?: EndpointRow } | null>(
         null,
@@ -336,11 +336,13 @@ export default function SettingsWebhooksIndex({
                                         <Send className="size-3.5" />
                                         Test
                                     </Button>
-                                    <Button
-                                        type="button"
+                                    <ConfirmButton
                                         size="sm"
                                         variant="ghost"
-                                        onClick={() =>
+                                        title={`Replace the secret for ${ep.name}?`}
+                                        description="The current secret stops working at once. Update the receiving system with the new one."
+                                        confirmLabel="Replace secret"
+                                        onConfirm={() =>
                                             router.post(
                                                 rotate.url({
                                                     property: property.code,
@@ -353,7 +355,7 @@ export default function SettingsWebhooksIndex({
                                     >
                                         <RefreshCw className="size-3.5" />
                                         Rotate secret
-                                    </Button>
+                                    </ConfirmButton>
                                 </div>
                             )}
                         </div>
