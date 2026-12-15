@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Services\Reports\ArrivalsReport;
+use App\Services\Reports\BoatManifestReport;
 use App\Services\Reports\BookingChangesReport;
 use App\Services\Reports\BookingPerformanceReport;
 use App\Services\Reports\CashUpReport;
@@ -13,12 +14,14 @@ use App\Services\Reports\DailyChargesReport;
 use App\Services\Reports\DailyRevenueReport;
 use App\Services\Reports\DeparturesReport;
 use App\Services\Reports\DepositLiabilityReport;
+use App\Services\Reports\FacilityBookingsReport;
 use App\Services\Reports\FolioLedgerReport;
 use App\Services\Reports\HistoryForecastReport;
 use App\Services\Reports\HousekeepingItemsReport;
 use App\Services\Reports\HousekeepingLogReport;
 use App\Services\Reports\HouseStatusReport;
 use App\Services\Reports\InHouseReport;
+use App\Services\Reports\MealCountsReport;
 use App\Services\Reports\NightAuditHistoryReport;
 use App\Services\Reports\NonNationalGuestsReport;
 use App\Services\Reports\OccupancyByRoomTypeReport;
@@ -32,6 +35,7 @@ use App\Services\Reports\ReportRegistry;
 use App\Services\Reports\RevenueReport;
 use App\Services\Reports\TaxReport;
 use App\Services\Reports\TourismTaxByUnitReport;
+use App\Services\Reports\TransferManifestReport;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
@@ -73,6 +77,10 @@ final class ReportServiceProvider extends ServiceProvider
         HousekeepingItemsReport::class,
         HousekeepingLogReport::class,
         CashUpReport::class,
+        MealCountsReport::class,
+        BoatManifestReport::class,
+        TransferManifestReport::class,
+        FacilityBookingsReport::class,
     ];
 
     public function register(): void

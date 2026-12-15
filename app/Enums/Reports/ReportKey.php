@@ -36,6 +36,10 @@ enum ReportKey: string
     case HousekeepingItems = 'housekeeping-items';
     case HousekeepingLog = 'housekeeping-log';
     case CashUp = 'cash-up';
+    case MealCounts = 'meal-summary';
+    case BoatManifest = 'boat-manifest';
+    case TransferManifest = 'transfer-manifest';
+    case FacilityBookings = 'facility-bookings';
 
     /**
      * @return list<string>
