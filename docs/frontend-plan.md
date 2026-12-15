@@ -104,8 +104,11 @@ Move a file from `features/` to `components/app/` when a second feature needs it
 ### Rules that keep it easy to find and debug
 
 - **Names.** Files are kebab-case and named for what they show: `post-charge-dialog.tsx`, not `dialog2.tsx` or `utils.tsx`. One exported component per file, named like the file (`PostChargeDialog`).
-- **Pages are thin.** A page reads its props, picks the layout and arranges feature components. Forms, tables and dialogs live in `features/`. A page over about 150 lines should be split.
-- **Same limits as the backend.** A component file stays under 300 lines. Split by what it shows, not into tiny wrappers.
+- **Pages are thin.** A page reads its props, picks the layout and arranges feature components. Forms, tables, dialogs, state and requests live in `features/`. About 150 lines is a guide, not a limit.
+- **File size is a soft limit (D-047).** 300 lines is a signal to look, not a rule that fails a build. The backend keeps its hard limit, enforced by `FileSizeTest`. When a frontend file passes 300 lines, the auditor asks one question: does it do more than one job?
+    - It mixes jobs, such as a page holding a form, a table and a dialog: split it, one file per job, in `features/{area}/`.
+    - It does one job, such as one long form or one dialog: keep it. Never split one idea into tiny wrappers to pass a number.
+    - A page holds logic (form state, calculations, requests): move the logic into `features/`, so the page only arranges components.
 - **Props match the controller.** Type a page's props from `types/generated.d.ts` when a Data class exists. Otherwise write the type next to the page with the same keys the controller sends. Never rename a prop on the way in.
 - **No cross-feature imports.** `features/folio` does not import from `features/reservations`. Shared code moves to `components/app/`. This keeps a bug inside one folder.
 - **No barrel files** (`index.ts` that re-exports a folder). Import the file directly, so "go to definition" lands on the real file.

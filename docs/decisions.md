@@ -85,6 +85,7 @@ Add a row when you choose something another agent must know. Never edit an old r
 | D-044 | 2026-12-15 | Owner approved `@tanstack/react-table`, `date-fns`, `react-day-picker` and `cmdk` for the frontend. | Use one table with server queries, shared date controls and searchable pickers. Keep money as decimal strings. |
 | D-045 | 2026-12-15 | Owner approved the official Radix primitives that shadcn uses: `@radix-ui/react-popover`, `-tabs`, `-switch`, `-radio-group`, `-scroll-area`, `-progress` and `-alert-dialog`. One package per primitive, like the starter kit, not the `radix-ui` bundle. | Stock shadcn parts give correct focus, keyboard and screen-reader behavior, and stay updatable with `npx shadcn add`. They replace hand-made stand-ins built on other primitives. |
 | D-046 | 2026-12-15 | The backend is finished. From frontend wave 2, agents work directly on `main` in the main checkout, one agent at a time, and push after each slice. Wave 1 keeps its branch until its audit. | Owner's decision. One checkout and one agent avoid the worktree and test-database clashes of the backend phases. |
+| D-047 | 2026-12-15 | Frontend file size is a soft limit. A file over 300 lines is split only when it does more than one job. Pages keep only layout and arrangement. The backend keeps its hard 300-line limit. | Size matters because mixed jobs hide bugs, not because of the line count. Splitting one long form into wrappers makes it harder to follow. |
 
 ## Open questions for the owner
 
