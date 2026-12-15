@@ -1,0 +1,141 @@
+# Frontend wave 4: administration and portals
+
+Base: e0d63421bb5b2ad897411e033a3000ad73fb8359 (origin/main). Branch: feat/admin-portals. Worktree: /Users/sienz/.codex/worktrees/roommah-wave-4/roommah. Auditor: Opus 5.5. No Wave 3 merge or tracker edits.
+
+Pest confirmed current_database() = roommah_wave4_testing and APP_ENV=testing before database resets. Separate dependencies, key, array cache/mail, synchronous queue. Full suite and dependency audit assigned to PR CI.
+
+## Coverage matrix
+
+51 render targets. Route names below include JSON actions and documents. Controller names omit Controller suffix. Existing not-live, suspended and partner invitation screens are integration points.
+
+### 1. Platform
+
+Status: done.
+
+- **Pages (6):** `admin/dashboard`, `admin/admins/index`, `admin/settings/edit`, `admin/amenities/index`, `admin/mail-log/index`, `admin/mail-log/show`.
+- **Features:** `features/admin/{admin-search,invite-admin,amenity-directory,amenity-editor,mail-filters}.tsx`, updated `layouts/admin/{admin-layout,nav}.tsx`.
+- **Backend change:** Shared nullable `adminRequiresTwoFactor` on `admin.*` routes in `app/Http/Middleware/HandleInertiaRequests.php` with regression test in `tests/Feature/Platform/AdminTwoFactorTest.php`.
+- **Checks:** `npm run check`, `npm run types:check`, `npm run build`, `composer lint:check`, `vendor/bin/phpstan analyse --memory-limit=1G` (0 errors), `tests/Feature/Platform` (31 passed, 345 assertions). Full suite and `composer audit` pending PR CI.
+
+| Page                  | Controller       | Props                                                                                           |
+| --------------------- | ---------------- | ----------------------------------------------------------------------------------------------- |
+| admin/admins/index    | PlatformAdmin    | admins                                                                                          |
+| admin/amenities/index | AdminAmenity     | amenities, categories, typeOptions                                                              |
+| admin/dashboard       | AdminDashboard   | summary, todo                                                                                   |
+| admin/mail-log/index  | AdminMailLog     | events, counts, filters, search, status, property, from, to, statuses, value, label, properties |
+| admin/mail-log/show   | AdminMailLog     | event                                                                                           |
+| admin/settings/edit   | PlatformSettings | settings                                                                                        |
+
+Routes: `admin.dashboard`, `admin.admins.index`, `admin.admins.store`, `admin.admins.destroy`, `admin.amenities.index`, `admin.amenities.store`, `admin.amenities.categories.store`, `admin.amenities.categories.reorder`, `admin.amenities.categories.update`, `admin.amenities.categories.destroy`, `admin.amenities.reorder`, `admin.amenities.update`, `admin.amenities.active.update`, `admin.mail-log.index`, `admin.mail-log.show`, `admin.search`, `admin.settings.edit`, `admin.settings.update`.
+
+### 2. Property administration
+
+Status: pending.
+
+| Page                            | Controller         | Props                                                                                        |
+| ------------------------------- | ------------------ | -------------------------------------------------------------------------------------------- |
+| admin/partners/index            | AdminPartners      | partners                                                                                     |
+| admin/properties/go-live-review | AdminGoLiveReview  | property, progress, review, today                                                            |
+| admin/properties/index          | AdminProperty      | properties, filters, search, status, type, sort, statuses, value, label, types, value, label |
+| admin/properties/owner          | AdminPropertyOwner | property, code, name, hasOwner, invitation                                                   |
+| admin/properties/show           | AdminProperty      | property, settings, ageGroups, licences, logo, property, photos, property, media             |
+| admin/property-groups/index     | AdminPropertyGroup | groups                                                                                       |
+
+Routes: `admin.partners.index`, `admin.partners.invite`, `admin.partners.resend`, `admin.partners.status`, `admin.properties.index`, `admin.properties.store`, `admin.properties.show`, `admin.properties.booking-engine-mode.update`, `admin.properties.channels.feature`, `admin.properties.door-locks.feature`, `admin.properties.facilities.feature`, `admin.properties.go-live`, `admin.properties.go-live.review`, `admin.properties.go-live.approve`, `admin.properties.go-live.reject`, `admin.properties.logo`, `admin.properties.meals.feature`, `admin.properties.owner.show`, `admin.properties.owner.invite`, `admin.properties.packages.feature`, `admin.properties.partner.update`, `admin.properties.photos.show`, `admin.properties.reactivate`, `admin.properties.self-check-in.feature`, `admin.properties.suspend`, `admin.properties.transportation.feature`, `admin.properties.unit-owners.feature`, `admin.properties.walk-in-booking.feature`, `admin.property-groups.index`, `admin.property-groups.store`, `admin.property-groups.update`, `admin.property-groups.properties.store`, `admin.property-groups.properties.destroy`.
+
+### 3. Channel manager
+
+Status: pending.
+
+| Page                              | Controller             | Props                                                                                                                                                 |
+| --------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| admin/channels/index              | AdminOtaChannel        | channels                                                                                                                                              |
+| admin/properties/channels         | AdminChannel           | status, otas, synced, failedBookings, alerts, recentBookings, certification, preview, rows, blockedReason, roomTypeCount, ratePlanCount, skippedCount |
+| admin/properties/channels/connect | AdminChannelConnection | propertyCode, ota, id, name, fields, values                                                                                                           |
+| admin/properties/channels/map     | AdminChannelConnection | propertyCode, connection, id, otaName, status, hotelId, unmappedRatePlanId, rows, options, rateParams, rateTypes, unmappedRatePlans, value, label     |
+| property/channels/index           | Channel                | propertyCode                                                                                                                                          |
+
+Routes: `admin.channels.index`, `admin.channels.store`, `admin.channels.reorder`, `admin.channels.update`, `admin.channels.active.update`, `admin.properties.channels.show`, `admin.properties.channels.alerts.resolve`, `admin.properties.channels.certification`, `admin.properties.channels.activate`, `admin.properties.channels.disconnect`, `admin.properties.channels.import-bookings`, `admin.properties.channels.mapping`, `admin.properties.channels.mapping.save`, `admin.properties.channels.pause`, `admin.properties.channels.rate-plans.remove`, `admin.properties.channels.room-types.rate-plans.remove`, `admin.properties.channels.room-types.remove`, `admin.properties.channels.unmapped-rate-plan`, `admin.properties.channels.full-refresh`, `admin.properties.channels.connect`, `admin.properties.channels.connect.store`, `admin.properties.channels.connect.test`, `admin.properties.channels.revisions.retry`, `admin.properties.channels.sync`, `channels.index`.
+
+### 4. Commissions
+
+Status: pending.
+
+| Page                             | Controller         | Props                                      |
+| -------------------------------- | ------------------ | ------------------------------------------ |
+| admin/commissions/index          | AdminCommission    | bookings, bookingTotals, cards, properties |
+| admin/commissions/vouchers/index | AdminVoucher       | vouchers, totals                           |
+| admin/commissions/vouchers/show  | AdminVoucher       | voucher detail                             |
+| admin/properties/commissions     | PropertyCommission | periods                                    |
+| admin/settings/commissions       | CommissionRate     | rates                                      |
+
+Routes: `admin.commissions.index`, `admin.commissions.vouchers.index`, `admin.commissions.vouchers.show`, `admin.commissions.vouchers.adjustments.store`, `admin.commissions.vouchers.approve`, `admin.commissions.vouchers.paid`, `admin.properties.commissions`, `admin.properties.commissions.start`, `admin.properties.commissions.cancel`, `admin.properties.commissions.stop`, `admin.settings.commissions`, `admin.settings.commissions.rates.store`.
+
+### 5. Setup and support
+
+Status: pending.
+
+| Page              | Controller    | Props                                                               |
+| ----------------- | ------------- | ------------------------------------------------------------------- |
+| onboarding/wizard | Wizard        | property, selectedStep, readOnly, requireApproval, review, progress |
+| support/view-as   | SupportAccess | property, allowed, staff, reasons                                   |
+
+Routes: `property.onboarding.basic-rate.update`, `property.onboarding.basic-rate.plans.store`, `property.onboarding.basics.update`, `property.onboarding.basics.settings.update`, `property.onboarding.charge-items.store`, `property.onboarding.charge-items.update`, `property.onboarding.check-in-essentials.update`, `property.onboarding.check-in-essentials.registration-card.update`, `property.onboarding.companies.store`, `property.onboarding.companies.update`, `property.onboarding.discounts.store`, `property.onboarding.discounts.update`, `property.onboarding.go-live.submit`, `property.onboarding.go-live.withdraw`, `property.onboarding.payment-methods.store`, `property.onboarding.payment-methods.update`, `property.onboarding.room-types.store`, `property.onboarding.room-types.update`, `property.onboarding.rooms.store`, `property.onboarding.rooms.update`, `property.onboarding.taxes.store`, `property.onboarding.taxes.update`, `property.onboarding.team.store`, `property.onboarding.show`, `property.onboarding.skip`, `property.onboarding.unskip`, `property.setup-recommendations.index`, `property.setup-recommendations.dismiss`, `support.access.end`, `support.access.show`, `support.access.start`.
+
+### 6. Owner
+
+Status: pending.
+
+| Page                         | Controller           | Props                                                                                                 |
+| ---------------------------- | -------------------- | ----------------------------------------------------------------------------------------------------- |
+| owner/accept-invitation      | OwnerInvitation      | email, propertyName, ownerName                                                                        |
+| owner/bookings               | OwnerBooking         | stays, from, to, room, showAmounts                                                                    |
+| owner/calendar               | OwnerCalendar        | month, days, rows, today                                                                              |
+| owner/forecast               | OwnerPortalStatement | months, currency                                                                                      |
+| owner/index                  | Owner                | properties, invitations                                                                               |
+| owner/invitation-unavailable | OwnerInvitation      | none                                                                                                  |
+| owner/show                   | Owner                | propertyName, propertyCode, ownerName, units, stats, nightlyBookings, upcoming, showAmounts, currency |
+| owner/statement              | OwnerPortalStatement | issued statement                                                                                      |
+| owner/statements             | OwnerPortalStatement | statements, forecastEnabled                                                                           |
+| owner/summary                | OwnerSummary         | year, months, currentMonth, showAmounts                                                               |
+
+Routes: `owner.index`, `owner.invitations.show`, `owner.invitations.accept`, `owner.links.accept`, `owner.links.decline`, `owner.show`, `owner.bookings`, `owner.calendar`, `owner.forecast`, `owner.statements`, `owner.statements.show`, `owner.statements.pdf`, `owner.summary`.
+
+### 7. Company
+
+Status: pending.
+
+| Page                           | Controller       | Props                                                                                       |
+| ------------------------------ | ---------------- | ------------------------------------------------------------------------------------------- |
+| portal/bookings/create         | PortalBooking    | company, id, name, ratePlans, today, currency, canBook                                      |
+| portal/bookings/index          | PortalBooking    | company, id, name, bookings, canBook                                                        |
+| portal/bookings/show           | PortalBooking    | company, id, name, booking, paymentSchedule                                                 |
+| portal/dashboard               | PortalDashboard  | invitations, properties                                                                     |
+| portal/invitations/show        | PortalInvitation | token, email, companyName, propertyName, needsPassword, signedIn                            |
+| portal/invitations/unavailable | PortalInvitation | none                                                                                        |
+| portal/properties              | PortalDashboard  | properties                                                                                  |
+| portal/property                | PortalProperty   | company, id, name, status, status_label, cancel_cutoff_days, summary, canBook, businessDate |
+| portal/statements              | PortalStatement  | company, id, name, statement, summary, invoices, payments, proofs, canSendProof, currency   |
+
+Routes: `portal.dashboard`, `portal.invitations.show`, `portal.invitations.accept`, `portal.invitations.decline`, `portal.properties`, `portal.property`, `portal.bookings.index`, `portal.bookings.store`, `portal.bookings.create`, `portal.bookings.quote`, `portal.bookings.show`, `portal.bookings.cancel`, `portal.bookings.confirmation`, `portal.bookings.request-cancellation`, `portal.invoices.pdf`, `portal.payment-proofs.store`, `portal.payment-proofs.file`, `portal.payments.receipt`, `portal.statements`, `portal.statements.pdf`.
+
+### 8. Partner and group
+
+Status: pending.
+
+| Page                     | Controller           | Props                                                              |
+| ------------------------ | -------------------- | ------------------------------------------------------------------ |
+| group/dashboard          | GroupInsights        | dashboard                                                          |
+| group/forecast           | GroupInsights        | filters, forecast                                                  |
+| group/index              | GroupInsights        | groups                                                             |
+| group/property-reports   | GroupPropertyReports | group, id, name, report, reports, filters, page, result            |
+| group/reports            | GroupInsights        | filters, report                                                    |
+| group/reservations       | GroupBookings        | group, id, name, properties, excludedProperties, filters, bookings |
+| partner/properties/index | PartnerProperties    | partner, name, properties                                          |
+| partner/properties/show  | PartnerProperties    | partner, name, property                                            |
+
+Routes: `group.dashboard`, `group.forecast`, `group.property-reports`, `group.reports`, `group.reservations`, `group.index`, `partner.index`, `partner.properties.show`.
+
+### 9. Integration
+
+Status: pending.
