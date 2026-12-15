@@ -95,6 +95,8 @@ test('reservation list and export enforce permissions and property isolation', f
         ->get(route('reservations.index', ['property' => $propertyB]))
         ->assertNotFound();
 
+    $srcA = BookingSource::factory()->for($propertyA)->create(['is_active' => false]);
+
     // Foreign property reservation never leaks into propertyA list
     $rtB = RoomType::factory()->for($propertyB)->create();
     $rpB = RatePlan::factory()->for($propertyB)->create();
@@ -107,6 +109,8 @@ test('reservation list and export enforce permissions and property isolation', f
         ->assertInertia(fn ($page) => $page
             ->component('reservations/index')
             ->where('businessDate', '2026-12-20')
+            ->where('bookingSources', fn ($sources) => $sources->contains('id', $srcA->id) && ! $sources->contains('id', $srcB->id))
+            ->where('statuses', fn ($statuses) => $statuses->contains('value', ReservationStatus::InHouse->value))
             ->has('items', 0));
 });
 

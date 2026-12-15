@@ -7,12 +7,14 @@ namespace App\Http\Controllers\Reservations;
 use App\Data\Reservations\ReservationListItemData;
 use App\Data\Reservations\ReservationListPageData;
 use App\Data\Reservations\ReservationViewData;
+use App\Enums\Reservations\ReservationStatus;
 use App\Enums\Staff\PermissionEnum;
 use App\Http\Controllers\Controller;
 use App\Models\Property\Property;
 use App\Models\Reservations\Reservation;
 use App\Models\Reservations\ReservationView;
 use App\Models\User;
+use App\Services\Reservations\BookingSourceOptions;
 use App\Services\Reservations\ReservationListCounts;
 use App\Services\Reservations\ReservationListFilters;
 use App\Services\Reservations\ReservationListQuery;
@@ -33,6 +35,7 @@ final class ReservationListController extends Controller
         ReservationListFilters $filterParser,
         ReservationListQuery $listQuery,
         ReservationListCounts $countsService,
+        BookingSourceOptions $sourceOptions,
     ): Response {
         /** @var User $user */
         $user = $request->user();
@@ -63,6 +66,8 @@ final class ReservationListController extends Controller
             filters: $filters,
             openView: ReservationViewData::fromModel($openView, $paginator->total()),
             views: $visibleViews,
+            bookingSources: $sourceOptions->allForProperty($property),
+            statuses: ReservationStatus::options(),
             businessDate: $filterParser->businessDate($property)->toDateString(),
             currency: (string) ($property->settings->currency ?? 'MYR'),
             canManageReservations: $user->can(PermissionEnum::ReservationsManage->value),

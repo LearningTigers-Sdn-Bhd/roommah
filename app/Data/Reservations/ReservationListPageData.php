@@ -14,6 +14,8 @@ final class ReservationListPageData extends Data
      * @param  list<ReservationListItemData>  $items
      * @param  array{current_page: int, last_page: int, per_page: int, total: int}  $pagination
      * @param  list<ReservationViewData>  $views
+     * @param  list<array{id: int, name: string, type: string}>  $bookingSources
+     * @param  list<array{value: string, label: string}>  $statuses
      */
     public function __construct(
         public array $items,
@@ -21,6 +23,8 @@ final class ReservationListPageData extends Data
         public ReservationListFiltersData $filters,
         public ReservationViewData $openView,
         public array $views,
+        public array $bookingSources,
+        public array $statuses,
         public string $businessDate,
         public string $currency,
         public bool $canManageReservations,
