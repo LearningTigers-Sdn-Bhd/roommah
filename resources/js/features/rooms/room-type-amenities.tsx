@@ -4,7 +4,7 @@ import InputError from '@/components/app/input-error';
 import { StatusBadge } from '@/components/app/status-badge';
 import { FieldLabel } from '@/components/ui/field';
 import { Switch } from '@/components/ui/switch';
-import { useRoomForm } from '@/features/rooms/use-room-form';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { update } from '@/routes/rooms/room-types/amenities';
 
 export function RoomTypeAmenities({
@@ -18,7 +18,7 @@ export function RoomTypeAmenities({
     amenities: App.Data.Platform.AmenityPickerData;
     editable: boolean;
 }) {
-    const form = useRoomForm({});
+    const form = useRefusableForm({});
     const [target, setTarget] = useState<number>();
     const selected = new Set(amenities.selected_ids);
     return (

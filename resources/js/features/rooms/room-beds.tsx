@@ -14,7 +14,7 @@ import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { InventoryArchiveDialog } from '@/features/rooms/inventory-archive-dialog';
 import { RoomFormDialog } from '@/features/rooms/room-form-dialog';
-import { useRoomForm } from '@/features/rooms/use-room-form';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { store, update } from '@/routes/rooms/rooms/beds';
 
 type Bed = App.Data.Rooms.BedData;
@@ -24,7 +24,7 @@ type Props = {
     onClose: () => void;
 };
 function BedForm({ property, room, bed, onClose }: Props & { bed?: Bed }) {
-    const form = useRoomForm({ label: bed?.label ?? '' });
+    const form = useRefusableForm({ label: bed?.label ?? '' });
     return (
         <RoomFormDialog
             title={bed ? 'Edit bed ' + bed.label : 'Add bed'}

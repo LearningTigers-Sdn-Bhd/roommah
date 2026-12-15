@@ -4,7 +4,7 @@ import InputError from '@/components/app/input-error';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { RoomConfirmation } from '@/features/rooms/room-confirmation';
 import { RoomFormDialog } from '@/features/rooms/room-form-dialog';
-import { useRoomForm } from '@/features/rooms/use-room-form';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { cancel, end } from '@/routes/rooms/room-blocks';
 
 export type BlockStatuses = EnumOption<
@@ -21,7 +21,7 @@ export function FinishRoomBlock({
     statuses: BlockStatuses;
     onClose: () => void;
 }) {
-    const form = useRoomForm({ status: '' });
+    const form = useRefusableForm({ status: '' });
     const target = { property, roomBlock: block };
     const unit =
         'room ' +

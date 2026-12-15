@@ -6,7 +6,7 @@ import { Field, FieldLabel, FieldTitle } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import { BlockUnits } from '@/features/rooms/block-units';
 import { RoomFormDialog } from '@/features/rooms/room-form-dialog';
-import { useRoomForm } from '@/features/rooms/use-room-form';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { store, update } from '@/routes/rooms/room-blocks';
 
 export type BlockOptions = {
@@ -30,7 +30,7 @@ export function RoomBlockForm({
     onClose: () => void;
     onSaved: () => void;
 }) {
-    const form = useRoomForm({
+    const form = useRefusableForm({
         room_ids: [] as number[],
         bed_id: null as number | null,
         starts_on: block?.starts_on ?? today,

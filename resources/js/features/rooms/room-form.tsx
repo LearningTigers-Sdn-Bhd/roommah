@@ -3,7 +3,7 @@ import InputError from '@/components/app/input-error';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { RoomFormDialog } from '@/features/rooms/room-form-dialog';
-import { useRoomForm } from '@/features/rooms/use-room-form';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { store, update } from '@/routes/rooms/rooms';
 
 export function RoomForm({
@@ -21,7 +21,7 @@ export function RoomForm({
     hasBeds: boolean;
     onClose: () => void;
 }) {
-    const form = useRoomForm({
+    const form = useRefusableForm({
         number: room?.number ?? '',
         print_label: room?.print_label ?? '',
         room_type_id: room?.room_type_id ?? null,
