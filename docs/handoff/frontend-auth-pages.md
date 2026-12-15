@@ -4,9 +4,9 @@ Branch `feat/invitation-device-pages`. Paths below start at `resources/js/` unle
 
 ## Built
 
-- `pages/auth/verify-device.tsx` with `features/auth/device-verification-form.tsx`: 6-digit new-device verification code entry (`InputOTP`, `inputMode="numeric"`, `autoComplete="one-time-code"`), wrong/expired code error display from server validation, live resend cooldown countdown synced to `resendInSeconds`, inline flash status/refusal feedback, and HTTP 429 rate-limit handling.
-- `pages/auth/accept-invitation.tsx` and `pages/auth/accept-partner-invitation.tsx` sharing `features/auth/invitation-accept-form.tsx` and `features/auth/invitation-token.ts`: account setup form with read-only invited email (`autoComplete="username"`), full name (`autoComplete="name"`), password and confirmation (`autoComplete="new-password"`), context summary (property + role for staff; partner name for partner), verbatim server refusal display via `features/auth/use-auth-flash.ts`, and HTTP 429 rate-limit handling.
-- `pages/auth/invitation-unavailable.tsx` and `pages/auth/partner-invitation-unavailable.tsx` sharing `features/auth/invitation-unavailable-notice.tsx`: clear unavailable state for invalid, expired, used, or revoked invitation links, showing the server's refusal text verbatim when redirected from a refused submission, plus a return link to log in.
+- `pages/auth/verify-device.tsx` with `features/auth/device-verification-form.tsx`: 6-digit new-device verification code entry (`InputOTP`, `inputMode="numeric"`, `autoComplete="one-time-code"`), wrong/expired code error display from server validation, live resend cooldown countdown synced to `resendInSeconds`, resend status shown by the global toast, and HTTP 429 rate-limit handling.
+- `pages/auth/accept-invitation.tsx` and `pages/auth/accept-partner-invitation.tsx` sharing `features/auth/invitation-accept-form.tsx` and `features/auth/invitation-token.ts`: account setup form with read-only invited email (`autoComplete="username"`), full name (`autoComplete="name"`), password and confirmation (`autoComplete="new-password"`), context summary (property + role for staff; partner name for partner), server refusals shown by the global toast, and HTTP 429 rate-limit handling shared through `features/auth/rate-limit.ts`.
+- `pages/auth/invitation-unavailable.tsx` and `pages/auth/partner-invitation-unavailable.tsx` sharing `features/auth/invitation-unavailable-notice.tsx`: clear unavailable state for invalid, expired, used, or revoked invitation links, plus a return link to log in.
 - Added the 5 auth pages to `docs/frontend-plan.md`.
 
 ## Ported from estatell
@@ -17,17 +17,19 @@ Branch `feat/invitation-device-pages`. Paths below start at `resources/js/` unle
 
 ## Left out
 
-No backend files were changed. Token props were not added to the invitation controllers; the pages derive `{token}` from Inertia's current URL and build POST form actions through Wayfinder (`@/routes/invitations` and `@/routes/partner-invitations`).
+Token props were not added to the invitation controllers; the pages derive `{token}` from Inertia's current URL and build POST form actions through Wayfinder (`@/routes/invitations` and `@/routes/partner-invitations`).
 
 ## Fixed while porting
 
-| ID or new | Problem | Fix | Test |
-| --------- | ------- | --- | ---- |
-| None      | —       | —   | —    |
+| ID or new | Problem                                                                                                                                                                                                                                                                | Fix                                                                                                                            | Test                                |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------- |
+| New       | Outside local, every response sent `Referrer-Policy: no-referrer`. After an in-app visit, `back()` could not tell which page a form came from, so a refused form returned to the last full page load. A wrong device code returned to the log in page with no message. | `SecurityHeaders` sends `same-origin`. Other sites still receive no referrer, and a page that sets a stricter policy keeps it. | `SecurityTest`, `PartnerAccessTest` |
+| New       | Partner invitations counted page views and submissions together, so the third refused password blocked the page for a minute.                                                                                                                                          | Views have their own limit (30 a minute). Submissions stay at 6 a minute.                                                      | `PartnerAccessTest`                 |
 
 ## Behavior changes
 
-None. All 5 pages match the existing backend contracts and `AuthLayout` conventions.
+- Every form outside local now returns to its own page after a refusal.
+- The app sends the referrer to itself. This replaces the `no-referrer` default from the security phase.
 
 ## Frontend contract
 
@@ -35,7 +37,7 @@ None. All 5 pages match the existing backend contracts and `AuthLayout` conventi
 | ---------------------------------- | -------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------- | ------------------------------------ |
 | `GET /login/verify-device`         | `login.otp.show`           | `auth/verify-device`                                                     | `email`, `resendInSeconds` (`DeviceVerificationData`) | `guest` (pending sign-in in session) |
 | `GET /invitations/{token}`         | `invitations.show`         | `auth/accept-invitation` / `auth/invitation-unavailable`                 | `email`, `propertyName`, `roleName` / none            | `guest`                              |
-| `GET /partner-invitations/{token}` | `partner-invitations.show` | `auth/accept-partner-invitation` / `auth/partner-invitation-unavailable` | `partnerName`, `email` / none                         | `guest`, `throttle:6,1`              |
+| `GET /partner-invitations/{token}` | `partner-invitations.show` | `auth/accept-partner-invitation` / `auth/partner-invitation-unavailable` | `partnerName`, `email` / none                         | `guest`, 30 views a minute           |
 
 | Form route                                                                         | Fields and rules                                                                                                 | On success                                                           | On refusal                                                                                                            |
 | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
@@ -52,6 +54,29 @@ None. All 5 pages match the existing backend contracts and `AuthLayout` conventi
 - `composer lint:check`: pass (3,401 files)
 - Pest (`DeviceVerificationTest`: 9 passed, 87 assertions; `StaffInvitationTest`: 4 passed, 53 assertions; `PartnerAccessTest`: 8 passed, 67 assertions): 21 passed, 207 assertions
 
-## Open
+## Audit
 
-- Browser visual walkthrough (light/dark, 390 px and 1366 px) could not be run because the owner's dev server at `http://localhost:8000` was not running (`net::ERR_CONNECTION_REFUSED`).
+**Verdict: PASS** after the fixes below.
+
+**Fixed during audit**
+
+- The two problems under "Fixed while porting".
+- Server messages appeared twice, once inline and once as a toast. The inline copy is gone.
+- The code field lost focus after a wrong code. It now stays focused and empty, ready for the next try.
+- The rate-limit message was written twice. Both forms share one helper.
+
+**Checked**
+
+- Both invitation pages and both unavailable pages at 390 px and 1366 px, in light and dark, with no horizontal overflow.
+- Mismatched password, accepted, used and revoked links, an email that already has an account, and the submission limit.
+- Device code: wrong code, resend, rate limit and correct code.
+- The browser test ran the built pages against the real kernel and a separate test database, without a web server.
+
+**Carried**
+
+- `GET /partner` has no page yet, so a new partner lands on a missing page after accepting. A later wave builds it.
+- Password rules are not shown before the first refusal. Production asks for 12 characters with mixed case, a number and a symbol.
+
+**Not verified**
+
+- A real phone, a screen reader and real email delivery.
