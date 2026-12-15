@@ -20,6 +20,10 @@ final class CheckInUnitRequest extends FormRequest
         /** @var User $user */
         $user = $this->user();
 
+        if ($this->filled('credit_override_reason') && ! $user->can(PermissionEnum::CompanyCreditOverride->value)) {
+            return false;
+        }
+
         return $this->endedStayChoice() !== EndedStayChoice::ArrivingToday
             || $user->can(PermissionEnum::ReservationsManage->value);
     }

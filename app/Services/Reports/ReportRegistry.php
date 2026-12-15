@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Services\Reports;
 
 use App\Enums\Reports\ReportKey;
+use App\Enums\Staff\PermissionEnum;
 use App\Models\Property\Property;
+use App\Models\User;
 use LogicException;
 
 /**
@@ -31,6 +33,21 @@ final class ReportRegistry
     public function definition(ReportKey $key): ReportDefinition
     {
         return $this->definitions[$key->value] ?? throw new LogicException("No report definition is registered for [{$key->value}].");
+    }
+
+    /** @return array<string, array<string, string>> */
+    public function menu(Property $property, User $user): array
+    {
+        $menu = [];
+        $documents = $user->can(PermissionEnum::GuestsViewDocuments->value);
+        foreach ($this->availableKeys($property) as $key) {
+            $report = $this->definition($key);
+            if ($documents || ! $report->needsDocumentPermission()) {
+                $menu[$report->category()->label()][$key->value] = $report->label();
+            }
+        }
+
+        return $menu;
     }
 
     public function has(ReportKey $key): bool

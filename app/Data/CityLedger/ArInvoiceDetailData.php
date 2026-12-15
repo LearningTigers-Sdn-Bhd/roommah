@@ -12,8 +12,8 @@ final class ArInvoiceDetailData extends Data
 {
     /**
      * @param  list<array{description: string, amount: string}>  $lines
-     * @param  list<array{number: string, issuedOn: string, amount: string, reason: string|null, status: string}>  $creditNotes
-     * @param  list<array{receipt: string, receivedOn: string, amount: string, id: int}>  $allocations
+     * @param  list<array{id: int, number: string, issuedOn: string, amount: string, reason: string|null, status: string}>  $creditNotes
+     * @param  list<array{paymentId: int, receipt: string, receivedOn: string, amount: string, id: int}>  $allocations
      * @param  list<string>  $blockedBy
      */
     public function __construct(
@@ -24,6 +24,10 @@ final class ArInvoiceDetailData extends Data
         public int $companyId,
         public string $companyName,
         public ?int $folioId,
+        public ?int $reservationId,
+        public ?int $eventId,
+        public ?int $originalId,
+        public bool $canReopen,
         public ?string $folioNumber,
         public ?string $invoiceNumber,
         public string $issuedOn,

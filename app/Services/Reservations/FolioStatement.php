@@ -16,6 +16,7 @@ use App\Models\Folio\Folio;
 use App\Models\Property\Property;
 use App\Models\Reservations\Reservation;
 use App\Services\BusinessDates\CurrentBusinessDate;
+use App\Services\Folio\Contracts\CityLedgerSettlement;
 use Illuminate\Support\Collection;
 
 /**
@@ -32,11 +33,12 @@ final class FolioStatement
         private CollectedTaxRows $collectedTaxRows,
         private CurrentBusinessDate $currentBusinessDate,
         private FolioOnlineRefunds $onlineRefunds,
+        private CityLedgerSettlement $settlement,
     ) {}
 
     /**
      * @param  list<ReservationUnitDetailData>  $units
-     * @param  array{postCharge?: bool, reverse?: bool, transfer?: bool, discount?: bool, close?: bool, reopen?: bool, recordPayment?: bool, refund?: bool, printVoucher?: bool, changePrice?: bool, manual?: bool, viewGuests?: bool}  $can
+     * @param  array{postCharge?: bool, reverse?: bool, transfer?: bool, discount?: bool, close?: bool, reopen?: bool, recordPayment?: bool, refund?: bool, printVoucher?: bool, changePrice?: bool, manual?: bool, viewGuests?: bool, invoice?: bool, company?: bool}  $can
      * @return array{folios: list<FolioRailItemData>, folio: FolioData|null, projection: ScheduledProjection}
      */
     public function build(
@@ -132,7 +134,7 @@ final class FolioStatement
      * @param  Collection<int, Folio>  $foliosById
      * @param  list<ReservationUnitDetailData>  $units
      * @param  array<int, string>  $balances
-     * @param  array{postCharge?: bool, reverse?: bool, transfer?: bool, discount?: bool, close?: bool, reopen?: bool, recordPayment?: bool, refund?: bool, printVoucher?: bool, changePrice?: bool, manual?: bool, viewGuests?: bool}  $can
+     * @param  array{postCharge?: bool, reverse?: bool, transfer?: bool, discount?: bool, close?: bool, reopen?: bool, recordPayment?: bool, refund?: bool, printVoucher?: bool, changePrice?: bool, manual?: bool, viewGuests?: bool, invoice?: bool, company?: bool}  $can
      * @param  array<int, string>  $unitLabels
      */
     private function buildOpen(
@@ -207,6 +209,7 @@ final class FolioStatement
         $scheduledRows = $this->rows->scheduled($projection->blocks, $folio, $entry['unit'], $foliosById, $can['printVoucher'] ?? false);
         $summary = $this->totals->summarize($folio instanceof Folio ? ($balances[$folio->id] ?? '0.00') : null, $postedRows, $scheduledRows);
         $allRows = [...$postedRows, ...$scheduledRows];
+        $settle = $folio !== null && ($can['invoice'] ?? false) && $this->settlement->canSettle($folio);
 
         return new FolioData(
             key: $entry['key'],
@@ -236,6 +239,10 @@ final class FolioStatement
             canManageManually: $isOpen && ($can['manual'] ?? false),
             paymentUnitId: $folio === null ? $entry['unit'] : null,
             payerCompanyName: $folio?->payerCompany?->name,
+            canSettle: $settle,
+            creditWarning: $settle ? $this->settlement->creditWarning($folio) : null,
+            arInvoiceId: ($can['company'] ?? false) && $folio?->status === FolioStatus::Closed && $folio->payer_company_id !== null
+                ? $this->settlement->invoiceId($folio) : null,
             collectedTaxNote: $this->collectedTaxRows->note($allRows, $foliosById),
             onlineRefunds: $this->onlineRefunds->for($folio, $isOpen && ($can['refund'] ?? false), $postedRows),
         );

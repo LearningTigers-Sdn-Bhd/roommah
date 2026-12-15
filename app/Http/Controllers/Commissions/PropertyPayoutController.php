@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Commissions;
 
+use App\Enums\Commissions\CommissionPeriod;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Commissions\CommissionBookingsRequest;
 use App\Models\Property\Property;
@@ -22,6 +23,8 @@ final class PropertyPayoutController extends Controller
         return Inertia::render('finance/payouts/index', [
             'property' => ['code' => $property->code, 'name' => $property->name],
             'summary' => $payouts->summary($property),
+            'filters' => $filters,
+            'periods' => CommissionPeriod::options(),
             'bookings' => $bookings->paginate($filters),
             'totals' => $bookings->totals($filters),
         ]);

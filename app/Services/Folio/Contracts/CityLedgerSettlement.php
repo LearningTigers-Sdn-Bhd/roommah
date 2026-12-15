@@ -21,4 +21,6 @@ interface CityLedgerSettlement
      * A warning to show before settling a company that is over its credit limit, or null.
      */
     public function creditWarning(Folio $folio): ?string;
+
+    public function invoiceId(Folio $folio): ?int;
 }

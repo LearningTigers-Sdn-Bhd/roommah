@@ -4,6 +4,7 @@ import { destroy as removeAddOn } from '@/actions/App/Http/Controllers/Reservati
 import { destroy as removeUnit } from '@/actions/App/Http/Controllers/Reservations/ReservationUnitController';
 import { Button } from '@/components/ui/button';
 import { AddUnitDialog } from '@/features/reservations/add-unit-dialog';
+import { CompanyDates } from '@/features/reservations/company-dates';
 import type { Detail } from '@/features/reservations/detail-access';
 import { DetailConfirm } from '@/features/reservations/detail-confirm';
 import { UnitAddOnDialog } from '@/features/reservations/unit-add-on-dialog';
@@ -37,6 +38,7 @@ export function DetailUnits({ detail }: { detail: Detail }) {
                     </Button>
                 )}
             </div>
+            {page.company && detail.manage && <CompanyDates detail={detail} />}
             {page.units.map((unit) => (
                 <UnitCard
                     key={unit.id}

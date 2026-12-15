@@ -58,14 +58,17 @@ final class CompanyController extends Controller
 
     public function show(Property $property, Company $company, CompanyRatePlans $companyRatePlans, CreditExposure $creditExposure): Response
     {
-        $portalEmail = CompanyUser::query()
+        $login = CompanyUser::query()
             ->open()
+            ->where('property_id', $property->id)
             ->where('company_id', $company->id)
             ->with('user:id,email')
-            ->first()?->user?->email;
+            ->first();
 
         return Inertia::render('city-ledger/companies/show', [
-            'company' => CompanyData::fromCompany($company, $portalEmail),
+            'company' => CompanyData::fromCompany($company, $login?->user?->email),
+            'portalStatus' => $login?->status->label(),
+            'invitationExpired' => $login !== null && ! $login->isActive() && ! $login->invitationUsable(),
             'rates' => $companyRatePlans->forCompany($company),
             'exposure' => $creditExposure->forCompany($company),
             'types' => CompanyType::options(),

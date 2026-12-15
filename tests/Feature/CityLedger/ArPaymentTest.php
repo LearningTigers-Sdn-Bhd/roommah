@@ -42,6 +42,18 @@ function pay(object $test, string $amount, ?string $key = null, bool $allocate =
     ), $allocate);
 }
 
+test('staff see active allocations and bank transfer methods but reversed amounts leave the allocation list', function (): void {
+    $invoice = CityLedgerTestHelper::invoice($this->company, ['amount' => '120.00']);
+    $payment = pay($this, '80.00')->payment;
+    $allocation = app(AllocateArPayment::class)($this->owner, $payment, [$invoice->id => '50.00'])->allocations[0];
+    $url = route('finance.city-ledger.companies.payments.index', [$this->property, $this->company]);
+    $this->actingAs($this->owner)->get($url)->assertInertia(fn ($page) => $page
+        ->where('payments.0.allocations.0.id', $allocation->id)->where('payments.0.allocations.0.invoiceId', $invoice->id)
+        ->where('payments.0.unallocated', '30.00')->where('methods', fn ($rows) => collect($rows)->contains('type', 'bank_transfer')));
+    app(ReverseAllocation::class)($this->owner, $allocation, 'Incorrect invoice');
+    $this->get($url)->assertInertia(fn ($page) => $page->has('payments.0.allocations', 0)->where('payments.0.unallocated', '80.00'));
+});
+
 test('oversized receipts return a field error before posting', function (): void {
     $this->actingAs($this->owner)->post(route('finance.city-ledger.companies.payments.store', [
         'property' => $this->property, 'company' => $this->company,

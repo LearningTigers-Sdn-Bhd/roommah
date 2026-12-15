@@ -9,6 +9,7 @@ use App\Models\CityLedger\ArPayment;
 use App\Models\Companies\Company;
 use App\Models\Staff\Role;
 use App\Services\CityLedger\ArInvoiceBalance;
+use Illuminate\Support\Str;
 use Tests\Support\CityLedgerTestHelper;
 use Tests\Support\PropertyTestHelper;
 
@@ -17,6 +18,31 @@ beforeEach(function (): void {
     $this->owner = CityLedgerTestHelper::owner($this->property);
     CityLedgerTestHelper::openBusinessDate($this->property, '2026-10-14');
     $this->company = CityLedgerTestHelper::company($this->property);
+});
+
+test('recording a payment only allows automatic allocation with allocation permission', function (): void {
+    $role = Role::create(['property_id' => $this->property->id, 'name' => 'Payment clerk', 'guard_name' => 'web']);
+    $role->syncPermissions([PermissionEnum::CompanyView->value, PermissionEnum::CityLedgerPayment->value]);
+    $clerk = PropertyTestHelper::addStaff($this->property, $role);
+    $invoice = CityLedgerTestHelper::invoice($this->company, ['amount' => '100.00']);
+    $url = route('finance.city-ledger.companies.payments.store', [$this->property, $this->company]);
+    $payment = [
+        'payment_method_id' => CityLedgerTestHelper::bankMethod($this->property)->id,
+        'amount' => '30.00',
+        'reference' => 'TRANSFER-1',
+        'idempotency_key' => (string) Str::uuid(),
+    ];
+
+    $this->actingAs($clerk)->post($url, $payment + ['allocate' => true])->assertForbidden();
+    $this->assertDatabaseMissing('ar_payments', ['company_id' => $this->company->id]);
+
+    $this->post($url, $payment)->assertSessionHasNoErrors();
+    $this->assertDatabaseHas('ar_payments', ['company_id' => $this->company->id, 'auto_allocate' => false]);
+    expect(app(ArInvoiceBalance::class)->forInvoice($invoice))->toBe('100.00');
+
+    $payment['idempotency_key'] = (string) Str::uuid();
+    $this->actingAs($this->owner)->post($url, $payment + ['allocate' => true])->assertSessionHasNoErrors();
+    expect(app(ArInvoiceBalance::class)->forInvoice($invoice->refresh()))->toBe('70.00');
 });
 
 test('a historical statement defaults to the selected month and refuses an inverted range', function (): void {

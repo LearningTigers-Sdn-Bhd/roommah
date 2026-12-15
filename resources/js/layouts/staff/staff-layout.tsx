@@ -14,6 +14,7 @@ import type { AppLayoutProps } from '@/types/ui';
 export default function StaffLayout(layout: AppLayoutProps) {
     const {
         currentProperty,
+        propertyFeatures,
         supportAccess,
         accessibleProperties,
         unreadNotificationsCount,
@@ -25,7 +26,12 @@ export default function StaffLayout(layout: AppLayoutProps) {
             ? undefined
             : currentProperty?.code,
         Boolean(supportAccess),
-    ).filter((item) => !item.permission || can(item.permission));
+    ).filter(
+        (item) =>
+            (!item.permission || can(item.permission)) &&
+            (!item.liveOnly || currentProperty?.status === 'live') &&
+            (!item.feature || propertyFeatures?.[item.feature]),
+    );
     const header = (
         <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-4">
             {businessDate && (

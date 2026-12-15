@@ -6,9 +6,11 @@ namespace App\Http\Controllers\EInvoice;
 
 use App\Actions\EInvoice\RefreshEInvoiceStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\EInvoice\SubmissionFiltersRequest;
 use App\Models\EInvoice\EInvoiceSubmission;
 use App\Models\EInvoice\PropertyEInvoiceSetting;
 use App\Models\Property\Property;
+use App\Services\EInvoice\SubmissionDirectory;
 use App\Support\Toast;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -16,13 +18,15 @@ use Inertia\Response as InertiaResponse;
 
 final class EInvoiceSubmissionController extends Controller
 {
-    public function index(Property $property): InertiaResponse
+    public function index(SubmissionFiltersRequest $request, Property $property, SubmissionDirectory $directory): InertiaResponse
     {
-        $submissions = EInvoiceSubmission::query()->where('property_id', $property->id)
-            ->select(['id', 'scope', 'type', 'status', 'document_number', 'folio_id', 'lhdn_uuid', 'total_amount', 'tax_amount', 'failure_reason', 'sent_at', 'validated_at'])
-            ->orderByDesc('id')->paginate(25);
+        $filters = $request->safe()->only(['search', 'status', 'scope']);
 
-        return Inertia::render('finance/e-invoices/index', ['submissions' => $submissions, 'property' => ['code' => $property->code]]);
+        return Inertia::render('finance/e-invoices/index', [
+            'submissions' => $directory->page($property, $filters),
+            'property' => ['code' => $property->code],
+            'filters' => $filters,
+        ]);
     }
 
     public function show(Property $property, string $submission): InertiaResponse
@@ -33,6 +37,7 @@ final class EInvoiceSubmissionController extends Controller
         return Inertia::render('finance/e-invoices/show', ['submission' => $record->only([
             'id', 'scope', 'type', 'status', 'document_number', 'lhdn_uuid', 'total_amount', 'tax_amount', 'failure_reason',
             'sent_at', 'validated_at', 'cancelled_at', 'cancel_reason', 'last_checked_at',
+            'folio_id', 'ar_invoice_id', 'original_submission_id',
         ])]);
     }
 

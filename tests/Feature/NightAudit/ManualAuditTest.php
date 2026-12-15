@@ -40,6 +40,20 @@ function auditOperator(Property $property): User
     return PropertyTestHelper::addStaff($property, $role);
 }
 
+test('the staff audit page shows only the selected property and the operator’s permitted actions', function (): void {
+    $ctx = FrontDeskTestHelper::setupProperty();
+    $other = FrontDeskTestHelper::setupProperty();
+    $p = $ctx['property'];
+    $this->travelTo(CarbonImmutable::parse('2026-06-11 01:00', 'Asia/Kuala_Lumpur'));
+    FrontDeskTestHelper::createOvernightUnit($p, $ctx['roomType'], $ctx['ratePlan'], $ctx['source'], '2026-06-10', '2026-06-12', status: UnitStatus::CheckedIn);
+
+    $this->actingAs(auditOperator($p))->get(auditUri($p, '/panel'))->assertInertia(fn ($page) => $page
+        ->component('night-audit/panel')->where('panel.business_date.id', $ctx['businessDate']->id)
+        ->where('panel.status', 'blocked')->where('panel.can_force', false)
+        ->where('panel.groups.0.entries.0.allowed_actions', []));
+    $this->get(auditUri($other['property'], '/panel'))->assertNotFound();
+});
+
 test('the sheet and run gate use property midnight even when an Owner forces', function (): void {
     AuditSnapshotProbe::bind();
     Queue::fake([RunNightAuditJob::class]);
@@ -139,7 +153,7 @@ test('every audit endpoint requires night-audit.run', function (string $method, 
     $stay = FrontDeskTestHelper::createOvernightUnit($ctx['property'], $ctx['roomType'], $ctx['ratePlan'], $ctx['source'], '2026-06-10', '2026-06-12');
     $this->actingAs(PropertyTestHelper::addStaff($ctx['property'], DefaultRoleEnum::FrontDesk));
     $this->json($method, auditUri($ctx['property'], str_replace(':reservation', (string) $stay['reservation']->id, $path)))->assertForbidden();
-})->with([['GET', ''], ['POST', '/run'], ['GET', '/results/1'], ['POST', '/reservations/:reservation/fix'], ['POST', '/exceptions/1/retry'], ['POST', '/exceptions/1/dismiss']]);
+})->with([['GET', ''], ['GET', '/panel'], ['POST', '/run'], ['GET', '/results/1'], ['POST', '/reservations/:reservation/fix'], ['POST', '/exceptions/1/retry'], ['POST', '/exceptions/1/dismiss']]);
 
 test('audit settings use existing authorized settings and enum and time validation', function (): void {
     $property = PropertyTestHelper::createProperty(live: true);

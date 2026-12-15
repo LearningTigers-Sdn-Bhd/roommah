@@ -27,7 +27,7 @@ final class EInvoiceSettingsController extends Controller
                 'enabled' => (bool) $settings?->enabled,
                 'environment' => $settings?->environment->value ?? 'offline',
                 'consolidation_enabled' => (bool) $settings?->consolidation_enabled,
-                'client_id' => $settings?->client_id,
+                'has_client_id' => filled($settings?->client_id),
                 'has_client_secret' => filled($settings?->client_secret),
                 'has_certificate' => filled($settings?->certificate),
                 'has_private_key' => filled($settings?->private_key),

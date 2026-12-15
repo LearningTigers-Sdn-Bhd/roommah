@@ -52,6 +52,18 @@ function chargedProperty(): array
     return [$property, PropertyTestHelper::addStaff($property)];
 }
 
+it('exposes the active payout range and shows navigation only when the staff page is available', function (): void {
+    [$property, $owner] = chargedProperty();
+    $this->actingAs($owner)->get(route('finance.payouts.index', [$property, 'filter' => ['period' => 'week', 'date' => '2026-12-15']]))
+        ->assertInertia(fn (Assert $page) => $page->where('filters.from', '2026-12-14')->where('filters.to', '2026-12-20')
+            ->where('propertyFeatures.payouts', true));
+    $desk = PropertyTestHelper::addStaff($property, DefaultRoleEnum::FrontDesk);
+    $this->actingAs($desk)->get(route('property.dashboard', $property))->assertInertia(fn (Assert $page) => $page->where('propertyFeatures.payouts', false));
+    $quiet = PropertyTestHelper::createProperty(live: true);
+    $this->actingAs(PropertyTestHelper::addStaff($quiet))->get(route('property.dashboard', $quiet))
+        ->assertInertia(fn (Assert $page) => $page->where('propertyFeatures.payouts', false));
+});
+
 it('answers 403 without payouts.view and 404 when the page has nothing to show', function (): void {
     [$property] = chargedProperty();
     $desk = PropertyTestHelper::addStaff($property, DefaultRoleEnum::FrontDesk);
@@ -94,6 +106,8 @@ it('never shows the bank account to the property', function (): void {
     $content = $this->actingAs($owner)->get(route('finance.payouts.vouchers.show', [$property, $voucher]))->assertOk()->getContent();
 
     expect($content)->not->toContain('1234567890123');
+    $this->get(route('finance.payouts.vouchers', $property))->assertInertia(fn (Assert $page) => $page
+        ->where('vouchers.data.0.number', $voucher->number)->missing('vouchers.data.0.snapshot'));
 });
 
 it('keeps the payouts list at a fixed number of queries as vouchers grow', function (): void {

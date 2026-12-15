@@ -36,23 +36,9 @@ final class ArPaymentController extends Controller
                 'id' => $method->id,
                 'name' => $method->name,
                 'requires_reference' => $method->requires_reference,
+                'type' => $method->type->value,
             ])->all(),
-            'slips' => $company->paymentProofs()
-                ->with(['uploader:id,name', 'bankAccount:id,bank_name', 'invoice:id,number'])
-                ->latest('id')
-                ->get()
-                ->map(static fn ($proof): array => [
-                    'id' => $proof->id,
-                    'amount' => (string) $proof->amount,
-                    'reference' => $proof->reference,
-                    'status' => $proof->status->value,
-                    'status_label' => $proof->status->label(),
-                    'sent_on' => $proof->created_at?->toDateString(),
-                    'sent_by' => $proof->uploader?->name,
-                    'invoice_number' => $proof->invoice?->number,
-                    'bank' => $proof->bankAccount?->bank_name,
-                    'reject_reason' => $proof->reject_reason,
-                ])->all(),
+            'slips' => $directory->slips($company),
             'currency' => (string) ($property->settings()->value('currency') ?? 'MYR'),
         ]);
     }

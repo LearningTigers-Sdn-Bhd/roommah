@@ -61,7 +61,7 @@ final class UnitCheckInPreview
             needsNationality: $needsNationality,
             countries: $needsNationality ? $this->countryOptions->options() : [],
             creditExceeded: $this->guards->creditExceeded($company),
-            canOverrideCredit: false,
+            canOverrideCredit: $user->can(PermissionEnum::CompanyCreditOverride->value),
             collection: $collection === null || $collection->isEmpty() ? null : $collection,
             error: null,
             auditPending: $this->auditPendingNotice->block(
