@@ -1,4 +1,5 @@
 import { createInertiaApp } from '@inertiajs/react';
+import type { ComponentType } from 'react';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
@@ -13,9 +14,20 @@ import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Roommah';
+const pages = import.meta.glob<{ default: ComponentType }>('./pages/**/*.tsx');
+
+function resolvePage(name: string): Promise<ComponentType> {
+    const exact = `./pages/${name}.tsx`;
+    if (exact in pages) return pages[exact]().then((m) => m.default);
+    const lower = exact.toLowerCase();
+    const match = Object.keys(pages).find((key) => key.toLowerCase() === lower);
+    if (match) return pages[match]().then((m) => m.default);
+    throw new Error(`Page not found: ${exact}`);
+}
 
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
+    resolve: resolvePage,
     layout: (name) => {
         switch (true) {
             case name === 'welcome':
