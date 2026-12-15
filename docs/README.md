@@ -83,14 +83,14 @@ One staging round closes phases 15, 16, 18, 21 and 24. Follow [staging.md](stagi
 
 Details, page lists and estimates are in [frontend-plan.md](frontend-plan.md).
 
-| Wave | Area                                                           | Status                                                                           |
-| ---- | -------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| 0    | Foundation: layouts, navigation, shared components, taxes page | Merged. [Report](handoff/frontend-wave-0.md)                                     |
-| 1    | Daily PMS: dashboard, reservations, folio, front desk, rates   | Merged and audited. [Report](handoff/frontend-wave-1.md). Browser check open     |
-| 2    | Setup: catalogues, property settings, account                  | Audited, PR open. [Unit owner actions missing](handoff/frontend-wave-2.md#audit) |
-| 3    | Back office: reports, finance, city ledger                     | Not started                                                                      |
-| 4    | Portals and admin: platform admin, owner, company, partner     | Not started                                                                      |
-| 5    | Guest-facing and extras                                        | Not started                                                                      |
+| Wave | Area                                                           | Status                                                                       |
+| ---- | -------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| 0    | Foundation: layouts, navigation, shared components, taxes page | Merged. [Report](handoff/frontend-wave-0.md)                                 |
+| 1    | Daily PMS: dashboard, reservations, folio, front desk, rates   | Merged and audited. [Report](handoff/frontend-wave-1.md). Browser check open |
+| 2    | Setup: catalogues, property settings, account                  | Audited, PR open. [Report](handoff/frontend-wave-2.md#audit)                 |
+| 3    | Back office: reports, finance, city ledger                     | Not started                                                                  |
+| 4    | Portals and admin: platform admin, owner, company, partner     | Not started                                                                  |
+| 5    | Guest-facing and extras                                        | Not started                                                                  |
 
 ## How work runs now
 
