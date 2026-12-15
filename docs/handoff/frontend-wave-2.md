@@ -9,7 +9,7 @@ Branch `feat/setup-pages`. Paths below start at `resources/js/` unless stated ot
 | 1. Catalogues (8)            | Verified | Build, types, lint and Pint pass          |
 | 2. Property basics (6)       | Verified | Build, types, lint and Pint pass          |
 | 3. People and access (3)     | Verified | Build, types, lint, PHPStan and Pest pass |
-| 4. Operations (6)            | Pending  |                                           |
+| 4. Operations (6)            | Verified | Build, types, lint and Pint pass          |
 | 5. Website, owners, webhooks | Pending  |                                           |
 | 6. Account (2)               | Pending  |                                           |
 
@@ -50,4 +50,17 @@ Pages live under `pages/property/settings/{staff,roles,notifications}.tsx` with 
 - `property/settings/roles`: `roles`, `permissions`, `editableRoleIds` (`RoleController`). Locks the Owner role, the actor's own role, and any role with permissions the actor lacks; disables individual permission checkboxes the actor does not hold.
 - `property/settings/notifications`: `rows` (`PropertyNotificationSettingsController`). Renders labels and descriptions as plain text only, with immediate per-channel toggles and mandatory badges.
 - **Backend changes:** Added server-computed `editableRoleIds` via `RoleGuard` to `RoleController::index` with `tests/Feature/Staff/RolePageTest.php` (committed separately).
+- **Not verified:** Browser visual check could not run because the local dev server is not running.
+
+## 4. Operations
+
+Pages live under `pages/property/settings/{door-locks,agent-payments}.tsx`, `pages/settings/printing/edit.tsx`, `pages/settings/registration-card/{edit,terms/edit}.tsx`, and `pages/settings/guest-emails/index.tsx`. Added the **Operations** group to `PropertySettingsNav`.
+
+- `property/settings/door-locks`: `connection`, `locks`, `rooms`, `passcodes` (`DoorLockSettingsController`). Connects TTLock (never displays stored passwords or PINs), toggles automatic access, syncs/tests connection, maps locks to rooms, and retries failed PINs.
+- `property/settings/agent-payments`: `terms` (`AgentPaymentSettingsController`). Edits deposit percent, deposit hours, and full-payment days.
+- `settings/printing/edit`: `settings`, `taxes`, `options` (`PrintSettingsController`). Edits PDF typography, display switches, tax registration numbers, bank details, and footer text.
+- `settings/registration-card/edit`: `settings`, `propertyName`, `tab`, `canManageTerms`, plus tab-specific props (`RegistrationCardSettingsController`, `RegistrationTermsController`). Covers General, Layout & fields (with visibility/order rules), and Terms documents list.
+- `settings/registration-card/terms/edit`: `document`, `editor` (`RegistrationTermsController`). Publishes immutable per-locale terms versions with placeholder list and history.
+- `settings/guest-emails/index`: `templates` (`GuestEmailSettingsController`). Edits plain-text guest email subject/body with placeholder reference and reset-to-default.
+- **Backend changes:** None.
 - **Not verified:** Browser visual check could not run because the local dev server is not running.

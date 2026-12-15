@@ -3,15 +3,20 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { cn } from '@/lib/utils';
 import {
     ageGroups,
+    agentPayments,
     business,
     general,
+    printing,
     profile,
 } from '@/routes/property/settings';
 import { index as amenities } from '@/routes/property/settings/amenities';
+import { index as doorLocks } from '@/routes/property/settings/door-locks';
 import { index as notifications } from '@/routes/property/settings/notifications';
 import { index as photos } from '@/routes/property/settings/photos';
+import { general as registrationCard } from '@/routes/property/settings/registration-card';
 import { index as roles } from '@/routes/property/settings/roles';
 import { index as staff } from '@/routes/property/settings/staff';
+import { index as guestEmails } from '@/routes/settings/guest-emails';
 
 type SettingsLink = {
     label: string;
@@ -90,6 +95,37 @@ export function PropertySettingsNav() {
                 {
                     label: 'Notifications',
                     href: notifications.url(code),
+                    permission: 'settings.manage',
+                },
+            ],
+        },
+        {
+            title: 'Operations',
+            items: [
+                {
+                    label: 'Door locks',
+                    href: doorLocks.url(code),
+                    permission: 'settings.manage',
+                },
+                {
+                    label: 'Agent payments',
+                    href: agentPayments.url(code),
+                    permission: 'settings.manage',
+                },
+                {
+                    label: 'Printing',
+                    href: printing.url(code),
+                    permission: 'settings.manage',
+                },
+                {
+                    label: 'Registration card',
+                    href: registrationCard.url(code),
+                    permission: 'settings.manage',
+                    matchPrefix: true,
+                },
+                {
+                    label: 'Guest emails',
+                    href: guestEmails.url(code),
                     permission: 'settings.manage',
                 },
             ],
