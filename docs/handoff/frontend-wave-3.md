@@ -29,3 +29,9 @@ Branch `feat/back-office-pages`. Staff only. No price, tax, balance, posting or 
 - PropertyPayoutController: finance/payouts/index (summary, bookings, totals, filters, periods), vouchers (vouchers), voucher (voucher and totals). Staff can filter commissions, inspect approved, paid and carried-forward records, and print or save a voucher. Approving and marking vouchers paid are platform-admin actions, not staff actions.
 - Backend: payout filters and shared propertyFeatures.payouts use the same visibility check as the route. Voucher lists no longer serialize private bank snapshots.
 - Verified: npm check, types, production build and composer lint passed. Pint and PHPStan passed after typing corrections. Parallel PropertyPayoutsTest and ReservationContextTest passed separately (5 + 2 tests, 107 assertions); composer audit clean. Browser checks deferred to integration.
+
+## 5. Company accounts
+
+- CompanyController and CompanyBulkController: city-ledger/companies/index, show and bulk. Search, status filter, create, edit, bulk create, tax and billing details, direct billing, terms, credit exposure, reminders and overrides, suspension and reactivation. Props: companies, filters, company, exposure, rates, types, markets, portalStatus and invitationExpired.
+- CompanyPortalLoginController: invite, replace, renew expired access or remove the single login and set the cancellation cutoff. No portal pages. CompanyRatePlans and RatePlanCompanyController: read eligible rates, link to plan membership and change desk and portal access for selected plans.
+- Backend: scoped portal login lookup and safe invitation state. Verified: npm check, types, production build and composer lint passed. Dirty Pint fixed test imports; PHPStan and composer audit clean. CompanyDirectoryTest: 8 passed (63 assertions). Browser checks deferred to integration.
