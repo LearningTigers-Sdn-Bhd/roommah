@@ -91,7 +91,8 @@ Paths are relative to `resources/js/pages`. The numbered sections above list the
 Base `e0d6342`. Reviewed the branch against the Wave 3 plan and the applicable checks in `docs/audit.md`. The independent review is still open.
 
 - Fixed the missing authorization in `RecordArPaymentRequest::authorize`. A clerk with payment rights could submit `allocate=true` despite the hidden option. The new CityLedgerPagesTest checks denial before posting, a permitted unallocated receipt and an authorized automatic allocation.
-- Fixed `features/night-audit/readiness.tsx`. With a checked-out unit and an unpaid master folio, both warnings opened the same default folio. Chromium reproduced this before the fix and verified that the links now select distinct folio IDs.
+- Fixed `features/night-audit/readiness.tsx`. With a checked-out unit and an unpaid master folio, both warnings opened the same default folio. Chromium reproduced this before the fix and verified that the links now select distinct folio IDs. Each warning now shows its balance once.
+- The first CI run found 31 queries on the folio ledger. Payout visibility now checks active periods and visible vouchers in one query. The property list filters active memberships in the same query. The original limit of fewer than 30 queries passes unchanged. Reran money reports, property access, payouts and the owner portal locally. All 62 tests passed with 538 assertions.
 - Verified the staff sidebar, ledger tabs, route permissions, feature flags, financial display, source links, property scoping, credential handling and report definitions. No new package, schema or provider configuration. No change to money calculations.
 - Shared files for the portal review include staff navigation, the staff layout, shared page props, the data table and the shared preview hook. Check these against the portal branch during integration. No changes were made in that worktree.
 

@@ -7,6 +7,7 @@ namespace App\Services\Staff;
 use App\Models\Property\Property;
 use App\Models\Staff\PropertyMembership;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 final class StaffProperties
@@ -17,9 +18,7 @@ final class StaffProperties
     public function activePropertyIds(User $user): array
     {
         /** @var list<int> $ids */
-        $ids = PropertyMembership::query()
-            ->where('user_id', $user->id)
-            ->active()
+        $ids = $this->activeMemberships($user)
             ->orderBy('property_id')
             ->pluck('property_id')
             ->map(static fn (mixed $id): int => (int) $id)
@@ -39,15 +38,15 @@ final class StaffProperties
      */
     public function accessibleProperties(User $user): Collection
     {
-        $ids = $this->activePropertyIds($user);
-
-        if ($ids === []) {
-            return new Collection;
-        }
-
         return Property::query()
-            ->whereIn('id', $ids)
+            ->whereIn('id', $this->activeMemberships($user)->select('property_id'))
             ->orderBy('name')
             ->get(['id', 'code', 'name', 'status']);
+    }
+
+    /** @return Builder<PropertyMembership> */
+    private function activeMemberships(User $user): Builder
+    {
+        return PropertyMembership::query()->where('user_id', $user->id)->active();
     }
 }

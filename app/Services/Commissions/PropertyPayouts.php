@@ -36,11 +36,16 @@ final class PropertyPayouts
     {
         $today = $this->cycle->today()->toDateString();
 
-        return PropertyCommissionPeriod::query()->where('property_id', $property->id)
+        $vouchers = PayoutVoucher::query()->select('property_id')
+            ->where('property_id', $property->id)
+            ->whereIn('status', self::visibleStatuses());
+
+        return PropertyCommissionPeriod::query()->select('property_id')
+            ->where('property_id', $property->id)
             ->where('starts_on', '<=', $today)
             ->where(fn ($query) => $query->whereNull('ends_on')->orWhere('ends_on', '>=', $today))
-            ->exists() || PayoutVoucher::query()->where('property_id', $property->id)
-            ->whereIn('status', self::visibleStatuses())->exists();
+            ->unionAll($vouchers)
+            ->exists();
     }
 
     /** @return LengthAwarePaginator<int, PayoutVoucher> */
