@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { useState } from 'react';
 import { store } from '@/actions/App/Http/Controllers/Rates/RatePlanController';
 import { EnumSelect } from '@/components/app/enum-select';
@@ -30,7 +30,7 @@ export function CreateRatePlanDialog({
     onClose: () => void;
 }) {
     const [discard, setDiscard] = useState(false);
-    const form = useForm({
+    const form = useRefusableForm({
         name: '',
         pricing_basis: pricingBases[0]?.value ?? 'per_room',
         day_use_min_hours: '3',
@@ -65,7 +65,7 @@ export function CreateRatePlanDialog({
                     onSubmit={(e) => {
                         e.preventDefault();
                         if (form.processing) return;
-                        form.submit(store(property), { onSuccess: onClose });
+                        form.send(store(property), onClose);
                     }}
                 >
                     <Field>
@@ -184,6 +184,7 @@ export function CreateRatePlanDialog({
                             />
                         </div>
                     )}
+                    <InputError role="alert" message={form.refusal} />
                     <SaveBar
                         processing={form.processing}
                         disabled={!form.data.name.trim()}

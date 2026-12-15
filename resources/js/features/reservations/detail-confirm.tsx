@@ -1,5 +1,5 @@
 import type { UrlMethodPair } from '@inertiajs/core';
-import { useForm } from '@inertiajs/react';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
 import type { ReactNode } from 'react';
 import InputError from '@/components/app/input-error';
 import {
@@ -28,7 +28,7 @@ export function DetailConfirm({
     onClose: () => void;
     destructive?: boolean;
 }) {
-    const form = useForm({});
+    const form = useRefusableForm({});
     return (
         <AlertDialog
             open
@@ -52,6 +52,7 @@ export function DetailConfirm({
                         }
                     />
                 ))}
+                <InputError role="alert" message={form.refusal} />
                 <AlertDialogFooter>
                     <AlertDialogCancel disabled={form.processing}>
                         Go back
@@ -59,12 +60,7 @@ export function DetailConfirm({
                     <Button
                         variant={destructive ? 'destructive' : 'default'}
                         disabled={form.processing}
-                        onClick={() =>
-                            form.submit(action, {
-                                preserveScroll: true,
-                                onSuccess: onClose,
-                            })
-                        }
+                        onClick={() => form.send(action, onClose)}
                     >
                         {label}
                     </Button>

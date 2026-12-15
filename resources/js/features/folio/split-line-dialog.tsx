@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { splitLine } from '@/actions/App/Http/Controllers/Reservations/ReservationRoutingController';
@@ -43,7 +43,7 @@ export function SplitLineDialog({
     const secondFolio =
         openFolios.find((f) => Number(f.key) !== folioId) ?? openFolios[0];
 
-    const form = useForm({
+    const form = useRefusableForm({
         parts: [
             { folio_id: String(folioId), amount: '' },
             { folio_id: secondFolio?.key ?? String(folioId), amount: '' },
@@ -98,10 +98,7 @@ export function SplitLineDialog({
                     onSubmit={(e) => {
                         e.preventDefault();
                         if (form.processing) return;
-                        form.submit(action, {
-                            preserveScroll: true,
-                            onSuccess: onClose,
-                        });
+                        form.send(action, onClose);
                     }}
                 >
                     <div className="space-y-3">
@@ -216,6 +213,7 @@ export function SplitLineDialog({
                                 }
                             />
                         ))}
+                    <InputError role="alert" message={form.refusal} />
                     <SaveBar
                         processing={form.processing}
                         disabled={!form.data.reason.trim()}

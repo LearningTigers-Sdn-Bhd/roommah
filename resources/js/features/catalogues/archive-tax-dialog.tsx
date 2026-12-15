@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { update } from '@/actions/App/Http/Controllers/Catalogues/TaxController';
 import InputError from '@/components/app/input-error';
 import {
@@ -24,7 +24,7 @@ export function ArchiveTaxDialog({
     currencyDecimals: number;
     onClose: () => void;
 }) {
-    const form = useForm({
+    const form = useRefusableForm({
         ...taxFields(tax, currencyDecimals),
         enabled: false,
     });
@@ -48,6 +48,7 @@ export function ArchiveTaxDialog({
                 {Object.entries(form.errors).map(([field, message]) => (
                     <InputError role="alert" key={field} message={message} />
                 ))}
+                <InputError role="alert" message={form.refusal} />
                 <AlertDialogFooter>
                     <AlertDialogCancel disabled={form.processing}>
                         Cancel
@@ -56,10 +57,10 @@ export function ArchiveTaxDialog({
                         variant="destructive"
                         disabled={form.processing}
                         onClick={() =>
-                            form.submit(update({ property, tax: tax.id }), {
-                                preserveScroll: true,
-                                onSuccess: onClose,
-                            })
+                            form.send(
+                                update({ property, tax: tax.id }),
+                                onClose,
+                            )
                         }
                     >
                         Archive tax

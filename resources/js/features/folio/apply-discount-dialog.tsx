@@ -1,5 +1,6 @@
 import { HttpNetworkError, HttpResponseError } from '@inertiajs/core';
-import { http, useForm } from '@inertiajs/react';
+import { http } from '@inertiajs/react';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { useState } from 'react';
 import {
     quoteDiscount,
@@ -47,7 +48,7 @@ export function ApplyDiscountDialog({
     const [quoteError, setQuoteError] = useState<string | null>(null);
     const [quote, setQuote] = useState<DiscountQuoteResult | null>(null);
 
-    const form = useForm({
+    const form = useRefusableForm({
         discount_id: discounts[0] ? String(discounts[0].id) : '',
         amount: discounts[0]?.value ?? '',
         fingerprint: '',
@@ -117,10 +118,7 @@ export function ApplyDiscountDialog({
                     onSubmit={(e) => {
                         e.preventDefault();
                         if (form.processing || !quote) return;
-                        form.submit(storeDiscount(params), {
-                            preserveScroll: true,
-                            onSuccess: onClose,
-                        });
+                        form.send(storeDiscount(params), onClose);
                     }}
                 >
                     <Field>
@@ -212,6 +210,7 @@ export function ApplyDiscountDialog({
                                 }
                             />
                         ))}
+                    <InputError role="alert" message={form.refusal} />
                     <SaveBar
                         processing={form.processing}
                         disabled={!quote}

@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { useState } from 'react';
 import {
     storeCharge,
@@ -46,7 +46,7 @@ export function PostChargeDialog({
     const folioId = Number(folio.key);
     const hasNumericId = Number.isInteger(folioId) && folioId > 0;
 
-    const form = useForm({
+    const form = useRefusableForm({
         charge_item_id: firstItem ? String(firstItem.id) : '',
         reservation_unit_id: firstUnit ? String(firstUnit.id) : '',
         quantity: '1',
@@ -91,10 +91,7 @@ export function PostChargeDialog({
                     onSubmit={(e) => {
                         e.preventDefault();
                         if (form.processing) return;
-                        form.submit(action, {
-                            preserveScroll: true,
-                            onSuccess: onClose,
-                        });
+                        form.send(action, onClose);
                     }}
                 >
                     <fieldset
@@ -266,6 +263,7 @@ export function PostChargeDialog({
                                 }
                             />
                         ))}
+                    <InputError role="alert" message={form.refusal} />
                     <SaveBar
                         processing={form.processing}
                         disabled={

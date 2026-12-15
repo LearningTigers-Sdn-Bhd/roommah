@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { useState } from 'react';
 import {
     storeForFolio,
@@ -59,7 +59,7 @@ export function RecordPaymentDialog({
             ? folio.balance
             : '';
 
-    const form = useForm({
+    const form = useRefusableForm({
         payment_method_id: paymentMethods[0]
             ? String(paymentMethods[0].id)
             : '',
@@ -116,10 +116,7 @@ export function RecordPaymentDialog({
                     onSubmit={(e) => {
                         e.preventDefault();
                         if (form.processing) return;
-                        form.submit(action, {
-                            preserveScroll: true,
-                            onSuccess: onClose,
-                        });
+                        form.send(action, onClose);
                     }}
                 >
                     <fieldset
@@ -262,6 +259,7 @@ export function RecordPaymentDialog({
                                 }
                             />
                         ))}
+                    <InputError role="alert" message={form.refusal} />
                     <SaveBar
                         processing={form.processing}
                         disabled={

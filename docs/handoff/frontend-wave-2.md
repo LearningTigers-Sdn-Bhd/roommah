@@ -91,7 +91,6 @@ Date: 2026-12-15. **Verdict: PASS.** The first answer was FIX, because unit owne
 ### Carried
 
 1. **Booking website:** upload design images, manage nearby places, and edit the remaining transport fields (distances, pickup, shuttle, transfer price and lead hours). Routes and props exist.
-2. **Refused actions close some dialogs.** A refusal that is not a field error comes back as a normal page with an error toast, so dialogs that close on success also close and lose the input. Unit owners and rooms use `hooks/use-refusable-form.ts`, which keeps them open. The catalogue, folio, reservation, transport, facility and front desk dialogs do not yet.
 
 ### Unit owner actions added
 

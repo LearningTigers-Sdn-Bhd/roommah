@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { useState } from 'react';
 import { store } from '@/actions/App/Http/Controllers/Staff/StaffInvitationController';
 import { EnumSelect } from '@/components/app/enum-select';
@@ -31,7 +31,7 @@ export function InviteStaffDialog({
     assignableRoles,
     onClose,
 }: Props) {
-    const form = useForm({
+    const form = useRefusableForm({
         email: '',
         role_id: assignableRoles[0] ? String(assignableRoles[0].id) : '',
     });
@@ -72,10 +72,7 @@ export function InviteStaffDialog({
                             email: data.email,
                             role_id: Number(data.role_id),
                         }));
-                        form.submit(store(property), {
-                            preserveScroll: true,
-                            onSuccess: onClose,
-                        });
+                        form.send(store(property), onClose);
                     }}
                 >
                     <Field>
@@ -107,6 +104,7 @@ export function InviteStaffDialog({
                         />
                         <InputError message={form.errors.role_id} />
                     </Field>
+                    <InputError role="alert" message={form.refusal} />
                     <SaveBar
                         processing={form.processing}
                         onCancel={close}

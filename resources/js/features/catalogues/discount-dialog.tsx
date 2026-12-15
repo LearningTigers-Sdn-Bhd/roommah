@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { useState } from 'react';
 import {
     store,
@@ -48,7 +48,7 @@ export function DiscountDialog({
     currencyDecimals,
     onClose,
 }: Props) {
-    const form = useForm({
+    const form = useRefusableForm({
         name: discount?.name ?? '',
         code: discount?.code ?? '',
         type:
@@ -98,11 +98,11 @@ export function DiscountDialog({
                     onSubmit={(event) => {
                         event.preventDefault();
                         if (form.processing) return;
-                        form.submit(
+                        form.send(
                             discount
                                 ? update({ property, discount: discount.id })
                                 : store(property),
-                            { preserveScroll: true, onSuccess: onClose },
+                            onClose,
                         );
                     }}
                 >
@@ -277,6 +277,8 @@ export function DiscountDialog({
                             </Field>
                         </div>
                     </FormSection>
+
+                    <InputError role="alert" message={form.refusal} />
 
                     <SaveBar
                         processing={form.processing}

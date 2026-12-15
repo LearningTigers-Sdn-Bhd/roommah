@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { useState } from 'react';
 import {
     store,
@@ -63,7 +63,7 @@ export function BookingForm({
     const { quoting, quoteResult, setQuoteResult, loadQuote } =
         useBookingQuote(property);
 
-    const form = useForm<BookingFields>({
+    const form = useRefusableForm<BookingFields>({
         reservation_id: options.reservationId,
         facility_id: booking
             ? String(booking.facilityId)
@@ -144,10 +144,7 @@ export function BookingForm({
                     onSubmit={(e) => {
                         e.preventDefault();
                         if (form.processing) return;
-                        form.submit(action, {
-                            preserveScroll: true,
-                            onSuccess: onClose,
-                        });
+                        form.send(action, onClose);
                     }}
                 >
                     <fieldset
@@ -282,6 +279,7 @@ export function BookingForm({
                             </Button>
                         </div>
                     </fieldset>
+                    <InputError role="alert" message={form.refusal} />
                     <SaveBar
                         processing={form.processing}
                         label={booking ? 'Save booking' : 'Book facility'}

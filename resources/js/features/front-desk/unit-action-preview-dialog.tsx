@@ -19,6 +19,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import type { FlashToast } from '@/types/ui';
 
 type PreviewBody = {
     refusal?: string | null;
@@ -47,6 +48,7 @@ export function UnitActionPreviewDialog({
     const [submitting, setSubmitting] = useState(false);
     const [preview, setPreview] = useState<PreviewBody | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [refusal, setRefusal] = useState<string>();
 
     const params = { property, reservation: reservationId, unit: unitId };
 
@@ -91,13 +93,19 @@ export function UnitActionPreviewDialog({
     function confirm() {
         if (submitting || loading || error || preview?.refusal) return;
         setSubmitting(true);
+        setRefusal(undefined);
         const route = mode === 'check_in' ? checkIn(params) : checkOut(params);
         router.post(
             route.url,
             {},
             {
                 preserveScroll: true,
-                onSuccess: onClose,
+                onSuccess: (page) => {
+                    // ActionRefused redirects back with an error toast, not validation errors.
+                    const toast = page.flash.toast as FlashToast | undefined;
+                    if (toast?.type === 'error') setRefusal(toast.message);
+                    else onClose();
+                },
                 onFinish: () => setSubmitting(false),
             },
         );
@@ -146,6 +154,7 @@ export function UnitActionPreviewDialog({
                         </div>
                     )}
                 </div>
+                <InputError role="alert" message={refusal} />
                 <DialogFooter>
                     <Button
                         variant="outline"

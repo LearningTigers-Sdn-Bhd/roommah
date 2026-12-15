@@ -1,4 +1,5 @@
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { Check, Copy, KeyRound, Plus, RefreshCw, Send } from 'lucide-react';
 import { useState } from 'react';
 import { index as deliveriesRoute } from '@/actions/App/Http/Controllers/Webhooks/WebhookDeliveryController';
@@ -62,7 +63,7 @@ function EndpointDialog({
     events: EventOption[];
     onClose: () => void;
 }) {
-    const form = useForm({
+    const form = useRefusableForm({
         name: endpoint?.name ?? '',
         url: endpoint?.url ?? '',
         events: endpoint?.events ?? [],
@@ -108,14 +109,14 @@ function EndpointDialog({
                     onSubmit={(event) => {
                         event.preventDefault();
                         if (form.processing) return;
-                        form.submit(
+                        form.send(
                             endpoint
                                 ? update({
                                       property,
                                       endpoint: String(endpoint.id),
                                   })
                                 : store(property),
-                            { preserveScroll: true, onSuccess: onClose },
+                            onClose,
                         );
                     }}
                 >
@@ -178,6 +179,7 @@ function EndpointDialog({
                             />
                         </div>
                     )}
+                    <InputError role="alert" message={form.refusal} />
                     <SaveBar
                         processing={form.processing}
                         onCancel={close}

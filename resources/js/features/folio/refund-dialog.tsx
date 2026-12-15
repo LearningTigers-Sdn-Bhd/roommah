@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { useState } from 'react';
 import {
     refund,
@@ -51,7 +51,7 @@ export function RefundDialog({
     const [idempotencyKey] = useState(newKey);
     const isPayment = !!paymentRow?.paymentId;
 
-    const form = useForm({
+    const form = useRefusableForm({
         amount: isPayment
             ? (paymentRow.refundable ?? '')
             : (creditAmount?.replace(/^-/, '') ?? ''),
@@ -112,10 +112,7 @@ export function RefundDialog({
                     onSubmit={(e) => {
                         e.preventDefault();
                         if (form.processing) return;
-                        form.submit(action, {
-                            preserveScroll: true,
-                            onSuccess: onClose,
-                        });
+                        form.send(action, onClose);
                     }}
                 >
                     <fieldset
@@ -250,6 +247,7 @@ export function RefundDialog({
                                 }
                             />
                         ))}
+                    <InputError role="alert" message={form.refusal} />
                     <SaveBar
                         processing={form.processing}
                         disabled={!form.data.amount}

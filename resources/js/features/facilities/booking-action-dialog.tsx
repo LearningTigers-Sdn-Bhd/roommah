@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
 import {
     cancel,
     post,
@@ -32,7 +32,7 @@ export function BookingActionDialog({
     money: MoneyFormat;
     onClose: () => void;
 }) {
-    const form = useForm({});
+    const form = useRefusableForm({});
     const isCancel = action === 'cancel';
     const route = isCancel
         ? cancel({ property, facilityBooking: booking.id })
@@ -84,6 +84,7 @@ export function BookingActionDialog({
                         }
                     />
                 ))}
+                <InputError role="alert" message={form.refusal} />
                 <AlertDialogFooter>
                     <AlertDialogCancel disabled={form.processing}>
                         Go back
@@ -91,12 +92,7 @@ export function BookingActionDialog({
                     <Button
                         variant={isCancel ? 'destructive' : 'default'}
                         disabled={form.processing}
-                        onClick={() =>
-                            form.submit(route, {
-                                preserveScroll: true,
-                                onSuccess: onClose,
-                            })
-                        }
+                        onClick={() => form.send(route, onClose)}
                     >
                         {isCancel ? 'Cancel booking' : 'Post to folio'}
                     </Button>
