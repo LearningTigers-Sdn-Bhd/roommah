@@ -15,6 +15,7 @@ use App\Enums\Staff\PermissionEnum;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GuestRequests\AssignGuestRequestRequest;
 use App\Http\Requests\GuestRequests\CancelGuestRequestRequest;
+use App\Http\Requests\GuestRequests\GuestRequestIndexRequest;
 use App\Http\Requests\GuestRequests\ResolveGuestRequestRequest;
 use App\Http\Requests\GuestRequests\StoreGuestRequestRequest;
 use App\Models\GuestRequests\GuestRequest;
@@ -22,6 +23,8 @@ use App\Models\Property\Property;
 use App\Models\Reservations\ReservationUnit;
 use App\Models\User;
 use App\Services\GuestRequests\GuestRequestListBuilder;
+use App\Services\GuestRequests\GuestRequestOptions;
+use App\Services\Staff\ActivePropertyStaff;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -30,28 +33,35 @@ use Inertia\Response;
 final class GuestRequestController extends Controller
 {
     public function index(
-        Request $request,
+        GuestRequestIndexRequest $request,
         Property $property,
         GuestRequestListBuilder $listBuilder,
+        GuestRequestOptions $options,
+        ActivePropertyStaff $staff,
     ): Response {
         /** @var User $viewer */
         $viewer = $request->user();
-
-        $filters = [
-            'status' => $request->query('status'),
-            'type' => $request->query('type'),
-            'assigned_to' => $request->query('assigned_to'),
-            'room_id' => $request->query('room_id'),
-        ];
-
-        $list = $listBuilder->list($property, $viewer, $filters);
+        $filters = $request->validated();
+        $reference = $filters['stay_reference'] ?? null;
+        unset($filters['stay_reference']);
+        $canManage = $viewer->can(PermissionEnum::GuestRequestsManage->value);
+        $canLinkStay = $canManage && $viewer->can(PermissionEnum::ReservationsView->value);
+        $list = fn (): array => once(fn (): array => $listBuilder->list($property, $viewer, $filters));
 
         return Inertia::render('guest-requests/index', [
-            'counts' => $list['counts'],
-            'requests' => $list['requests'],
+            'counts' => fn (): array => $list()['counts'],
+            'requests' => fn (): array => $list()['requests'],
+            'filters' => $filters,
+            'roomFilters' => fn (): array => $options->rooms($property, forFilter: true),
+            'assigneeFilters' => fn (): array => $options->assignees($property),
+            'rooms' => fn (): array => $canManage ? $options->rooms($property) : [],
+            'staff' => fn (): array => $canManage ? $staff->optionsFor($property) : [],
+            'stays' => fn (): array => $canLinkStay ? $options->stays($property) : [],
+            'matchedStays' => Inertia::optional(fn (): array => $canLinkStay && is_string($reference)
+                ? $options->stays($property, $reference) : []),
             'types' => GuestRequestType::options(),
             'sources' => GuestRequestSource::staffOptions(),
-            'canManage' => $viewer->can(PermissionEnum::GuestRequestsManage->value),
+            'canManage' => $canManage,
             'canResolve' => $viewer->can(PermissionEnum::GuestRequestsResolve->value),
         ]);
     }
@@ -117,13 +127,7 @@ final class GuestRequestController extends Controller
         /** @var User $actor */
         $actor = $request->user();
         $assigneeId = $request->validated('assigned_to');
-        $assignee = $assigneeId !== null ? User::query()->find((int) $assigneeId) : null;
-
-        if ($assigneeId !== null && $assignee === null) {
-            return response()->json(['error' => __('Staff member not found.'), 'code' => 'assignee_not_allowed'], 422);
-        }
-
-        $result = $assignRequest($actor, $guestRequest, $assignee);
+        $result = $assignRequest($actor, $guestRequest, $assigneeId === null ? null : (int) $assigneeId);
 
         if ($result->isRefused() || $result->request === null) {
             return response()->json(['error' => $result->refusal?->message(), 'code' => $result->refusal?->value], 422);

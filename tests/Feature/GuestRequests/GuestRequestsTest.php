@@ -119,13 +119,13 @@ test('lifecycle transitions, idempotency, closed-date reopen refusal, and post-c
     assert($req instanceof GuestRequest);
 
     // Invalid assignees refused
-    expect(app(AssignGuestRequest::class)($owner, $req, $foreignStaff)->refusal)->toBe(GuestRequestRefusal::AssigneeNotAllowed);
-    expect(app(AssignGuestRequest::class)($owner, $req, $inactiveStaff)->refusal)->toBe(GuestRequestRefusal::AssigneeNotAllowed);
+    expect(app(AssignGuestRequest::class)($owner, $req, $foreignStaff->id)->refusal)->toBe(GuestRequestRefusal::AssigneeNotAllowed);
+    expect(app(AssignGuestRequest::class)($owner, $req, $inactiveStaff->id)->refusal)->toBe(GuestRequestRefusal::AssigneeNotAllowed);
 
     // Rolled-back assignment sends NO notification
     try {
         DB::transaction(function () use ($owner, $req, $housekeeper): void {
-            app(AssignGuestRequest::class)($owner, $req, $housekeeper);
+            app(AssignGuestRequest::class)($owner, $req, $housekeeper->id);
 
             throw new RuntimeException('Simulated rollback');
         });
@@ -134,10 +134,10 @@ test('lifecycle transitions, idempotency, closed-date reopen refusal, and post-c
     Notification::assertNothingSent();
 
     // Committed assignment sends notification once; duplicate assign does not re-notify
-    expect(app(AssignGuestRequest::class)($owner, $req, $housekeeper)->isRefused())->toBeFalse();
+    expect(app(AssignGuestRequest::class)($owner, $req, $housekeeper->id)->isRefused())->toBeFalse();
     Notification::assertSentToTimes($housekeeper, GuestRequestAssignedNotification::class, 1);
 
-    expect(app(AssignGuestRequest::class)($owner, $req, $housekeeper)->isRefused())->toBeFalse();
+    expect(app(AssignGuestRequest::class)($owner, $req, $housekeeper->id)->isRefused())->toBeFalse();
     Notification::assertSentToTimes($housekeeper, GuestRequestAssignedNotification::class, 1);
 
     // Start -> duplicate start idempotent -> InProgress cannot be reopened via ReopenGuestRequest

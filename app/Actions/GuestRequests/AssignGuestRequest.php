@@ -8,26 +8,22 @@ use App\Enums\GuestRequests\GuestRequestRefusal;
 use App\Events\GuestRequests\GuestRequestAssigned;
 use App\Models\GuestRequests\GuestRequest;
 use App\Models\Platform\Activity;
-use App\Models\Staff\PropertyMembership;
 use App\Models\User;
+use App\Services\Staff\ActivePropertyStaff;
 use Illuminate\Support\Facades\DB;
 
 final class AssignGuestRequest
 {
-    public function __invoke(User $actor, GuestRequest $request, ?User $assignee): GuestRequestResult
-    {
-        if ($assignee !== null) {
-            $belongs = PropertyMembership::query()
-                ->where('property_id', $request->property_id)
-                ->where('user_id', $assignee->id)
-                ->exists();
+    public function __construct(private ActivePropertyStaff $staff) {}
 
-            if (! $belongs || $assignee->deactivated_at !== null) {
+    public function __invoke(User $actor, GuestRequest $request, ?int $assigneeId): GuestRequestResult
+    {
+        return DB::transaction(function () use ($actor, $request, $assigneeId): GuestRequestResult {
+            $assignee = $assigneeId === null ? null : $this->staff->query($request->property_id)->sharedLock()->find($assigneeId);
+            if ($assigneeId !== null && $assignee === null) {
                 return GuestRequestResult::refused(GuestRequestRefusal::AssigneeNotAllowed);
             }
-        }
 
-        return DB::transaction(function () use ($actor, $request, $assignee): GuestRequestResult {
             $locked = GuestRequest::query()
                 ->where('property_id', $request->property_id)
                 ->lockForUpdate()
