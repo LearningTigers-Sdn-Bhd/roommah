@@ -17,6 +17,7 @@ use App\Models\BusinessDates\BusinessDate;
 use App\Models\Folio\FolioLine;
 use App\Models\Payments\GatewayPayment;
 use App\Models\Payments\Payment;
+use App\Models\Staff\Role;
 use App\Services\CityLedger\ArInvoiceBalance;
 use App\Services\CityLedger\ArInvoiceResult;
 use App\Services\Folio\FolioBalance;
@@ -25,6 +26,7 @@ use Illuminate\Support\Str;
 use Tests\Support\BookingEngine\BookingFixture;
 use Tests\Support\CityLedgerTestHelper;
 use Tests\Support\FrontDeskTestHelper;
+use Tests\Support\PropertyTestHelper;
 
 beforeEach(function (): void {
     $setup = FrontDeskTestHelper::setupProperty();
@@ -40,6 +42,29 @@ beforeEach(function (): void {
         '2026-06-12',
         $setup['room101'],
     );
+});
+
+test('the selected folio warns about credit before settlement and links the live invoice afterwards', function (): void {
+    $this->company->update(['credit_limit' => '100.00']);
+    $reservation = $this->unit['reservation'];
+    $folio = CityLedgerTestHelper::companyFolio($this->property, $reservation, $this->company, '500.00');
+    $url = route('reservations.folio', [$this->property, $reservation, 'folio' => $folio->id]);
+    $this->actingAs($this->owner)->get($url)->assertInertia(fn ($page) => $page
+        ->where('folio.canSettle', true)->where('folio.creditWarning', fn ($warning) => str_contains($warning, '400.00')));
+    $invoice = app(SettleToCityLedger::class)($this->owner, $folio)->invoice;
+    $this->get($url)->assertInertia(fn ($page) => $page->where('folio.canSettle', false)->where('folio.arInvoiceId', $invoice->id));
+});
+
+test('a clerk who can issue but not view invoices returns to the folio after settlement', function (): void {
+    $role = Role::create(['property_id' => $this->property->id, 'name' => 'Settlement only', 'guard_name' => 'web']);
+    $role->syncPermissions(['reservations.view', 'city-ledger.invoice']);
+    $actor = PropertyTestHelper::addStaff($this->property, $role);
+    $reservation = $this->unit['reservation'];
+    $folio = CityLedgerTestHelper::companyFolio($this->property, $reservation, $this->company, '500.00');
+    $url = route('reservations.folio', [$this->property, $reservation]);
+    $this->actingAs($actor)->from($url)->post(route('reservations.folios.city-ledger', [$this->property, $reservation, $folio]))
+        ->assertSessionHasNoErrors()->assertRedirect($url);
+    expect($folio->refresh()->status)->toBe(FolioStatus::Closed);
 });
 
 test('settling posts one direct bill line, closes the folio and issues the invoice', function (): void {

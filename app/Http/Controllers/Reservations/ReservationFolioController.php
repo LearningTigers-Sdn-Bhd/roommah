@@ -70,6 +70,8 @@ final class ReservationFolioController extends Controller
             'changePrice' => $user->can(PermissionEnum::ReservationsChangePrice->value),
             'viewGuests' => $canViewGuests,
             'manual' => $user->can(PermissionEnum::FolioManual->value),
+            'invoice' => $user->can(PermissionEnum::CityLedgerInvoice->value),
+            'company' => $user->can(PermissionEnum::CompanyView->value),
         ], $built['projection']);
 
         $chargeItems = array_values(ChargeItem::query()

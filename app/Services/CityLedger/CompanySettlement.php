@@ -6,6 +6,7 @@ namespace App\Services\CityLedger;
 
 use App\Enums\Companies\CompanyStatus;
 use App\Enums\Folio\FolioStatus;
+use App\Models\CityLedger\ArInvoice;
 use App\Models\Companies\Company;
 use App\Models\Folio\Folio;
 use App\Services\Folio\Contracts\CityLedgerSettlement;
@@ -36,6 +37,12 @@ final class CompanySettlement implements CityLedgerSettlement
         }
 
         return BigDecimal::of($this->folioBalance->forFolio($folio))->isPositive();
+    }
+
+    public function invoiceId(Folio $folio): ?int
+    {
+        return ArInvoice::query()->where('property_id', $folio->property_id)->where('folio_id', $folio->id)
+            ->invoices()->notVoid()->value('id');
     }
 
     public function creditWarning(Folio $folio): ?string

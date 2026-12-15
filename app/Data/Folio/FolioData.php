@@ -46,6 +46,9 @@ final class FolioData extends Data
         public bool $canManageManually,
         public ?int $paymentUnitId,
         public ?string $payerCompanyName,
+        public bool $canSettle,
+        public ?string $creditWarning,
+        public ?int $arInvoiceId,
         public ?CollectedTaxNoteData $collectedTaxNote = null,
         public array $onlineRefunds = [],
     ) {}
