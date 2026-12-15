@@ -68,19 +68,9 @@ use App\Models\Staff\Role;
 use App\Models\Staff\StaffInvitation;
 use App\Models\User;
 use App\Notifications\Notifications\PropertyDatabaseChannel;
-use App\Services\Availability\Contracts\OccupancySource;
-use App\Services\Folio\Contracts\StayLedgerRepository;
-use App\Services\Guests\Contracts\GuestMergeRepoint;
-use App\Services\Guests\Contracts\GuestPrivacyGuard;
-use App\Services\Guests\Contracts\GuestStayHistory;
 use App\Services\Notifications\MailActorResolver;
 use App\Services\Notifications\MailSendTracker;
 use App\Services\Platform\ProductionSettings;
-use App\Services\Reservations\ReservationGuestMergeRepoint;
-use App\Services\Reservations\ReservationGuestPrivacyGuard;
-use App\Services\Reservations\ReservationGuestStayHistory;
-use App\Services\Reservations\ReservationOccupancySource;
-use App\Services\Reservations\ReservationStayLedgerRepository;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -170,12 +160,7 @@ final class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(DatabaseChannel::class, PropertyDatabaseChannel::class);
         $this->app->singleton(MailSendTracker::class);
-        $this->app->bind(OccupancySource::class, ReservationOccupancySource::class);
         $this->app->bind(HostResolver::class, SystemHostResolver::class);
-        $this->app->bind(StayLedgerRepository::class, ReservationStayLedgerRepository::class);
-        $this->app->bind(GuestPrivacyGuard::class, ReservationGuestPrivacyGuard::class);
-        $this->app->bind(GuestMergeRepoint::class, ReservationGuestMergeRepoint::class);
-        $this->app->bind(GuestStayHistory::class, ReservationGuestStayHistory::class);
     }
 
     public function boot(): void

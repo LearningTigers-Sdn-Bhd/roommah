@@ -17,6 +17,7 @@ use App\Providers\OwnersServiceProvider;
 use App\Providers\PackagesServiceProvider;
 use App\Providers\RateLimitingServiceProvider;
 use App\Providers\ReportServiceProvider;
+use App\Providers\ReservationsServiceProvider;
 use App\Providers\StayOperationsServiceProvider;
 use App\Providers\TransportationServiceProvider;
 use App\Providers\TypeScriptTransformerServiceProvider;
@@ -33,6 +34,7 @@ return [
     CityLedgerServiceProvider::class,
     FortifyServiceProvider::class,
     FrontDeskServiceProvider::class,
+    ReservationsServiceProvider::class,
     HorizonServiceProvider::class,
     NightAuditServiceProvider::class,
     OwnersServiceProvider::class,
