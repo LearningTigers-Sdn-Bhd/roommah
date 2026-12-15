@@ -11,6 +11,7 @@ use App\Actions\Folio\RemoveDiscount;
 use App\Actions\Folio\ReverseLine;
 use App\Data\Folio\FolioTabData;
 use App\Data\Folio\NewChargeData;
+use App\Enums\Payments\PaymentPurpose;
 use App\Enums\Staff\PermissionEnum;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Folio\QuoteFolioDiscountRequest;
@@ -27,6 +28,7 @@ use App\Models\User;
 use App\Services\BusinessDates\CurrentBusinessDate;
 use App\Services\Folio\DiscountQuote;
 use App\Services\Folio\FolioRefusals;
+use App\Services\Payments\AvailablePaymentMethod;
 use App\Services\Reservations\FolioStatement;
 use App\Services\Reservations\ReservationOverview;
 use Illuminate\Http\JsonResponse;
@@ -46,6 +48,7 @@ final class ReservationFolioController extends Controller
         Reservation $reservation,
         ReservationOverview $overview,
         FolioStatement $statement,
+        AvailablePaymentMethod $availableMethods,
     ): Response {
         /** @var User $user */
         $user = $request->user();
@@ -107,6 +110,8 @@ final class ReservationFolioController extends Controller
             chargeItems: $chargeItems,
             discounts: $discounts,
             canManageRouting: $user->can(PermissionEnum::FolioTransfer->value),
+            paymentMethods: $availableMethods->optionsFor($property),
+            paymentPurposes: PaymentPurpose::options(),
         ));
     }
 

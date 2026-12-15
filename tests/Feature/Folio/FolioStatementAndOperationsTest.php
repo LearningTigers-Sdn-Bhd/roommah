@@ -464,3 +464,22 @@ test('folio statement hides the guest payer name without guests.view', function 
             ->where('folios.0.key', (string) $folio->id)
             ->where('folios.0.subtitle', null)->etc());
 });
+
+test('folio statement includes property-scoped payment methods and purposes and isolates foreign properties', function (): void {
+    $ctx = slice1Setup();
+    $other = slice1Setup();
+    $ownMethod = PaymentMethod::factory()->for($ctx['property'])->create(['name' => 'Cash Own', 'active' => true]);
+    $foreignMethod = PaymentMethod::factory()->for($other['property'])->create(['name' => 'Cash Foreign', 'active' => true]);
+    $staff = slice1Staff($ctx['property'], [PermissionEnum::ReservationsView]);
+    $noAccess = slice1Staff($ctx['property'], []);
+
+    $this->actingAs($noAccess)->get(route('reservations.folio', [$ctx['property'], $ctx['reservation']]))->assertForbidden();
+    $this->actingAs($staff)->get(route('reservations.folio', [$ctx['property'], $other['reservation']]))->assertNotFound();
+
+    $this->actingAs($staff)->get(route('reservations.folio', [$ctx['property'], $ctx['reservation']]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('reservations/folio')
+            ->where('paymentMethods', fn ($methods) => $methods->contains('id', $ownMethod->id) && ! $methods->contains('id', $foreignMethod->id))
+            ->where('paymentPurposes', fn ($purposes) => $purposes->contains('value', 'settlement')));
+});

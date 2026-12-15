@@ -58,4 +58,29 @@ final class AvailablePaymentMethod
 
         return $method;
     }
+
+    /**
+     * @return list<array{id: int, name: string, type: string, requires_reference: bool}>
+     */
+    public function optionsFor(Property $property): array
+    {
+        return array_values(PaymentMethod::query()
+            ->where('property_id', $property->id)
+            ->where('active', true)
+            ->whereNotIn('type', [
+                PaymentMethodType::DirectBill->value,
+                PaymentMethodType::OldSystem->value,
+                PaymentMethodType::Online->value,
+            ])
+            ->orderBy('position')
+            ->orderBy('name')
+            ->get(['id', 'name', 'type', 'requires_reference'])
+            ->map(static fn (PaymentMethod $method): array => [
+                'id' => $method->id,
+                'name' => $method->name,
+                'type' => $method->type->value,
+                'requires_reference' => $method->requires_reference,
+            ])
+            ->all());
+    }
 }
