@@ -138,6 +138,8 @@ Generate APP_KEY once in the owner's secret manager as a Laravel base64-prefixed
 
 The backup operator supplies PGHOST, PGPORT, PGUSER and PGDATABASE matching the intended database and a protected password file (PGPASSFILE if nonstandard). Follow [backup and recovery](restore.md). Store the **backup encryption key** in a separate KMS under recovery-custodian access. Record its version with the backup ID. The data volume and offsite copies must be encrypted by the storage system. The scripts create plaintext within the mounted destinations. Keep the matching keys.env on an independently encrypted vault mount. Never archive the checkout or key vault with the data. Test access to both vaults during restore drills.
 
+`scripts/backup.sh` is for copies taken during a release, when writes are paused. It does not run on a schedule. Before real guests, also turn on daily scheduled PostgreSQL backups in Coolify, sent to the encrypted off-site storage, and back up the private storage volume on the same schedule. A `pg_dump` is consistent on its own, so the database copy does not need a write pause. Restore one of these copies in a drill before go-live.
+
 ## Routine release
 
 1. Freeze main at the reviewed green SHA. Record current SHA, image digest, migration status and environment version. Confirm a clean checkout, space, registry access and current backups. Keep an external copy of the previous scripts. Use the Coolify terminal in the running web container for all following commands.
