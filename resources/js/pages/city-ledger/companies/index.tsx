@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { LedgerTabs } from '@/features/city-ledger/ledger-tabs';
 import { OfficePage } from '@/components/app/office-page';
 import { QueryForm } from '@/components/app/query-form';
 import { Button } from '@/components/ui/button';
@@ -34,6 +35,7 @@ export default function Index(
                 )
             }
         >
+            <LedgerTabs />
             <QueryForm
                 url={index.url(property)}
                 values={props.filters}

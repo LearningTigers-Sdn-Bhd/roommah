@@ -3,6 +3,7 @@ import { OfficePage } from '@/components/app/office-page';
 import { RecordDetails } from '@/components/app/record-details';
 import { PropertyMoney } from '@/components/app/property-money';
 import { CompanyActions } from '@/features/city-ledger/company-actions';
+import { AccountTabs } from '@/features/city-ledger/account-tabs';
 import { CompanyRates } from '@/features/city-ledger/company-rates';
 import type { CompanyDetail } from '@/features/city-ledger/company-types';
 import { useSetupAccess } from '@/hooks/use-setup-access';
@@ -29,6 +30,7 @@ export default function Show(props: CompanyDetail) {
             <Link className="text-sm underline" href={index(property)}>
                 All companies
             </Link>
+            <AccountTabs company={c.id} />
             <RecordDetails
                 items={{
                     'Open receivables': <PropertyMoney amount={e.openAr} />,
