@@ -23,6 +23,14 @@ final class ReservationPageData extends Data
      * @param  list<ReservationGuestRowData>  $guests
      * @param  list<ReservationActivityData>  $activities
      * @param  array{can_manage: bool, can_change_price: bool, can_view_guests: bool, can_override_restrictions: bool}  $permissions
+     * @param  array{
+     *     roomTypes: list<array{id: int, name: string, sell_unit: string, max_adults: int, max_children: int}>,
+     *     ratePlans: list<array{id: int, name: string, pricing_basis: string, room_type_ids: list<int>, min_rooms: int|null, max_rooms: int|null, company_access: string, company_at_desk: bool, company_market: string, desk_company_ids: list<int|string>}>,
+     *     chargeItems: list<array{id: int, name: string, charging_unit: string, default_amount: string|null, allow_override: bool}>,
+     *     discounts: list<array{id: int, name: string, type: string, value: string|null}>,
+     *     companies: list<array{id: int, name: string, market: string|null}>
+     * }|null  $editOptions
+     * @param  list<array{locale: string, body: string, custom: bool, show_recipient: bool, show_prices: bool, show_cancellation_policy: bool, show_payment_details: bool}>  $confirmationLetters
      * @param  array{deposit_percent: int, paid: string, left: string, stages: list<array{label: string, amount: string, due_at: string, status: string}>}|null  $paymentSchedule
      */
     public function __construct(
@@ -49,6 +57,8 @@ final class ReservationPageData extends Data
         public array $guests,
         public array $activities,
         public array $permissions,
+        public ?array $editOptions,
+        public array $confirmationLetters,
         public ?array $paymentSchedule = null,
     ) {}
 }

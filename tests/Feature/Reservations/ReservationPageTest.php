@@ -33,6 +33,9 @@ test('reservation page returns multi-unit mixed-status details, occupants, remar
     $room1 = Room::factory()->create(['property_id' => $property->id, 'room_type_id' => $roomType->id, 'number' => '101']);
     $room2 = Room::factory()->create(['property_id' => $property->id, 'room_type_id' => $roomType->id, 'number' => '102']);
     $plan = RatePlan::factory()->for($property)->create(['name' => 'BAR']);
+    $plan->roomTypes()->attach($roomType->id);
+    RoomType::factory()->for($property)->archived()->create();
+    RoomType::factory()->for(PropertyTestHelper::createProperty(live: true))->create();
     $source = BookingSource::factory()->for($property)->create(['name' => 'Phone']);
 
     $booker = Guest::factory()->for($property)->create(['full_name' => 'Booker Tan', 'nationality_code' => 'MY']);
@@ -79,6 +82,10 @@ test('reservation page returns multi-unit mixed-status details, occupants, remar
     ]);
     UnitNight::factory()->create(['reservation_unit_id' => $unit2->id, 'date' => '2026-12-20', 'rate_plan_id' => $plan->id, 'base_amount' => '200.50', 'amount' => '200.50']);
 
+    $this->actingAs($frontDesk)->put(route('reservations.confirmation-letter.update', [
+        'property' => $property, 'reservation' => $reservation,
+    ]), ['locale' => 'ms', 'body' => 'Terima kasih', 'show_prices' => false])->assertSessionHasNoErrors();
+
     activity()
         ->performedOn($reservation)
         ->causedBy($frontDesk)
@@ -96,6 +103,12 @@ test('reservation page returns multi-unit mixed-status details, occupants, remar
             ->component('reservations/show')
             ->where('id', $reservation->id)
             ->where('salesPerson.name', $salesPerson->name)
+            ->has('editOptions.roomTypes', 1)
+            ->where('editOptions.roomTypes.0.id', $roomType->id)
+            ->where('editOptions.ratePlans.0.room_type_ids.0', $roomType->id)
+            ->where('confirmationLetters.0.custom', false)
+            ->where('confirmationLetters.1.body', 'Terima kasih')
+            ->where('confirmationLetters.1.show_prices', false)
             ->where('remarks.dietary', 'No peanuts')
             ->where('money.room_total', '401.00')
             ->where('staySummary.unit_count', 1)
@@ -104,7 +117,9 @@ test('reservation page returns multi-unit mixed-status details, occupants, remar
             ->where('units.0.unitTotal', '401.00')
             ->where('units.0.assignedLabel', '101')
             ->has('guests', 3) // non-staying booker + unit1 occupant + unit2 empty row
-            ->has('activities', 1));
+            ->has('activities', 2)
+            ->where('activities.0.event', 'reservation.created')
+            ->where('activities.1.event', 'reservation.confirmation_letter_updated'));
 });
 
 test('reservation page enforces permissions, redacts guest PII without guests.view, and isolates properties', function (): void {
@@ -151,6 +166,8 @@ test('reservation page enforces permissions, redacts guest PII without guests.vi
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->where('booker', null)
+            ->where('editOptions', null)
+            ->where('confirmationLetters', [])
             ->where('permissions.can_view_guests', false));
 });
 

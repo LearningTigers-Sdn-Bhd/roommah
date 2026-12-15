@@ -11,6 +11,9 @@ use App\Models\Catalogues\Discount;
 use App\Models\Companies\Company;
 use App\Models\Property\Property;
 use App\Models\Rates\RatePlan;
+use App\Models\Reservations\ConfirmationLetterSetting;
+use App\Models\Reservations\Reservation;
+use App\Models\Reservations\ReservationConfirmationLetter;
 use App\Models\Rooms\RoomType;
 
 /**
@@ -18,6 +21,36 @@ use App\Models\Rooms\RoomType;
  */
 final class ReservationFormOptions
 {
+    /**
+     * @return list<array{locale: string, body: string, custom: bool, show_recipient: bool, show_prices: bool, show_cancellation_policy: bool, show_payment_details: bool}>
+     */
+    public function confirmationLetters(Reservation $reservation): array
+    {
+        $template = ConfirmationLetterSetting::query()->where('property_id', $reservation->property_id)->first();
+        $letters = ReservationConfirmationLetter::query()
+            ->where('property_id', $reservation->property_id)
+            ->where('reservation_id', $reservation->id)
+            ->get()->keyBy('locale');
+
+        return array_map(static function (string $locale) use ($letters, $template): array {
+            $custom = $letters->get($locale);
+
+            return [
+                'locale' => $locale,
+                'body' => $custom instanceof ReservationConfirmationLetter
+                    ? $custom->body
+                    : ($template instanceof ConfirmationLetterSetting && $template->default_body !== null
+                        ? $template->default_body
+                        : ConfirmationLetterBuilder::DEFAULT_BODY),
+                'custom' => $custom instanceof ReservationConfirmationLetter,
+                'show_recipient' => $custom instanceof ReservationConfirmationLetter ? $custom->show_recipient : true,
+                'show_prices' => $custom instanceof ReservationConfirmationLetter ? $custom->show_prices : true,
+                'show_cancellation_policy' => $custom instanceof ReservationConfirmationLetter ? $custom->show_cancellation_policy : true,
+                'show_payment_details' => $custom instanceof ReservationConfirmationLetter ? $custom->show_payment_details : false,
+            ];
+        }, ['en', 'ms']);
+    }
+
     /**
      * @return array{
      *     roomTypes: list<array{id: int, name: string, sell_unit: string, max_adults: int, max_children: int}>,

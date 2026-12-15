@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Reservations;
 
 use App\Data\Reservations\ReservationPageData;
+use App\Enums\Reservations\ReservationStatus;
 use App\Enums\Staff\PermissionEnum;
 use App\Http\Controllers\Controller;
 use App\Models\Property\Property;
@@ -13,6 +14,7 @@ use App\Models\Reservations\ReservationRemark;
 use App\Models\User;
 use App\Services\Reservations\PaymentScheduleCard;
 use App\Services\Reservations\ReservationActivityFeed;
+use App\Services\Reservations\ReservationFormOptions;
 use App\Services\Reservations\ReservationGuestRows;
 use App\Services\Reservations\ReservationOverview;
 use Illuminate\Http\Request;
@@ -32,10 +34,12 @@ final class ReservationPageController extends Controller
         ReservationGuestRows $guestRows,
         ReservationActivityFeed $activityFeed,
         PaymentScheduleCard $paymentSchedule,
+        ReservationFormOptions $options,
     ): Response {
         /** @var User $user */
         $user = $request->user();
         $canViewGuests = $user->can(PermissionEnum::GuestsView->value);
+        $canManage = $user->can(PermissionEnum::ReservationsManage->value);
 
         $relations = [
             'bookingSource:id,name,type',
@@ -110,11 +114,18 @@ final class ReservationPageController extends Controller
             guests: $guests,
             activities: $activities,
             permissions: [
-                'can_manage' => $user->can(PermissionEnum::ReservationsManage->value),
+                'can_manage' => $canManage,
                 'can_change_price' => $user->can(PermissionEnum::ReservationsChangePrice->value),
                 'can_view_guests' => $canViewGuests,
                 'can_override_restrictions' => $user->can(PermissionEnum::RatesOverrideRestrictions->value),
             ],
+            editOptions: $canManage && in_array($reservation->status->value, ReservationStatus::openCases(), true) ? [
+                ...$options->addUnit($property),
+                'chargeItems' => $options->chargeItems($property),
+                'discounts' => $options->roomDiscounts($property),
+                'companies' => $options->activeCompanies($property),
+            ] : null,
+            confirmationLetters: $canManage && $canViewGuests ? $options->confirmationLetters($reservation) : [],
             paymentSchedule: $paymentSchedule->forReservation($reservation),
         ));
     }
