@@ -1,4 +1,3 @@
-import type { HttpExceptionResponse } from '@inertiajs/core';
 import { Form } from '@inertiajs/react';
 import { REGEXP_ONLY_DIGITS } from 'input-otp';
 import { AlertCircle } from 'lucide-react';
@@ -14,7 +13,10 @@ import {
 } from '@/components/ui/input-otp';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { useAuthFlash } from '@/features/auth/use-auth-flash';
+import {
+    rateLimitMessage,
+    retryAfterSeconds,
+} from '@/features/auth/rate-limit';
 import { login } from '@/routes';
 import { resend, store } from '@/routes/login/otp';
 
@@ -24,33 +26,12 @@ type Props = {
     resendInSeconds: number;
 };
 
-function parseRetryAfter(response: HttpExceptionResponse): number | null {
-    const header = response.headers['retry-after'];
-
-    if (!header) {
-        return null;
-    }
-
-    const parsed = Number.parseInt(header, 10);
-
-    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
-}
-
-function formatRateLimitMessage(seconds: number | null): string {
-    if (seconds !== null) {
-        return `Too many attempts. Wait ${seconds} seconds and try again.`;
-    }
-
-    return 'Too many attempts. Wait a minute and try again.';
-}
-
 export default function DeviceVerificationForm({ resendInSeconds }: Props) {
     const [code, setCode] = useState('');
     const [secondsLeft, setSecondsLeft] = useState(() =>
         Math.max(0, resendInSeconds),
     );
     const [rateLimitError, setRateLimitError] = useState<string | null>(null);
-    const flash = useAuthFlash();
 
     useEffect(() => {
         setSecondsLeft(Math.max(0, resendInSeconds));
@@ -77,23 +58,6 @@ export default function DeviceVerificationForm({ resendInSeconds }: Props) {
                 </Alert>
             )}
 
-            {!rateLimitError && flash?.type === 'error' && (
-                <Alert variant="destructive">
-                    <AlertCircle className="size-4" />
-                    <AlertDescription>{flash.message}</AlertDescription>
-                </Alert>
-            )}
-
-            {!rateLimitError && flash?.type === 'success' && (
-                <div
-                    role="status"
-                    aria-live="polite"
-                    className="rounded-lg border border-border bg-muted/50 px-4 py-3 text-center text-sm font-medium text-foreground"
-                >
-                    {flash.message}
-                </div>
-            )}
-
             <Form
                 {...store.form()}
                 className="space-y-4"
@@ -102,7 +66,7 @@ export default function DeviceVerificationForm({ resendInSeconds }: Props) {
                 onHttpException={(response) => {
                     if (response.status === 429) {
                         setRateLimitError(
-                            formatRateLimitMessage(parseRetryAfter(response)),
+                            rateLimitMessage(retryAfterSeconds(response)),
                         );
 
                         return false;
@@ -122,7 +86,6 @@ export default function DeviceVerificationForm({ resendInSeconds }: Props) {
                                     maxLength={CODE_LENGTH}
                                     value={code}
                                     onChange={(value) => setCode(value)}
-                                    disabled={processing}
                                     pattern={REGEXP_ONLY_DIGITS}
                                     inputMode="numeric"
                                     autoComplete="one-time-code"
@@ -185,8 +148,8 @@ export default function DeviceVerificationForm({ resendInSeconds }: Props) {
                 }}
                 onHttpException={(response) => {
                     if (response.status === 429) {
-                        const retryAfter = parseRetryAfter(response);
-                        setRateLimitError(formatRateLimitMessage(retryAfter));
+                        const retryAfter = retryAfterSeconds(response);
+                        setRateLimitError(rateLimitMessage(retryAfter));
 
                         if (retryAfter !== null) {
                             setSecondsLeft((current) =>
