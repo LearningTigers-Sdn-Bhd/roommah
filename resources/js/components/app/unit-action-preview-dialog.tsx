@@ -1,5 +1,5 @@
-import { HttpNetworkError, HttpResponseError } from '@inertiajs/core';
-import { http, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
+import { requestDetailPreview } from '@/hooks/use-detail-preview';
 import { useEffect, useState } from 'react';
 import {
     checkIn,
@@ -10,6 +10,9 @@ import {
     checkOutPreview,
 } from '@/actions/App/Http/Controllers/FrontDesk/UnitCheckOutController';
 import InputError from '@/components/app/input-error';
+import { OfficeField } from '@/components/app/office-field';
+import { PropertyMoney } from '@/components/app/property-money';
+import { options, type Option } from '@/lib/options';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -24,7 +27,16 @@ import type { FlashToast } from '@/types/ui';
 type PreviewBody = {
     refusal?: string | null;
     message?: string | null;
-    room_label?: string | null;
+    room?: string | null;
+    error?: string | null;
+    creditExceeded?: boolean;
+    canOverrideCredit?: boolean;
+    cardsMissing?: number;
+    canCheckInWithoutCard?: boolean;
+    needsNationality?: boolean;
+    countries?: Option[];
+    endedStay?: { arrivingTodayBlocked: string | null } | null;
+    fingerprint?: string;
     balance?: string | null;
     warnings?: string[];
 };
@@ -49,55 +61,54 @@ export function UnitActionPreviewDialog({
     const [preview, setPreview] = useState<PreviewBody | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [refusal, setRefusal] = useState<string>();
+    const [fields, setFields] = useState<Record<string, string | boolean>>({});
+    const [errors, setErrors] = useState<Record<string, string>>({});
+    const blocked = preview?.creditExceeded && !preview.canOverrideCredit;
+    const fieldProps = (name: string) => ({
+        value: fields[name] ?? '',
+        error: errors[name],
+        change: (value: string | boolean) =>
+            setFields({ ...fields, [name]: value }),
+    });
 
     const params = { property, reservation: reservationId, unit: unitId };
 
     useEffect(() => {
+        let active = true;
+        const args = { property, reservation: reservationId, unit: unitId };
         const route =
-            mode === 'check_in'
-                ? checkInPreview(params)
-                : checkOutPreview(params);
-        void http
-            .getClient()
-            .request({
-                ...route,
-                data: {},
-                headers: { Accept: 'application/json' },
-            })
-            .then((res) => {
-                setPreview(JSON.parse(res.data) as PreviewBody);
-            })
-            .catch((err: unknown) => {
-                if (err instanceof HttpResponseError) {
-                    const body = err.response.headers['content-type']?.includes(
-                        'application/json',
-                    )
-                        ? (JSON.parse(err.response.data) as {
-                              message?: string;
-                              refusal?: string;
-                          })
-                        : {};
-                    setError(
-                        body.refusal ??
-                            body.message ??
-                            `Preview failed (${err.response.status}).`,
-                    );
-                } else if (err instanceof HttpNetworkError) {
-                    setError('Could not load preview.');
-                }
-            })
-            .finally(() => setLoading(false));
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+            mode === 'check_in' ? checkInPreview(args) : checkOutPreview(args);
+        void requestDetailPreview<PreviewBody>(route, {}).then(
+            ({ result, errors }) => {
+                if (!active) return;
+                setPreview(result ?? null);
+                setError(result?.error ?? Object.values(errors).join(' '));
+                setLoading(false);
+            },
+        );
+        return () => {
+            active = false;
+        };
     }, [property, reservationId, unitId, mode]);
 
     function confirm() {
-        if (submitting || loading || error || preview?.refusal) return;
+        if (
+            submitting ||
+            loading ||
+            error ||
+            !preview ||
+            blocked ||
+            preview.refusal
+        )
+            return;
         setSubmitting(true);
         setRefusal(undefined);
         const route = mode === 'check_in' ? checkIn(params) : checkOut(params);
         router.post(
             route.url,
-            {},
+            mode === 'check_in'
+                ? fields
+                : { expected_fingerprint: preview.fingerprint },
             {
                 preserveScroll: true,
                 onSuccess: (page) => {
@@ -106,8 +117,10 @@ export function UnitActionPreviewDialog({
                     if (toast?.type === 'error') setRefusal(toast.message);
                     else onClose();
                 },
-                onError: (errors) =>
-                    setRefusal(Object.values(errors).join(' ')),
+                onError: (errors) => {
+                    setErrors(errors);
+                    setRefusal(Object.values(errors).join(' '));
+                },
                 onFinish: () => setSubmitting(false),
             },
         );
@@ -115,7 +128,7 @@ export function UnitActionPreviewDialog({
 
     return (
         <Dialog open onOpenChange={(open) => !open && !submitting && onClose()}>
-            <DialogContent className="sm:max-w-md">
+            <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
                 <DialogHeader>
                     <DialogTitle>
                         {mode === 'check_in' ? 'Check in' : 'Check out'} ·{' '}
@@ -138,12 +151,9 @@ export function UnitActionPreviewDialog({
                     ) : (
                         <div className="space-y-1.5 rounded-lg border bg-muted/40 p-3">
                             <p className="font-medium">
-                                Ready to{' '}
-                                {mode === 'check_in' ? 'check in' : 'check out'}
-                                {preview?.room_label
-                                    ? ` (${preview.room_label})`
-                                    : ''}
-                                .
+                                {mode === 'check_in' ? 'Check-in' : 'Check-out'}{' '}
+                                details
+                                {preview?.room ? ' · ' + preview.room : ''}
                             </p>
                             {preview?.warnings?.map((w, i) => (
                                 <p
@@ -156,6 +166,92 @@ export function UnitActionPreviewDialog({
                         </div>
                     )}
                 </div>
+                {preview?.balance && (
+                    <p>
+                        Balance <PropertyMoney amount={preview.balance} />
+                    </p>
+                )}
+                {preview?.needsNationality && (
+                    <OfficeField
+                        field={{
+                            name: 'nationality_code',
+                            label: 'Nationality',
+                            options: {
+                                '': 'Choose nationality',
+                                ...options(preview.countries ?? []),
+                            },
+                        }}
+                        {...fieldProps('nationality_code')}
+                    />
+                )}
+                {!!preview?.cardsMissing &&
+                    (preview.canCheckInWithoutCard ? (
+                        <OfficeField
+                            field={{
+                                name: 'without_card',
+                                type: 'checkbox',
+                                label: 'Check in without missing registration cards',
+                            }}
+                            {...fieldProps('without_card')}
+                        />
+                    ) : (
+                        <p>
+                            Complete the missing registration cards before
+                            check-in.
+                        </p>
+                    ))}
+                {preview?.endedStay && (
+                    <OfficeField
+                        field={{
+                            name: 'ended_stay_choice',
+                            label: 'Ended stay',
+                            options: {
+                                '': 'Choose arrival',
+                                arrived_last_night: 'Arrived last night',
+                                ...(preview.endedStay.arrivingTodayBlocked
+                                    ? {}
+                                    : { arriving_today: 'Move to today' }),
+                            },
+                        }}
+                        {...fieldProps('ended_stay_choice')}
+                    />
+                )}
+                {fields.ended_stay_choice === 'arrived_last_night' && (
+                    <label className="grid gap-2 text-sm">
+                        Arrival time
+                        <input
+                            className="rounded border p-2"
+                            type="time"
+                            value={String(fields.arrived_at ?? '')}
+                            onChange={(e) =>
+                                setFields({
+                                    ...fields,
+                                    arrived_at: e.target.value,
+                                })
+                            }
+                        />
+                        <InputError message={errors.arrived_at} />
+                    </label>
+                )}
+                {blocked ? (
+                    <p role="alert">
+                        Credit limit exceeded. Settle upfront or ask an
+                        authorized manager.
+                    </p>
+                ) : (
+                    preview?.creditExceeded && (
+                        <OfficeField
+                            field={{
+                                name: 'credit_override_reason',
+                                label: 'Credit limit exceeded · override reason',
+                                type: 'textarea',
+                                required: true,
+                                maxLength: 500,
+                            }}
+                            {...fieldProps('credit_override_reason')}
+                        />
+                    )
+                )}
                 <InputError role="alert" message={refusal} />
                 <DialogFooter>
                     <Button
@@ -170,7 +266,23 @@ export function UnitActionPreviewDialog({
                             loading ||
                             submitting ||
                             !!error ||
-                            !!preview?.refusal
+                            !preview ||
+                            !!preview.refusal ||
+                            !!blocked ||
+                            (!!preview.cardsMissing && !fields.without_card) ||
+                            (!!preview.needsNationality &&
+                                !fields.nationality_code) ||
+                            (!!preview.endedStay &&
+                                !fields.ended_stay_choice) ||
+                            (fields.ended_stay_choice ===
+                                'arrived_last_night' &&
+                                !fields.arrived_at) ||
+                            !!(
+                                preview.creditExceeded &&
+                                !String(
+                                    fields.credit_override_reason ?? '',
+                                ).trim()
+                            )
                         }
                         onClick={confirm}
                     >

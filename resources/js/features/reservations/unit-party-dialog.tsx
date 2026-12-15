@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import type { Detail, Unit } from '@/features/reservations/detail-access';
 import { DetailDialog } from '@/features/reservations/detail-dialog';
 import { DetailField } from '@/features/reservations/detail-field';
-import { useDetailPreview } from '@/features/reservations/detail-preview';
+import { useDetailPreview } from '@/hooks/use-detail-preview';
 
 export function UnitPartyDialog({
     detail,

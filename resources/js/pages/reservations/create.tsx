@@ -54,6 +54,7 @@ export default function Create(props: BookingFormProps) {
         arrival_date: today,
         departure_date: tomorrow,
         company_id: '',
+        credit_override_reason: '',
         group_name: '',
         billing_mode: props.billingModes[0]?.value ?? 'master_pays',
         notes: '',
@@ -85,6 +86,10 @@ export default function Create(props: BookingFormProps) {
         arrival_date: values.arrival_date,
         departure_date: values.departure_date,
         company_id: values.company_id ? Number(values.company_id) : null,
+        credit_override_reason:
+            values.company_id && can('company.credit-override')
+                ? values.credit_override_reason || null
+                : null,
         group_name: values.group_name || null,
         billing_mode: values.billing_mode,
         notes: values.notes || null,
@@ -154,10 +159,38 @@ export default function Create(props: BookingFormProps) {
                     companies={props.companies}
                     errors={errorMap}
                     onChange={(patch) =>
-                        form.setData({ ...form.data, ...patch })
+                        form.setData({
+                            ...form.data,
+                            ...patch,
+                            ...('company_id' in patch &&
+                            patch.company_id !== form.data.company_id
+                                ? { credit_override_reason: '' }
+                                : {}),
+                        })
                     }
                 />
 
+                {form.data.company_id && can('company.credit-override') && (
+                    <label className="grid gap-2 text-sm">
+                        Credit override reason (only if authorized to exceed the
+                        limit)
+                        <Textarea
+                            maxLength={500}
+                            value={form.data.credit_override_reason}
+                            onChange={(e) =>
+                                form.setData(
+                                    'credit_override_reason',
+                                    e.target.value,
+                                )
+                            }
+                            aria-invalid={!!errorMap.credit_override_reason}
+                        />
+                    </label>
+                )}
+                <InputError
+                    role="alert"
+                    message={errorMap.credit_override_reason}
+                />
                 <section className="grid min-w-0 gap-4">
                     <div className="flex items-center justify-between gap-2">
                         <h2 className="text-base font-semibold">Rooms</h2>
