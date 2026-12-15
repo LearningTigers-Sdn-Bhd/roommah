@@ -18,6 +18,16 @@ declare module '@inertiajs/core' {
             unreadNotificationsCount: number | null;
             businessDate: string | null;
             propertyTimeZone: string | null;
+            propertyCurrency: string | null;
+            currencyDecimals: number | null;
+            propertyFeatures: {
+                facilities: boolean;
+                transportation: boolean;
+            } | null;
+            supportAccess?: {
+                reason?: string;
+                expiresAt?: string;
+            } | null;
             [key: string]: unknown;
         };
     }

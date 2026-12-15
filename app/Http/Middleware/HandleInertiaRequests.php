@@ -8,6 +8,9 @@ use App\Data\Accounts\AuthUserData;
 use App\Data\Property\CurrentPropertyData;
 use App\Data\Property\PropertySummaryData;
 use App\Data\Staff\PropertyPermissionsData;
+use App\Features\Facilities;
+use App\Features\Transportation;
+use App\Http\Requests\Catalogues\CatalogueRules;
 use App\Models\Property\Property;
 use App\Models\User;
 use App\Services\BusinessDates\PropertyBusinessDate;
@@ -17,6 +20,7 @@ use App\Services\Staff\RoleGuard;
 use App\Services\Staff\StaffProperties;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
+use Laravel\Pennant\Feature;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -92,6 +96,18 @@ class HandleInertiaRequests extends Middleware
                 : null,
             'propertyTimeZone' => $staffProperty instanceof Property
                 ? fn (): string => $this->propertyToday->timeZone($staffProperty)
+                : null,
+            'propertyCurrency' => $staffProperty instanceof Property
+                ? fn (): string => strtoupper((string) ($staffProperty->settings?->currency ?: 'MYR'))
+                : null,
+            'currencyDecimals' => $staffProperty instanceof Property
+                ? fn (): int => CatalogueRules::currencyDecimals($staffProperty)
+                : null,
+            'propertyFeatures' => $staffProperty instanceof Property
+                ? fn (): array => [
+                    'facilities' => Feature::for($staffProperty)->active(Facilities::class),
+                    'transportation' => Transportation::modes($staffProperty) !== [],
+                ]
                 : null,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
