@@ -1,0 +1,129 @@
+import { Link, usePage } from '@inertiajs/react';
+import { usePermissions } from '@/hooks/use-permissions';
+import { cn } from '@/lib/utils';
+import {
+    ageGroups,
+    business,
+    general,
+    profile,
+} from '@/routes/property/settings';
+import { index as amenities } from '@/routes/property/settings/amenities';
+import { index as photos } from '@/routes/property/settings/photos';
+
+type SettingsLink = {
+    label: string;
+    href: string;
+    permission: App.Enums.Staff.PermissionEnum;
+    matchPrefix?: boolean;
+};
+
+type SettingsGroup = {
+    title: string;
+    items: SettingsLink[];
+};
+
+export function PropertySettingsNav() {
+    const { url, props } = usePage();
+    const property = props.currentProperty;
+    const { can } = usePermissions();
+
+    if (!property) {
+        return null;
+    }
+
+    const code = property.code;
+    const pathname = url.split('?')[0];
+
+    const groups: SettingsGroup[] = [
+        {
+            title: 'Property',
+            items: [
+                {
+                    label: 'General',
+                    href: general.url(code),
+                    permission: 'settings.manage',
+                },
+                {
+                    label: 'Business',
+                    href: business.url(code),
+                    permission: 'settings.manage',
+                },
+                {
+                    label: 'Profile & logo',
+                    href: profile.url(code),
+                    permission: 'settings.manage',
+                },
+                {
+                    label: 'Photos',
+                    href: photos.url(code),
+                    permission: 'settings.manage',
+                },
+                {
+                    label: 'Amenities',
+                    href: amenities.url(code),
+                    permission: 'settings.manage',
+                },
+                {
+                    label: 'Age groups',
+                    href: ageGroups.url(code),
+                    permission: 'settings.manage',
+                },
+            ],
+        },
+    ];
+
+    const visibleGroups = groups
+        .map((group) => ({
+            ...group,
+            items: group.items.filter((item) => can(item.permission)),
+        }))
+        .filter((group) => group.items.length > 0);
+
+    if (visibleGroups.length === 0) {
+        return null;
+    }
+
+    return (
+        <nav
+            aria-label="Property settings"
+            className="grid gap-3 rounded-lg border bg-card p-3 sm:p-4"
+        >
+            <div className="flex flex-wrap gap-x-6 gap-y-3">
+                {visibleGroups.map((group) => (
+                    <div key={group.title} className="min-w-0 space-y-1.5">
+                        <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                            {group.title}
+                        </p>
+                        <ul className="flex flex-wrap items-center gap-1">
+                            {group.items.map((item) => {
+                                const active = item.matchPrefix
+                                    ? pathname === item.href ||
+                                      pathname.startsWith(`${item.href}/`)
+                                    : pathname === item.href;
+
+                                return (
+                                    <li key={item.href}>
+                                        <Link
+                                            href={item.href}
+                                            aria-current={
+                                                active ? 'page' : undefined
+                                            }
+                                            className={cn(
+                                                'inline-flex rounded-md px-2.5 py-1 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none',
+                                                active
+                                                    ? 'bg-primary text-primary-foreground'
+                                                    : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                                            )}
+                                        >
+                                            {item.label}
+                                        </Link>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </div>
+                ))}
+            </div>
+        </nav>
+    );
+}
