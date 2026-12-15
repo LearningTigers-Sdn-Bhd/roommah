@@ -7,6 +7,7 @@ export type BreadcrumbItem = {
 };
 
 export type NavItem = {
+    group?: string;
     title: string;
     href: NonNullable<InertiaLinkProps['href']>;
     icon?: LucideIcon | null;

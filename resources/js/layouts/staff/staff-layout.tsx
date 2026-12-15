@@ -14,14 +14,18 @@ import type { AppLayoutProps } from '@/types/ui';
 export default function StaffLayout(layout: AppLayoutProps) {
     const {
         currentProperty,
+        supportAccess,
         accessibleProperties,
         unreadNotificationsCount,
         businessDate,
     } = usePage().props;
     const { can } = usePermissions();
-    const items = staffNav(currentProperty?.code).filter(
-        (item) => !item.permission || can(item.permission),
-    );
+    const items = staffNav(
+        currentProperty?.status === 'suspended'
+            ? undefined
+            : currentProperty?.code,
+        Boolean(supportAccess),
+    ).filter((item) => !item.permission || can(item.permission));
     const header = (
         <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-4">
             {businessDate && (
@@ -32,7 +36,7 @@ export default function StaffLayout(layout: AppLayoutProps) {
                     </span>
                 </p>
             )}
-            {accessibleProperties.length > 0 && (
+            {!supportAccess && accessibleProperties.length > 0 && (
                 <Combobox
                     label="Property"
                     placeholder="Choose property"
@@ -44,7 +48,7 @@ export default function StaffLayout(layout: AppLayoutProps) {
                     onValueChange={(code) => router.visit(dashboard(code))}
                 />
             )}
-            {unreadNotificationsCount !== null && (
+            {!supportAccess && unreadNotificationsCount !== null && (
                 <Button
                     asChild
                     variant="ghost"

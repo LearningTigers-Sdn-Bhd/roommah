@@ -1,8 +1,11 @@
 import {
     BedDouble,
+    Blocks,
+    BookOpenCheck,
     CalendarDays,
     ConciergeBell,
     LayoutDashboard,
+    MessageSquareText,
     ReceiptText,
     SprayCan,
     Users,
@@ -10,60 +13,99 @@ import {
 import { dashboard } from '@/routes';
 import { index as taxes } from '@/routes/catalogues/taxes';
 import { dashboard as frontDesk } from '@/routes/front-desk';
+import { index as requests } from '@/routes/guest-requests';
 import { index as guests } from '@/routes/guests';
 import { index as housekeeping } from '@/routes/housekeeping';
 import { dashboard as propertyDashboard } from '@/routes/property';
 import { index as reservations } from '@/routes/reservations';
+import { index as blocks } from '@/routes/rooms/room-blocks';
+import { index as types } from '@/routes/rooms/room-types';
 import { index as rooms } from '@/routes/rooms/rooms';
 import type { NavItem } from '@/types/navigation';
 
-type StaffItem = NavItem & { permission?: App.Enums.Staff.PermissionEnum };
-export function staffNav(code?: string): StaffItem[] {
+type StaffItem = NavItem & {
+    permission?: App.Enums.Staff.PermissionEnum;
+    support?: boolean;
+};
+export function staffNav(code?: string, support = false): StaffItem[] {
     if (!code)
         return [
             { title: 'Dashboard', icon: LayoutDashboard, href: dashboard() },
         ];
-    return [
+    const items: StaffItem[] = [
         {
             title: 'Dashboard',
+            support: true,
             icon: LayoutDashboard,
             href: propertyDashboard(code),
         },
         {
             title: 'Front desk',
+            group: 'Reception',
             icon: ConciergeBell,
             href: frontDesk(code),
             permission: 'front-desk.view',
         },
         {
             title: 'Reservations',
+            group: 'Reception',
+            support: true,
             icon: CalendarDays,
             href: reservations(code),
             permission: 'reservations.view',
         },
         {
             title: 'Rooms',
+            group: 'Inventory',
+            support: true,
             icon: BedDouble,
             href: rooms(code),
             permission: 'rooms.view',
         },
         {
+            title: 'Room types',
+            group: 'Inventory',
+            icon: BookOpenCheck,
+            href: types(code),
+            permission: 'rooms.view',
+            support: true,
+        },
+        {
+            title: 'Room blocks',
+            group: 'Inventory',
+            icon: Blocks,
+            href: blocks(code),
+            permission: 'rooms.block',
+        },
+        {
             title: 'Guests',
+            group: 'Reception',
             icon: Users,
             href: guests(code),
             permission: 'guests.view',
         },
         {
             title: 'Housekeeping',
+            group: 'Operations',
             icon: SprayCan,
             href: housekeeping(code),
             permission: 'housekeeping.view',
         },
         {
+            title: 'Guest requests',
+            group: 'Operations',
+            icon: MessageSquareText,
+            href: requests(code),
+            permission: 'guest-requests.view',
+        },
+        {
             title: 'Taxes',
+            group: 'Setup',
+            support: true,
             icon: ReceiptText,
             href: taxes(code),
             permission: 'settings.manage',
         },
     ];
+    return support ? items.filter((item) => item.support) : items;
 }
