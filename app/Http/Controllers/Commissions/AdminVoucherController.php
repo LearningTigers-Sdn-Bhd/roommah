@@ -17,6 +17,7 @@ use Brick\Money\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -29,7 +30,10 @@ final class AdminVoucherController
 
     public function show(string $voucher, AdminVoucherDetail $detail): Response
     {
-        return Inertia::render('admin/commissions/vouchers/show', $detail->props($voucher));
+        return Inertia::render('admin/commissions/vouchers/show', [
+            ...$detail->props($voucher),
+            'adjustmentKey' => (string) Str::uuid(),
+        ]);
     }
 
     public function approve(Request $request, string $voucher, AdminVoucherDetail $detail, ApprovePayoutVoucher $approve): RedirectResponse

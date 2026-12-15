@@ -13,8 +13,7 @@ type Amounts = {
     currency: string;
     value: string;
     outstanding: string;
-    bookingEngine: string;
-    channelManager: string;
+    commissions: { booking_engine: string; channel_manager: string };
 };
 
 type BookingRow = {
@@ -77,7 +76,7 @@ export default function AdminCommissionsIndex({
     }
 
     return (
-        <main className="mx-auto grid w-full max-w-7xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-7xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title="Commissions" />
             <PageHeader
                 title="Commissions overview"
@@ -159,6 +158,7 @@ export default function AdminCommissionsIndex({
                     <option value="day">Day</option>
                     <option value="week">Week</option>
                     <option value="month">Month</option>
+                    <option value="quarter">Quarter</option>
                     <option value="year">Year</option>
                 </select>
                 <Input
@@ -255,14 +255,19 @@ export default function AdminCommissionsIndex({
                                         </td>
                                         <td className="py-2 pr-4">
                                             <MoneyText
-                                                amount={t.bookingEngine}
+                                                amount={
+                                                    t.commissions.booking_engine
+                                                }
                                                 currency={t.currency}
                                                 decimals={2}
                                             />
                                         </td>
                                         <td className="py-2 pr-4">
                                             <MoneyText
-                                                amount={t.channelManager}
+                                                amount={
+                                                    t.commissions
+                                                        .channel_manager
+                                                }
                                                 currency={t.currency}
                                                 decimals={2}
                                             />
@@ -332,14 +337,20 @@ export default function AdminCommissionsIndex({
                                     </td>
                                     <td className="px-4 py-3">
                                         <MoneyText
-                                            amount={row.amounts.bookingEngine}
+                                            amount={
+                                                row.amounts.commissions
+                                                    .booking_engine
+                                            }
                                             currency={row.amounts.currency}
                                             decimals={2}
                                         />
                                     </td>
                                     <td className="px-4 py-3">
                                         <MoneyText
-                                            amount={row.amounts.channelManager}
+                                            amount={
+                                                row.amounts.commissions
+                                                    .channel_manager
+                                            }
                                             currency={row.amounts.currency}
                                             decimals={2}
                                         />
@@ -381,6 +392,6 @@ export default function AdminCommissionsIndex({
                     <span />
                 )}
             </nav>
-        </main>
+        </div>
     );
 }

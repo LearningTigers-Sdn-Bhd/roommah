@@ -5,6 +5,7 @@ import { DateText } from '@/components/app/date-text';
 import { EmptyState } from '@/components/app/empty-state';
 import InputError from '@/components/app/input-error';
 import { MoneyText } from '@/components/app/money-text';
+import { PageLinks } from '@/components/app/page-links';
 import { PageHeader } from '@/components/app/page-header';
 import { StatusBadge } from '@/components/app/status-badge';
 import { Button } from '@/components/ui/button';
@@ -13,6 +14,7 @@ import { Label } from '@/components/ui/label';
 import {
     approve,
     index as vouchersIndex,
+    show,
     paid,
 } from '@/routes/admin/commissions/vouchers';
 import { store as storeAdjustment } from '@/routes/admin/commissions/vouchers/adjustments';
@@ -20,6 +22,7 @@ import { store as storeAdjustment } from '@/routes/admin/commissions/vouchers/ad
 type Voucher = {
     id: number;
     number: string;
+    currency: string;
     status: string;
     period_start: string;
     period_end: string;
@@ -41,17 +44,20 @@ type Line = {
 
 type Props = {
     voucher: Voucher;
+    adjustmentKey: string;
     lines: {
         data: Line[];
         current_page: number;
         last_page: number;
         total: number;
-        prev_page_url: string | null;
-        next_page_url: string | null;
     };
 };
 
-export default function AdminVoucherShow({ voucher, lines }: Props) {
+export default function AdminVoucherShow({
+    voucher,
+    lines,
+    adjustmentKey,
+}: Props) {
     const [approving, setApproving] = useState(false);
     const paidForm = useForm({
         paid_on: new Date().toISOString().slice(0, 10),
@@ -60,7 +66,6 @@ export default function AdminVoucherShow({ voucher, lines }: Props) {
     const adjForm = useForm({
         amount: '',
         reason: '',
-        idempotency_key: crypto.randomUUID(),
     });
 
     function handleApprove() {
@@ -79,20 +84,18 @@ export default function AdminVoucherShow({ voucher, lines }: Props) {
 
     function submitAdjustment(e: React.FormEvent) {
         e.preventDefault();
+        adjForm.transform((data) => ({
+            ...data,
+            idempotency_key: adjustmentKey,
+        }));
         adjForm.submit(storeAdjustment(voucher.id), {
             preserveScroll: true,
-            onSuccess: () => {
-                adjForm.setData({
-                    amount: '',
-                    reason: '',
-                    idempotency_key: crypto.randomUUID(),
-                });
-            },
+            onSuccess: () => adjForm.reset(),
         });
     }
 
     return (
-        <main className="mx-auto grid w-full max-w-6xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-6xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title={`Voucher ${voucher.number}`} />
             <div className="text-sm">
                 <Link href={vouchersIndex()} className="underline">
@@ -101,7 +104,13 @@ export default function AdminVoucherShow({ voucher, lines }: Props) {
             </div>
             <PageHeader
                 title={`Voucher ${voucher.number}`}
-                description={`Period ${voucher.period_start} to ${voucher.period_end} · Due ${voucher.due_on}`}
+                description={
+                    <>
+                        Period <DateText value={voucher.period_start} /> to{' '}
+                        <DateText value={voucher.period_end} /> · Due{' '}
+                        <DateText value={voucher.due_on} />
+                    </>
+                }
                 actions={
                     <div className="flex items-center gap-2">
                         <StatusBadge
@@ -136,7 +145,7 @@ export default function AdminVoucherShow({ voucher, lines }: Props) {
                     <p className="mt-1 text-2xl font-semibold">
                         <MoneyText
                             amount={String(voucher.amount)}
-                            currency=""
+                            currency={voucher.currency}
                             decimals={2}
                         />
                     </p>
@@ -279,7 +288,7 @@ export default function AdminVoucherShow({ voucher, lines }: Props) {
                                         <td className="px-4 py-2.5 text-right font-medium">
                                             <MoneyText
                                                 amount={line.amount}
-                                                currency=""
+                                                currency={voucher.currency}
                                                 decimals={2}
                                             />
                                         </td>
@@ -289,7 +298,11 @@ export default function AdminVoucherShow({ voucher, lines }: Props) {
                         </table>
                     </div>
                 )}
+                <PageLinks
+                    pagination={lines}
+                    href={(page) => show.url(voucher.id, { query: { page } })}
+                />
             </section>
-        </main>
+        </div>
     );
 }

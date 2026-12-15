@@ -10,6 +10,7 @@ use App\Models\Property\Property;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\PropertyTestHelper;
 
@@ -42,6 +43,20 @@ function payoutVoucher(Property $property, PayoutVoucherStatus $status, string $
         'paid_reference' => $paid ? 'MBB-REF-1' : null,
     ]);
 }
+
+it('shows the property currency on draft vouchers and the approved currency on issued vouchers', function (): void {
+    $property = PropertyTestHelper::createProperty(live: true);
+    $property->settings()->update(['currency' => 'SGD']);
+    $draft = payoutVoucher($property, PayoutVoucherStatus::Draft, '2026-11-15');
+    $approved = payoutVoucher($property, PayoutVoucherStatus::Approved, '2026-10-15');
+    $this->actingAs(User::factory()->admin()->withTwoFactor()->create());
+
+    $this->get(route('admin.commissions.vouchers.show', $draft->id))
+        ->assertInertia(fn (Assert $page) => $page->where('voucher.currency', 'SGD')
+            ->where('adjustmentKey', fn ($key): bool => is_string($key) && Str::isUuid($key)));
+    $this->get(route('admin.commissions.vouchers.show', $approved->id))
+        ->assertInertia(fn (Assert $page) => $page->where('voucher.currency', 'MYR'));
+});
 
 /** @return array{0: Property, 1: User} */
 function chargedProperty(): array

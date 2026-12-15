@@ -19,13 +19,16 @@ type RateRow = {
 };
 
 type Props = {
-    rates: RateRow[];
-    services: { value: string; label: string }[];
+    commissionRates: RateRow[];
+    commissionServices: { value: string; label: string }[];
 };
 
-export default function AdminCommissionRates({ rates, services }: Props) {
+export default function AdminCommissionRates({
+    commissionRates,
+    commissionServices,
+}: Props) {
     const form = useForm({
-        service: services[0]?.value ?? 'booking_engine',
+        service: commissionServices[0]?.value ?? 'booking_engine',
         rate: '',
         effective_from: new Date().toISOString().slice(0, 10),
     });
@@ -39,7 +42,7 @@ export default function AdminCommissionRates({ rates, services }: Props) {
     }
 
     return (
-        <main className="mx-auto grid w-full max-w-5xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-5xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title="Commission rates" />
             <PageHeader
                 title="Commission rates"
@@ -61,7 +64,7 @@ export default function AdminCommissionRates({ rates, services }: Props) {
                         }
                         disabled={form.processing}
                     >
-                        {services.map((s) => (
+                        {commissionServices.map((s) => (
                             <option key={s.value} value={s.value}>
                                 {s.label}
                             </option>
@@ -100,7 +103,7 @@ export default function AdminCommissionRates({ rates, services }: Props) {
                 </Button>
             </form>
 
-            {!rates.length ? (
+            {!commissionRates.length ? (
                 <EmptyState title="No commission rates configured yet" />
             ) : (
                 <div className="overflow-x-auto rounded-xl border">
@@ -114,7 +117,7 @@ export default function AdminCommissionRates({ rates, services }: Props) {
                             </tr>
                         </thead>
                         <tbody className="divide-y">
-                            {rates.map((r) => (
+                            {commissionRates.map((r) => (
                                 <tr key={r.id}>
                                     <td className="px-4 py-3 font-medium">
                                         {r.serviceLabel}
@@ -144,6 +147,6 @@ export default function AdminCommissionRates({ rates, services }: Props) {
                     </table>
                 </div>
             )}
-        </main>
+        </div>
     );
 }

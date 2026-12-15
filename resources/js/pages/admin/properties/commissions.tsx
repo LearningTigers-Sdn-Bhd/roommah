@@ -25,23 +25,23 @@ type Period = {
 type ServiceSummary = {
     service: string;
     label: string;
-    currentRate: string | null;
-    activePeriod: Period | null;
+    rate: string | null;
+    period: Period | null;
 };
 
 type Props = {
     property: { code: string; name: string };
-    services: ServiceSummary[];
-    history: Period[];
+    commissionServices: ServiceSummary[];
+    commissionHistory: Period[];
 };
 
 export default function AdminPropertyCommissions({
     property,
-    services,
-    history,
+    commissionServices,
+    commissionHistory,
 }: Props) {
     const startForm = useForm({
-        service: services[0]?.service ?? 'booking_engine',
+        service: commissionServices[0]?.service ?? 'booking_engine',
         starts_on: new Date().toISOString().slice(0, 10),
     });
     const [stopDates, setStopDates] = useState<Record<number, string>>({});
@@ -72,7 +72,7 @@ export default function AdminPropertyCommissions({
     }
 
     return (
-        <main className="mx-auto grid w-full max-w-5xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-5xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title={`Commissions · ${property.name}`} />
             <div className="text-sm">
                 <Link href={propertyShow(property.code)} className="underline">
@@ -85,7 +85,7 @@ export default function AdminPropertyCommissions({
             />
 
             <div className="grid gap-4 sm:grid-cols-2">
-                {services.map((svc) => (
+                {commissionServices.map((svc) => (
                     <section
                         key={svc.service}
                         className="grid gap-2 rounded-xl border p-5 text-sm"
@@ -93,32 +93,25 @@ export default function AdminPropertyCommissions({
                         <div className="flex items-center justify-between gap-2">
                             <h2 className="font-semibold">{svc.label}</h2>
                             <StatusBadge
-                                tone={svc.activePeriod ? 'success' : 'neutral'}
+                                tone={svc.period ? 'success' : 'neutral'}
                             >
-                                {svc.activePeriod
-                                    ? 'Active / scheduled'
-                                    : 'Off'}
+                                {svc.period ? 'Active / scheduled' : 'Off'}
                             </StatusBadge>
                         </div>
                         <p className="text-muted-foreground">
                             Current platform rate:{' '}
                             <strong>
-                                {svc.currentRate
-                                    ? `${svc.currentRate}%`
-                                    : 'Not set'}
+                                {svc.rate ? `${svc.rate}%` : 'Not set'}
                             </strong>
                         </p>
-                        {svc.activePeriod && (
+                        {svc.period && (
                             <p className="text-xs text-muted-foreground">
-                                Starts{' '}
-                                <DateText value={svc.activePeriod.startsOn} />
-                                {svc.activePeriod.endsOn && (
+                                Starts <DateText value={svc.period.startsOn} />
+                                {svc.period.endsOn && (
                                     <>
                                         {' '}
                                         · Ends{' '}
-                                        <DateText
-                                            value={svc.activePeriod.endsOn}
-                                        />
+                                        <DateText value={svc.period.endsOn} />
                                     </>
                                 )}
                             </p>
@@ -142,7 +135,7 @@ export default function AdminPropertyCommissions({
                         }
                         disabled={startForm.processing}
                     >
-                        {services.map((s) => (
+                        {commissionServices.map((s) => (
                             <option key={s.service} value={s.service}>
                                 {s.label}
                             </option>
@@ -171,7 +164,7 @@ export default function AdminPropertyCommissions({
 
             <section className="grid gap-3 rounded-xl border p-5">
                 <h2 className="font-semibold">Period history</h2>
-                {!history.length ? (
+                {!commissionHistory.length ? (
                     <EmptyState title="No commission periods recorded" />
                 ) : (
                     <div className="overflow-x-auto rounded-lg border">
@@ -188,7 +181,7 @@ export default function AdminPropertyCommissions({
                                 </tr>
                             </thead>
                             <tbody className="divide-y">
-                                {history.map((period) => (
+                                {commissionHistory.map((period) => (
                                     <tr key={period.id}>
                                         <td className="px-4 py-2.5 font-medium">
                                             {period.serviceLabel}
@@ -289,6 +282,6 @@ export default function AdminPropertyCommissions({
                     </div>
                 )}
             </section>
-        </main>
+        </div>
     );
 }
