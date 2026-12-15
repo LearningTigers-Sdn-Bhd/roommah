@@ -9,7 +9,7 @@ Last updated: 2026-12-15.
 | Part     | State                                                       | Next step                                                                                          |
 | -------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | Backend  | **Built.** Phases 00 to 24 are on `main`. 2,031 tests pass. | Staging round for the provider checks, then the owner signs off phase 24.                          |
-| Frontend | Waves 0 and 1 merged and audited.                           | Waves 2 to 5, directly on `main`.                                                                  |
+| Frontend | Waves 0 and 1 merged and audited.                           | Waves 2 to 5, each through a pull request.                                                         |
 | Release  | Deploy and rollback scripts ready. Nothing deployed.        | The owner sets up staging and production with [deploy.md](deploy.md) and [staging.md](staging.md). |
 
 New backend work is now only fixes, and the small changes the frontend needs (for example a missing prop). Phase 25 starts only when the owner asks.
@@ -94,12 +94,13 @@ Details, page lists and estimates are in [frontend-plan.md](frontend-plan.md).
 
 ## How work runs now
 
-The backend is finished, so the branch-per-phase workflow has ended. From wave 2 on:
+The backend is finished. Changes reach `main` by the rule in [AGENTS.md](../AGENTS.md#how-a-change-reaches-main-d-048) (D-048):
 
-- **Frontend agents work directly on `main`** in this checkout. One agent at a time. No worktrees and no feature branches.
-- Each wave is built slice by slice. One slice is one area of the wave, in its own commits, with a section in `docs/handoff/frontend-wave-N.md`.
-- After each slice the agent runs the checks, commits and pushes to `main`. The auditor reviews the pushed commits and fixes or reports problems.
-- A backend change for the frontend (a missing prop, a small fix) is allowed in the same slice. It needs its tests and its own commit.
+- **Big changes go through a pull request:** a new feature, a frontend wave or slice, a big fix, a migration, money or tax logic, sign-in, permissions or security, a new package. Branch from `main`, open a pull request, wait for CI to pass, then **Rebase and merge**.
+- **Small changes by the owner go straight to `main`:** docs, typos, config tweaks, a small fix in one to three files with no migration.
+- **Other contributors always use a branch and a pull request**, for every change.
+- A frontend wave uses one branch, such as `feat/setup-pages`. Each slice is one area of the wave, in its own commits, with a section in `docs/handoff/frontend-wave-N.md`.
+- A backend change the pages need (a missing prop, a small fix) goes in the same pull request, with its test and in its own commit.
 - Never force-push `main`. Never commit secrets or guest data.
 
 ## Prompt for a frontend agent
@@ -107,15 +108,17 @@ The backend is finished, so the branch-per-phase workflow has ended. From wave 2
 ```text
 Read AGENTS.md, then docs/frontend-plan.md ("Folder structure", "Rules for every
 page" and wave N). Read the last frontend handoff report in docs/handoff/.
-Build wave N, slice by slice, directly on main in this checkout. No worktree, no
-branch. You may edit resources/js and resources/css.
+Build wave N, slice by slice, on a new branch from the latest main, such as
+feat/setup-pages. You may edit resources/js and resources/css.
 For each page, the controller that calls Inertia::render() and its Data classes
 are the contract. A missing prop may be added in the backend with its test, in
 its own commit.
 After each slice: run npm run check, npm run types:check and npm run build, plus the
 Feature tests for any backend change and composer lint:check. Update
-docs/handoff/frontend-wave-N.md. Commit and push to main. Never force-push.
-Stop after the wave and report what you verified and what you did not.
+docs/handoff/frontend-wave-N.md, then commit and push the branch.
+After the last slice, open a pull request to main with gh pr create and fill in
+the template. Wait until CI passes and fix any failure. Do not merge: stop and
+report the pull request link, what you verified and what you did not.
 ```
 
 ## Prompt for the auditor

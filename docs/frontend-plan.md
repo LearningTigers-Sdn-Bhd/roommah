@@ -220,12 +220,12 @@ About 8 to 11 weeks. Waves 0 to 2 give a usable PMS in about 4 to 5 weeks.
 
 ## Working with agents
 
-Decided on 2026-12-15 (D-046): agents build the pages, and the owner reviews them.
+Decided on 2026-12-15 (D-046, D-048): agents build the pages and ship each wave through a pull request.
 
-- From wave 2, a frontend agent works directly on `main` in the main checkout. One agent at a time, with no worktree and no feature branch. Wave 1 keeps its branch `feat/daily-pms-pages` until its audit.
+- Each wave has its own branch from the latest `main`, such as `feat/setup-pages`, and one pull request. It merges with **Rebase and merge** after CI passes.
 - One slice is one area of one wave, with its own commits and a section in `docs/handoff/frontend-wave-N.md`.
 - For each page, the slice lists the controller that renders it and the props it uses.
-- After each slice: `npm run check`, `npm run types:check` and `npm run build` pass, plus `composer lint:check` and the Feature tests for any backend change. Then commit and push to `main`.
+- After each slice: `npm run check`, `npm run types:check` and `npm run build` pass, plus `composer lint:check` and the Feature tests for any backend change. Then commit and push the branch.
 - A missing prop or a small backend fix may be made in the same slice, with its test and in its own commit.
 - The agent checks each page in the browser, light and dark. The owner runs the dev server.
 - The prompt to start a wave is in [README.md](README.md#prompt-for-a-frontend-agent).
