@@ -11,15 +11,13 @@ type DashboardRow = {
     currency: string | null;
     alerts: {
         business_date?: string | null;
-        overdue_audit?: boolean;
-        message?: string | null;
+        alert: { message: string } | null;
     } | null;
-    tiles: {
-        arrivals?: number;
-        departures?: number;
-        in_house?: number;
-        occupancy_percent?: number | string | null;
-        revenue?: string | null;
+    figures: {
+        arrivals: { remaining: number; total: number } | null;
+        departures: { remaining: number; total: number } | null;
+        in_house: number | null;
+        tonight: { occupancy_percent: number | null } | null;
     } | null;
 };
 
@@ -31,7 +29,7 @@ type Props = {
 
 export default function GroupDashboard({ group, dashboard }: Props) {
     return (
-        <main className="mx-auto grid w-full max-w-7xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-7xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title={`${group.name} · Group dashboard`} />
             <PageHeader
                 title={group.name}
@@ -91,20 +89,21 @@ export default function GroupDashboard({ group, dashboard }: Props) {
                                     </StatusBadge>
                                 </div>
 
-                                {row.alerts?.message && (
+                                {row.alerts?.alert?.message && (
                                     <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
-                                        {row.alerts.message}
+                                        {row.alerts.alert.message}
                                     </p>
                                 )}
 
-                                {row.tiles ? (
+                                {row.figures ? (
                                     <dl className="grid grid-cols-2 gap-3 pt-1 sm:grid-cols-4">
                                         <div>
                                             <dt className="text-xs text-muted-foreground">
                                                 Arrivals
                                             </dt>
                                             <dd className="text-lg font-semibold tabular-nums">
-                                                {row.tiles.arrivals ?? '—'}
+                                                {row.figures.arrivals?.total ??
+                                                    '—'}
                                             </dd>
                                         </div>
                                         <div>
@@ -112,7 +111,8 @@ export default function GroupDashboard({ group, dashboard }: Props) {
                                                 Departures
                                             </dt>
                                             <dd className="text-lg font-semibold tabular-nums">
-                                                {row.tiles.departures ?? '—'}
+                                                {row.figures.departures
+                                                    ?.total ?? '—'}
                                             </dd>
                                         </div>
                                         <div>
@@ -120,7 +120,7 @@ export default function GroupDashboard({ group, dashboard }: Props) {
                                                 In-house
                                             </dt>
                                             <dd className="text-lg font-semibold tabular-nums">
-                                                {row.tiles.in_house ?? '—'}
+                                                {row.figures.in_house ?? '—'}
                                             </dd>
                                         </div>
                                         <div>
@@ -128,26 +128,24 @@ export default function GroupDashboard({ group, dashboard }: Props) {
                                                 Occupancy
                                             </dt>
                                             <dd className="text-lg font-semibold tabular-nums">
-                                                {row.tiles.occupancy_percent !==
-                                                    null &&
-                                                row.tiles.occupancy_percent !==
-                                                    undefined
-                                                    ? `${row.tiles.occupancy_percent}%`
+                                                {row.figures.tonight
+                                                    ?.occupancy_percent != null
+                                                    ? `${row.figures.tonight.occupancy_percent}%`
                                                     : '—'}
                                             </dd>
                                         </div>
                                     </dl>
-                                ) : (
+                                ) : !row.alerts ? (
                                     <p className="text-xs text-muted-foreground">
-                                        Operational tiles require front desk,
-                                        reservation or report permissions.
+                                        Ask a property administrator for
+                                        permission to view dashboard figures.
                                     </p>
-                                )}
+                                ) : null}
                             </section>
                         ))}
                     </div>
                 )}
             </Deferred>
-        </main>
+        </div>
     );
 }

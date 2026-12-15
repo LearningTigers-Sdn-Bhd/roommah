@@ -1,6 +1,7 @@
 import { Deferred, Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import { EmptyState } from '@/components/app/empty-state';
+import { PageLinks } from '@/components/app/page-links';
 import { PageHeader } from '@/components/app/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -40,6 +41,10 @@ export default function GroupPropertyReports({
     page,
     result,
 }: Props) {
+    const rowCount = Math.max(
+        0,
+        ...(result?.properties.map((property) => property.rowCount) ?? []),
+    );
     const [from, setFrom] = useState(filters.from);
     const [to, setTo] = useState(filters.to);
 
@@ -54,7 +59,7 @@ export default function GroupPropertyReports({
     }
 
     return (
-        <main className="mx-auto grid w-full max-w-7xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-7xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title={`Property reports · ${group.name}`} />
             <PageHeader
                 title={result?.label ?? report.replaceAll('-', ' ')}
@@ -122,7 +127,7 @@ export default function GroupPropertyReports({
                         {result?.properties.map((prop) => (
                             <section
                                 key={prop.code}
-                                className="grid gap-3 rounded-xl border p-5"
+                                className="grid min-w-0 gap-3 rounded-xl border p-5"
                             >
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                     <h2 className="font-semibold">
@@ -181,7 +186,28 @@ export default function GroupPropertyReports({
                         ))}
                     </div>
                 )}
+                {result && (page > 1 || rowCount > 50) && (
+                    <PageLinks
+                        pagination={{
+                            current_page: page,
+                            last_page: Math.ceil(rowCount / 50),
+                            total: rowCount,
+                        }}
+                        href={(next) =>
+                            propertyReports.url(
+                                { propertyGroup: group.id, report },
+                                {
+                                    query: {
+                                        from: filters.from,
+                                        to: filters.to,
+                                        page: next,
+                                    },
+                                },
+                            )
+                        }
+                    />
+                )}
             </Deferred>
-        </main>
+        </div>
     );
 }

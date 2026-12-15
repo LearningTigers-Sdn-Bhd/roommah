@@ -15,7 +15,7 @@ type Props = {
 
 export default function GroupForecast({ group, filters, forecast }: Props) {
     return (
-        <main className="mx-auto grid w-full max-w-7xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-7xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title={`Forecast · ${group.name}`} />
             <PageHeader
                 title={`Group forecast · ${group.name}`}
@@ -23,11 +23,12 @@ export default function GroupForecast({ group, filters, forecast }: Props) {
             />
             <Deferred data="forecast" fallback={<Skeleton className="h-72" />}>
                 <GroupPerformanceView
+                    monthly
                     data={forecast}
                     filters={filters}
                     url={forecastRoute.url(group.id)}
                 />
             </Deferred>
-        </main>
+        </div>
     );
 }

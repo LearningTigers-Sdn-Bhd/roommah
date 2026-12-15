@@ -19,7 +19,7 @@ type BookingRow = {
     arrival: string | null;
     departure: string | null;
     currency: string | null;
-    stayTotal: string | null;
+    roomTotal: string | null;
     balance: string | null;
     url: string;
 };
@@ -68,7 +68,7 @@ export default function GroupReservations({
     }
 
     return (
-        <main className="mx-auto grid w-full max-w-7xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-7xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title={`Reservations · ${group.name}`} />
             <PageHeader
                 title={`Group reservations · ${group.name}`}
@@ -154,7 +154,9 @@ export default function GroupReservations({
                                 <th className="px-4 py-3">Guest</th>
                                 <th className="px-4 py-3">Stay</th>
                                 <th className="px-4 py-3">Status</th>
-                                <th className="px-4 py-3 text-right">Total</th>
+                                <th className="px-4 py-3 text-right">
+                                    Room total
+                                </th>
                                 <th className="px-4 py-3 text-right">
                                     Balance
                                 </th>
@@ -202,9 +204,9 @@ export default function GroupReservations({
                                         </StatusBadge>
                                     </td>
                                     <td className="px-4 py-3 text-right">
-                                        {b.stayTotal && b.currency ? (
+                                        {b.roomTotal && b.currency ? (
                                             <MoneyText
-                                                amount={b.stayTotal}
+                                                amount={b.roomTotal}
                                                 currency={b.currency}
                                                 decimals={2}
                                             />
@@ -253,6 +255,6 @@ export default function GroupReservations({
                     <span />
                 )}
             </nav>
-        </main>
+        </div>
     );
 }

@@ -7,14 +7,13 @@ type Props = {
     groups: {
         id: number;
         name: string;
-        propertyCount?: number;
-        properties?: { code: string; name: string }[];
+        propertyCount: number;
     }[];
 };
 
 export default function GroupIndex({ groups }: Props) {
     return (
-        <main className="mx-auto grid w-full max-w-5xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-5xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title="Property groups" />
             <PageHeader
                 title="Property groups"
@@ -36,15 +35,12 @@ export default function GroupIndex({ groups }: Props) {
                         >
                             <strong className="text-base">{group.name}</strong>
                             <p className="text-sm text-muted-foreground">
-                                {group.propertyCount ??
-                                    group.properties?.length ??
-                                    0}{' '}
-                                authorized properties
+                                {group.propertyCount} authorized properties
                             </p>
                         </Link>
                     ))}
                 </div>
             )}
-        </main>
+        </div>
     );
 }
