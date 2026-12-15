@@ -57,6 +57,19 @@ test('a report page renders the rows, layout and totals of its dates', function 
             ->where('totals.paid', '0.00'));
 });
 
+test('the daily report offers permitted reports and its charges link respects the shorter range', function (): void {
+    $property = ReportsTestHelper::propertyWithArrivals()['property'];
+    $url = route('reports.daily-report', ['property' => $property->code, 'from' => '2026-04-01', 'to' => '2026-06-10']);
+    $finance = PropertyTestHelper::addStaff($property, DefaultRoleEnum::Finance);
+    $response = $this->actingAs($finance)->get($url)->assertOk();
+    $keys = collect($response->inertiaProps('reports'))->flatMap(fn ($group) => array_keys($group));
+    expect($keys)->toContain('revenue', 'arrivals')->not->toContain('police-report', 'non-national-guests');
+    $this->get($response->inertiaProps('tabs.2.href'))->assertOk()->assertInertia(fn ($page) => $page
+        ->where('report', 'daily-charges')->where('filters.from', '2026-05-11')->where('filters.to', '2026-06-10'));
+    $this->actingAs(PropertyTestHelper::addStaff($property))->get($url)->assertInertia(fn ($page) => $page->has('reports.Legal.police-report'));
+    $this->get(reportUrl($property, 'house-status'))->assertInertia(fn ($page) => $page->where('fixedOrder', true));
+});
+
 test('an unknown report slug is not routed', function (): void {
     $property = ReportsTestHelper::propertyWithArrivals()['property'];
     $user = PropertyTestHelper::addStaff($property);
