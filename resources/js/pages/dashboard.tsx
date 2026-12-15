@@ -1,36 +1,58 @@
-import { Head } from '@inertiajs/react';
-import { PlaceholderPattern } from '@/components/ui/placeholder-pattern';
-import { dashboard } from '@/routes';
+import { Head, Link, usePage } from '@inertiajs/react';
+import { ArrowUpRight, Building2 } from 'lucide-react';
+import { EmptyState } from '@/components/app/empty-state';
+import { PageHeader } from '@/components/app/page-header';
+import { PropertyStatus } from '@/features/dashboard/property-status';
+import { dashboard } from '@/routes/property';
 
 export default function Dashboard() {
+    const { accessibleProperties } = usePage().props;
     return (
-        <>
-            <Head title="Dashboard" />
-            <div className="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
-                <div className="grid auto-rows-min gap-4 md:grid-cols-3">
-                    <div className="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                        <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                    </div>
-                    <div className="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                        <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                    </div>
-                    <div className="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                        <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                    </div>
-                </div>
-                <div className="relative min-h-[100vh] flex-1 overflow-hidden rounded-xl border border-sidebar-border/70 md:min-h-min dark:border-sidebar-border">
-                    <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                </div>
-            </div>
-        </>
+        <div className="mx-auto grid w-full max-w-6xl min-w-0 gap-6 px-4 py-6 sm:p-8">
+            <Head title="Your properties" />
+            <PageHeader
+                title="Your properties"
+                description="Choose a property to open its workspace."
+            />
+            {accessibleProperties.length === 0 ? (
+                <EmptyState
+                    title="No properties yet"
+                    description="Ask the property owner to invite you to their team."
+                />
+            ) : (
+                <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                    {accessibleProperties.map((property) => (
+                        <li key={property.code} className="min-w-0">
+                            <Link
+                                href={dashboard(property.code)}
+                                className="group grid h-full gap-5 rounded-xl border bg-card p-5 shadow-xs transition-colors hover:border-foreground/40 focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                                <div className="flex items-center justify-between gap-3">
+                                    <Building2
+                                        aria-hidden
+                                        className="size-5 text-muted-foreground"
+                                    />
+                                    <PropertyStatus status={property.status} />
+                                </div>
+                                <div className="flex items-end justify-between gap-3">
+                                    <div className="min-w-0 wrap-anywhere">
+                                        <p className="font-mono text-xs text-muted-foreground">
+                                            {property.code}
+                                        </p>
+                                        <h2 className="text-lg font-semibold tracking-tight">
+                                            {property.name}
+                                        </h2>
+                                    </div>
+                                    <ArrowUpRight
+                                        aria-hidden
+                                        className="size-5 shrink-0 text-muted-foreground group-hover:text-foreground"
+                                    />
+                                </div>
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
     );
 }
-
-Dashboard.layout = {
-    breadcrumbs: [
-        {
-            title: 'Dashboard',
-            href: dashboard(),
-        },
-    ],
-};
