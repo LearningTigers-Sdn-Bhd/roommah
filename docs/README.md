@@ -1,81 +1,129 @@
-# Roommah backend port
+# Roommah
 
-Goal: rebuild estatell's backend in this Laravel project, clean, secure and without unneeded code. The owner builds the frontend.
+Roommah is a property management system (PMS) for hotels, homestays and serviced apartments. Its backend is a clean rebuild of estatell's backend (`../estatell/estatell` at commit `352deaf75`), without the parts Roommah does not need. The frontend is built on top of it in waves.
 
-Source: `../estatell/estatell` at commit `352deaf75` (main, pulled 2026-12-11). Pinned so that executor and auditor read the same code. The auditor moves the pin, nobody else.
+Last updated: 2026-12-15.
+
+## Where we are
+
+| Part     | State                                                                                | Next step                                                                                          |
+| -------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| Backend  | **Built.** Phases 00 to 24 are on `main`. 2,031 tests pass.                          | Staging round for the provider checks, then the owner signs off phase 24.                          |
+| Frontend | Wave 0 merged. Wave 1 built on its branch (`feat/daily-pms-pages`), not yet audited. | Audit and merge wave 1. Then waves 2 to 5 on `main`.                                               |
+| Release  | Deploy and rollback scripts ready. Nothing deployed.                                 | The owner sets up staging and production with [deploy.md](deploy.md) and [staging.md](staging.md). |
+
+New backend work is now only fixes, and the small changes the frontend needs (for example a missing prop). Phase 25 starts only when the owner asks.
 
 ## Documents
 
-| File                                       | What it holds                                      |
-| ------------------------------------------ | -------------------------------------------------- |
-| [AGENTS.md](../AGENTS.md)                  | Rules every agent follows                          |
-| [architecture.md](architecture.md)         | Folder structure, modules, dependency direction    |
-| [porting-rules.md](porting-rules.md)       | What to copy, what to cut, how to port one feature |
-| [security.md](security.md)                 | Problems found in estatell that must not be copied |
-| [packages.md](packages.md)                 | Approved and rejected packages                     |
-| [decisions.md](decisions.md)               | Decision log                                       |
-| [audit.md](audit.md)                       | How the auditor checks a slice                     |
-| [handoff/TEMPLATE.md](handoff/TEMPLATE.md) | Report the executor writes after each slice        |
-| [frontend-plan.md](frontend-plan.md)       | Page order, shared pieces and estimates for the UI |
-
-Agents may suggest [optional parallel development with pull requests](parallel-workflow.md) when they detect other work. The normal slice workflow applies unless the owner opts in.
+| File                                       | What it holds                                          |
+| ------------------------------------------ | ------------------------------------------------------ |
+| [AGENTS.md](../AGENTS.md)                  | Rules every agent follows                              |
+| [architecture.md](architecture.md)         | Folder structure, modules, dependency direction        |
+| [frontend-plan.md](frontend-plan.md)       | Frontend folders, page rules, waves and estimates      |
+| [porting-rules.md](porting-rules.md)       | What to copy from estatell, what to cut                |
+| [security.md](security.md)                 | Security register. Every row is closed or deferred     |
+| [packages.md](packages.md)                 | Approved and rejected packages                         |
+| [decisions.md](decisions.md)               | Decision log                                           |
+| [audit.md](audit.md)                       | How the auditor checks a slice                         |
+| [deploy.md](deploy.md)                     | Server setup, environment, deploy, rollback and checks |
+| [staging.md](staging.md)                   | Staging setup and the provider sandbox checks          |
+| [restore.md](restore.md)                   | Backups and the restore drill                          |
+| [handoff/](handoff/)                       | One report per slice, with results and the audit       |
+| [handoff/TEMPLATE.md](handoff/TEMPLATE.md) | Template for those reports                             |
 
 ## Phases
 
-| #   | Phase                                                                      | Needs    | Size | Status                                                |
-| --- | -------------------------------------------------------------------------- | -------- | ---- | ----------------------------------------------------- |
-| 00  | [Foundation](phases/00-foundation.md)                                      | -        | M    | Done                                                  |
-| 01  | [Accounts and platform](phases/01-accounts-platform.md)                    | 00       | M    | Done                                                  |
-| 02  | [Property and staff](phases/02-property-staff.md)                          | 01       | L    | Done                                                  |
-| 03  | [Notifications and mail](phases/03-notifications.md)                       | 02       | M    | Done                                                  |
-| 04  | [Catalogues and taxes](phases/04-catalogues.md)                            | 02       | M    | Done                                                  |
-| 05  | [Rooms](phases/05-rooms.md)                                                | 02       | M    | Done                                                  |
-| 06  | [Rates](phases/06-rates.md)                                                | 04, 05   | L    | Done                                                  |
-| 07  | [Guests](phases/07-guests.md)                                              | 02       | M    | Done                                                  |
-| 08  | [Stay and ledger core](phases/08-stay-ledger-core.md)                      | 06, 07   | L    | Done                                                  |
-| 09  | [Reservations](phases/09-reservations.md)                                  | 08       | XL   | Done                                                  |
-| 10  | [Folio operations and payments](phases/10-folio-payments.md)               | 09       | XL   | Done                                                  |
-| 11  | [Front desk](phases/11-front-desk.md)                                      | 10       | XL   | Done                                                  |
-| 12  | [Registration, housekeeping, guest requests](phases/12-stay-operations.md) | 11       | M    | Done                                                  |
-| 13  | [Night audit](phases/13-night-audit.md)                                    | 12       | L    | Done                                                  |
-| 14  | [Reports](phases/14-reports.md)                                            | 13       | L    | Done                                                  |
-| 15  | [Channel manager](phases/15-channels.md)                                   | 13       | L    | Staging pending                                       |
-| 16  | [Online payments, API and booking engine](phases/16-booking-engine.md)     | 13       | L    | Sandbox pending                                       |
-| 17  | [Unit owners and statements](phases/17-owners.md)                          | 14       | M    | Passed                                                |
-| 18  | [Door locks and self check-in](phases/18-self-check-in.md)                 | 16       | L    | Staging pending                                       |
-| 19  | [City ledger and company portal](phases/19-city-ledger.md)                 | 14       | L    | Done                                                  |
-| 20  | [Onboarding, partners, support, groups](phases/20-onboarding-groups.md)    | 14       | L    | Passed                                                |
-| 21  | [Commissions, e-invoice, webhooks](phases/21-finance-compliance.md)        | 16, 19   | L    | Sandbox pending                                       |
-| 22  | [AI assistant](phases/22-ai-assistant.md)                                  | 18       | M    | Passed                                                |
-| 23  | [Meals, transport, facilities, packages](phases/23-hotel-extras.md)        | 14       | XL   | Done                                                  |
-| 24  | [Release hardening](phases/24-release.md)                                  | 00 to 23 | M    | Built, audited, waiting on staging and owner sign-off |
-| 25  | [Kiosk and card hardware](phases/25-kiosk.md)                              | 18       | M    | On request only                                       |
+Backend phases. Status words: **Done** means built, audited and merged. **Passed** means the same, with nothing left open. **Staging pending** and **Sandbox pending** mean the code is done and audited, but a check against the real provider is still open. Those checks need the owner's accounts.
 
-Phases 00 to 14 are a working PMS. Phases 15 to 23 can run in any order that respects "Needs". Phase 24 is the release. Phase 25 starts only when the owner asks.
+| #   | Phase                                                                      | What it gives                                                            | Status                                                |
+| --- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------- |
+| 00  | [Foundation](phases/00-foundation.md)                                      | Strict base: modules, money, enums, CI                                   | Done                                                  |
+| 01  | [Accounts and platform](phases/01-accounts-platform.md)                    | Sign-in, passkeys, two-factor, platform admins                           | Done                                                  |
+| 02  | [Property and staff](phases/02-property-staff.md)                          | Properties, staff invites, roles, property isolation                     | Done                                                  |
+| 03  | [Notifications and mail](phases/03-notifications.md)                       | Inbox, email preferences, mail log                                       | Done                                                  |
+| 04  | [Catalogues and taxes](phases/04-catalogues.md)                            | Charge items, taxes, discounts, payment methods                          | Done                                                  |
+| 05  | [Rooms](phases/05-rooms.md)                                                | Room types, rooms, beds, room blocks                                     | Done                                                  |
+| 06  | [Rates](phases/06-rates.md)                                                | Rate plans, prices per night, restrictions                               | Done                                                  |
+| 07  | [Guests](phases/07-guests.md)                                              | Guest profiles, ID documents, privacy                                    | Done                                                  |
+| 08  | [Stay and ledger core](phases/08-stay-ledger-core.md)                      | Stays, availability, the immutable ledger                                | Done                                                  |
+| 09  | [Reservations](phases/09-reservations.md)                                  | Create, view and change bookings                                         | Done                                                  |
+| 10  | [Folio operations and payments](phases/10-folio-payments.md)               | Bills, payments, refunds, receipts                                       | Done                                                  |
+| 11  | [Front desk](phases/11-front-desk.md)                                      | Arrivals, departures, room moves, timeline                               | Done                                                  |
+| 12  | [Registration, housekeeping, guest requests](phases/12-stay-operations.md) | Registration cards, cleaning, requests                                   | Done                                                  |
+| 13  | [Night audit](phases/13-night-audit.md)                                    | Automatic end of day and room charges                                    | Done                                                  |
+| 14  | [Reports](phases/14-reports.md)                                            | Daily report, guest list, performance, tax reports                       | Done                                                  |
+| 15  | [Channel manager](phases/15-channels.md)                                   | Booking.com, Airbnb and others through Channex                           | Staging pending: Channex staging                      |
+| 16  | [Online payments, API and booking engine](phases/16-booking-engine.md)     | Guests book and pay online with Curlec                                   | Sandbox pending: Curlec test mode                     |
+| 17  | [Unit owners and statements](phases/17-owners.md)                          | Owner portal, monthly statements, payouts                                | Passed                                                |
+| 18  | [Door locks and self check-in](phases/18-self-check-in.md)                 | TTLock PINs, check-in by phone                                           | Staging pending: TTLock with a test lock              |
+| 19  | [City ledger and company portal](phases/19-city-ledger.md)                 | Company accounts, AR invoices, aging, company portal                     | Done                                                  |
+| 20  | [Onboarding, partners, support, groups](phases/20-onboarding-groups.md)    | New property setup, partners, support view, property groups              | Passed                                                |
+| 21  | [Commissions, e-invoice, webhooks](phases/21-finance-compliance.md)        | Platform commission, LHDN e-invoice, outgoing webhooks                   | Sandbox pending: LHDN sandbox                         |
+| 22  | [AI assistant](phases/22-ai-assistant.md)                                  | Guest chat that answers questions and quotes rooms                       | Passed                                                |
+| 23  | [Meals, transport, facilities, packages](phases/23-hotel-extras.md)        | Meal plans, boats and transfers, facility bookings, packages             | Done                                                  |
+| 24  | [Release hardening](phases/24-release.md)                                  | Security review, load test, backups, alerts, deploy and rollback scripts | Built, audited, waiting on staging and owner sign-off |
+| 25  | [Kiosk and card hardware](phases/25-kiosk.md)                              | Lobby kiosk, door card writer, MyKad reader                              | Not built. Only when the owner asks                   |
 
-The [combined backend audit](handoff/phase-15-16-integration.md) covers phases 15 and 16. Provider checks are still open. Phase 17 depends on the completed reports work in phase 14.
+The [combined audit for phases 15 and 16](handoff/phase-15-16-integration.md) covers channels and the booking engine together.
 
-## Loop for each slice
+## Open items for the owner
 
-1. The executor reads `AGENTS.md` and one phase file, and builds **one slice**.
-2. The executor runs the definition of done, writes the handoff report, runs the final formatting checks in `AGENTS.md` and commits to its own branch.
-3. The auditor checks it with [audit.md](audit.md) and answers **PASS** or **FIX** with a list.
-4. On PASS the auditor rebases the branch onto `main`, fast-forwards and updates the status above. The executor takes the next slice.
+One staging round closes phases 15, 16, 18, 21 and 24. Follow [staging.md](staging.md):
 
-## Prompt for an executor
+1. Set up a staging server and domain, then deploy with [deploy.md](deploy.md).
+2. Check `/up`, Horizon and the scheduler.
+3. Run each provider once in test mode: Channex, Curlec, TTLock with a test lock, LHDN and Millionsend.
+4. Run the two-user race: two staff book the last room at the same moment. Only one booking may succeed.
+5. Trigger one error and check that the alert email arrives.
+6. Turn on daily scheduled backups in Coolify and restore one.
+7. Sign off phase 24. Report anything that fails, and an agent fixes it.
+
+## Frontend waves
+
+Details, page lists and estimates are in [frontend-plan.md](frontend-plan.md).
+
+| Wave | Area                                                           | Status                                                                  |
+| ---- | -------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| 0    | Foundation: layouts, navigation, shared components, taxes page | Merged. [Report](handoff/frontend-wave-0.md)                            |
+| 1    | Daily PMS: dashboard, reservations, folio, front desk, rates   | Built on `feat/daily-pms-pages` (7 slices). Waiting for audit and merge |
+| 2    | Setup: catalogues, property settings, account                  | Not started                                                             |
+| 3    | Back office: reports, finance, city ledger                     | Not started                                                             |
+| 4    | Portals and admin: platform admin, owner, company, partner     | Not started                                                             |
+| 5    | Guest-facing and extras                                        | Not started                                                             |
+
+## How work runs now
+
+The backend is finished, so the branch-per-phase workflow has ended. From wave 2 on:
+
+- **Frontend agents work directly on `main`** in this checkout. One agent at a time. No worktrees and no feature branches.
+- Each wave is built slice by slice. One slice is one area of the wave, in its own commits, with a section in `docs/handoff/frontend-wave-N.md`.
+- After each slice the agent runs the checks, commits and pushes to `main`. The auditor reviews the pushed commits and fixes or reports problems.
+- A backend change for the frontend (a missing prop, a small fix) is allowed in the same slice. It needs its tests and its own commit.
+- Never force-push `main`. Never commit secrets or guest data.
+
+Wave 1 is the exception. It keeps its branch until it is audited, then it is rebased onto `main` and fast-forwarded.
+
+## Prompt for a frontend agent
 
 ```text
-Read AGENTS.md, then docs/phases/NN-name.md. Build slice N only.
-Source to port from: ../estatell/estatell (read-only, commit 352deaf75).
-Follow docs/architecture.md, docs/porting-rules.md and docs/security.md.
-Backend only. Fix security and quality problems as you port; do not copy them.
-Write docs/handoff/phase-NN-slice-N.md with the check results.
-Then follow "Before every commit and push" in AGENTS.md.
-Commit to a new branch as AGENTS.md says, and stop.
+Read AGENTS.md, then docs/frontend-plan.md ("Folder structure", "Rules for every
+page" and wave N). Read the last frontend handoff report in docs/handoff/.
+Build wave N, slice by slice, directly on main in this checkout. No worktree, no
+branch. You may edit resources/js and resources/css.
+For each page, the controller that calls Inertia::render() and its Data classes
+are the contract. A missing prop may be added in the backend with its test, in
+its own commit.
+After each slice: run npm run check, npm run types:check and npm run build, plus the
+Feature tests for any backend change and composer lint:check. Update
+docs/handoff/frontend-wave-N.md. Commit and push to main. Never force-push.
+Stop after the wave and report what you verified and what you did not.
 ```
 
 ## Prompt for the auditor
 
 ```text
-Audit phase NN slice N using docs/audit.md. The report is docs/handoff/phase-NN-slice-N.md.
+Audit frontend wave N slice M (or backend phase NN slice M) using docs/audit.md.
+The report is in docs/handoff/. Fix small problems yourself, then report PASS or
+FIX with a list.
 ```

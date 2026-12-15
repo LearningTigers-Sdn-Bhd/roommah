@@ -217,16 +217,19 @@ About 8 to 11 weeks. Waves 0 to 2 give a usable PMS in about 4 to 5 weeks.
 
 ## Working with agents
 
-AGENTS.md hard rule 1 says agents must not edit `resources/js` or `resources/css`. If agents build pages, the owner changes that rule first. A frontend slice would then be one area of one wave, with:
+Decided on 2026-12-15 (D-046): agents build the pages, and the owner reviews them.
 
-- the page list and the controller that renders each page,
-- a check that `npm run check` and `npm run build` pass,
-- a screenshot of each page in the browser, light and dark,
-- no backend changes. A missing prop goes back to the owner as a note.
+- From wave 2, a frontend agent works directly on `main` in the main checkout. One agent at a time, with no worktree and no feature branch. Wave 1 keeps its branch `feat/daily-pms-pages` until its audit.
+- One slice is one area of one wave, with its own commits and a section in `docs/handoff/frontend-wave-N.md`.
+- For each page, the slice lists the controller that renders it and the props it uses.
+- After each slice: `npm run check`, `npm run types:check` and `npm run build` pass, plus `composer lint:check` and the Feature tests for any backend change. Then commit and push to `main`.
+- A missing prop or a small backend fix may be made in the same slice, with its test and in its own commit.
+- The agent checks each page in the browser, light and dark. The owner runs the dev server.
+- The prompt to start a wave is in [README.md](README.md#prompt-for-a-frontend-agent).
 
 ## Open questions
 
 1. Which packages from the list above do we approve?
 2. Is the public booking website in this app or separate?
-3. Do agents build pages, or does the owner build them alone?
+3. ~~Do agents build pages, or does the owner build them alone?~~ Agents build them, see D-046.
 4. Do we need a mobile layout for housekeeping and front desk, or desktop only?

@@ -8,9 +8,9 @@ These rules win over the generic Laravel Boost rules below when the two disagree
 
 | Role     | Who                 | Does                                                             |
 | -------- | ------------------- | ---------------------------------------------------------------- |
-| Executor | Any AI agent        | Builds one phase slice at a time, then writes a handoff report   |
+| Executor | Any AI agent        | Builds one slice at a time, then writes a handoff report         |
 | Auditor  | Any strong AI model | Checks each phase with `docs/audit.md`, then answers PASS or FIX |
-| Owner    | The user            | Builds the whole frontend, makes product decisions               |
+| Owner    | The user            | Leads the frontend, makes product decisions                      |
 
 ## Read first
 
@@ -36,11 +36,11 @@ Continue normally unless the owner opts in. If the owner selects the guide, foll
 
 ## Hard rules
 
-1. **Backend only.** Do not create or edit anything in `resources/js` or `resources/css`. The owner builds the frontend. You deliver routes, props and validation, and list them in the handoff report.
+1. **Frontend only inside a frontend wave.** The backend is finished (D-046). An agent building a frontend wave from `docs/frontend-plan.md` may edit `resources/js` and `resources/css`, and may make the small backend changes its pages need, with tests. Any other agent does not touch `resources/js` or `resources/css`.
 2. **Out of scope:** POS, Bukku, QNE, Loyverse. The full cut list is in `docs/porting-rules.md`.
 3. **estatell is read-only.** Never edit, migrate, seed or commit in `../estatell`.
 4. **Copy only what Roommah needs.** A class with no caller in this repository is not copied. Understand it, then write it clean. Never paste a whole folder.
-5. **One phase at a time, in order.** Do not start a slice until the slice before it passed audit.
+5. **One wave at a time, in order.** Build a wave slice by slice. Backend phases 00 to 24 are finished; phase 25 starts only when the owner asks.
 6. **Every domain query is scoped by `property_id`.** A record of another property answers 404.
 7. **The ledger is immutable.** Folio lines, payments and AR entries are never updated or deleted. A correction is a reversal line. Every automatic posting has a unique idempotency key and uses the property's business date, never the calendar date. A closed business date refuses postings.
 8. **Money is never a float.** Use `decimal(12,2)` columns, and `brick/math` or `brick/money` in code. A property has one currency, so do not store it per row.
@@ -130,9 +130,9 @@ Every security fix needs a test that fails without the fix.
 - **Never mention phase or slice numbers.** Write `feat(folio): add refunds`, not `feat: finish phase 10`.
 - One logical change per commit. A body is required for anything bigger than a small fix.
 - Gemini agents do not add a `Co-Authored-By` line.
-- **Branches:** `<type>/<kebab-summary>`, such as `feat/folio-refunds`. The executor commits to its branch and never to `main`.
-- After PASS the auditor rebases the branch onto `main` and fast-forwards. **No merge commits.**
-- Push only when the owner asks. Never force-push `main`. Never commit secrets or guest data.
+- **Frontend waves 2 to 5 work directly on `main`** in the main checkout (D-046): one agent at a time, no worktree, no feature branch. Commit and push to `main` after each slice.
+- **Other work** (wave 1, phase 25, a larger backend fix) uses a branch `<type>/<kebab-summary>`, such as `feat/folio-refunds`. After PASS the auditor rebases the branch onto `main` and fast-forwards. **No merge commits.**
+- Never force-push `main`. Never commit secrets or guest data.
 
 ### Before every commit and push
 
