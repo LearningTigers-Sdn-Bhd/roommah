@@ -23,7 +23,7 @@ export function Combobox({ options, value, onValueChange, label, placeholder, di
                     <ChevronsUpDown className="text-muted-foreground" />
                 </Button>
             </PopoverTrigger>
-            <PopoverContent align="start" aria-label={label} className="w-[max(14rem,var(--radix-dropdown-menu-trigger-width))] max-w-[calc(100vw-2rem)] p-0">
+            <PopoverContent align="start" aria-label={label} className="w-[max(14rem,var(--radix-popover-trigger-width))] max-w-[calc(100vw-2rem)] p-0">
                 <Command label={label}>
                     <CommandInput autoFocus placeholder={placeholder} />
                     <CommandList>

@@ -1,20 +1,16 @@
-"use client"
-
 import * as React from "react"
 import { cn } from "@/lib/utils"
-import * as SwitchPrimitive from "@radix-ui/react-checkbox"
+import * as SwitchPrimitive from "@radix-ui/react-switch"
 
 function Switch({
   className,
   size = "default",
-  onCheckedChange,
   ...props
-}: Omit<React.ComponentProps<typeof SwitchPrimitive.Root>, "onCheckedChange"> & {
-  onCheckedChange?: (checked: boolean) => void
+}: React.ComponentProps<typeof SwitchPrimitive.Root> & {
   size?: "sm" | "default"
 }) {
   return (
-    <SwitchPrimitive.Root role="switch" onCheckedChange={checked => onCheckedChange?.(checked === true)}
+    <SwitchPrimitive.Root
       data-slot="switch"
       data-size={size}
       className={cn(
@@ -23,10 +19,10 @@ function Switch({
       )}
       {...props}
     >
-      <span
+      <SwitchPrimitive.Thumb
         data-slot="switch-thumb"
         className={cn(
-          "pointer-events-none block rounded-full bg-background ring-0 transition-transform group-data-[size=default]/switch:size-4 group-data-[size=sm]/switch:size-3 group-data-[state=checked]/switch:translate-x-[calc(100%-2px)] group-data-[state=unchecked]/switch:translate-x-0 dark:group-data-[state=checked]/switch:bg-primary-foreground dark:group-data-[state=unchecked]/switch:bg-foreground"
+          "pointer-events-none block rounded-full bg-background ring-0 transition-transform group-data-[size=default]/switch:size-4 group-data-[size=sm]/switch:size-3 data-[state=checked]:translate-x-[calc(100%-2px)] data-[state=unchecked]:translate-x-0 dark:data-[state=checked]:bg-primary-foreground dark:data-[state=unchecked]:bg-foreground"
         )}
       />
     </SwitchPrimitive.Root>
