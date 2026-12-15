@@ -11,7 +11,7 @@ Branch `feat/setup-pages`. Paths below start at `resources/js/` unless stated ot
 | 3. People and access (3)     | Verified | Build, types, lint, PHPStan and Pest pass |
 | 4. Operations (6)            | Verified | Build, types, lint and Pint pass          |
 | 5. Website, owners, webhooks | Verified | Build, types, lint, PHPStan and Pest pass |
-| 6. Account (2)               | Pending  |                                           |
+| 6. Account (2)               | Verified | Build, types, lint and Pint pass          |
 
 ## 1. Catalogues
 
@@ -73,4 +73,13 @@ Pages live under `pages/settings/booking-website/{general,content,api}.tsx`, `pa
 - `settings/unit-owners/{index,configuration}`: `UnitOwnerController`, `OwnerSettingsController`. Manages individual/company owners (create, edit, archive), portal display, revenue base, default share, and OTA commissions.
 - `settings/webhooks/{index,deliveries,delivery}`: `WebhookEndpointController`, `WebhookDeliveryController`. Manages HTTPS endpoints, event subscriptions, secret rotation (shown once via flashed `webhookSecret`), test dispatches, delivery log, and delivery retries.
 - **Backend changes:** Updated `WebhookEndpointController::index` to pass one-time session-flashed `webhookSecret` (never reads stored secrets) with `tests/Feature/Webhooks/WebhookEndpointPageTest.php` (committed separately).
+- **Not verified:** Browser visual check could not run because the local dev server is not running.
+
+## 6. Account
+
+Pages live under `pages/account/{inbox,notifications}.tsx`. Added `Inbox` and `Notifications` links to `components/app/user-menu-content.tsx`.
+
+- `account/inbox`: `notifications`, `tab`, `unreadCount` (`NotificationInboxController`). Plain-text rendering of notification title and body, All/Unread tabs, mark read/unread, mark all read, safe internal links, and pagination.
+- `account/notifications`: `rows` (`UserNotificationPreferenceController`). Plain-text rendering of notification labels and descriptions, per-channel toggles, mandatory badges, and `Off by property` indicators.
+- **Backend changes:** None.
 - **Not verified:** Browser visual check could not run because the local dev server is not running.
