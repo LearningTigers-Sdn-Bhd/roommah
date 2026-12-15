@@ -47,6 +47,9 @@ test('a slip is uploaded privately and is not money', function (): void {
         ->and($proof->status)->toBe(PaymentProofStatus::Submitted)
         ->and(ArPayment::query()->count())->toBe(0);
 
+    $this->actingAs($this->owner)->get(route('finance.city-ledger.companies.payments.index', [$this->property, $this->company]))
+        ->assertInertia(fn ($page) => $page->where('slips.0.id', $proof->id)->has('slips.0.reservation_id')
+            ->has('slips.0.invoice_id')->missing('slips.0.media'));
     $media = $proof->getFirstMedia(PaymentProof::FILE);
     expect($media)->not->toBeNull()
         ->and($media->disk)->toBe('local');
