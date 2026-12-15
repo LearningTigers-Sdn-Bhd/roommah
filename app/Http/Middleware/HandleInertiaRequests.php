@@ -19,6 +19,7 @@ use App\Models\User;
 use App\Services\BusinessDates\PropertyBusinessDate;
 use App\Services\BusinessDates\PropertyToday;
 use App\Services\Notifications\NotificationInbox;
+use App\Services\Platform\AdminTwoFactor;
 use App\Services\Staff\RoleGuard;
 use App\Services\Staff\StaffProperties;
 use Illuminate\Http\Request;
@@ -33,6 +34,7 @@ class HandleInertiaRequests extends Middleware
         private readonly NotificationInbox $notificationInbox,
         private readonly PropertyBusinessDate $propertyBusinessDate,
         private readonly PropertyToday $propertyToday,
+        private readonly AdminTwoFactor $adminTwoFactor,
     ) {}
 
     /**
@@ -85,6 +87,9 @@ class HandleInertiaRequests extends Middleware
 
         return [
             ...parent::share($request),
+            'adminRequiresTwoFactor' => $request->routeIs('admin.*') && $user instanceof User && $user->isPlatformAdmin()
+                ? $this->adminTwoFactor->isMissingFor($user)
+                : null,
             'name' => config('app.name'),
             'auth' => [
                 'user' => $user instanceof User ? AuthUserData::fromUser($user) : null,
