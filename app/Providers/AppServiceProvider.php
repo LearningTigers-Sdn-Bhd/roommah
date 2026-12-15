@@ -249,6 +249,7 @@ final class AppServiceProvider extends ServiceProvider
 
     private function configurePennant(): void
     {
+        Feature::discover();
         Feature::resolveScopeUsing(static function (): ?Property {
             $property = request()->route('property');
 

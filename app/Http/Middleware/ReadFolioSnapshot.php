@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
-use App\Support\FolioReadSnapshot;
+use App\Models\Property\Property;
+use App\Services\Folio\FolioReadSnapshot;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -16,6 +17,9 @@ final class ReadFolioSnapshot
     /** @param Closure(Request): Response $next */
     public function handle(Request $request, Closure $next): Response
     {
-        return $this->snapshot->run(static fn (): Response => $next($request));
+        $property = $request->route('property');
+        abort_unless($property instanceof Property, 404);
+
+        return $this->snapshot->run($property, static fn (): Response => $next($request));
     }
 }
