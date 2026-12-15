@@ -22,6 +22,7 @@ import { index as reservations } from '@/routes/reservations';
 import { index as blocks } from '@/routes/rooms/room-blocks';
 import { index as types } from '@/routes/rooms/room-types';
 import { index as rooms } from '@/routes/rooms/rooms';
+import { calendar as rateCalendar } from '@/routes/rates';
 import { index as ratePlans } from '@/routes/settings/rate-plans';
 import type { NavItem } from '@/types/navigation';
 
@@ -78,6 +79,14 @@ export function staffNav(code?: string, support = false): StaffItem[] {
             icon: Blocks,
             href: blocks(code),
             permission: 'rooms.block',
+        },
+        {
+            title: 'Rate calendar',
+            group: 'Inventory',
+            support: true,
+            icon: CalendarDays,
+            href: rateCalendar(code),
+            permission: 'rates.view',
         },
         {
             title: 'Guests',
