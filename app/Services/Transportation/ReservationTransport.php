@@ -5,13 +5,17 @@ declare(strict_types=1);
 namespace App\Services\Transportation;
 
 use App\Data\Transportation\TransportLegRowData;
+use App\Data\Transportation\TransportRouteData;
 use App\Enums\Reservations\StayType;
 use App\Enums\Reservations\UnitStatus;
 use App\Enums\Transportation\TransportDirection;
 use App\Enums\Transportation\TransportMode;
 use App\Features\Transportation;
+use App\Models\Property\Property;
 use App\Models\Reservations\Reservation;
 use App\Models\Reservations\ReservationUnit;
+use App\Models\Transportation\TransportDeparture;
+use App\Models\Transportation\TransportRoute;
 use App\Models\Transportation\UnitTransportLeg;
 use Illuminate\Support\Collection;
 
@@ -60,6 +64,73 @@ final class ReservationTransport
         }
 
         return $rows;
+    }
+
+    /**
+     * @return list<array{id: int, roomType: string, arrival: string, departure: string, status: string}>
+     */
+    public function units(Reservation $reservation): array
+    {
+        return array_values($reservation->units()
+            ->where('property_id', $reservation->property_id)
+            ->orderBy('id')
+            ->with(['roomType' => fn ($query) => $query->where('property_id', $reservation->property_id)->select('id', 'name')])
+            ->get(['id', 'room_type_id', 'arrival_date', 'departure_date', 'status'])
+            ->map(static fn (ReservationUnit $unit): array => [
+                'id' => $unit->id,
+                'roomType' => $unit->roomType->name,
+                'arrival' => $unit->arrival_date->toDateString(),
+                'departure' => $unit->departure_date->toDateString(),
+                'status' => $unit->status->value,
+            ])
+            ->all());
+    }
+
+    /**
+     * @return list<TransportRouteData>
+     */
+    public function routes(Property $property): array
+    {
+        $modes = array_map(static fn (TransportMode $mode): string => $mode->value, Transportation::modes($property));
+
+        if ($modes === []) {
+            return [];
+        }
+
+        return array_values(TransportRoute::query()
+            ->where('property_id', $property->id)
+            ->where('active', true)
+            ->whereIn('mode', $modes)
+            ->orderBy('name')
+            ->orderBy('id')
+            ->get()
+            ->map(TransportRouteData::fromModel(...))
+            ->all());
+    }
+
+    /**
+     * @return list<array{id: int, routeId: int, direction: string, leavesAt: string, arrivesAt: string, pickupPoint: string|null}>
+     */
+    public function departures(Property $property): array
+    {
+        if (! Transportation::allows($property, TransportMode::Boat)) {
+            return [];
+        }
+
+        return array_values(TransportDeparture::query()
+            ->where('property_id', $property->id)
+            ->where('active', true)
+            ->ordered()
+            ->get(['id', 'transport_route_id', 'direction', 'leaves_at', 'arrives_at', 'pickup_point'])
+            ->map(static fn (TransportDeparture $departure): array => [
+                'id' => $departure->id,
+                'routeId' => $departure->transport_route_id,
+                'direction' => $departure->direction->value,
+                'leavesAt' => substr($departure->leaves_at, 0, 5),
+                'arrivesAt' => substr($departure->arrives_at, 0, 5),
+                'pickupPoint' => $departure->pickup_point,
+            ])
+            ->all());
     }
 
     /**

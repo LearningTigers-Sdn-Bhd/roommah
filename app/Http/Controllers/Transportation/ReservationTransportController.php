@@ -31,7 +31,11 @@ final class ReservationTransportController extends Controller
     {
         return Inertia::render('reservations/transport', [
             'reservationId' => $reservation->id,
+            'reference' => $reservation->reference,
+            'units' => $transport->units($reservation),
             'rows' => $transport->rows($reservation),
+            'routes' => $transport->routes($property),
+            'departures' => $transport->departures($property),
             'modes' => Transportation::modes($property),
             'chargeTypes' => [
                 TransportMode::Boat->value => TransportChargeType::options(TransportMode::Boat),

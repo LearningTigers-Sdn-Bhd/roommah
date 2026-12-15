@@ -109,3 +109,28 @@ test('an enabled per-person fare follows a party change', function () {
     expect($changed->adults)->toBe(1);
     expect($changed->addOns()->sole()->quantity)->toBe(1);
 });
+
+test('the transport tab includes reservation reference, units, property-scoped routes, and checks access', function () {
+    $world = Transport::world();
+    $roadRoute = Transport::road($world['property']);
+    $foreignRoute = Transport::road(Transport::world()['property']);
+    $viewer = PropertyTestHelper::addStaff($world['property'], DefaultRoleEnum::Housekeeping);
+    $foreignReservation = Transport::world()['unit']->reservation;
+
+    $this->actingAs($viewer)
+        ->get(route('reservations.transport', [$world['property'], $world['unit']->reservation]))
+        ->assertForbidden();
+
+    $this->actingAs($world['staff'])
+        ->get(route('reservations.transport', [$world['property'], $foreignReservation]))
+        ->assertNotFound();
+
+    $this->actingAs($world['staff'])
+        ->get(route('reservations.transport', [$world['property'], $world['unit']->reservation]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('reservations/transport')
+            ->where('reference', $world['unit']->reservation->reference)
+            ->where('units.0.id', $world['unit']->id)
+            ->where('routes', fn ($routes) => $routes->contains('id', $roadRoute->id) && ! $routes->contains('id', $foreignRoute->id)));
+});
