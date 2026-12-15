@@ -15,22 +15,43 @@ use App\Http\Requests\Staff\UpdateRolePermissionsRequest;
 use App\Models\Property\Property;
 use App\Models\Staff\Role;
 use App\Models\User;
+use App\Services\Staff\RoleGuard;
 use App\Support\Toast;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 final class RoleController extends Controller
 {
-    public function index(Property $property): Response
+    public function index(Request $request, Property $property, RoleGuard $roleGuard): Response
     {
-        $roles = Role::query()
+        /** @var User $actor */
+        $actor = $request->user();
+        $actorPermissions = $roleGuard->actorPermissions($property, $actor);
+
+        $roleModels = Role::query()
             ->where('property_id', $property->id)
             ->with('permissions')
             ->orderByRaw('default_role IS NULL')
             ->orderBy('id')
-            ->get()
+            ->get();
+
+        $roles = $roleModels
             ->map(static fn (Role $role): RoleData => RoleData::fromRole($role))
+            ->values()
+            ->all();
+
+        $editableRoleIds = $roleModels
+            ->filter(static function (Role $role) use ($property, $actor, $actorPermissions, $roleGuard): bool {
+                if ($role->isOwner() || $roleGuard->holdsRole($property, $actor, $role)) {
+                    return false;
+                }
+
+                return array_diff($role->permissions->pluck('name')->all(), $actorPermissions) === [];
+            })
+            ->pluck('id')
+            ->map(static fn (mixed $id): int => (int) $id)
             ->values()
             ->all();
 
@@ -42,6 +63,7 @@ final class RoleController extends Controller
         return Inertia::render('property/settings/roles', [
             'roles' => $roles,
             'permissions' => $permissions,
+            'editableRoleIds' => $editableRoleIds,
         ]);
     }
 
