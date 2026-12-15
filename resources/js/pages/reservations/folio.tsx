@@ -1,6 +1,7 @@
 import { Head, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { EmptyState } from '@/components/app/empty-state';
+import { SubmitEInvoice } from '@/components/app/submit-e-invoice';
 import InputError from '@/components/app/input-error';
 import { PageHeader } from '@/components/app/page-header';
 import { ReservationNav } from '@/components/app/reservation-nav';
@@ -111,6 +112,14 @@ export default function Folio({
                         canRefund={can('payment.refund')}
                         onAction={(mode) => setDialog({ mode })}
                     />
+                    {numericFolioId &&
+                        folio.status === 'closed' &&
+                        folio.payerCompanyName && (
+                            <SubmitEInvoice
+                                folio={numericFolioId}
+                                number={folio.invoiceNumber ?? folio.name}
+                            />
+                        )}
                     <FolioLinesTable
                         property={property}
                         reservationId={reservationId}
