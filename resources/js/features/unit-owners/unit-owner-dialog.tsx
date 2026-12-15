@@ -1,4 +1,3 @@
-import { useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import {
     store,
@@ -19,30 +18,10 @@ import {
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import type { UnitOwnerRow } from '@/features/unit-owners/types';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
 
 type Option = { value: string; label: string };
-
-export type UnitOwnerRow = {
-    id: number;
-    kind: string;
-    name: string;
-    identityNumber: string | null;
-    gender: string | null;
-    phone: string | null;
-    email: string | null;
-    address: string | null;
-    registrationNumber: string | null;
-    picName: string | null;
-    picIdentityNumber: string | null;
-    picGender: string | null;
-    picPhone: string | null;
-    picEmail: string | null;
-    notes: string | null;
-    loginEmail: string | null;
-    loginStatus: string | null;
-    canResend: boolean;
-    units: { contractId: number; roomNumber: string; sharePercent: string }[];
-};
 
 type Props = {
     property: string;
@@ -59,7 +38,7 @@ export function UnitOwnerDialog({
     genders,
     onClose,
 }: Props) {
-    const form = useForm({
+    const form = useRefusableForm({
         kind: owner?.kind ?? kinds[0]?.value ?? 'individual',
         name: owner?.name ?? '',
         identity_number: owner?.identityNumber ?? '',
@@ -139,11 +118,11 @@ export function UnitOwnerDialog({
                                 login_email: data.login_email || null,
                             };
                         });
-                        form.submit(
+                        form.send(
                             owner
                                 ? update({ property, unitOwner: owner.id })
                                 : store(property),
-                            { preserveScroll: true, onSuccess: onClose },
+                            onClose,
                         );
                     }}
                 >
@@ -422,6 +401,7 @@ export function UnitOwnerDialog({
                             </Field>
                         </div>
                     </FormSection>
+                    <InputError role="alert" message={form.refusal} />
                     <SaveBar
                         processing={form.processing}
                         onCancel={close}

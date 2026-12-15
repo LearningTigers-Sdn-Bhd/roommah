@@ -181,3 +181,19 @@ test('rooms offered for a new ownership leave out rooms with a running ownership
 
     expect($numbers)->toBe(['A-2', 'A-3']);
 });
+
+test('a room whose ownership has a last night is offered from the day after it', function () {
+    ['property' => $property, 'rooms' => $rooms] = OwnersTestHelper::world();
+    $owner = OwnersTestHelper::owner($property);
+    $today = now()->toImmutable()->startOfDay();
+    OwnersTestHelper::contract($property, $owner, $rooms[0], '2026-01-01', $today->toDateString());
+    OwnersTestHelper::contract($property, $owner, $rooms[1], '2026-01-01', $today->subDays(5)->toDateString());
+
+    $options = app(UnitOwnerDirectory::class)->availableRooms($property, $today);
+
+    expect(array_column($options, 'availableFrom', 'number'))->toBe([
+        'A-1' => $today->addDay()->toDateString(),
+        'A-2' => $today->toDateString(),
+        'A-3' => $today->toDateString(),
+    ]);
+});
