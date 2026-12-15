@@ -56,3 +56,32 @@ No security vulnerability advisories found.
 Docker, Nginx and Supervisor were unavailable locally. Image build, proxy trust, container permissions, live process restarts and recovery against a changed production schema remain unverified. No server access or deployment occurred.
 
 The owner must run Channex, Curlec test mode, TTLock, MyInvois and the two-user last-room race on staging. Record the date and non-sensitive references there before signing off. The local synchronized race passed.
+
+## Audit
+
+Verdict for phase 24 (slices 1 to 5): **PASS after fixes**. Reviewed commits `b00c444`, `0105550`, `9efceba`, `48a09cf` and `8c894dc` on 2026-12-15.
+
+### Fixed during audit
+
+- **Production lazy loads.** Slice 1 turned on `Model::shouldBeStrict()` in production. Any lazy load the tests missed would answer 500 to a guest. Production now logs `Lazy loading violation` with the model and relation instead. Missing and silently discarded attributes still throw. Test: `production logs a lazy load instead of failing the request`.
+- **Production error logs had no stack.** Slice 3 replaces Laravel's default report in production and staging, and kept only class, file and line. The incident log now also keeps up to 20 frames of file and line, with paths relative to the app. It still drops messages and arguments, which can hold guest data. Test: `incident logs keep the location trail without the message`.
+- **No scheduled backups.** `scripts/backup.sh` runs only during a release. `docs/deploy.md` now says to turn on daily scheduled PostgreSQL and storage backups in Coolify before go-live.
+
+Both tests failed without their fix.
+
+### Checked and accepted
+
+- Route guards: every `p/` route needs `auth`, `property.access` and a `can:` gate. Public routes are throttled. Numeric parameters reject 19 and 20 digits. Channel management is admin only, so removing `channel.manage` breaks nothing.
+- The real client IP reaches PHP through nginx `real_ip`, so the IP limits apply per guest, not per proxy.
+- Batching package inclusions keeps the property check. The two new partial indexes match the readiness queries.
+- Deploy refuses a dirty checkout, the wrong database or an unexpected branch. Rollback refuses changed migrations unless the operator confirms them. Horizon is the only worker. The fallback `queue` program does not start automatically.
+
+### Carried
+
+- The local `.git/roommah-guard.py` pre-commit hook still checks phase 14 scope. It is not in the repository. Update it or remove the hook entry from `.git/config`.
+- Two identical `Content-Security-Policy` headers are sent, one from nginx and one from the app. This is harmless.
+- `PackageBookingRequest::booking()` calls `abort_unless` for the facilities permission. It works, but the check belongs in `authorize()`.
+
+### Not verified
+
+Staging: Docker build, Coolify proxy IP, real alert mail, the provider sandboxes and the two-user race on staging. The owner runs these.
