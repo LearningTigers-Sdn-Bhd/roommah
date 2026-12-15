@@ -233,3 +233,40 @@ Reviewed the executor's draft at `d3211b8`. The fixes include `main` at `d7ad273
 - The first serial run passed 170 tests and two concurrency tests refused the database suffix. The isolated parallel runner supplied the required test suffix and both passed. Focused reruns passed 134 tests with 1,364 assertions and 27 tests with 311 assertions. The final voucher date and snapshot changes passed six tests with 94 assertions. New room-name, currency, adjustment-key and date assertions failed before their fixes.
 - Pint, PHPStan, Composer audit, TypeScript, production build, npm check and Composer lint passed. Vite warned about chunk size and optional font optimization. The full suite runs on the current PR revision in CI.
 - No migration, package, price, tax, ledger calculation or provider change. Browser tests used production assets and test responses from a rolled-back PostgreSQL transaction. Live providers, real payments, all write paths, all permission combinations, other browsers and screen readers remain outside this walkthrough. Some pages still combine large forms and tables, especially channel management and company statements.
+
+## Independent audit
+
+**Verdict: PASS** after the fixes below. Reviewed all 86 changed files at `c6e6f23` against their controllers, requests, data classes and middleware, and the channel mapping page against estatell.
+
+### Blocked, now fixed
+
+- **OTA mapping could send the wrong price.** In `admin/properties/channels/map.tsx`, an OTA rate with no guest count ("Any") was saved with one guest. A plan sold per person was then mapped to its one-guest price. It now takes the plan's top occupancy, as estatell does. The page also offers only plans the server accepts for that guest count, keeps exactly one primary line for each OTA room and rate, and shows the Primary column only when the OTA uses it. The rules are in `features/channels/mapping-lines.ts`.
+
+### Other fixes
+
+- A refused save no longer clears the form: new property, partner invitation, property group create and rename, OTA channel create and edit, commission rate, onboarding room type. The reason stays next to the form.
+- Company booking page: the deposit schedule from the server was never shown. It now uses the same block as the staff reservation page (`components/app/payment-schedule.tsx`).
+- Company booking form: after a refusal such as "The price changed", the old quote stayed ready to confirm. It is now cleared. Errors on the room line are shown.
+- Company statements: an accepted payment slip was shown as a warning. The file field now clears after an upload.
+- Support sessions saw menu links to Channels and Rate calendar, which answer 403. Both are hidden. The Rate calendar link was already on `main`. The onboarding wizard no longer offers support staff actions the server refuses.
+- A property whose partner is suspended was shown as having no partner, so saving would have removed the partner.
+- Commission and payout dates started from the UTC date, which is yesterday in Malaysia before 08:00. They now use Malaysian time, like the server.
+- Owner bookings, group reservations and group property reports hid range errors. They now use the shared `QueryForm`. The commission filters match the address after a reload and show their errors.
+- Owner calendar: owner stays were labelled as maintenance, and the month buttons could lead to a 404.
+
+### Verification
+
+- `npm run check`, `npm run types:check`, `npm run build` and `composer lint:check` passed.
+- Focused tests on the isolated database passed: Channels 54, Portal 33, Owners 206, Group 3, Commissions 30, Onboarding 14, Platform 31, property groups 3, admin properties 7.
+- The mapping rules passed a one-off script. The repository has no JavaScript test runner, so no permanent test covers them.
+- Thirteen of the changed pages rendered on the server with sample props and no errors.
+
+### Open, not blocking
+
+- The company booking form books one room without children. The server accepts up to 20 lines and child ages.
+- Group property reports do not show the server's totals row, and the group forecast does not show the prior year.
+- Commission voucher and partner actions show no success message, because the server sends none.
+
+### Not checked
+
+The changed pages were not clicked through in a browser after these fixes. Live Channex, real payments, screen readers and every permission combination were also not checked.
