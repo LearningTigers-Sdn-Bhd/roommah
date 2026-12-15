@@ -9,6 +9,7 @@ use App\Enums\Companies\CompanyRateMarket;
 use App\Enums\Rates\PricingBasis;
 use App\Models\Companies\Company;
 use App\Models\Rates\RatePlan;
+use App\Models\Rooms\RoomType;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -40,18 +41,21 @@ final class PortalRatePlans
     }
 
     /**
-     * @return list<array{id: int, name: string, room_type_ids: list<int>}>
+     * @return list<array{id: int, name: string, room_types: list<array{id: int, name: string}>}>
      */
     public function options(Company $company): array
     {
         return array_values($this->visibleTo($company)
-            ->with('roomTypes:id')
+            ->with(['roomTypes' => static fn ($rooms) => $rooms->where('room_types.property_id', $company->property_id)
+                ->select(['room_types.id', 'room_types.name'])->orderBy('room_types.name')])
             ->ordered()
             ->get()
             ->map(static fn (RatePlan $plan): array => [
                 'id' => $plan->id,
                 'name' => $plan->name,
-                'room_type_ids' => array_values($plan->roomTypes->pluck('id')->map(intval(...))->all()),
+                'room_types' => array_values($plan->roomTypes->map(static fn (RoomType $room): array => [
+                    'id' => $room->id, 'name' => $room->name,
+                ])->all()),
             ])
             ->all());
     }

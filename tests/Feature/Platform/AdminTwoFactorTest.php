@@ -9,6 +9,7 @@ use App\Services\Platform\AdminTwoFactor;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
+use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Passkeys\Actions\VerifyPasskey;
 use Laravel\Passkeys\Passkey;
 
@@ -140,6 +141,15 @@ test('a passkey sign-in still blocks admin writes without two-factor', function 
 
     $this->putJson(route('admin.settings.update'), ['require_go_live_approval' => true])
         ->assertForbidden();
+});
+
+test('only admin pages share whether platform writes require two-factor setup', function (): void {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin)->get(route('admin.dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('adminRequiresTwoFactor', true));
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('adminRequiresTwoFactor', null));
+    $this->actingAs(User::factory()->admin()->withTwoFactor()->create())->get(route('admin.admins.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('adminRequiresTwoFactor', false));
 });
 
 test('an admin without two-factor cannot invite or remove admins', function () {

@@ -26,7 +26,19 @@ final class AdminVoucherDetail
         $voucher = $this->find($id);
 
         return [
-            'voucher' => $voucher->toArray(),
+            'voucher' => [
+                'id' => $voucher->id,
+                'number' => $voucher->number,
+                'period_start' => $voucher->period_start->toDateString(),
+                'period_end' => $voucher->period_end->toDateString(),
+                'due_on' => $voucher->due_on->toDateString(),
+                'amount' => (string) $voucher->amount,
+                'status' => $voucher->status->value,
+                'paid_on' => $voucher->paid_on?->toDateString(),
+                'paid_reference' => $voucher->paid_reference,
+                'currency' => $voucher->snapshot['currency'] ?? DB::table('property_settings')
+                    ->where('property_id', $voucher->property_id)->value('currency'),
+            ],
             'lines' => DB::table('payout_voucher_entries as membership')
                 ->join('commission_entries as entry', 'entry.id', '=', 'membership.commission_entry_id')
                 ->where('membership.property_id', $voucher->property_id)->where('membership.payout_voucher_id', $voucher->id)

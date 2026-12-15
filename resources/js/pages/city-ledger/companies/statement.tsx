@@ -6,7 +6,7 @@ import { RecordDetails } from '@/components/app/record-details';
 import { Button } from '@/components/ui/button';
 import { AccountTabs } from '@/features/city-ledger/account-tabs';
 import { AgingTable } from '@/features/city-ledger/aging-table';
-import { StatementLines } from '@/features/city-ledger/statement-lines';
+import { StatementLines } from '@/components/app/statement-lines';
 import type { Account, Statement } from '@/features/city-ledger/payment-types';
 import {
     show,

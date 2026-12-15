@@ -12,6 +12,7 @@ declare module '@inertiajs/core' {
             name: string;
             auth: { user: User | null };
             sidebarOpen: boolean;
+            adminRequiresTwoFactor?: boolean | null;
             currentProperty: App.Data.Property.CurrentPropertyData | null;
             accessibleProperties: App.Data.Property.PropertySummaryData[];
             propertyPermissions: App.Data.Staff.PropertyPermissionsData | null;
@@ -24,6 +25,7 @@ declare module '@inertiajs/core' {
                 facilities: boolean;
                 transportation: boolean;
                 bookingWebsite: boolean;
+                channels?: boolean;
                 unitOwners: boolean;
                 doorLocks: boolean;
                 payouts: boolean;

@@ -14,3 +14,9 @@ export function formatDate(value: string, timeZone?: string) {
         timeZone,
     }).format(parseISO(value));
 }
+
+/** Today for commissions and payouts, which the server counts in Malaysian time (PayoutCycle::TIME_ZONE). */
+export const payoutToday = () =>
+    new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Kuala_Lumpur',
+    }).format(new Date());

@@ -20,6 +20,8 @@ use App\Models\Property\Property;
 use App\Models\Property\PropertyAgeGroup;
 use App\Models\Property\PropertyLicence;
 use App\Models\User;
+use App\Services\Platform\PartnerDirectory;
+use App\Services\Property\AdminPropertyFeatures;
 use App\Services\Property\PropertyDirectory;
 use App\Support\Toast;
 use Illuminate\Http\RedirectResponse;
@@ -63,7 +65,7 @@ final class AdminPropertyController extends Controller
         ]);
     }
 
-    public function show(Property $property): Response
+    public function show(Property $property, AdminPropertyFeatures $propertyFeatures, PartnerDirectory $partners): Response
     {
         $property->load(['settings', 'ageGroups', 'licences', 'media']);
         $logo = $property->getFirstMedia(Property::LOGO);
@@ -89,6 +91,9 @@ final class AdminPropertyController extends Controller
                 ))
                 ->values()
                 ->all(),
+            'features' => $propertyFeatures->for($property),
+            'partnerId' => $property->partner_id,
+            'partners' => $partners->activeOptions(),
         ]);
     }
 

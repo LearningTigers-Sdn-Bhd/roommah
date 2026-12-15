@@ -1,8 +1,22 @@
 import { DateText } from '@/components/app/date-text';
 import { PropertyMoney } from '@/components/app/property-money';
 import { Records } from '@/components/app/records';
-import type { Statement } from '@/features/city-ledger/payment-types';
-export function StatementLines({ lines }: Pick<Statement, 'lines'>) {
+export type StatementDetails = {
+    from: string;
+    to: string;
+    openingBalance: string;
+    closingBalance: string;
+    lines: {
+        date: string;
+        kind: string;
+        label: string;
+        number: string;
+        description: string;
+        amount: string;
+        balance: string;
+    }[];
+};
+export function StatementLines({ lines }: Pick<StatementDetails, 'lines'>) {
     return (
         <Records
             title="Statement entries"

@@ -3,12 +3,14 @@ import {
     CalendarDays,
     ChartColumn,
     ChartNoAxesCombined,
+    FileSpreadsheet,
     LayoutDashboard,
 } from 'lucide-react';
 import {
-    index,
     dashboard,
     forecast,
+    index,
+    propertyReports,
     reports,
     reservations,
 } from '@/routes/group';
@@ -22,5 +24,10 @@ export function groupNav(id?: number): NavItem[] {
         { title: 'Reservations', href: reservations(id), icon: CalendarDays },
         { title: 'Forecast', href: forecast(id), icon: ChartNoAxesCombined },
         { title: 'Reports', href: reports(id), icon: ChartColumn },
+        {
+            title: 'Property reports',
+            href: propertyReports({ propertyGroup: id, report: 'arrivals' }),
+            icon: FileSpreadsheet,
+        },
     ];
 }

@@ -109,7 +109,11 @@ test('admin property show resolves lowercase property code', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/properties/show')
             ->where('property.code', 'RH2201')
-            ->where('property.name', 'Harbour Inn'),
+            ->where('property.name', 'Harbour Inn')
+            ->has('features.bookingEngine')
+            ->has('features.transportationModes')
+            ->where('partnerId', null)
+            ->has('partners'),
         );
 });
 

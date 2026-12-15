@@ -9,7 +9,7 @@ Last updated: 2026-12-15.
 | Part     | State                                                       | Next step                                                                                          |
 | -------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | Backend  | **Built.** Phases 00 to 24 are on `main`. 2,031 tests pass. | Staging round for the provider checks, then the owner signs off phase 24.                          |
-| Frontend | Waves 0 to 3 on `main`.                                     | Portals are in progress separately.                                                                |
+| Frontend | Waves 0 to 3 on `main`.                                     | Wave 4 is audited and waits for merge.                                                             |
 | Release  | Deploy and rollback scripts ready. Nothing deployed.        | The owner sets up staging and production with [deploy.md](deploy.md) and [staging.md](staging.md). |
 
 New backend work is now only fixes, and the small changes the frontend needs (for example a missing prop). Phase 25 starts only when the owner asks.
@@ -83,14 +83,14 @@ One staging round closes phases 15, 16, 18, 21 and 24. Follow [staging.md](stagi
 
 Details, page lists and estimates are in [frontend-plan.md](frontend-plan.md).
 
-| Wave | Area                                                           | Status                                                                       |
-| ---- | -------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| 0    | Foundation: layouts, navigation, shared components, taxes page | Merged. [Report](handoff/frontend-wave-0.md)                                 |
-| 1    | Daily PMS: dashboard, reservations, folio, front desk, rates   | Merged and audited. [Report](handoff/frontend-wave-1.md). Browser check open |
-| 2    | Setup: catalogues, property settings, account                  | On `main`. [Report](handoff/frontend-wave-2.md#audit)                        |
-| 3    | Back office: reports, finance, city ledger                     | Audited. [Report](handoff/frontend-wave-3.md#independent-audit)              |
-| 4    | Portals and admin: platform admin, owner, company, partner     | In progress on a separate branch                                             |
-| 5    | Guest-facing and extras                                        | Not started                                                                  |
+| Wave | Area                                                           | Status                                                                         |
+| ---- | -------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| 0    | Foundation: layouts, navigation, shared components, taxes page | Merged. [Report](handoff/frontend-wave-0.md)                                   |
+| 1    | Daily PMS: dashboard, reservations, folio, front desk, rates   | Merged and audited. [Report](handoff/frontend-wave-1.md). Browser check open   |
+| 2    | Setup: catalogues, property settings, account                  | On `main`. [Report](handoff/frontend-wave-2.md#audit)                          |
+| 3    | Back office: reports, finance, city ledger                     | Audited. [Report](handoff/frontend-wave-3.md#independent-audit)                |
+| 4    | Portals and admin: platform admin, owner, company, partner     | Audited. [Report](handoff/frontend-wave-4.md#independent-audit). Draft PR open |
+| 5    | Guest-facing and extras                                        | Not started                                                                    |
 
 ## How work runs now
 

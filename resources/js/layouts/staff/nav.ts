@@ -11,7 +11,9 @@ import {
     CalendarDays,
     ConciergeBell,
     LayoutDashboard,
+    Layers,
     MessageSquareText,
+    Network,
     ReceiptText,
     Settings,
     SprayCan,
@@ -21,6 +23,7 @@ import {
 } from 'lucide-react';
 import { dashboard } from '@/routes';
 import { index as chargeItems } from '@/routes/catalogues/charge-items';
+import { index as channels } from '@/routes/channels';
 import { index as taxes } from '@/routes/catalogues/taxes';
 import { index as companies } from '@/routes/finance/city-ledger/companies';
 import { index as eInvoices } from '@/routes/finance/e-invoices';
@@ -29,6 +32,7 @@ import { index as payouts } from '@/routes/finance/payouts';
 import { panel } from '@/routes/night-audit';
 import { dailyReport } from '@/routes/reports';
 import { dashboard as frontDesk } from '@/routes/front-desk';
+import { index as groups } from '@/routes/group';
 import { index as requests } from '@/routes/guest-requests';
 import { index as guests } from '@/routes/guests';
 import { index as housekeeping } from '@/routes/housekeeping';
@@ -47,12 +51,13 @@ type StaffItem = NavItem & {
     permission?: App.Enums.Staff.PermissionEnum;
     support?: boolean;
     liveOnly?: boolean;
-    feature?: 'unitOwners' | 'payouts';
+    feature?: 'channels' | 'unitOwners' | 'payouts';
 };
 export function staffNav(code?: string, support = false): StaffItem[] {
     if (!code)
         return [
             { title: 'Dashboard', icon: LayoutDashboard, href: dashboard() },
+            { title: 'Property groups', icon: Layers, href: groups() },
         ];
     const items: StaffItem[] = [
         {
@@ -102,7 +107,6 @@ export function staffNav(code?: string, support = false): StaffItem[] {
         {
             title: 'Rate calendar',
             group: 'Inventory',
-            support: true,
             icon: CalendarDays,
             href: rateCalendar(code),
             permission: 'rates.view',
@@ -205,6 +209,15 @@ export function staffNav(code?: string, support = false): StaffItem[] {
             icon: Settings,
             href: propertySettings(code),
             permission: 'settings.manage',
+        },
+        {
+            title: 'Channels',
+            group: 'Setup',
+            icon: Network,
+            href: channels(code),
+            permission: 'channel.view',
+            liveOnly: true,
+            feature: 'channels',
         },
         {
             title: 'Staff',

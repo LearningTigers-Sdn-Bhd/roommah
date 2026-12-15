@@ -9,6 +9,7 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { staffNav } from '@/layouts/staff/nav';
 import { index as inbox } from '@/routes/account/inbox';
 import { dashboard } from '@/routes/property';
+import { end as endSupportAccess } from '@/routes/support/access';
 import type { AppLayoutProps } from '@/types/ui';
 
 export default function StaffLayout(layout: AppLayoutProps) {
@@ -79,6 +80,35 @@ export default function StaffLayout(layout: AppLayoutProps) {
         </div>
     );
     return (
-        <AppShell {...layout} portal="Staff" items={items} header={header} />
+        <AppShell {...layout} portal="Staff" items={items} header={header}>
+            {supportAccess && (
+                <div
+                    role="status"
+                    className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-300 bg-amber-50 px-5 py-2.5 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100"
+                >
+                    <span>
+                        <strong>Support view active</strong> (read-only)
+                        {supportAccess.reason
+                            ? ` · Reason: ${supportAccess.reason.replaceAll('_', ' ')}`
+                            : ''}
+                        {supportAccess.expiresAt ? (
+                            <>
+                                {' '}
+                                · Expires{' '}
+                                <DateText value={supportAccess.expiresAt} />
+                            </>
+                        ) : null}
+                    </span>
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => router.post(endSupportAccess.url())}
+                    >
+                        End support access
+                    </Button>
+                </div>
+            )}
+            {layout.children}
+        </AppShell>
     );
 }
