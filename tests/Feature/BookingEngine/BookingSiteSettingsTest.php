@@ -13,6 +13,7 @@ use App\Models\BookingEngine\SiteTemplate;
 use Database\Seeders\SiteTemplateSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\BookingEngine\BookingFixture;
 use Tests\Support\PropertyTestHelper;
 
@@ -33,6 +34,22 @@ test('site settings require permission, respect property scope and hide foreign 
     }
 });
 
+test('the site settings page receives the mode, payment mode and publication state it displays', function (): void {
+    $setup = BookingFixture::make(mode: 'api-only');
+    $owner = PropertyTestHelper::addStaff($setup['property']);
+    $path = "/p/{$setup['property']->code}/settings/booking-website";
+
+    $this->actingAs($owner)->get($path)->assertInertia(fn (Assert $page) => $page
+        ->component('settings/booking-website/general')
+        ->where('site.mode', 'api-only')
+        ->where('site.payment_mode', 'test')
+        ->whereNot('site.published_at', null));
+
+    foreach (['none', 'optional', 'required'] as $unknown) {
+        $this->putJson($path.'/payment-mode', ['payment_mode' => $unknown])->assertUnprocessable();
+    }
+});
+
 test('staff write property content atomically and can take an API-only site offline', function (): void {
     $setup = BookingFixture::make(mode: 'api-only');
     $other = BookingFixture::make();
@@ -45,10 +62,12 @@ test('staff write property content atomically and can take an API-only site offl
 
     $this->actingAs($owner)->putJson($path.'/content', ['faqs' => [$faq, [...$faq, 'id' => $foreign->id]]])->assertNotFound();
     expect(PropertyFaq::query()->where('property_id', $setup['property']->id)->count())->toBe(0);
-    $this->putJson($path.'/content', ['faqs' => [$faq], 'transport' => ['parking_notes' => 'Free parking']])->assertStatus(303);
+    $this->putJson($path.'/content', ['faqs' => [$faq], 'transport' => ['parking_notes' => 'Free parking']])->assertStatus(303)
+        ->assertSessionHas('inertia.flash_data.toast.message', 'Website content saved.');
     $this->getJson($api, $headers)->assertOk()->assertJsonPath('faqs.0.question', $faq['question'])->assertJsonPath('transport.parking_notes', 'Free parking');
     $this->putJson($path.'/rates/'.$setup['plan']->id, ['bookable' => false])->assertUnprocessable();
-    $this->putJson($path.'/publication', ['published' => false])->assertStatus(303);
+    $this->putJson($path.'/publication', ['published' => false])->assertStatus(303)
+        ->assertSessionHas('inertia.flash_data.toast.message', 'Booking website unpublished.');
     $this->getJson($api, $headers)->assertNotFound();
 });
 

@@ -10,6 +10,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\BookingEngine\UpdateBookingSiteAccessRequest;
 use App\Models\Property\Property;
 use App\Services\BookingEngine\BookingContent;
+use App\Support\Toast;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -31,12 +32,16 @@ final class BookingApiSettingsController extends Controller
     {
         $rotate($property, false);
 
+        Toast::success(__('API token revoked.'));
+
         return back(303);
     }
 
     public function addresses(UpdateBookingSiteAccessRequest $request, Property $property, UpdateBookingSiteAccess $update): RedirectResponse
     {
         $update($property, $request->validated('urls'));
+
+        Toast::success(__('Return addresses saved.'));
 
         return back(303);
     }

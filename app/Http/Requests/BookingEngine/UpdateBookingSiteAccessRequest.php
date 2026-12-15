@@ -18,6 +18,12 @@ final class UpdateBookingSiteAccessRequest extends FormRequest
         ];
     }
 
+    /** @return array<string, string> */
+    public function attributes(): array
+    {
+        return ['urls.*' => __('return URL')];
+    }
+
     private function approvedAddress(string $attribute, string $value, Closure $fail): void
     {
         $parts = parse_url($value);

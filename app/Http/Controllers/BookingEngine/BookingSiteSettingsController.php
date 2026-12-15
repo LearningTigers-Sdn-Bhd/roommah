@@ -14,6 +14,7 @@ use App\Http\Requests\BookingEngine\UpdateBookingPaymentModeRequest;
 use App\Http\Requests\BookingEngine\UpdateBookingSiteRequest;
 use App\Models\Property\Property;
 use App\Services\BookingEngine\BookingContent;
+use App\Support\Toast;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -29,6 +30,8 @@ final class BookingSiteSettingsController extends Controller
     {
         $update($property, $request->validated());
 
+        Toast::success(__('Booking website saved.'));
+
         return back(303);
     }
 
@@ -36,12 +39,16 @@ final class BookingSiteSettingsController extends Controller
     {
         $publish($property, (bool) $request->validated('published'));
 
+        Toast::success($request->boolean('published') ? __('Booking website published.') : __('Booking website unpublished.'));
+
         return back(303);
     }
 
     public function paymentMode(UpdateBookingPaymentModeRequest $request, Property $property, SetBookingPaymentMode $set): RedirectResponse
     {
         $set($property, PaymentMode::from($request->validated('payment_mode')));
+
+        Toast::success(__('Payment mode saved.'));
 
         return back(303);
     }

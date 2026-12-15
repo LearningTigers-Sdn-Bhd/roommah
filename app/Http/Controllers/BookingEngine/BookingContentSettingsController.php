@@ -11,6 +11,7 @@ use App\Http\Requests\BookingEngine\SetOnlineRateRequest;
 use App\Http\Requests\BookingEngine\UpdateBookingContentRequest;
 use App\Models\Property\Property;
 use App\Services\BookingEngine\BookingContent;
+use App\Support\Toast;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -26,6 +27,8 @@ final class BookingContentSettingsController extends Controller
     {
         $update($property, $request->validated());
 
+        Toast::success(__('Website content saved.'));
+
         return back(303);
     }
 
@@ -33,6 +36,8 @@ final class BookingContentSettingsController extends Controller
     {
         abort_unless(filter_var($ratePlan, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false, 404);
         $update($property, (int) $ratePlan, (bool) $request->validated('bookable'));
+
+        Toast::success(__('Online rate plan saved.'));
 
         return back(303);
     }
