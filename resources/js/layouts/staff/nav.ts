@@ -12,6 +12,7 @@ import {
     Users,
 } from 'lucide-react';
 import { dashboard } from '@/routes';
+import { index as chargeItems } from '@/routes/catalogues/charge-items';
 import { index as taxes } from '@/routes/catalogues/taxes';
 import { dashboard as frontDesk } from '@/routes/front-desk';
 import { index as requests } from '@/routes/guest-requests';
@@ -115,6 +116,14 @@ export function staffNav(code?: string, support = false): StaffItem[] {
             support: true,
             icon: Tags,
             href: ratePlans(code),
+            permission: 'settings.manage',
+        },
+        {
+            title: 'Catalogues',
+            group: 'Setup',
+            support: true,
+            icon: ReceiptText,
+            href: chargeItems(code),
             permission: 'settings.manage',
         },
         {
