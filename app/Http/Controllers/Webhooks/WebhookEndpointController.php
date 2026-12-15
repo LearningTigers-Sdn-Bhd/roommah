@@ -16,13 +16,12 @@ use App\Models\User;
 use App\Models\Webhooks\WebhookEndpoint;
 use App\Support\Toast;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 
 final class WebhookEndpointController extends Controller
 {
-    public function index(Request $request, Property $property): InertiaResponse
+    public function index(Property $property): InertiaResponse
     {
         $endpoints = WebhookEndpoint::query()->where('property_id', $property->id)->orderBy('id')->get()
             ->map(fn (WebhookEndpoint $endpoint): array => [
@@ -38,7 +37,6 @@ final class WebhookEndpointController extends Controller
             'property' => ['code' => $property->code],
             'endpoints' => $endpoints,
             'events' => array_map(fn (WebhookEvent $event): array => ['value' => $event->value, 'label' => $event->label()], WebhookEvent::subscribable()),
-            'webhookSecret' => $request->session()->get('webhookSecret'),
         ]);
     }
 
@@ -48,8 +46,10 @@ final class WebhookEndpointController extends Controller
         $actor = $request->user();
         [, $secret] = $create($actor, $property, (string) $request->validated('name'), (string) $request->validated('url'), array_values((array) $request->validated('events')));
         Toast::success(__('Endpoint added. Copy its secret now: it is not shown again.'));
+        // Flash data stays out of the browser history, so Back cannot show the secret again.
+        Inertia::flash('webhookSecret', $secret);
 
-        return to_route('settings.webhooks.index', $property)->with('webhookSecret', $secret);
+        return to_route('settings.webhooks.index', $property);
     }
 
     public function update(WebhookEndpointRequest $request, Property $property, string $endpoint, UpdateWebhookEndpoint $update): RedirectResponse
@@ -66,8 +66,10 @@ final class WebhookEndpointController extends Controller
     {
         $secret = $rotate(request()->user(), $property, (int) $endpoint);
         Toast::success(__('Secret replaced. Copy it now: it is not shown again.'));
+        // Flash data stays out of the browser history, so Back cannot show the secret again.
+        Inertia::flash('webhookSecret', $secret);
 
-        return to_route('settings.webhooks.index', $property)->with('webhookSecret', $secret);
+        return to_route('settings.webhooks.index', $property);
     }
 
     public function test(Property $property, string $endpoint, SendTestWebhook $test): RedirectResponse

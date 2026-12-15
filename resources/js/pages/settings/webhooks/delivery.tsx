@@ -18,7 +18,7 @@ type DeliveryDetail = {
     event: string;
     event_id: string;
     is_test: boolean;
-    status: string;
+    status: 'pending' | 'retrying' | 'delivered' | 'refused' | 'failed';
     attempts: number;
     response_status: number | null;
     error: string | null;
@@ -43,6 +43,8 @@ export default function SettingsWebhooksDelivery({
     attempts,
 }: Props) {
     const { propertyCode, editable } = useSetupAccess('settings.manage');
+    const undelivered =
+        delivery.status === 'failed' || delivery.status === 'refused';
 
     return (
         <div className="mx-auto grid w-full max-w-5xl min-w-0 gap-6 px-4 py-6 sm:p-8">
@@ -59,7 +61,7 @@ export default function SettingsWebhooksDelivery({
                                 All deliveries
                             </Link>
                         </Button>
-                        {editable && (
+                        {editable && undelivered && (
                             <Button
                                 type="button"
                                 size="sm"
@@ -91,12 +93,14 @@ export default function SettingsWebhooksDelivery({
                                 tone={
                                     delivery.status === 'delivered'
                                         ? 'success'
-                                        : delivery.status === 'failed'
+                                        : undelivered
                                           ? 'danger'
                                           : 'neutral'
                                 }
                             >
-                                {delivery.status}
+                                <span className="capitalize">
+                                    {delivery.status}
+                                </span>
                             </StatusBadge>
                         </dd>
                     </div>

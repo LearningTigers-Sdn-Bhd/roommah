@@ -19,7 +19,7 @@ type DeliveryRow = {
     event: string;
     event_id: string;
     is_test: boolean;
-    status: string;
+    status: 'pending' | 'retrying' | 'delivered' | 'refused' | 'failed';
     attempts: number;
     response_status: number | null;
     error: string | null;
@@ -69,12 +69,13 @@ export default function SettingsWebhooksDeliveries({
                         tone={
                             d.status === 'delivered'
                                 ? 'success'
-                                : d.status === 'failed'
+                                : d.status === 'failed' ||
+                                    d.status === 'refused'
                                   ? 'danger'
                                   : 'neutral'
                         }
                     >
-                        {d.status}
+                        <span className="capitalize">{d.status}</span>
                     </StatusBadge>
                     {d.response_status && (
                         <span className="font-mono text-xs text-muted-foreground">
@@ -136,6 +137,10 @@ export default function SettingsWebhooksDeliveries({
                 data={deliveries.data}
                 columns={columns}
                 getRowId={(row) => String(row.id)}
+                server={{
+                    route: (options) => deliveriesRoute(property.code, options),
+                    pagination: deliveries,
+                }}
                 empty={<EmptyState title="No webhook deliveries yet" />}
             />
         </div>

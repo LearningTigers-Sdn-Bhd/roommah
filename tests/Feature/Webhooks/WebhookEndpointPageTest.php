@@ -31,7 +31,8 @@ test('webhook settings page exposes a new secret only once and never leaks store
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('settings/webhooks/index')
-            ->where('webhookSecret', fn ($value): bool => is_string($value) && $value !== '')
+            ->hasFlash('webhookSecret')
+            ->missing('webhookSecret')
             ->missing('endpoints.0.secret')
             ->missing('endpoints.0.signing_secret'),
         );
@@ -42,6 +43,6 @@ test('webhook settings page exposes a new secret only once and never leaks store
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('settings/webhooks/index')
-            ->where('webhookSecret', null),
+            ->missingFlash('webhookSecret'),
         );
 });
