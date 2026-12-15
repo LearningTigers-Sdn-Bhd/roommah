@@ -1,0 +1,49 @@
+# Frontend wave 0: foundation
+
+## Built
+
+Branch `feat/frontend-foundation`, based on `main` at `909dcd4`. No backend changes. Taxes is the only new page.
+
+Paths below start at `resources/js/`.
+
+| Location                                                                                                                       | What to reuse                                                                                                                                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `app.tsx`, `layouts/{portal}/{portal}-layout.tsx`, `layouts/{portal}/nav.ts`                                                   | Staff, admin, owner, portal (company), partner, group and guest. Auth and personal settings retain the starter layouts. Self check-in uses guest navigation and no account menu.                                                                                                                             |
+| `components/app/`                                                                                                              | `app-shell.tsx`, `app-sidebar.tsx`, `nav-main.tsx`, `nav-user.tsx`, `user-info.tsx`, `user-menu-content.tsx`, `breadcrumbs.tsx` and the logo components.                                                                                                                                                     |
+| `components/app/data-table.tsx`, `components/app/filter-bar.tsx`                                                               | TanStack table with optional server search, sort and pagination. Pass a Wayfinder GET route accepting `mergeQuery`, current search and sort, and `current_page` and `last_page`. Set `enableSorting` only on supported columns. Sorting uses `sort=name` or `sort=-name`. Search and sort reset `page` to 1. |
+| `components/app/`                                                                                                              | `page-header.tsx`, `empty-state.tsx`, `status-badge.tsx`, `enum-select.tsx`, `form-section.tsx`, `input-error.tsx`, `save-bar.tsx`, `unsaved-changes-dialog.tsx`.                                                                                                                                            |
+| `components/app/money-text.tsx`, `components/app/money-input.tsx`, `lib/format-money.ts`                                       | Decimal strings only. Display the server amount with its currency and decimal places. Strip insignificant zeros for whole-unit inputs. No price, tax or balance calculation.                                                                                                                                 |
+| `components/app/date-text.tsx`, `components/app/date-picker.tsx`, `components/app/date-range-picker.tsx`, `lib/format-date.ts` | Preserve civil dates. Pass the business date to calendars and the property time zone for timestamps with offsets.                                                                                                                                                                                            |
+| `components/app/can.tsx`, `hooks/use-permissions.ts`                                                                           | Read `propertyPermissions.permissions`. Missing grants deny access. `hooks/use-flash-toast.ts` displays the server message through the existing toaster.                                                                                                                                                     |
+| `components/ui/`                                                                                                               | Added table, tabs, textarea, radio group, switch, popover, calendar, command, scroll area, pagination, alert dialog, field, input group, empty and progress. `combobox.tsx` combines popover and command.                                                                                                    |
+| `types/global.d.ts`, `types/generated.d.ts`, `types/generated-staff.d.ts`, `types/generated-pagination.d.ts`                   | Shared Inertia props, tax data and rate types, staff enums and pagination. Import hand-written types directly, not through a barrel.                                                                                                                                                                         |
+
+Decision D-044 records the four approved direct dependencies. Installed versions: `@tanstack/react-table` 8.21.3, `date-fns` 4.4.0, `react-day-picker` 9.14.0 and `cmdk` 1.1.1. The stock shadcn registry requested `radix-ui` and `cn`. Used `npx shadcn add` with adapted registry content, existing Radix primitives, native controls and the local `cn` helper instead. No other direct package added.
+
+## Taxes contract
+
+`pages/catalogues/taxes.tsx` arranges `features/catalogues/tax-table.tsx`, `tax-form.tsx` and `archive-tax-dialog.tsx`. `tax-fields.ts` selects only writable fields. The page uses `TaxController` Wayfinder actions and Inertia `useForm`. All three routes require `settings.manage` and the current property code. Pending approval and support viewing hide writes.
+
+| Route                         | Contract                                                                                                                                                                                            |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET catalogues.taxes.index`  | `taxes: App.Data.Catalogues.TaxData[]`, `rateTypes: { value, label }[]`, `currency: string`, `currencyDecimals: number`. No deferred props.                                                         |
+| `POST catalogues.taxes.store` | Name, code, optional registration number, rate type, rate, optional flat bed rate, inclusive, foreign guests only, collect at check-in, can be waived and enabled. Server validates and normalizes. |
+| `PUT catalogues.taxes.update` | Same fields and tax ID. Archive sends `enabled: false` after confirmation. Edit can enable again. No delete or change to charge assignments.                                                        |
+
+Server success redirects back to the list and flashes a toast. Failed submissions keep the form open with server errors beside the fields. Switching rate type clears amounts so percentages cannot silently become currency amounts. The tax list keeps the controller's order. Small screens stack row details and keep save controls visible.
+
+## Missing props and open items
+
+- Staff has `accessibleProperties`, `currentProperty`, `propertyPermissions` and `unreadNotificationsCount`. It lacks a shared `businessDate` and property time zone. `StaffLayout` has a `businessDate` slot. No browser clock fallback.
+- Taxes needs no more props for list, create, edit or archive. The controller has no search, sort, filter or page parameters and sends no paginator. These controls stay off on taxes. No separate archive endpoint or revision token exists. As with any full update, a stale form can overwrite newer edits.
+- Future navigation targets, including the property dashboard and inbox, have backend routes but no pages yet. Property search was exercised, not navigation to an unbuilt page. Other portal layouts and server-driven table queries await their first pages. No later-wave pages were added.
+- The transformer produces one file above 300 lines and reports unrelated unresolved references to `Locale`, `ReadinessGroup` and `UnitNight`. Only the declarations needed here were refreshed from its output. Keep the split staff and pagination declarations in sync when regenerating; a full replacement needs to remove those separate declarations to avoid duplicates.
+
+## Results
+
+- Chromium, production assets, Laravel HTTP test kernel, factory users and isolated PostgreSQL. No dev server. All 20 light/dark renders returned 200: taxes, login, forgot password, reset password, email verification, password confirmation, two-factor challenge, profile, security and appearance. No browser errors during those renders. Local screenshots: `storage/framework/testing/frontend-wave-0/` in this worktree, not committed.
+- Desktop and mobile taxes: verified required-field messages, flat and percentage creation, bed rate, edit, keep editing, discard, archive, refreshed rows and success toasts. Auth and settings checks covered rendering, not changes to passwords, passkeys or accounts.
+- `node --test resources/js/lib/format-money.test.mjs`: 2 passed. Exact decimal strings, zero-decimal currency, civil dates and time-zone rollover.
+- `php artisan test --compact --parallel --processes=2` per target: `tests/Feature/Catalogues/TaxTest.php` 10 passed, `tests/Feature/Auth` 25 passed, `tests/Feature/Settings` 13 passed.
+- `npm run build`, `npm run types:check`, `npm run check`, `composer lint:check` and `vendor/bin/pint --dirty --format agent`: passed. The worktree has no `.env`; Wayfinder generation used an ephemeral application key.
+- `vendor/bin/phpstan analyse --memory-limit=1G`: 0 errors. `composer audit`: no security advisories.

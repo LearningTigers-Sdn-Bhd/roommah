@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Hotel } from 'lucide-react';
+import AppLogo from '@/components/app/app-logo';
 import { NavMain } from '@/components/app/nav-main';
 import { NavUser } from '@/components/app/nav-user';
 import {
@@ -29,17 +29,7 @@ export function AppSidebar({
                     <SidebarMenuItem>
                         <SidebarMenuButton asChild size="lg">
                             <Link href={items[0].href}>
-                                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                                    <Hotel className="size-5" />
-                                </span>
-                                <span className="grid min-w-0 text-left leading-tight">
-                                    <span className="font-semibold">
-                                        Roommah
-                                    </span>
-                                    <span className="truncate text-xs text-muted-foreground">
-                                        {portal}
-                                    </span>
-                                </span>
+                                <AppLogo portal={portal} />
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>

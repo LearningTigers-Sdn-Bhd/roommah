@@ -12,7 +12,7 @@ export function SaveBar({
     disabled?: boolean;
 }) {
     return (
-        <div className="flex justify-end gap-2 border-t pt-4">
+        <div className="sticky bottom-0 z-10 flex justify-end gap-2 border-t bg-background py-4">
             <Button
                 type="button"
                 variant="outline"

@@ -10,6 +10,7 @@ await test('money preserves exact digits and removes only insignificant currency
     );
     assert.equal(formatMoney('-1234.5', 'USD', 2), 'USD -1,234.50');
     assert.equal(moneyValue('5400.00', 0), '5400');
+    assert.equal(formatMoney('1234.5000', 'CLF', 4), 'CLF 1,234.5000');
     assert.equal(moneyValue('0.50', 0), '0.5');
 });
 

@@ -10,9 +10,7 @@ export function formatMoney(
     currency: string,
     decimals: number,
 ) {
-    const grouped = moneyValue(amount, decimals).replace(
-        /\B(?=(\d{3})+(?:\.|$))/g,
-        ',',
-    );
-    return currency + ' ' + grouped;
+    const [whole, fraction] = moneyValue(amount, decimals).split('.');
+    const grouped = whole.replace(/\B(?=(\d{3})+$)/g, ',');
+    return currency + ' ' + grouped + (fraction ? '.' + fraction : '');
 }
