@@ -7,6 +7,7 @@ namespace App\Actions\FrontDesk;
 use App\Actions\Reservations\SyncReservationStatus;
 use App\Enums\Reservations\StayType;
 use App\Enums\Reservations\UnitStatus;
+use App\Enums\Staff\PermissionEnum;
 use App\Events\FrontDesk\StayCheckedIn;
 use App\Models\Platform\Activity;
 use App\Models\Property\Property;
@@ -87,7 +88,7 @@ final class CheckInUnit
                 $company = $locked->reservation()->with('company')->firstOrFail()->company;
                 $overridden = $this->guards->creditExceeded($company);
 
-                if ($overridden && trim((string) $creditOverrideReason) === '') {
+                if ($overridden && (trim((string) $creditOverrideReason) === '' || ! $actor?->can(PermissionEnum::CompanyCreditOverride->value))) {
                     throw new UnitStayRefused(UnitStayResult::refused(UnitStayResult::REFUSAL_CREDIT_LIMIT_EXCEEDED));
                 }
 

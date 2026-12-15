@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\FrontDesk\CheckInUnit;
 use App\Enums\Staff\DefaultRoleEnum;
 use App\Models\Guests\Guest;
 use App\Models\Reservations\Reservation;
@@ -11,6 +12,7 @@ use App\Services\Reservations\AgentPaymentSchedule;
 use App\Services\Reservations\ReservationCreditGuard;
 use Carbon\CarbonImmutable;
 use Tests\Support\CityLedgerTestHelper;
+use Tests\Support\FrontDeskTestHelper;
 use Tests\Support\PropertyTestHelper;
 
 beforeEach(function (): void {
@@ -71,6 +73,32 @@ test('a credit override needs the permission and a reason and is logged', functi
         'event' => 'credit.overridden',
         'subject_id' => $company->id,
     ]);
+});
+
+test('check-in refuses an unauthorized credit reason before posting and logs an authorized override', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-06-10 09:00:00', 'UTC'));
+    $ctx = FrontDeskTestHelper::setupProperty();
+    $property = $ctx['property'];
+    $desk = PropertyTestHelper::addStaff($property, DefaultRoleEnum::FrontDesk);
+    $owner = CityLedgerTestHelper::owner($property);
+    $company = CityLedgerTestHelper::company($property, ['credit_limit' => '1.00']);
+    CityLedgerTestHelper::invoice($company, ['amount' => '100.00']);
+    $stay = FrontDeskTestHelper::createOvernightUnit($property, $ctx['roomType'], $ctx['ratePlan'], $ctx['source'], '2026-06-10', '2026-06-12', $ctx['room101']);
+    $stay['reservation']->forceFill(['company_id' => $company->id])->save();
+    $args = [$property, $stay['reservation'], $stay['unit']];
+    $url = route('reservations.units.check-in', $args);
+    $preview = route('reservations.units.check-in-preview', $args);
+    $input = ['credit_override_reason' => 'Manager approval'];
+    $this->actingAs($desk)->postJson($preview)->assertJsonPath('creditExceeded', true)->assertJsonPath('canOverrideCredit', false);
+    $this->postJson($url, $input)->assertForbidden();
+    expect(app(CheckInUnit::class)($desk, $stay['unit'], creditOverrideReason: 'Denied')->isRefused())->toBeTrue();
+    $this->actingAs($owner)->postJson($preview)->assertJsonPath('canOverrideCredit', true);
+    $this->post($url)->assertSessionHasErrors('credit_override_reason');
+    expect($stay['unit']->refresh()->status->value)->toBe('confirmed');
+    $this->assertDatabaseMissing('activity_log', ['event' => 'credit.overridden', 'subject_id' => $company->id]);
+    $this->post($url, $input)->assertSessionHasNoErrors();
+    expect($stay['unit']->refresh()->status->value)->toBe('checked_in');
+    $this->assertDatabaseHas('activity_log', ['event' => 'credit.overridden', 'subject_id' => $company->id, 'causer_id' => $owner->id]);
 });
 
 test('deposit and balance deadlines follow the property terms in the property time zone', function (): void {
