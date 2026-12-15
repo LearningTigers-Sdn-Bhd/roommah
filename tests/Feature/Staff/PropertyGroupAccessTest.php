@@ -104,6 +104,15 @@ test('being in a property group grants no access until explicitly granted with a
         ->assertRedirect(route('admin.property-groups.index'));
 
     expect($propertyB->refresh()->property_group_id)->toBeNull();
+
+    $this->actingAs($admin)
+        ->get(route('admin.property-groups.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('admin/property-groups/index')
+            ->has('groups')
+            ->has('availableProperties'),
+        );
 });
 
 test('granting group access enforces 404, 403, and role escalation guards', function () {

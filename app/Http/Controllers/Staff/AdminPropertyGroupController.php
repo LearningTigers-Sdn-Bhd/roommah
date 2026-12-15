@@ -9,6 +9,7 @@ use App\Actions\Property\CreatePropertyGroup;
 use App\Actions\Property\RenamePropertyGroup;
 use App\Actions\Staff\RemovePropertyFromGroup;
 use App\Data\Property\PropertyGroupData;
+use App\Data\Property\PropertySummaryData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Staff\StorePropertyGroupRequest;
 use App\Http\Requests\Staff\UpdatePropertyGroupRequest;
@@ -35,6 +36,13 @@ final class AdminPropertyGroupController extends Controller
                 static fn (PropertyGroup $group): PropertyGroupData => PropertyGroupData::fromGroup($group),
                 $groups->all(),
             )),
+            'availableProperties' => Property::query()
+                ->whereNull('property_group_id')
+                ->orderBy('name')
+                ->get(['id', 'code', 'name', 'status'])
+                ->map(static fn (Property $property): PropertySummaryData => PropertySummaryData::fromProperty($property))
+                ->values()
+                ->all(),
         ]);
     }
 

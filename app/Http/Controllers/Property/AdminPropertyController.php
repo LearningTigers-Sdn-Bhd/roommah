@@ -12,14 +12,17 @@ use App\Data\Property\PropertyAgeGroupData;
 use App\Data\Property\PropertyLicenceData;
 use App\Data\Property\PropertyMediaData;
 use App\Data\Property\PropertySettingData;
+use App\Enums\Platform\PartnerStatus;
 use App\Enums\Property\PropertyStatus;
 use App\Enums\Property\PropertyType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Property\AdminPropertyIndexRequest;
+use App\Models\Platform\Partner;
 use App\Models\Property\Property;
 use App\Models\Property\PropertyAgeGroup;
 use App\Models\Property\PropertyLicence;
 use App\Models\User;
+use App\Services\Property\AdminPropertyFeatures;
 use App\Services\Property\PropertyDirectory;
 use App\Support\Toast;
 use Illuminate\Http\RedirectResponse;
@@ -63,7 +66,7 @@ final class AdminPropertyController extends Controller
         ]);
     }
 
-    public function show(Property $property): Response
+    public function show(Property $property, AdminPropertyFeatures $propertyFeatures): Response
     {
         $property->load(['settings', 'ageGroups', 'licences', 'media']);
         $logo = $property->getFirstMedia(Property::LOGO);
@@ -87,6 +90,15 @@ final class AdminPropertyController extends Controller
                     $media,
                     route('admin.properties.photos.show', ['property' => $property->code, 'media' => $media->id]),
                 ))
+                ->values()
+                ->all(),
+            'features' => $propertyFeatures->for($property),
+            'partnerId' => $property->partner_id,
+            'partners' => Partner::query()
+                ->where('status', PartnerStatus::Active)
+                ->orderBy('name')
+                ->get(['id', 'name'])
+                ->map(static fn (Partner $partner): array => ['id' => $partner->id, 'name' => $partner->name])
                 ->values()
                 ->all(),
         ]);
