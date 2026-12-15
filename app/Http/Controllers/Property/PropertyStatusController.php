@@ -16,13 +16,6 @@ use Inertia\Response;
 
 final class PropertyStatusController extends Controller
 {
-    public function dashboard(Property $property): Response
-    {
-        return Inertia::render('property/dashboard', [
-            'property' => CurrentPropertyData::fromProperty($property),
-        ]);
-    }
-
     public function suspended(Property $property): Response
     {
         return Inertia::render('property/suspended', [

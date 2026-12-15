@@ -40,13 +40,23 @@ final class DashboardTiles
     {
         return [
             'date' => $businessDate->toDateString(),
-            'arrivals' => $canViewUnits ? $this->unitCount($property, 'arrival_date', $businessDate, UnitStatus::Confirmed) : null,
-            'departures' => $canViewUnits ? $this->unitCount($property, 'departure_date', $businessDate, UnitStatus::CheckedIn) : null,
-            'in_house' => $canViewUnits ? $this->inHouseCount($property) : null,
+            ...($canViewUnits ? $this->stays($property, $businessDate) : ['arrivals' => null, 'departures' => null, 'in_house' => null]),
             'tonight' => $canViewUnits ? $this->tonight($property, $businessDate) : null,
             'room_readiness' => $canViewUnits ? $this->roomReadiness($property, $businessDate) : null,
             'new_bookings' => $canViewUnits ? $this->todayBookings->forDate($property, $businessDate) : null,
             'month' => $canViewReports ? $this->month($property, $businessDate) : null,
+        ];
+    }
+
+    /**
+     * @return array{arrivals: array{remaining: int, total: int}, departures: array{remaining: int, total: int}, in_house: int}
+     */
+    public function stays(Property $property, CarbonImmutable $businessDate): array
+    {
+        return [
+            'arrivals' => $this->unitCount($property, 'arrival_date', $businessDate, UnitStatus::Confirmed),
+            'departures' => $this->unitCount($property, 'departure_date', $businessDate, UnitStatus::CheckedIn),
+            'in_house' => $this->inHouseCount($property),
         ];
     }
 

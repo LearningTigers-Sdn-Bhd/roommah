@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\FrontDesk\DashboardController;
 use App\Http\Controllers\Property\AgeGroupController;
 use App\Http\Controllers\Property\AgentPaymentSettingsController;
 use App\Http\Controllers\Property\PrintSettingsController;
@@ -21,7 +22,7 @@ Route::prefix('p/{property:code}')
         Route::get('/suspended', [PropertyStatusController::class, 'suspended'])->name('suspended');
         Route::get('/not-live', [PropertyStatusController::class, 'notLive'])->name('not-live');
 
-        Route::get('/', [PropertyStatusController::class, 'dashboard'])
+        Route::get('/', [DashboardController::class, 'home'])
             ->middleware('property.live')
             ->name('dashboard');
 

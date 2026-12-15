@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\FrontDesk;
 
+use App\Data\Property\CurrentPropertyData;
 use App\Enums\FrontDesk\DashboardTab;
 use App\Enums\FrontDesk\PerformancePreset;
 use App\Enums\Staff\PermissionEnum;
@@ -11,6 +12,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Property\Property;
 use App\Models\User;
 use App\Services\BusinessDates\CurrentBusinessDate;
+use App\Services\BusinessDates\PropertyBusinessDate;
 use App\Services\FrontDesk\Dashboard\DashboardAlert;
 use App\Services\FrontDesk\Dashboard\DashboardTiles;
 use App\Services\FrontDesk\Dashboard\DashboardTodo;
@@ -33,6 +35,16 @@ final class DashboardController extends Controller
         private DashboardTodo $todo,
         private PerformanceSummary $performance,
     ) {}
+
+    public function home(Request $request, Property $property, PropertyBusinessDate $businessDate): Response
+    {
+        $canViewStays = $request->user()?->can([PermissionEnum::FrontDeskView->value, PermissionEnum::ReservationsView->value]);
+
+        return Inertia::render('property/dashboard', [
+            'property' => CurrentPropertyData::fromProperty($property),
+            'stays' => $canViewStays ? fn (): array => $this->tiles->stays($property, $businessDate->date($property)) : null,
+        ]);
+    }
 
     public function show(Request $request, Property $property): Response
     {
