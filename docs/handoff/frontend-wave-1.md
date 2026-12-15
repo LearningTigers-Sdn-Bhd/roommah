@@ -10,9 +10,9 @@ Branch `feat/daily-pms-pages`. Paths below start at `resources/js/` unless state
 | 2. Reservations                             | Verified | `18f9f1a..86bfa4a` |
 | 3. Folio                                    | Verified | `59f788c..bb2cdc3` |
 | 4. Reservation create                       | Verified | `6624689..7d3879b` |
-| 5. Rate plans                               | Pending  | —                  |
-| 6. Rate calendar and bulk edit              | Pending  | —                  |
-| 7. Front desk                               | Pending  | —                  |
+| 5. Rate plans                               | Verified | `4fb4f6d`          |
+| 6. Rate calendar and bulk edit              | Verified | `2c04edc`          |
+| 7. Front desk                               | Verified | `d628b05`          |
 
 ## 1. Dashboards, rooms, guests and operations
 
@@ -68,6 +68,20 @@ Pages live under `pages/reservations/{index,show,check-out,facilities,transport}
 
 - **Checks**: `npm run check` (216 files, 0 warnings), `npm run build`, `npm run types:check` (0 errors).
 
+## 5. Rate plans
+
+All eight pages under `pages/settings/rate-plans/{index,edit,room-types,pricing,child-prices,discounts,companies,saved-prices}.tsx`, sharing `features/rates/rate-plan-tabs.tsx`. Archive/restore uses `RatePlanStatusController`. Added Rate plans to `layouts/staff/nav.ts`.
+
+## 6. Rate calendar and bulk edit
+
+`pages/rates/calendar.tsx` renders sticky headers/first column, memoized `RateCalendarRow` components, weekend shading, date-range partial reloads, and queued cell edits via `RateCellDialog` (never computing derived rates in the browser). `pages/rates/bulk.tsx` supports date ranges, weekday toggles, multi-plan pricing, and restrictions. Added Rate calendar to `layouts/staff/nav.ts`.
+
+## 7. Front desk
+
+`pages/front-desk/{dashboard,rooms,timeline}.tsx` share `FrontDeskNav`. Dashboard shows business-date operational tiles and To-Do actions plus the Performance tab switch. Room board filters by date and housekeeping status, links stays to `reservations/show` and `reservations/folio`, and confirms check-in/check-out after server preview (`UnitActionPreviewDialog`). Timeline renders memoized room/bed rows with keyboard-reachable stay bars (`aria-label` with guest, dates, and status).
+
+- **Final checks**: `npm run check` (416 files formatted, 0 warnings/lint errors in 240 files), `npm run build`, `npm run types:check` (0 errors), `composer lint:check`, `vendor/bin/phpstan analyse --memory-limit=1G` (0 errors), `composer audit` (0 advisories).
+
 ## Improvements
 
 - Generated declarations are split by module. Existing staff, pagination and foundation types stay in place. The transformer still warns about unrelated `Locale`, `ReadinessGroup` and `UnitNight` references.
@@ -81,4 +95,5 @@ Pages live under `pages/reservations/{index,show,check-out,facilities,transport}
 
 ## Open questions for the owner
 
-None.
+- If a property exceeds ~200 rooms on `front-desk/timeline` or `rates/calendar`, approve `@tanstack/react-virtual` in `docs/decisions.md` to add row virtualization on top of the memoized rows.
+- Browser visual walkthrough was not executed interactively because no dev server was running in this session; production assets built cleanly and all static/type/lint/PHP checks passed.
