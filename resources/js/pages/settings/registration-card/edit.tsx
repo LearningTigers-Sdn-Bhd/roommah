@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { ArrowDown, ArrowUp, FileText, Plus } from 'lucide-react';
 import { useState } from 'react';
 import {
@@ -99,6 +99,10 @@ export default function SettingsRegistrationCardEdit({
 }: Props) {
     const { propertyCode, locked, editable } =
         useSetupAccess('settings.manage');
+    const { editable: termsEditable } = useSetupAccess(
+        'registration-card.manage-terms',
+    );
+    const { currencyDecimals } = usePage().props;
     const [createDocOpen, setCreateDocOpen] = useState(false);
 
     const generalForm = useForm({
@@ -168,8 +172,7 @@ export default function SettingsRegistrationCardEdit({
                 description="Configure guest registration card rules, field visibility and signable terms."
                 actions={
                     tab === 'terms' &&
-                    editable &&
-                    canManageTerms && (
+                    termsEditable && (
                         <Button onClick={() => setCreateDocOpen(true)}>
                             <Plus />
                             New terms document
@@ -254,7 +257,7 @@ export default function SettingsRegistrationCardEdit({
                                     id="rc-deposit"
                                     disabled={!editable}
                                     currency={settings.currency}
-                                    decimals={2}
+                                    decimals={currencyDecimals ?? 2}
                                     value={
                                         generalForm.data.security_deposit_amount
                                     }
@@ -411,6 +414,7 @@ export default function SettingsRegistrationCardEdit({
                                         <div className="flex items-center gap-2">
                                             <div className="w-36">
                                                 <EnumSelect
+                                                    aria-label={`Visibility of ${info.label}`}
                                                     disabled={
                                                         !editable ||
                                                         visibilityOptions.length <=
@@ -539,7 +543,7 @@ export default function SettingsRegistrationCardEdit({
                 </FormSection>
             )}
 
-            {createDocOpen && editable && (
+            {createDocOpen && termsEditable && (
                 <Dialog
                     open
                     onOpenChange={(open) => {

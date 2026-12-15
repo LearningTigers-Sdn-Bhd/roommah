@@ -8,6 +8,7 @@ import {
 import { update } from '@/actions/App/Http/Controllers/Property/PropertyProfileController';
 import { FormSection } from '@/components/app/form-section';
 import InputError from '@/components/app/input-error';
+import { ConfirmButton } from '@/components/app/confirm-button';
 import { PageHeader } from '@/components/app/page-header';
 import { PropertySettingsNav } from '@/components/app/property-settings-nav';
 import { SaveBar } from '@/components/app/save-bar';
@@ -138,11 +139,13 @@ export default function PropertySettingsProfile({
                                 {uploadingLogo ? 'Uploading...' : 'Upload logo'}
                             </Button>
                             {logo && (
-                                <Button
-                                    type="button"
+                                <ConfirmButton
                                     size="sm"
                                     variant="ghost"
-                                    onClick={() =>
+                                    title="Remove the property logo?"
+                                    description="Documents and emails show the property name until you upload a new logo."
+                                    confirmLabel="Remove logo"
+                                    onConfirm={() =>
                                         router.delete(
                                             destroyLogo.url(propertyCode),
                                             { preserveScroll: true },
@@ -151,7 +154,7 @@ export default function PropertySettingsProfile({
                                 >
                                     <Trash2 className="size-4" />
                                     Remove
-                                </Button>
+                                </ConfirmButton>
                             )}
                         </div>
                     )}

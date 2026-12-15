@@ -3,6 +3,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { update } from '@/actions/App/Http/Controllers/Property/AgeGroupController';
 import { FormSection } from '@/components/app/form-section';
 import InputError from '@/components/app/input-error';
+import { RowErrors } from '@/components/app/row-errors';
 import { PageHeader } from '@/components/app/page-header';
 import { PropertySettingsNav } from '@/components/app/property-settings-nav';
 import { SaveBar } from '@/components/app/save-bar';
@@ -24,7 +25,7 @@ type Props = {
     ageGroups: AgeGroup[];
 };
 
-export default function PropertySettingsAgeGroups({ ageGroups }: Props) {
+function AgeGroupsForm({ ageGroups }: Props) {
     const { propertyCode, locked, editable } =
         useSetupAccess('settings.manage');
     const form = useForm({
@@ -85,7 +86,7 @@ export default function PropertySettingsAgeGroups({ ageGroups }: Props) {
                         groups: data.groups.map((g) => ({
                             id: g.id,
                             label: g.label,
-                            max_age: Number(g.max_age),
+                            max_age: g.max_age,
                         })),
                     }));
                     form.submit(update(propertyCode), { preserveScroll: true });
@@ -103,6 +104,7 @@ export default function PropertySettingsAgeGroups({ ageGroups }: Props) {
                                     <Input
                                         disabled={!editable}
                                         placeholder="e.g. Infant, Child"
+                                        aria-label={`Label ${idx + 1}`}
                                         value={group.label}
                                         onChange={(e) =>
                                             updateGroup(idx, {
@@ -118,6 +120,7 @@ export default function PropertySettingsAgeGroups({ ageGroups }: Props) {
                                         min={0}
                                         max={17}
                                         disabled={!editable}
+                                        aria-label={`Max age ${idx + 1}`}
                                         value={group.max_age}
                                         onChange={(e) =>
                                             updateGroup(idx, {
@@ -139,6 +142,10 @@ export default function PropertySettingsAgeGroups({ ageGroups }: Props) {
                                         </Button>
                                     </div>
                                 )}
+                                <RowErrors
+                                    errors={form.errors}
+                                    row={`groups.${idx}`}
+                                />
                             </div>
                         ))}
                         {editable && form.data.groups.length < 10 && (
@@ -170,5 +177,15 @@ export default function PropertySettingsAgeGroups({ ageGroups }: Props) {
                 onDiscard={unsaved.confirmDiscard}
             />
         </div>
+    );
+}
+
+/** Starts again from the saved groups, so the next save keeps new groups and their child prices. */
+export default function PropertySettingsAgeGroups(props: Props) {
+    return (
+        <AgeGroupsForm
+            key={props.ageGroups.map((group) => group.id).join()}
+            {...props}
+        />
     );
 }

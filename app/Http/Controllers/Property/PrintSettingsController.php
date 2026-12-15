@@ -13,6 +13,7 @@ use App\Http\Requests\Property\UpdatePrintSettingsRequest;
 use App\Models\Property\PrintSetting;
 use App\Models\Property\Property;
 use App\Models\User;
+use App\Support\Toast;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
@@ -74,6 +75,8 @@ final class PrintSettingsController extends Controller
 
         $updatePrintSettings($user, $property, $validated, $taxIds);
 
-        return back()->with('status', __('Print settings updated.'));
+        Toast::success(__('Print settings saved.'));
+
+        return back();
     }
 }

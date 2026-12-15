@@ -7,6 +7,7 @@ import {
     store,
 } from '@/actions/App/Http/Controllers/Property/PropertyPhotoController';
 import { EmptyState } from '@/components/app/empty-state';
+import { ConfirmButton } from '@/components/app/confirm-button';
 import { PageHeader } from '@/components/app/page-header';
 import { PropertySettingsNav } from '@/components/app/property-settings-nav';
 import { Button } from '@/components/ui/button';
@@ -147,12 +148,14 @@ export default function PropertySettingsPhotos({ photos, limit }: Props) {
                                         >
                                             <ArrowRight className="size-4" />
                                         </Button>
-                                        <Button
-                                            type="button"
+                                        <ConfirmButton
                                             size="icon"
                                             variant="ghost"
                                             aria-label={`Remove photo ${index + 1}`}
-                                            onClick={() =>
+                                            title={`Remove photo ${index + 1}?`}
+                                            description="The photo is deleted and no longer shown on the booking website."
+                                            confirmLabel="Remove photo"
+                                            onConfirm={() =>
                                                 router.delete(
                                                     destroy.url({
                                                         property: propertyCode,
@@ -163,7 +166,7 @@ export default function PropertySettingsPhotos({ photos, limit }: Props) {
                                             }
                                         >
                                             <Trash2 className="size-4" />
-                                        </Button>
+                                        </ConfirmButton>
                                     </div>
                                 )}
                             </div>

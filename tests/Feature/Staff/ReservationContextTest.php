@@ -6,6 +6,7 @@ use App\Enums\Staff\DefaultRoleEnum;
 use App\Enums\Transportation\TransportMode;
 use App\Features\Facilities;
 use App\Features\Transportation;
+use App\Features\UnitOwners;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Pennant\Feature;
 use Tests\Support\PropertyTestHelper;
@@ -17,6 +18,7 @@ test('staff pages share property currency, currency decimals, and module feature
 
     Feature::for($property)->activate(Facilities::class);
     Feature::for($property)->activate(Transportation::class, [TransportMode::Boat->value]);
+    Feature::for($property)->activate(UnitOwners::class);
 
     $this->actingAs($staff)
         ->get(route('property.dashboard', ['property' => $property]))
@@ -25,7 +27,10 @@ test('staff pages share property currency, currency decimals, and module feature
             ->where('propertyCurrency', 'JPY')
             ->where('currencyDecimals', 0)
             ->where('propertyFeatures.facilities', true)
-            ->where('propertyFeatures.transportation', true));
+            ->where('propertyFeatures.transportation', true)
+            ->where('propertyFeatures.unitOwners', true)
+            ->where('propertyFeatures.bookingWebsite', false)
+            ->where('propertyFeatures.doorLocks', false));
 });
 
 test('non-property pages share null property currency, decimals, and module flags', function (): void {

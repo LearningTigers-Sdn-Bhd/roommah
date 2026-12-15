@@ -23,6 +23,9 @@ declare module '@inertiajs/core' {
             propertyFeatures: {
                 facilities: boolean;
                 transportation: boolean;
+                bookingWebsite: boolean;
+                unitOwners: boolean;
+                doorLocks: boolean;
             } | null;
             supportAccess?: {
                 reason?: string;
