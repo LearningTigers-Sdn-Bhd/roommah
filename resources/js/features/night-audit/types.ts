@@ -29,6 +29,7 @@ export type Issue = {
     allowed_actions: string[];
     reservation_unit_id: number | null;
     exception_id: number | null;
+    folio_id: number | null;
     audit_date: string | null;
     amount: string | null;
     no_show_fee: string | null;

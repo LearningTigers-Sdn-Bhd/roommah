@@ -54,7 +54,11 @@ function Entry({
                                 <Link
                                     href={
                                         action === 'open_folio'
-                                            ? folio(args)
+                                            ? folio(args, {
+                                                  query: {
+                                                      folio: entry.folio_id,
+                                                  },
+                                              })
                                             : action === 'check-out'
                                               ? checkOut(args)
                                               : show(args)
