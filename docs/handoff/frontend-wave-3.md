@@ -21,3 +21,11 @@ Branch `feat/back-office-pages`. Staff only. No price, tax, balance, posting or 
 - EInvoiceSettingsController: finance/e-invoices/settings (settings). Supplier, environment, live confirmation, enablement, consolidation and write-only credentials. EInvoiceMonthlyController handles consolidation. EInvoiceFolioController is linked from closed company folios. City ledger source action is shared with the invoice page.
 - Backend: scoped filters, source IDs and credential presence only. Validation no longer stores submitted credentials in session old input. No changes to sending or calculation.
 - Verified: npm check, types, production build and composer lint passed. Dirty Pint fixed imports and PHPDoc. PHPStan and composer audit clean. EInvoice Pest 30 passed, 199 assertions, fake gateway only. No live LHDN or credential checks. Browser checks deferred to integration.
+
+## 4. Owner finance, property costs and payouts
+
+- OwnerStatementController: finance/owner-statements/index (page, statuses, canManage), show (detail, bank, payment options, canManage), forecast (ownerName, months). Month and status filters, current figures, historical revisions, changes, masked bank and payment history, issue all, issue/reissue, void, payment updates, revision-specific PDFs and 12-month forecast.
+- PropertyCostController: finance/property-costs/index uses costs, month, rooms and category, recurrence, scope and allocation options. Create, edit, choose units, stop and archive with confirmation.
+- PropertyPayoutController: finance/payouts/index (summary, bookings, totals, filters, periods), vouchers (vouchers), voucher (voucher and totals). Staff can filter commissions, inspect approved, paid and carried-forward records, and print or save a voucher. Approving and marking vouchers paid are platform-admin actions, not staff actions.
+- Backend: payout filters and shared propertyFeatures.payouts use the same visibility check as the route. Voucher lists no longer serialize private bank snapshots.
+- Verified: npm check, types, production build and composer lint passed. Pint and PHPStan passed after typing corrections. Parallel PropertyPayoutsTest and ReservationContextTest passed separately (5 + 2 tests, 107 assertions); composer audit clean. Browser checks deferred to integration.

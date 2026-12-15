@@ -26,6 +26,7 @@ declare module '@inertiajs/core' {
                 bookingWebsite: boolean;
                 unitOwners: boolean;
                 doorLocks: boolean;
+                payouts: boolean;
             } | null;
             supportAccess?: {
                 reason?: string;
