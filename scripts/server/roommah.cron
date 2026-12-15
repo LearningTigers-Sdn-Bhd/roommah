@@ -1,0 +1,2 @@
+# /etc/cron.d/roommah on a native host only, instead of the Supervisor scheduler
+* * * * * www-data cd /srv/roommah && /usr/local/bin/php artisan schedule:run >> storage/logs/scheduler.log 2>&1

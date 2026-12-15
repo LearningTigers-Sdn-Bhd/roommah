@@ -1,0 +1,12 @@
+services:
+    web:
+        build:
+            context: ./scripts/server
+            args:
+                ROOMMAH_TRUSTED_PROXY: ${ROOMMAH_TRUSTED_PROXY:?Set the private proxy IP}
+        restart: unless-stopped
+        stop_grace_period: 15m
+        expose:
+            - '8080'
+        volumes:
+            - ${ROOMMAH_ROOT:?Set the persistent checkout path}:/srv/roommah
