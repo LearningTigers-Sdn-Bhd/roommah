@@ -11,6 +11,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Property\Property;
 use App\Models\User;
 use App\Services\Reservations\GuestEmailTemplates;
+use App\Support\Toast;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -51,6 +52,8 @@ final class GuestEmailSettingsController extends Controller
             return back()->withErrors(['body' => $refused->getMessage()]);
         }
 
+        Toast::success(__('Guest email saved.'));
+
         return to_route('settings.guest-emails.index', ['property' => $property]);
     }
 
@@ -66,6 +69,8 @@ final class GuestEmailSettingsController extends Controller
         /** @var User $user */
         $user = $request->user();
         $updater->reset($user, $property, $key);
+
+        Toast::success(__('Guest email reset to the default.'));
 
         return to_route('settings.guest-emails.index', ['property' => $property]);
     }

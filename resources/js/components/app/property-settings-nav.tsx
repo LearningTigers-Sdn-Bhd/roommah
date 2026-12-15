@@ -26,6 +26,9 @@ type SettingsLink = {
     href: string;
     permission: App.Enums.Staff.PermissionEnum;
     matchPrefix?: boolean;
+    feature?: 'bookingWebsite' | 'doorLocks' | 'unitOwners';
+    /** Support sessions may open only these pages. */
+    support?: boolean;
 };
 
 type SettingsGroup = {
@@ -53,6 +56,7 @@ export function PropertySettingsNav() {
                     label: 'General',
                     href: general.url(code),
                     permission: 'settings.manage',
+                    support: true,
                 },
                 {
                     label: 'Business',
@@ -63,6 +67,7 @@ export function PropertySettingsNav() {
                     label: 'Profile & logo',
                     href: profile.url(code),
                     permission: 'settings.manage',
+                    support: true,
                 },
                 {
                     label: 'Photos',
@@ -73,6 +78,7 @@ export function PropertySettingsNav() {
                     label: 'Amenities',
                     href: amenities.url(code),
                     permission: 'settings.manage',
+                    support: true,
                 },
                 {
                     label: 'Age groups',
@@ -109,6 +115,7 @@ export function PropertySettingsNav() {
                     label: 'Door locks',
                     href: doorLocks.url(code),
                     permission: 'settings.manage',
+                    feature: 'doorLocks',
                 },
                 {
                     label: 'Agent payments',
@@ -139,13 +146,15 @@ export function PropertySettingsNav() {
                 {
                     label: 'Booking website',
                     href: bookingWebsite.url(code),
-                    permission: 'settings.manage',
+                    permission: 'booking-website.manage',
+                    feature: 'bookingWebsite',
                     matchPrefix: true,
                 },
                 {
                     label: 'Unit owners',
                     href: unitOwners.url(code),
                     permission: 'settings.manage',
+                    feature: 'unitOwners',
                     matchPrefix: true,
                 },
                 {
@@ -161,7 +170,12 @@ export function PropertySettingsNav() {
     const visibleGroups = groups
         .map((group) => ({
             ...group,
-            items: group.items.filter((item) => can(item.permission)),
+            items: group.items.filter(
+                (item) =>
+                    can(item.permission) &&
+                    (!props.supportAccess || item.support) &&
+                    (!item.feature || props.propertyFeatures?.[item.feature]),
+            ),
         }))
         .filter((group) => group.items.length > 0);
 

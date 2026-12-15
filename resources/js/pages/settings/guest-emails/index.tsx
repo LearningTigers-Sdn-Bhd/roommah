@@ -1,18 +1,18 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { RotateCcw } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
     reset,
     update,
 } from '@/actions/App/Http/Controllers/Reservations/GuestEmailSettingsController';
 import { FormSection } from '@/components/app/form-section';
 import InputError from '@/components/app/input-error';
+import { ConfirmButton } from '@/components/app/confirm-button';
 import { PageHeader } from '@/components/app/page-header';
 import { PropertySettingsNav } from '@/components/app/property-settings-nav';
 import { SaveBar } from '@/components/app/save-bar';
 import { StatusBadge } from '@/components/app/status-badge';
 import { UnsavedChangesDialog } from '@/components/app/unsaved-changes-dialog';
-import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -37,16 +37,22 @@ function GuestEmailEditor({
     propertyCode,
     template,
     editable,
+    onDirtyChange,
 }: {
     propertyCode: string;
     template: EmailTemplate;
     editable: boolean;
+    onDirtyChange: (dirty: boolean) => void;
 }) {
     const form = useForm({
         subject: template.subject,
         body: template.body,
     });
     const unsaved = useUnsavedChanges(form.isDirty);
+
+    useEffect(() => {
+        onDirtyChange(form.isDirty);
+    }, [form.isDirty, onDirtyChange]);
 
     return (
         <form
@@ -77,11 +83,13 @@ function GuestEmailEditor({
                             {template.is_custom ? 'Custom' : 'Default'}
                         </StatusBadge>
                         {editable && template.is_custom && (
-                            <Button
-                                type="button"
+                            <ConfirmButton
                                 size="sm"
                                 variant="ghost"
-                                onClick={() =>
+                                title={`Reset ${template.label}?`}
+                                description="Your custom subject and text are replaced by the default."
+                                confirmLabel="Reset to default"
+                                onConfirm={() =>
                                     router.delete(
                                         reset.url({
                                             property: propertyCode,
@@ -93,7 +101,7 @@ function GuestEmailEditor({
                             >
                                 <RotateCcw className="size-4" />
                                 Reset to default
-                            </Button>
+                            </ConfirmButton>
                         )}
                     </div>
                     <Field>
@@ -162,6 +170,8 @@ export default function SettingsGuestEmailsIndex({ templates }: Props) {
     const { propertyCode, locked, editable } =
         useSetupAccess('settings.manage');
     const [selectedKey, setSelectedKey] = useState(templates[0]?.email ?? '');
+    const [dirty, setDirty] = useState(false);
+    const [pendingKey, setPendingKey] = useState<string | null>(null);
     const selected =
         templates.find((t) => t.email === selectedKey) ?? templates[0];
 
@@ -184,7 +194,12 @@ export default function SettingsGuestEmailsIndex({ templates }: Props) {
                         <button
                             key={tpl.email}
                             type="button"
-                            onClick={() => setSelectedKey(tpl.email)}
+                            aria-current={selected?.email === tpl.email}
+                            onClick={() => {
+                                if (tpl.email === selected?.email) return;
+                                if (dirty) setPendingKey(tpl.email);
+                                else setSelectedKey(tpl.email);
+                            }}
                             className={cn(
                                 'flex w-full items-center justify-between rounded-md border px-3 py-2 text-left text-sm transition-colors',
                                 selected?.email === tpl.email
@@ -208,10 +223,20 @@ export default function SettingsGuestEmailsIndex({ templates }: Props) {
                             propertyCode={propertyCode}
                             template={selected}
                             editable={editable}
+                            onDirtyChange={setDirty}
                         />
                     )}
                 </div>
             </div>
+            <UnsavedChangesDialog
+                open={pendingKey !== null}
+                onOpenChange={(open) => {
+                    if (!open) setPendingKey(null);
+                }}
+                onDiscard={() => {
+                    if (pendingKey) setSelectedKey(pendingKey);
+                }}
+            />
         </div>
     );
 }

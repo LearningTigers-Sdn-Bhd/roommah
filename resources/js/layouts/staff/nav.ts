@@ -10,6 +10,7 @@ import {
     Settings,
     SprayCan,
     Tags,
+    UserCog,
     Users,
 } from 'lucide-react';
 import { dashboard } from '@/routes';
@@ -21,6 +22,7 @@ import { index as guests } from '@/routes/guests';
 import { index as housekeeping } from '@/routes/housekeeping';
 import { dashboard as propertyDashboard } from '@/routes/property';
 import { general as propertySettings } from '@/routes/property/settings';
+import { index as staff } from '@/routes/property/settings/staff';
 import { index as reservations } from '@/routes/reservations';
 import { index as blocks } from '@/routes/rooms/room-blocks';
 import { index as types } from '@/routes/rooms/room-types';
@@ -143,6 +145,13 @@ export function staffNav(code?: string, support = false): StaffItem[] {
             icon: Settings,
             href: propertySettings(code),
             permission: 'settings.manage',
+        },
+        {
+            title: 'Staff',
+            group: 'Setup',
+            icon: UserCog,
+            href: staff(code),
+            permission: 'staff.view',
         },
     ];
     return support ? items.filter((item) => item.support) : items;

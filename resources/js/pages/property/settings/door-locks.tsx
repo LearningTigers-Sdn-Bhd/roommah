@@ -1,4 +1,4 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { RefreshCw, RotateCcw, ShieldCheck } from 'lucide-react';
 import {
     connect,
@@ -13,6 +13,7 @@ import { EmptyState } from '@/components/app/empty-state';
 import { EnumSelect } from '@/components/app/enum-select';
 import { FormSection } from '@/components/app/form-section';
 import InputError from '@/components/app/input-error';
+import { index as doorLocksRoute } from '@/routes/property/settings/door-locks';
 import { PageHeader } from '@/components/app/page-header';
 import { PropertySettingsNav } from '@/components/app/property-settings-nav';
 import { StatusBadge } from '@/components/app/status-badge';
@@ -288,6 +289,7 @@ export default function PropertySettingsDoorLocks({
                                 </div>
                                 <div className="w-48">
                                     <EnumSelect
+                                        aria-label={`Room for ${lock.name}`}
                                         disabled={!editable}
                                         value={
                                             lock.roomId !== null
@@ -341,7 +343,12 @@ export default function PropertySettingsDoorLocks({
                                                       : 'neutral'
                                             }
                                         >
-                                            {pin.status}
+                                            <span className="capitalize">
+                                                {pin.status.replaceAll(
+                                                    '_',
+                                                    ' ',
+                                                )}
+                                            </span>
                                         </StatusBadge>
                                         <span className="text-xs text-muted-foreground">
                                             <DateText value={pin.validFrom} /> –{' '}
@@ -378,6 +385,45 @@ export default function PropertySettingsDoorLocks({
                                 )}
                             </div>
                         ))}
+                    </div>
+                )}
+                {passcodes.lastPage > 1 && (
+                    <div className="flex items-center justify-between gap-2 text-sm">
+                        <span className="text-muted-foreground">
+                            Page {passcodes.currentPage} of {passcodes.lastPage}
+                        </span>
+                        <div className="flex gap-2">
+                            {passcodes.currentPage > 1 && (
+                                <Button asChild size="sm" variant="outline">
+                                    <Link
+                                        preserveScroll
+                                        href={doorLocksRoute.url(propertyCode, {
+                                            query: {
+                                                passcodes_page:
+                                                    passcodes.currentPage - 1,
+                                            },
+                                        })}
+                                    >
+                                        Previous
+                                    </Link>
+                                </Button>
+                            )}
+                            {passcodes.currentPage < passcodes.lastPage && (
+                                <Button asChild size="sm" variant="outline">
+                                    <Link
+                                        preserveScroll
+                                        href={doorLocksRoute.url(propertyCode, {
+                                            query: {
+                                                passcodes_page:
+                                                    passcodes.currentPage + 1,
+                                            },
+                                        })}
+                                    >
+                                        Next
+                                    </Link>
+                                </Button>
+                            )}
+                        </div>
                     </div>
                 )}
             </FormSection>

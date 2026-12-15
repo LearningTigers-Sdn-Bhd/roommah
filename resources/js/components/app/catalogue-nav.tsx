@@ -21,9 +21,9 @@ export function CatalogueNav() {
     const roomRevenueHref = roomRevenue.url(code);
 
     const tabs = [
-        { label: 'Taxes', href: taxes.url(code) },
-        { label: 'Charge items', href: chargeItems.url(code) },
-        { label: 'Discounts', href: discounts.url(code) },
+        { label: 'Taxes', href: taxes.url(code), support: true },
+        { label: 'Charge items', href: chargeItems.url(code), support: true },
+        { label: 'Discounts', href: discounts.url(code), support: true },
         { label: 'Payment methods', href: paymentMethods.url(code) },
         { label: 'Bank accounts', href: bankAccounts.url(code) },
         { label: 'Transaction codes', href: transactionCodes.url(code) },
@@ -32,7 +32,7 @@ export function CatalogueNav() {
             href: roomRevenueHref,
             matchPrefix: true,
         },
-    ];
+    ].filter((tab) => !props.supportAccess || tab.support);
 
     return (
         <nav aria-label="Catalogues" className="overflow-x-auto border-b">

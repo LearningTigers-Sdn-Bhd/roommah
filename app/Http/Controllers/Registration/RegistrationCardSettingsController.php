@@ -108,7 +108,9 @@ final class RegistrationCardSettingsController extends Controller
             $request->cardHeader(),
         );
 
-        if (! $saved) {
+        if ($saved) {
+            Toast::success(__('Registration card layout saved.'));
+        } else {
             Toast::error(__('The card fields could not be saved. Reload the page and try again.'));
         }
 

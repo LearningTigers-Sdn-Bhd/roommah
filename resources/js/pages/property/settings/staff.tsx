@@ -18,6 +18,7 @@ import { DataTable } from '@/components/app/data-table';
 import { DateText } from '@/components/app/date-text';
 import { EmptyState } from '@/components/app/empty-state';
 import { EnumSelect } from '@/components/app/enum-select';
+import { ConfirmButton } from '@/components/app/confirm-button';
 import { PageHeader } from '@/components/app/page-header';
 import { PropertySettingsNav } from '@/components/app/property-settings-nav';
 import { StatusBadge } from '@/components/app/status-badge';
@@ -121,6 +122,7 @@ export default function PropertySettingsStaff({
                 return (
                     <div className="w-44">
                         <EnumSelect
+                            aria-label={`Role for ${m.name}`}
                             value={m.role_id ? String(m.role_id) : ''}
                             options={roleOptions}
                             onValueChange={(value) =>
@@ -153,11 +155,13 @@ export default function PropertySettingsStaff({
                     if (!canDeactivate) return null;
                     return (
                         <div className="flex justify-end">
-                            <Button
-                                type="button"
+                            <ConfirmButton
                                 size="sm"
                                 variant="ghost"
-                                onClick={() =>
+                                title={`Deactivate ${m.name}?`}
+                                description="They lose access to this property at once. You can reactivate them later."
+                                confirmLabel="Deactivate"
+                                onConfirm={() =>
                                     router.post(
                                         deactivate.url({
                                             property: propertyCode,
@@ -170,7 +174,7 @@ export default function PropertySettingsStaff({
                             >
                                 <UserX className="size-4" />
                                 Deactivate
-                            </Button>
+                            </ConfirmButton>
                         </div>
                     );
                 }
@@ -253,11 +257,13 @@ export default function PropertySettingsStaff({
                             <RefreshCw className="size-4" />
                             Resend
                         </Button>
-                        <Button
-                            type="button"
+                        <ConfirmButton
                             size="sm"
                             variant="ghost"
-                            onClick={() =>
+                            title={`Revoke the invitation for ${inv.email}?`}
+                            description="Their invitation link stops working."
+                            confirmLabel="Revoke invitation"
+                            onConfirm={() =>
                                 router.delete(
                                     revokeInvitation.url({
                                         property: propertyCode,
@@ -269,7 +275,7 @@ export default function PropertySettingsStaff({
                         >
                             <X className="size-4" />
                             Revoke
-                        </Button>
+                        </ConfirmButton>
                     </div>
                 );
             },

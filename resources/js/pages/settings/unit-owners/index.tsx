@@ -61,7 +61,9 @@ export default function SettingsUnitOwnersIndex({
                 <div className="space-y-0.5">
                     <p className="font-medium">{o.name}</p>
                     <p className="text-xs text-muted-foreground">
-                        {o.email ?? '—'} · {o.kind}
+                        {o.email ?? '—'} ·{' '}
+                        {kinds.find((kind) => kind.value === o.kind)?.label ??
+                            o.kind}
                     </p>
                 </div>
             ),
@@ -86,7 +88,7 @@ export default function SettingsUnitOwnersIndex({
                             o.loginStatus === 'active' ? 'success' : 'neutral'
                         }
                     >
-                        {o.loginStatus}
+                        <span className="capitalize">{o.loginStatus}</span>
                     </StatusBadge>
                 ) : (
                     <span className="text-muted-foreground">No login</span>

@@ -9,6 +9,7 @@ import {
 import { DateText } from '@/components/app/date-text';
 import { FormSection } from '@/components/app/form-section';
 import InputError from '@/components/app/input-error';
+import { ConfirmButton } from '@/components/app/confirm-button';
 import { PageHeader } from '@/components/app/page-header';
 import { PropertySettingsNav } from '@/components/app/property-settings-nav';
 import { SaveBar } from '@/components/app/save-bar';
@@ -84,11 +85,13 @@ export default function SettingsRegistrationCardTermsEdit({
                             </Link>
                         </Button>
                         {editable && doc.canDelete && (
-                            <Button
-                                type="button"
+                            <ConfirmButton
                                 size="sm"
                                 variant="destructive"
-                                onClick={() =>
+                                title={`Delete ${doc.name}?`}
+                                description="This terms document and its versions are removed. This cannot be undone."
+                                confirmLabel="Delete document"
+                                onConfirm={() =>
                                     router.delete(
                                         destroyDocument.url({
                                             property: propertyCode,
@@ -99,7 +102,7 @@ export default function SettingsRegistrationCardTermsEdit({
                             >
                                 <Trash2 className="size-4" />
                                 Delete
-                            </Button>
+                            </ConfirmButton>
                         )}
                     </div>
                 }

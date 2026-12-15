@@ -50,6 +50,9 @@ export default function SettingsUnitOwnersConfiguration({
             otaSources.map((s) => [s.id, s.commissionPercent ?? '']),
         ),
     );
+    const [otaErrors, setOtaErrors] = useState<
+        Record<number, string | undefined>
+    >({});
     const unsaved = useUnsavedChanges(form.isDirty);
 
     return (
@@ -166,6 +169,7 @@ export default function SettingsUnitOwnersConfiguration({
                                 <div className="flex items-center gap-2">
                                     <Input
                                         className="w-28"
+                                        aria-label={`Commission for ${source.name}`}
                                         type="text"
                                         inputMode="decimal"
                                         disabled={!editable}
@@ -198,7 +202,16 @@ export default function SettingsUnitOwnersConfiguration({
                                                                 source.id
                                                             ] ?? '0',
                                                     },
-                                                    { preserveScroll: true },
+                                                    {
+                                                        preserveScroll: true,
+                                                        onSuccess: () =>
+                                                            setOtaErrors({}),
+                                                        onError: (errors) =>
+                                                            setOtaErrors({
+                                                                [source.id]:
+                                                                    errors.ota_commission_percent,
+                                                            }),
+                                                    },
                                                 )
                                             }
                                         >
@@ -206,6 +219,10 @@ export default function SettingsUnitOwnersConfiguration({
                                         </Button>
                                     )}
                                 </div>
+                                <InputError
+                                    className="basis-full text-right"
+                                    message={otaErrors[source.id]}
+                                />
                             </div>
                         ))}
                     </div>

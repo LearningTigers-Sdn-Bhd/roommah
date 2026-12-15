@@ -107,9 +107,7 @@ export default function PropertySettingsGeneral({
                         default_locale: data.default_locale,
                         check_in_time: data.check_in_time,
                         check_out_time: data.check_out_time,
-                        arrival_grace_minutes: Number(
-                            data.arrival_grace_minutes,
-                        ),
+                        arrival_grace_minutes: data.arrival_grace_minutes,
                         auto_assign_rooms: data.auto_assign_rooms,
                         weekend_nights: data.weekend_nights,
                         allow_support_access: data.allow_support_access,

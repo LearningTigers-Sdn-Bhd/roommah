@@ -41,7 +41,7 @@ export type UnitOwnerRow = {
     loginEmail: string | null;
     loginStatus: string | null;
     canResend: boolean;
-    units: { id: number; roomNumber: string; sharePercent: string }[];
+    units: { contractId: number; roomNumber: string; sharePercent: string }[];
 };
 
 type Props = {
@@ -63,14 +63,14 @@ export function UnitOwnerDialog({
         kind: owner?.kind ?? kinds[0]?.value ?? 'individual',
         name: owner?.name ?? '',
         identity_number: owner?.identityNumber ?? '',
-        gender: owner?.gender ?? genders[0]?.value ?? '',
+        gender: owner?.gender ?? '',
         phone: owner?.phone ?? '',
         email: owner?.email ?? '',
         address: owner?.address ?? '',
         registration_number: owner?.registrationNumber ?? '',
         pic_name: owner?.picName ?? '',
         pic_identity_number: owner?.picIdentityNumber ?? '',
-        pic_gender: owner?.picGender ?? genders[0]?.value ?? '',
+        pic_gender: owner?.picGender ?? '',
         pic_phone: owner?.picPhone ?? '',
         pic_email: owner?.picEmail ?? '',
         notes: owner?.notes ?? '',
@@ -202,6 +202,7 @@ export function UnitOwnerDialog({
                                         </FieldLabel>
                                         <EnumSelect
                                             id="uo-gender"
+                                            placeholder="Choose"
                                             value={form.data.gender}
                                             options={genders}
                                             onValueChange={(v) =>
@@ -306,6 +307,7 @@ export function UnitOwnerDialog({
                                         </FieldLabel>
                                         <EnumSelect
                                             id="uo-pic-gender"
+                                            placeholder="Choose"
                                             value={form.data.pic_gender}
                                             options={genders}
                                             onValueChange={(v) =>

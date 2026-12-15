@@ -8,8 +8,11 @@ use App\Data\Accounts\AuthUserData;
 use App\Data\Property\CurrentPropertyData;
 use App\Data\Property\PropertySummaryData;
 use App\Data\Staff\PropertyPermissionsData;
+use App\Features\BookingEngine;
+use App\Features\DoorLocks;
 use App\Features\Facilities;
 use App\Features\Transportation;
+use App\Features\UnitOwners;
 use App\Http\Requests\Catalogues\CatalogueRules;
 use App\Models\Property\Property;
 use App\Models\User;
@@ -104,10 +107,18 @@ class HandleInertiaRequests extends Middleware
                 ? fn (): int => CatalogueRules::currencyDecimals($staffProperty)
                 : null,
             'propertyFeatures' => $staffProperty instanceof Property
-                ? fn (): array => [
-                    'facilities' => Feature::for($staffProperty)->active(Facilities::class),
-                    'transportation' => Transportation::modes($staffProperty) !== [],
-                ]
+                ? function () use ($staffProperty): array {
+                    // Loads every flag in one query.
+                    Feature::for($staffProperty)->load([Facilities::class, Transportation::class, BookingEngine::class, UnitOwners::class, DoorLocks::class]);
+
+                    return [
+                        'facilities' => Feature::for($staffProperty)->active(Facilities::class),
+                        'transportation' => Transportation::modes($staffProperty) !== [],
+                        'bookingWebsite' => Feature::for($staffProperty)->active(BookingEngine::class),
+                        'unitOwners' => Feature::for($staffProperty)->active(UnitOwners::class),
+                        'doorLocks' => Feature::for($staffProperty)->active(DoorLocks::class),
+                    ];
+                }
                 : null,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

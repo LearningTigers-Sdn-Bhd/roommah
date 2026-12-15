@@ -3,6 +3,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { update } from '@/actions/App/Http/Controllers/Property/PropertyBusinessController';
 import { FormSection } from '@/components/app/form-section';
 import InputError from '@/components/app/input-error';
+import { RowErrors } from '@/components/app/row-errors';
 import { PageHeader } from '@/components/app/page-header';
 import { PropertySettingsNav } from '@/components/app/property-settings-nav';
 import { SaveBar } from '@/components/app/save-bar';
@@ -30,7 +31,7 @@ type Props = {
     licences: Licence[];
 };
 
-export default function PropertySettingsBusiness({
+function BusinessForm({
     legal_name,
     registration_number,
     tin,
@@ -182,6 +183,7 @@ export default function PropertySettingsBusiness({
                                     <FieldLabel>Issuer</FieldLabel>
                                     <Input
                                         disabled={!editable}
+                                        aria-label={`Issuer ${idx + 1}`}
                                         value={licence.issuer}
                                         onChange={(e) =>
                                             updateLicence(idx, {
@@ -194,6 +196,7 @@ export default function PropertySettingsBusiness({
                                     <FieldLabel>Licence number</FieldLabel>
                                     <Input
                                         disabled={!editable}
+                                        aria-label={`Licence number ${idx + 1}`}
                                         value={licence.number}
                                         onChange={(e) =>
                                             updateLicence(idx, {
@@ -209,6 +212,7 @@ export default function PropertySettingsBusiness({
                                     <Input
                                         type="date"
                                         disabled={!editable}
+                                        aria-label={`Expires on ${idx + 1}`}
                                         value={licence.expires_on}
                                         onChange={(e) =>
                                             updateLicence(idx, {
@@ -217,6 +221,10 @@ export default function PropertySettingsBusiness({
                                         }
                                     />
                                 </Field>
+                                <RowErrors
+                                    errors={form.errors}
+                                    row={`licences.${idx}`}
+                                />
                                 <div className="flex items-end justify-between gap-2">
                                     <label className="flex items-center gap-2 text-sm">
                                         <Switch
@@ -273,5 +281,15 @@ export default function PropertySettingsBusiness({
                 onDiscard={unsaved.confirmDiscard}
             />
         </div>
+    );
+}
+
+/** Starts again from the saved licences, so the next save updates new ones instead of replacing them. */
+export default function PropertySettingsBusiness(props: Props) {
+    return (
+        <BusinessForm
+            key={props.licences.map((licence) => licence.id).join()}
+            {...props}
+        />
     );
 }
