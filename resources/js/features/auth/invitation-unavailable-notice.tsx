@@ -2,22 +2,13 @@ import { Link } from '@inertiajs/react';
 import { AlertCircle } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { useAuthFlash } from '@/features/auth/use-auth-flash';
 import { login } from '@/routes';
 
 type Props = {
-    fallbackMessage: string;
+    message: string;
 };
 
-export default function InvitationUnavailableNotice({
-    fallbackMessage,
-}: Props) {
-    const flash = useAuthFlash();
-    const message =
-        flash?.type === 'error' && flash.message
-            ? flash.message
-            : fallbackMessage;
-
+export default function InvitationUnavailableNotice({ message }: Props) {
     return (
         <div className="space-y-6">
             <Alert variant="destructive">

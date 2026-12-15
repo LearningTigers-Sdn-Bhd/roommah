@@ -1,4 +1,3 @@
-import type { HttpExceptionResponse } from '@inertiajs/core';
 import { Form } from '@inertiajs/react';
 import { AlertCircle } from 'lucide-react';
 import { useState } from 'react';
@@ -10,7 +9,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { useAuthFlash } from '@/features/auth/use-auth-flash';
+import {
+    rateLimitMessage,
+    retryAfterSeconds,
+} from '@/features/auth/rate-limit';
 import { login } from '@/routes';
 import type { RouteFormDefinition } from '@/wayfinder';
 
@@ -26,17 +28,6 @@ type Props = {
     contextItems: InvitationContextItem[];
 };
 
-function formatRateLimitMessage(response: HttpExceptionResponse): string {
-    const retryAfter = response.headers['retry-after'];
-    const seconds = retryAfter ? Number.parseInt(retryAfter, 10) : Number.NaN;
-
-    if (Number.isFinite(seconds) && seconds > 0) {
-        return `Too many attempts. Wait ${seconds} seconds and try again.`;
-    }
-
-    return 'Too many attempts. Wait a minute and try again.';
-}
-
 export default function InvitationAcceptForm({
     email,
     action,
@@ -44,7 +35,6 @@ export default function InvitationAcceptForm({
     contextItems,
 }: Props) {
     const [rateLimitError, setRateLimitError] = useState<string | null>(null);
-    const flash = useAuthFlash();
 
     return (
         <div className="space-y-6">
@@ -73,13 +63,6 @@ export default function InvitationAcceptForm({
                 </Alert>
             )}
 
-            {!rateLimitError && flash?.type === 'error' && (
-                <Alert variant="destructive">
-                    <AlertCircle className="size-4" />
-                    <AlertDescription>{flash.message}</AlertDescription>
-                </Alert>
-            )}
-
             <Form
                 {...action}
                 resetOnError={['password', 'password_confirmation']}
@@ -87,7 +70,9 @@ export default function InvitationAcceptForm({
                 onStart={() => setRateLimitError(null)}
                 onHttpException={(response) => {
                     if (response.status === 429) {
-                        setRateLimitError(formatRateLimitMessage(response));
+                        setRateLimitError(
+                            rateLimitMessage(retryAfterSeconds(response)),
+                        );
 
                         return false;
                     }

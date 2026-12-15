@@ -5,7 +5,7 @@ export default function InvitationUnavailable() {
     return (
         <>
             <Head title="Invitation unavailable" />
-            <InvitationUnavailableNotice fallbackMessage="This invitation link is invalid or has expired. Ask your property manager for a new invitation." />
+            <InvitationUnavailableNotice message="This invitation link is invalid or has expired. Ask your property manager for a new invitation." />
         </>
     );
 }

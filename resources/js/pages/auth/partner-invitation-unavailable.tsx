@@ -5,7 +5,7 @@ export default function PartnerInvitationUnavailable() {
     return (
         <>
             <Head title="Invitation unavailable" />
-            <InvitationUnavailableNotice fallbackMessage="This invitation is unavailable. Ask Roommah support for a new link." />
+            <InvitationUnavailableNotice message="This invitation is unavailable. Ask Roommah support for a new link." />
         </>
     );
 }
