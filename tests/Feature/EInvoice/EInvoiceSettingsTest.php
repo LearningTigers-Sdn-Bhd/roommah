@@ -57,6 +57,19 @@ it('refuses a certificate or key that OpenSSL cannot read, and a malformed month
     $this->actingAs($manager)->postJson(route('finance.e-invoices.monthly.store', $property), ['month' => ['2026-12']])->assertUnprocessable();
 });
 
+it('keeps client credentials out of settings and old input after validation fails', function (): void {
+    [$property] = EInvoiceTestHelper::property();
+    [$manager] = EInvoiceTestHelper::staff($property);
+    $this->actingAs($manager)->get(route('finance.e-invoices.settings.edit', $property))
+        ->assertInertia(fn ($page) => $page->missing('settings.client_id')->has('settings.has_client_id'));
+    $keys = ['client_id', 'client_secret', 'certificate', 'private_key'];
+    $this->put(route('finance.e-invoices.settings.update', $property), array_fill_keys($keys, 'invalid'))
+        ->assertSessionHasErrors('environment');
+    foreach ($keys as $key) {
+        expect(session()->getOldInput($key))->toBeNull();
+    }
+});
+
 it('keeps e-invoice pages off for a property with none of the permissions', function (): void {
     [$property] = EInvoiceTestHelper::property();
     [$other] = EInvoiceTestHelper::property();

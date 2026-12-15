@@ -56,6 +56,22 @@ it('does not resubmit after a lost answer: the status check finds LHDN\'s copy b
         ->and($gateway->submitted)->toHaveCount(1);
 });
 
+it('filters submissions across the property and exposes only safe retry references', function (): void {
+    [$property] = EInvoiceTestHelper::property();
+    [$manager] = EInvoiceTestHelper::staff($property);
+    $folio = EInvoiceTestHelper::closedCompanyFolio($property);
+    $record = app(SubmitFolioEInvoice::class)($manager, $property, $folio);
+    $url = route('finance.e-invoices.index', $property);
+    $this->actingAs($manager)->get($url.'?search=1101&scope=folio&status=submitted')->assertInertia(fn ($page) => $page
+        ->where('submissions.total', 1)->missing('submissions.data.0.document_snapshot'));
+    foreach (['search=absent', 'status=valid', 'scope=monthly'] as $query) {
+        $this->get($url.'?'.$query)->assertInertia(fn ($page) => $page->where('submissions.total', 0));
+    }
+    $this->getJson($url.'?status[]=bad')->assertUnprocessable();
+    $this->get(route('finance.e-invoices.show', [$property, $record->id]))->assertInertia(fn ($page) => $page
+        ->where('submission.folio_id', $folio->id)->missing('submission.buyer_snapshot')->missing('submission.rejection_reasons'));
+});
+
 it('marks a login failure as not sent and lets the next request send a fresh number', function (): void {
     [$property] = EInvoiceTestHelper::property();
     [$manager] = EInvoiceTestHelper::staff($property);
