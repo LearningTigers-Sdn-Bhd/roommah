@@ -42,3 +42,29 @@ Focused parallel runs on the replacement base passed 823 tests across 17 modules
 ## Open
 
 All ten slices await independent audit. The facility room column uses the first assigned room. The dedicated operational boards remain the source for passenger contacts and live assignments. No push or merge.
+
+## Audit
+
+Verdict: PASS after fixes. The auditor fixed every verified finding on this branch.
+
+Run by the auditor: Pint, PHPStan (0 errors), `composer audit` (no advisories), the full suite in parallel (1999 passed), and the cut-list and `estatell` greps (no new hits). No `resources/js` or `resources/css` changes. All 122 new routes carry a `can:` permission, and child bindings are scoped to the property. Money uses `decimal(12,2)` and brick/money, never floats. Automatic postings have unique keys, lock their rows and use the business date.
+
+Fixed during the audit:
+
+1. **Oversized ids answered 500.** `boats/trips/{leg}`, `transfers/legs/{leg}` and `transfers/jobs/{run}` (update, delete, done) used `whereNumber`, so a 20-digit id reached PostgreSQL as a bigint overflow. All nine transport parameters now use `[0-9]{1,18}` and answer 404. Test: `TransportRouteIdTest`, which fails on all seven routes without the fix.
+2. **Module direction.** `ModuleDirectionTest` failed with four upward dependencies. `InclusionAllocator` moved to `Services/Rates/Pricing`. `NightChargeQuote` reads the plan through `BillableNight::nightRatePlanId()` instead of the `UnitNight` model. Package reversal on cancellation now plugs in as a `stay-extras` sync (`PackageStayExtraSync`, `PackagesServiceProvider`) instead of Reservations calling a Packages action.
+3. **Facility charges were never posted automatically** (lost estatell rule, slice 6 open item). The owner chose to follow estatell. See D-EXTRAS-02. New step `post_facility_charges`, exception type `facility`, column `night_audit_exceptions.facility_booking_id`, and `FacilityBookingPosted`, whose listener resolves the exception. Test: `FacilityChargesAuditTest` (posting up to the business date once, a Tentative booking becoming an exception that a later post resolves, and nothing while Facilities is off).
+
+Behavior changes:
+
+- Night audit has a new step between scheduled add-ons and room statuses. The audit result lists it.
+- Posting a Tentative booking by hand now refuses with `facility_booking_tentative` instead of `facility_not_postable`.
+- Readiness entries may carry `facility_booking_id`.
+
+Small items carried forward:
+
+- `NightChargeQuote` loads a plan's inclusions once per night. Night audit therefore runs one extra query per package night.
+- `BookActivities` calls `abort()` and `$actor->can('facilities.book')` inside an Action. Authorization belongs in the route.
+- `whereNumber` without a length limit is still used in `commission-vouchers`, `booking-website`, `owners` and `payouts` routes, which were audited before this phase.
+
+Not checked: the migration's `down()` was not run. The listed slice 9 gaps (extra-night extension, flexible itinerary, manual override) remain open product work.

@@ -47,7 +47,7 @@ Agents may suggest [optional parallel development with pull requests](parallel-w
 | 20  | [Onboarding, partners, support, groups](phases/20-onboarding-groups.md)    | 14       | L    | Passed          |
 | 21  | [Commissions, e-invoice, webhooks](phases/21-finance-compliance.md)        | 16, 19   | L    | Sandbox pending |
 | 22  | [AI assistant](phases/22-ai-assistant.md)                                  | 18       | M    | Passed          |
-| 23  | [Meals, transport, facilities, packages](phases/23-hotel-extras.md)        | 14       | XL   | Not started     |
+| 23  | [Meals, transport, facilities, packages](phases/23-hotel-extras.md)        | 14       | XL   | Done            |
 | 24  | [Release hardening](phases/24-release.md)                                  | 00 to 23 | M    | Not started     |
 | 25  | [Kiosk and card hardware](phases/25-kiosk.md)                              | 18       | M    | On request only |
 
