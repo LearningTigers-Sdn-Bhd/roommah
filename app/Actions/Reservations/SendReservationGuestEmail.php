@@ -10,11 +10,11 @@ use App\Models\Property\Property;
 use App\Models\Reservations\Reservation;
 use App\Models\User;
 use App\Notifications\Reservations\ReservationGuestNotification;
+use App\Services\Folio\FolioReadSnapshot;
 use App\Services\Reservations\BookingSummaryBuilder;
 use App\Services\Reservations\ConfirmationLetterBuilder;
 use App\Services\Reservations\GuestEmailTemplates;
 use App\Services\Reservations\ReservationOverview;
-use App\Support\FolioReadSnapshot;
 use App\Support\SafePdfFactory;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
@@ -42,7 +42,7 @@ final class SendReservationGuestEmail
         string $recipientEmail,
         string $locale = 'en',
     ): void {
-        $notification = $this->snapshot->run(fn (): ReservationGuestNotification => $this->notification($property, $reservation, $key, $locale));
+        $notification = $this->snapshot->run($property, fn (): ReservationGuestNotification => $this->notification($property, $reservation, $key, $locale));
 
         DB::transaction(function () use ($actor, $property, $reservation, $key, $recipientEmail, $notification): void {
             activity()

@@ -47,9 +47,11 @@ use App\Services\Reservations\FolioStatement;
 use App\Services\Reservations\ReservationFolioProjection;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
+use Laravel\Pennant\Feature;
 
 function slice1Staff(Property $property, array $permissions): User
 {
@@ -435,19 +437,34 @@ test('scheduled projection query count stays bounded regardless of night count',
 });
 
 test('folio read transactions keep one read-only PostgreSQL snapshot', function (): void {
+    // Not saved: the second connection cannot see rows of the test transaction.
+    $property = Property::factory()->make(['id' => 999_999_999]);
+    $request = Request::create('/');
+    $request->setRouteResolver(static function () use ($request, $property): Route {
+        $route = (new Route('GET', '/', []))->bind($request);
+        $route->setParameter('property', $property);
+
+        return $route;
+    });
     $default = DB::getDefaultConnection();
     config(['database.connections.folio_snapshot_test' => config('database.connections.pgsql')]);
     DB::setDefaultConnection('folio_snapshot_test');
 
     try {
-        $response = app(ReadFolioSnapshot::class)->handle(Request::create('/'), static function () {
+        $response = app(ReadFolioSnapshot::class)->handle($request, static function () use ($property) {
             expect(DB::scalar('SHOW transaction_isolation'))->toBe('repeatable read')
                 ->and(DB::scalar('SHOW transaction_read_only'))->toBe('on');
+
+            // A flag read for the first time is saved, which a read-only transaction refuses.
+            foreach (glob(app_path('Features/*.php')) ?: [] as $file) {
+                expect(Feature::for($property)->active('App\\Features\\'.basename($file, '.php')))->toBeFalse();
+            }
 
             return response('snapshot read');
         });
         expect($response->getContent())->toBe('snapshot read');
     } finally {
+        DB::table('features')->where('scope', Feature::serializeScope($property))->delete();
         DB::setDefaultConnection($default);
         DB::purge('folio_snapshot_test');
     }
