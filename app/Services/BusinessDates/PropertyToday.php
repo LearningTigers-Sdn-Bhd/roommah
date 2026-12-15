@@ -19,8 +19,13 @@ final class PropertyToday
 
     public function now(Property $property): CarbonImmutable
     {
+        return CarbonImmutable::now($this->timeZone($property));
+    }
+
+    public function timeZone(Property $property): string
+    {
         $timeZone = $property->settings()->value('time_zone');
 
-        return CarbonImmutable::now(is_string($timeZone) && $timeZone !== '' ? $timeZone : (string) config('app.timezone'));
+        return is_string($timeZone) && $timeZone !== '' ? $timeZone : (string) config('app.timezone');
     }
 }

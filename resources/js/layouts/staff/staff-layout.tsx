@@ -1,7 +1,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { Bell } from 'lucide-react';
-import type { ReactNode } from 'react';
 import { AppShell } from '@/components/app/app-shell';
+import { DateText } from '@/components/app/date-text';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Combobox } from '@/components/ui/combobox';
@@ -11,19 +11,27 @@ import { index as inbox } from '@/routes/account/inbox';
 import { dashboard } from '@/routes/property';
 import type { AppLayoutProps } from '@/types/ui';
 
-export default function StaffLayout({
-    businessDate,
-    ...layout
-}: AppLayoutProps & { businessDate?: ReactNode }) {
-    const { currentProperty, accessibleProperties, unreadNotificationsCount } =
-        usePage().props;
+export default function StaffLayout(layout: AppLayoutProps) {
+    const {
+        currentProperty,
+        accessibleProperties,
+        unreadNotificationsCount,
+        businessDate,
+    } = usePage().props;
     const { can } = usePermissions();
     const items = staffNav(currentProperty?.code).filter(
         (item) => !item.permission || can(item.permission),
     );
     const header = (
         <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-4">
-            {businessDate}
+            {businessDate && (
+                <p className="hidden text-sm whitespace-nowrap text-muted-foreground sm:block">
+                    Business date{' '}
+                    <span className="font-medium text-foreground">
+                        <DateText value={businessDate} />
+                    </span>
+                </p>
+            )}
             {accessibleProperties.length > 0 && (
                 <Combobox
                     label="Property"

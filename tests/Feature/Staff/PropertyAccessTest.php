@@ -2,12 +2,15 @@
 
 declare(strict_types=1);
 
+use App\Enums\BusinessDates\BusinessDateStatus;
 use App\Enums\Property\PropertyStatus;
 use App\Enums\Staff\DefaultRoleEnum;
 use App\Enums\Staff\PermissionEnum;
+use App\Models\BusinessDates\BusinessDate;
 use App\Models\Property\Property;
 use App\Models\Staff\PropertyMembership;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Pennant\Feature;
 use Tests\Support\PropertyTestHelper;
@@ -170,4 +173,42 @@ test('inertia shares auth.user with 5 fields plus property context Data classes'
             return $keys === ['avatar', 'email', 'email_verified_at', 'id', 'name'];
         }),
     );
+});
+
+test('staff pages share the open business date and the property time zone', function () {
+    $property = PropertyTestHelper::createProperty(live: true);
+    $property->settings->update(['time_zone' => 'Asia/Kuala_Lumpur']);
+    BusinessDate::factory()->for($property)->create([
+        'date' => '2026-10-12',
+        'status' => BusinessDateStatus::Open,
+    ]);
+    $user = PropertyTestHelper::addStaff($property, DefaultRoleEnum::FrontDesk);
+
+    $this->actingAs($user)
+        ->get(route('property.dashboard', $property))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('businessDate', '2026-10-12')
+            ->where('propertyTimeZone', 'Asia/Kuala_Lumpur'));
+});
+
+test('before the first audit the shared business date is the property calendar date', function () {
+    $property = PropertyTestHelper::createProperty(live: true);
+    $property->settings->update(['time_zone' => 'Asia/Kuala_Lumpur']);
+    $user = PropertyTestHelper::addStaff($property, DefaultRoleEnum::FrontDesk);
+    // 17:00 UTC is already the next day in Kuala Lumpur.
+    $this->travelTo(CarbonImmutable::parse('2026-10-14 17:00', 'UTC'));
+
+    $this->actingAs($user)
+        ->get(route('property.dashboard', $property))
+        ->assertInertia(fn (Assert $page) => $page->where('businessDate', '2026-10-15'));
+});
+
+test('pages without a property share no business date', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->get(route('profile.edit'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('businessDate', null)
+            ->where('propertyTimeZone', null));
 });

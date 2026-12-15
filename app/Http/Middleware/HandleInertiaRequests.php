@@ -10,6 +10,8 @@ use App\Data\Property\PropertySummaryData;
 use App\Data\Staff\PropertyPermissionsData;
 use App\Models\Property\Property;
 use App\Models\User;
+use App\Services\BusinessDates\PropertyBusinessDate;
+use App\Services\BusinessDates\PropertyToday;
 use App\Services\Notifications\NotificationInbox;
 use App\Services\Staff\RoleGuard;
 use App\Services\Staff\StaffProperties;
@@ -22,6 +24,8 @@ class HandleInertiaRequests extends Middleware
         private readonly StaffProperties $staffProperties,
         private readonly RoleGuard $roleGuard,
         private readonly NotificationInbox $notificationInbox,
+        private readonly PropertyBusinessDate $propertyBusinessDate,
+        private readonly PropertyToday $propertyToday,
     ) {}
 
     /**
@@ -70,6 +74,7 @@ class HandleInertiaRequests extends Middleware
         $unreadNotificationsCount = $property instanceof Property && $user instanceof User
             ? $this->notificationInbox->unreadCount($user)
             : null;
+        $staffProperty = $property instanceof Property && $user instanceof User ? $property : null;
 
         return [
             ...parent::share($request),
@@ -81,6 +86,13 @@ class HandleInertiaRequests extends Middleware
             'propertyPermissions' => $propertyPermissions,
             'accessibleProperties' => $accessibleProperties,
             'unreadNotificationsCount' => $unreadNotificationsCount,
+            // Closures, so partial reloads that do not ask for them skip the queries.
+            'businessDate' => $staffProperty instanceof Property
+                ? fn (): string => $this->propertyBusinessDate->date($staffProperty)->toDateString()
+                : null,
+            'propertyTimeZone' => $staffProperty instanceof Property
+                ? fn (): string => $this->propertyToday->timeZone($staffProperty)
+                : null,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

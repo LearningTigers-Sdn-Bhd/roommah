@@ -34,7 +34,7 @@ Server success redirects back to the list and flashes a toast. Failed submission
 
 ## Missing props and open items
 
-- Staff has `accessibleProperties`, `currentProperty`, `propertyPermissions` and `unreadNotificationsCount`. It lacks a shared `businessDate` and property time zone. `StaffLayout` has a `businessDate` slot. No browser clock fallback.
+- Staff pages share `businessDate` (`Y-m-d`, the open business date, or the property's calendar date before the first audit) and `propertyTimeZone`. Both are null without a property. The staff header shows the business date. Pass `propertyTimeZone` to `DateText` for timestamps.
 - Taxes needs no more props for list, create, edit or archive. The controller has no search, sort, filter or page parameters and sends no paginator. These controls stay off on taxes. No separate archive endpoint or revision token exists. As with any full update, a stale form can overwrite newer edits.
 - Future navigation targets, including the property dashboard and inbox, have backend routes but no pages yet. Property search was exercised, not navigation to an unbuilt page. Other portal layouts and server-driven table queries await their first pages. No later-wave pages were added.
 - The transformer produces one file above 300 lines and reports unrelated unresolved references to `Locale`, `ReadinessGroup` and `UnitNight`. Only the declarations needed here were refreshed from its output. Keep the split staff and pagination declarations in sync when regenerating; a full replacement needs to remove those separate declarations to avoid duplicates.

@@ -16,6 +16,8 @@ declare module '@inertiajs/core' {
             accessibleProperties: App.Data.Property.PropertySummaryData[];
             propertyPermissions: App.Data.Staff.PropertyPermissionsData | null;
             unreadNotificationsCount: number | null;
+            businessDate: string | null;
+            propertyTimeZone: string | null;
             [key: string]: unknown;
         };
     }
