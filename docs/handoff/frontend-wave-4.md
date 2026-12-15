@@ -50,7 +50,11 @@ Routes: `admin.partners.index`, `admin.partners.invite`, `admin.partners.resend`
 
 ### 3. Channel manager
 
-Status: pending.
+Status: done.
+
+- **Pages (5):** `admin/channels/index`, `admin/properties/channels`, `admin/properties/channels/connect`, `admin/properties/channels/map`, `property/channels/index`.
+- **Backend changes:** None.
+- **Checks:** `npm run check`, `npm run types:check`, `npm run build`, `composer lint:check`. Full suite and `composer audit` pending PR CI.
 
 | Page                              | Controller             | Props                                                                                                                                                 |
 | --------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
