@@ -8,6 +8,7 @@ use App\Data\Accounts\AuthUserData;
 use App\Data\Property\CurrentPropertyData;
 use App\Data\Property\PropertySummaryData;
 use App\Data\Staff\PropertyPermissionsData;
+use App\Enums\Staff\PermissionEnum;
 use App\Features\BookingEngine;
 use App\Features\DoorLocks;
 use App\Features\Facilities;
@@ -18,6 +19,7 @@ use App\Models\Property\Property;
 use App\Models\User;
 use App\Services\BusinessDates\PropertyBusinessDate;
 use App\Services\BusinessDates\PropertyToday;
+use App\Services\Commissions\PropertyPayouts;
 use App\Services\Notifications\NotificationInbox;
 use App\Services\Staff\RoleGuard;
 use App\Services\Staff\StaffProperties;
@@ -33,6 +35,7 @@ class HandleInertiaRequests extends Middleware
         private readonly NotificationInbox $notificationInbox,
         private readonly PropertyBusinessDate $propertyBusinessDate,
         private readonly PropertyToday $propertyToday,
+        private readonly PropertyPayouts $payouts,
     ) {}
 
     /**
@@ -107,7 +110,7 @@ class HandleInertiaRequests extends Middleware
                 ? fn (): int => CatalogueRules::currencyDecimals($staffProperty)
                 : null,
             'propertyFeatures' => $staffProperty instanceof Property
-                ? function () use ($staffProperty): array {
+                ? function () use ($staffProperty, $propertyPermissions): array {
                     // Loads every flag in one query.
                     Feature::for($staffProperty)->load([Facilities::class, Transportation::class, BookingEngine::class, UnitOwners::class, DoorLocks::class]);
 
@@ -117,6 +120,8 @@ class HandleInertiaRequests extends Middleware
                         'bookingWebsite' => Feature::for($staffProperty)->active(BookingEngine::class),
                         'unitOwners' => Feature::for($staffProperty)->active(UnitOwners::class),
                         'doorLocks' => Feature::for($staffProperty)->active(DoorLocks::class),
+                        'payouts' => in_array(PermissionEnum::PayoutsView->value, $propertyPermissions->permissions ?? [], true)
+                            && $this->payouts->isShown($staffProperty),
                     ];
                 }
                 : null,
