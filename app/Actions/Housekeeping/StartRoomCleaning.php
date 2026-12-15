@@ -28,14 +28,13 @@ final class StartRoomCleaning
     public function __invoke(User $actor, Room $room, User $housekeeper): ?HousekeepingRefusal
     {
         $room->loadMissing('property');
-        $staffRefusal = $this->staff->refusalFor($room->property, $housekeeper);
-
-        if ($staffRefusal !== null) {
-            return $staffRefusal;
-        }
-
         try {
             return DB::transaction(function () use ($actor, $room, $housekeeper): ?HousekeepingRefusal {
+                $refusal = $this->staff->refusalFor($room->property, $housekeeper);
+                if ($refusal !== null) {
+                    return $refusal;
+                }
+
                 RoomStatus::query()->where('room_id', $room->id)->lockForUpdate()->firstOrFail();
                 $date = $this->housekeepingDate->for($room->property);
 

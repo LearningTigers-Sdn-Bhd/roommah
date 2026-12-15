@@ -21,7 +21,7 @@ use App\Models\Rooms\Room;
 use App\Models\User;
 use App\Services\Housekeeping\HousekeepingBoardBuilder;
 use App\Services\Housekeeping\HousekeepingDate;
-use App\Services\Housekeeping\HousekeepingStaff;
+use App\Services\Staff\ActivePropertyStaff;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -33,7 +33,7 @@ final class HousekeepingBoardController extends Controller
         Request $request,
         Property $property,
         HousekeepingBoardBuilder $boardBuilder,
-        HousekeepingStaff $staff,
+        ActivePropertyStaff $staff,
     ): Response {
         /** @var User $viewer */
         $viewer = $request->user();
@@ -87,11 +87,12 @@ final class HousekeepingBoardController extends Controller
         Property $property,
         Room $room,
         AssignHousekeeper $assign,
+        ActivePropertyStaff $staff,
     ): JsonResponse {
         /** @var User $actor */
         $actor = $request->user();
         $assigneeId = $request->validated('assigned_to');
-        $assignee = $assigneeId !== null ? User::query()->find((int) $assigneeId) : null;
+        $assignee = $assigneeId !== null ? $staff->find($property, (int) $assigneeId) : null;
 
         if ($assigneeId !== null && $assignee === null) {
             return response()->json(['error' => __('Staff member not found.'), 'code' => 'foreign_housekeeper'], 422);

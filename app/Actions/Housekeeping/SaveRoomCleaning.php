@@ -37,13 +37,12 @@ final class SaveRoomCleaning
         }
 
         $room->loadMissing('property');
-        $staffRefusal = $this->staff->refusalFor($room->property, $housekeeper);
-
-        if ($staffRefusal !== null) {
-            return $staffRefusal;
-        }
 
         return DB::transaction(function () use ($actor, $room, $housekeeper, $startedAt, $finishedAt, $existing): ?HousekeepingRefusal {
+            $refusal = $this->staff->refusalFor($room->property, $housekeeper);
+            if ($refusal !== null) {
+                return $refusal;
+            }
             $roomStatus = RoomStatus::query()->where('room_id', $room->id)->lockForUpdate()->firstOrFail();
 
             if ($finishedAt === null) {

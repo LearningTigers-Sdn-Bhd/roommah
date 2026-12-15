@@ -16,11 +16,14 @@ use App\Models\Housekeeping\RoomCleaning;
 use App\Models\Property\Property;
 use App\Models\Rooms\Room;
 use App\Models\User;
+use App\Services\Staff\ActivePropertyStaff;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 final class RoomCleaningController extends Controller
 {
+    public function __construct(private readonly ActivePropertyStaff $staff) {}
+
     public function start(
         StartRoomCleaningRequest $request,
         Property $property,
@@ -33,7 +36,7 @@ final class RoomCleaningController extends Controller
 
         // Only staff with housekeeping.edit-times may pick another housekeeper; others clean as themselves.
         $housekeeper = $actor->can(PermissionEnum::HousekeepingEditTimes->value)
-            ? User::query()->find((int) ($requestedId ?? $room->status?->assigned_to))
+            ? $this->staff->find($property, (int) ($requestedId ?? $room->status?->assigned_to))
             : $actor;
 
         if ($housekeeper === null) {
@@ -74,7 +77,7 @@ final class RoomCleaningController extends Controller
     ): JsonResponse {
         /** @var User $actor */
         $actor = $request->user();
-        $housekeeper = User::query()->find((int) $request->validated('housekeeper_id'));
+        $housekeeper = $this->staff->find($property, (int) $request->validated('housekeeper_id'));
 
         if ($housekeeper === null) {
             return response()->json(['error' => __('Staff member not found.'), 'code' => 'foreign_housekeeper'], 422);
@@ -100,7 +103,7 @@ final class RoomCleaningController extends Controller
 
         /** @var User $actor */
         $actor = $request->user();
-        $housekeeper = User::query()->find((int) $request->validated('housekeeper_id'));
+        $housekeeper = $this->staff->find($property, (int) $request->validated('housekeeper_id'));
 
         if ($housekeeper === null) {
             return response()->json(['error' => __('Staff member not found.'), 'code' => 'foreign_housekeeper'], 422);

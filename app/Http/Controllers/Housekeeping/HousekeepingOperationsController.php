@@ -13,6 +13,7 @@ use App\Models\Property\Property;
 use App\Models\Rooms\Room;
 use App\Models\User;
 use App\Services\Housekeeping\HousekeepingPrintPdf;
+use App\Services\Staff\ActivePropertyStaff;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -37,11 +38,12 @@ final class HousekeepingOperationsController extends Controller
         BulkUpdateRoomsRequest $request,
         Property $property,
         BulkUpdateRooms $bulkUpdate,
+        ActivePropertyStaff $staff,
     ): JsonResponse {
         /** @var User $actor */
         $actor = $request->user();
         $assigneeId = $request->validated('assigned_to');
-        $assignee = $assigneeId !== null ? User::query()->find((int) $assigneeId) : null;
+        $assignee = $assigneeId !== null ? $staff->find($property, (int) $assigneeId) : null;
 
         if ($assigneeId !== null && $assignee === null) {
             return response()->json(['error' => __('Staff member not found.'), 'code' => 'foreign_housekeeper'], 422);

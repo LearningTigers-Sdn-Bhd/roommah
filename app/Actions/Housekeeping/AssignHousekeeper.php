@@ -22,15 +22,11 @@ final class AssignHousekeeper
     {
         $room->loadMissing('property');
 
-        if ($assignee !== null) {
-            $refusal = $this->staff->refusalFor($room->property, $assignee);
-
-            if ($refusal !== null) {
+        return DB::transaction(function () use ($actor, $room, $assignee): ?HousekeepingRefusal {
+            if ($assignee !== null && ($refusal = $this->staff->refusalFor($room->property, $assignee)) !== null) {
                 return $refusal;
             }
-        }
 
-        return DB::transaction(function () use ($actor, $room, $assignee): ?HousekeepingRefusal {
             $roomStatus = RoomStatus::query()->where('room_id', $room->id)->lockForUpdate()->firstOrFail();
 
             if ($roomStatus->assigned_to === $assignee?->id) {
