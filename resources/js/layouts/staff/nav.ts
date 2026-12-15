@@ -8,6 +8,7 @@ import {
     MessageSquareText,
     ReceiptText,
     SprayCan,
+    Tags,
     Users,
 } from 'lucide-react';
 import { dashboard } from '@/routes';
@@ -21,6 +22,7 @@ import { index as reservations } from '@/routes/reservations';
 import { index as blocks } from '@/routes/rooms/room-blocks';
 import { index as types } from '@/routes/rooms/room-types';
 import { index as rooms } from '@/routes/rooms/rooms';
+import { index as ratePlans } from '@/routes/settings/rate-plans';
 import type { NavItem } from '@/types/navigation';
 
 type StaffItem = NavItem & {
@@ -97,6 +99,14 @@ export function staffNav(code?: string, support = false): StaffItem[] {
             icon: MessageSquareText,
             href: requests(code),
             permission: 'guest-requests.view',
+        },
+        {
+            title: 'Rate plans',
+            group: 'Setup',
+            support: true,
+            icon: Tags,
+            href: ratePlans(code),
+            permission: 'settings.manage',
         },
         {
             title: 'Taxes',
