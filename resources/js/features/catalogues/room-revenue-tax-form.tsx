@@ -1,6 +1,7 @@
 import type { UrlMethodPair } from '@inertiajs/core';
 import { http, useForm } from '@inertiajs/react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { FormSection } from '@/components/app/form-section';
 import InputError from '@/components/app/input-error';
 import { MoneyText } from '@/components/app/money-text';
@@ -38,9 +39,11 @@ export function RoomRevenueTaxForm({
     const form = useForm({ tax_ids: taxIds });
     const [preview, setPreview] = useState<RoomRevenuePreview>(initialPreview);
     const [previewing, setPreviewing] = useState(false);
+    const latestPreview = useRef(0);
     const unsaved = useUnsavedChanges(form.isDirty);
 
     function refreshPreview(nextIds: number[]) {
+        const request = ++latestPreview.current;
         setPreviewing(true);
         void http
             .getClient()
@@ -50,10 +53,19 @@ export function RoomRevenueTaxForm({
                 headers: { Accept: 'application/json' },
             })
             .then((response) => {
-                setPreview(JSON.parse(response.data) as RoomRevenuePreview);
+                // A slower earlier answer must not replace the newest one.
+                if (request === latestPreview.current) {
+                    setPreview(JSON.parse(response.data) as RoomRevenuePreview);
+                }
             })
-            .catch(() => {})
-            .finally(() => setPreviewing(false));
+            .catch(() =>
+                toast.error(
+                    'The preview could not be updated. Reload the page and try again.',
+                ),
+            )
+            .finally(() => {
+                if (request === latestPreview.current) setPreviewing(false);
+            });
     }
 
     function toggleTax(id: number, checked: boolean) {

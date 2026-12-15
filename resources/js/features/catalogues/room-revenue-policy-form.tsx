@@ -1,12 +1,14 @@
 import { http, useForm } from '@inertiajs/react';
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import {
     preview as previewAction,
     update,
 } from '@/actions/App/Http/Controllers/Catalogues/RoomRevenuePolicyController';
 import { EnumSelect } from '@/components/app/enum-select';
 import { FormSection } from '@/components/app/form-section';
+import { RowErrors } from '@/components/app/row-errors';
 import InputError from '@/components/app/input-error';
 import { MoneyInput } from '@/components/app/money-input';
 import { MoneyText } from '@/components/app/money-text';
@@ -91,7 +93,7 @@ export function RoomRevenuePolicyForm({
             percent_basis: form.data.percent_basis || null,
             applies_to: form.data.applies_to,
             steps: form.data.steps.map((s) => ({
-                days_before: Number(s.days_before),
+                days_before: s.days_before,
                 amount: s.amount || null,
                 percent: s.percent || null,
             })),
@@ -116,7 +118,11 @@ export function RoomRevenuePolicyForm({
                     JSON.parse(response.data) as RoomRevenuePolicyPreview,
                 );
             })
-            .catch(() => {})
+            .catch(() =>
+                toast.error(
+                    'The preview could not be updated. Check the amounts and try again.',
+                ),
+            )
             .finally(() => setPreviewing(false));
     }
 
@@ -287,6 +293,7 @@ export function RoomRevenuePolicyForm({
                                             min={0}
                                             max={365}
                                             disabled={!editable}
+                                            aria-label={`Days before arrival ${idx + 1}`}
                                             value={step.days_before}
                                             onChange={(e) =>
                                                 updateStep(idx, {
@@ -308,6 +315,7 @@ export function RoomRevenuePolicyForm({
                                                 disabled={!editable}
                                                 currency={currency}
                                                 decimals={currencyDecimals}
+                                                aria-label={`Amount ${idx + 1}`}
                                                 value={step.amount}
                                                 onValueChange={(value) =>
                                                     updateStep(idx, {
@@ -320,6 +328,7 @@ export function RoomRevenuePolicyForm({
                                                 type="text"
                                                 inputMode="decimal"
                                                 disabled={!editable}
+                                                aria-label={`Percent ${idx + 1}`}
                                                 value={step.percent}
                                                 onChange={(e) =>
                                                     updateStep(idx, {
@@ -340,6 +349,10 @@ export function RoomRevenuePolicyForm({
                                             Remove
                                         </Button>
                                     )}
+                                    <RowErrors
+                                        errors={form.errors}
+                                        row={`steps.${idx}`}
+                                    />
                                 </div>
                             ))}
                             {editable && (
