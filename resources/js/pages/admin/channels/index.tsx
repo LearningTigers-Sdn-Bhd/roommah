@@ -1,4 +1,4 @@
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmButton } from '@/components/app/confirm-button';
@@ -9,6 +9,7 @@ import { StatusBadge } from '@/components/app/status-badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { reorder, store, update } from '@/routes/admin/channels';
 import { update as setActive } from '@/routes/admin/channels/active';
 
@@ -29,26 +30,20 @@ export default function AdminChannelsIndex({
     channels: OtaChannel[];
 }) {
     const locked = Boolean(usePage().props.adminRequiresTwoFactor);
-    const createForm = useForm({ name: '', channex_code: '' });
+    const createForm = useRefusableForm({ name: '', channex_code: '' });
     const [editing, setEditing] = useState<OtaChannel | null>(null);
-    const editForm = useForm({ name: '', channex_code: '' });
+    const editForm = useRefusableForm({ name: '', channex_code: '' });
     const [busy, setBusy] = useState(false);
 
     function createChannel(e: React.FormEvent) {
         e.preventDefault();
-        createForm.submit(store(), {
-            preserveScroll: true,
-            onSuccess: () => createForm.reset(),
-        });
+        createForm.send(store(), () => createForm.reset());
     }
 
     function saveEdit(e: React.FormEvent) {
         e.preventDefault();
         if (!editing) return;
-        editForm.submit(update(editing.id), {
-            preserveScroll: true,
-            onSuccess: () => setEditing(null),
-        });
+        editForm.send(update(editing.id), () => setEditing(null));
     }
 
     function move(index: number, delta: number) {
@@ -118,6 +113,11 @@ export default function AdminChannelsIndex({
                     <Button type="submit" disabled={createForm.processing}>
                         {createForm.processing ? 'Adding…' : 'Add channel'}
                     </Button>
+                    <InputError
+                        role="alert"
+                        className="sm:col-span-3"
+                        message={createForm.refusal}
+                    />
                 </form>
             )}
 
@@ -163,6 +163,11 @@ export default function AdminChannelsIndex({
                             Cancel
                         </Button>
                     </div>
+                    <InputError
+                        role="alert"
+                        className="sm:col-span-3"
+                        message={editForm.refusal}
+                    />
                 </form>
             )}
 

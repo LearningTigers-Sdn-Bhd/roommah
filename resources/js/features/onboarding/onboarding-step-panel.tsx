@@ -1,4 +1,4 @@
-import { Link, router, useForm } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { ConfirmButton } from '@/components/app/confirm-button';
 import { DateText } from '@/components/app/date-text';
@@ -7,6 +7,7 @@ import { StatusBadge } from '@/components/app/status-badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { index as chargeItemsIndex } from '@/routes/catalogues/charge-items';
 import { index as discountsIndex } from '@/routes/catalogues/discounts';
 import { index as paymentMethodsIndex } from '@/routes/catalogues/payment-methods';
@@ -127,7 +128,7 @@ function stepLinks(propertyCode: string, step: string) {
 export function OnboardingStepPanel({
     property,
     step,
-    readOnly,
+    readOnly: submitted,
     requireApproval,
     review,
     readyForGoLive,
@@ -139,8 +140,10 @@ export function OnboardingStepPanel({
     review: WizardReview | null;
     readyForGoLive: boolean;
 }) {
+    const supportAccess = Boolean(usePage().props.supportAccess);
+    const readOnly = submitted || supportAccess;
     const [busy, setBusy] = useState(false);
-    const roomTypeForm = useForm({
+    const roomTypeForm = useRefusableForm({
         name: '',
         print_label: '',
         base_occupancy: 2,
@@ -210,7 +213,8 @@ export function OnboardingStepPanel({
                 )}
 
                 <div className="flex flex-wrap gap-3">
-                    {property.status === 'pending_approval' ? (
+                    {supportAccess ? null : property.status ===
+                      'pending_approval' ? (
                         <ConfirmButton
                             variant="outline"
                             disabled={busy}
@@ -319,12 +323,9 @@ export function OnboardingStepPanel({
                             className="grid gap-3 rounded-lg border p-4 sm:grid-cols-2"
                             onSubmit={(e) => {
                                 e.preventDefault();
-                                roomTypeForm.submit(
+                                roomTypeForm.send(
                                     storeRoomType(property.code),
-                                    {
-                                        preserveScroll: true,
-                                        onSuccess: () => roomTypeForm.reset(),
-                                    },
+                                    () => roomTypeForm.reset(),
                                 );
                             }}
                         >
@@ -367,6 +368,11 @@ export function OnboardingStepPanel({
                                     message={roomTypeForm.errors.print_label}
                                 />
                             </div>
+                            <InputError
+                                role="alert"
+                                className="sm:col-span-2"
+                                message={roomTypeForm.refusal}
+                            />
                             <div className="sm:col-span-2">
                                 <Button
                                     type="submit"

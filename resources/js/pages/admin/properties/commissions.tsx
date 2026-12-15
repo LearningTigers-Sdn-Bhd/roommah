@@ -9,6 +9,7 @@ import { StatusBadge } from '@/components/app/status-badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { payoutToday } from '@/lib/format-date';
 import { show as propertyShow } from '@/routes/admin/properties';
 import { cancel, start, stop } from '@/routes/admin/properties/commissions';
 
@@ -42,7 +43,7 @@ export default function AdminPropertyCommissions({
 }: Props) {
     const startForm = useForm({
         service: commissionServices[0]?.service ?? 'booking_engine',
-        starts_on: new Date().toISOString().slice(0, 10),
+        starts_on: payoutToday(),
     });
     const [stopDates, setStopDates] = useState<Record<number, string>>({});
     const [busyId, setBusyId] = useState<number | null>(null);

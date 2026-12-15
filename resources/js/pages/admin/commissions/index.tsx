@@ -1,7 +1,8 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { DateText } from '@/components/app/date-text';
 import { EmptyState } from '@/components/app/empty-state';
+import InputError from '@/components/app/input-error';
 import { MoneyText } from '@/components/app/money-text';
 import { PageHeader } from '@/components/app/page-header';
 import { Button } from '@/components/ui/button';
@@ -58,11 +59,17 @@ export default function AdminCommissionsIndex({
     cards,
     properties,
 }: Props) {
-    const [period, setPeriod] = useState('month');
-    const [date, setDate] = useState('');
-    const [service, setService] = useState('');
-    const [property, setProperty] = useState('');
-    const [search, setSearch] = useState('');
+    const { url, props } = usePage();
+    const query = new URLSearchParams(url.split('?')[1]);
+    const [period, setPeriod] = useState(
+        query.get('filter[period]') || 'month',
+    );
+    const [date, setDate] = useState(query.get('filter[date]') ?? '');
+    const [service, setService] = useState(query.get('filter[service]') ?? '');
+    const [property, setProperty] = useState(
+        query.get('filter[property]') ?? '',
+    );
+    const [search, setSearch] = useState(query.get('filter[search]') ?? '');
 
     function applyFilters(e: React.FormEvent) {
         e.preventDefault();
@@ -220,6 +227,11 @@ export default function AdminCommissionsIndex({
                         Reset
                     </Button>
                 </div>
+                <InputError
+                    role="alert"
+                    className="sm:col-span-2 lg:col-span-6"
+                    message={Object.values(props.errors)[0]}
+                />
             </form>
 
             {bookingTotals.length > 0 && (

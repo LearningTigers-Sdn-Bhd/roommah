@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { ConfirmButton } from '@/components/app/confirm-button';
 import { EmptyState } from '@/components/app/empty-state';
@@ -7,6 +7,7 @@ import { PageHeader } from '@/components/app/page-header';
 import { StatusBadge } from '@/components/app/status-badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { show as propertyShow } from '@/routes/admin/properties';
 import { store, update } from '@/routes/admin/property-groups';
 import {
@@ -24,9 +25,9 @@ export default function PropertyGroupsIndex({
     availableProperties,
 }: Props) {
     const locked = Boolean(usePage().props.adminRequiresTwoFactor);
-    const createForm = useForm({ name: '' });
+    const createForm = useRefusableForm({ name: '' });
+    const renameForm = useRefusableForm({ name: '' });
     const [editingId, setEditingId] = useState<number | null>(null);
-    const [editName, setEditName] = useState('');
     const [selectedByGroup, setSelectedByGroup] = useState<
         Record<number, string>
     >({});
@@ -34,23 +35,11 @@ export default function PropertyGroupsIndex({
 
     function createGroup(e: React.FormEvent) {
         e.preventDefault();
-        createForm.submit(store(), {
-            preserveScroll: true,
-            onSuccess: () => createForm.reset(),
-        });
+        createForm.send(store(), () => createForm.reset());
     }
 
     function saveRename(groupId: number) {
-        setBusy(true);
-        router.put(
-            update.url(groupId),
-            { name: editName },
-            {
-                preserveScroll: true,
-                onSuccess: () => setEditingId(null),
-                onFinish: () => setBusy(false),
-            },
-        );
+        renameForm.send(update(groupId), () => setEditingId(null));
     }
 
     function attachProperty(groupId: number) {
@@ -107,7 +96,12 @@ export default function PropertyGroupsIndex({
                             disabled={createForm.processing}
                             required
                         />
-                        <InputError message={createForm.errors.name} />
+                        <InputError
+                            role="alert"
+                            message={
+                                createForm.errors.name ?? createForm.refusal
+                            }
+                        />
                     </div>
                     <Button type="submit" disabled={createForm.processing}>
                         {createForm.processing ? 'Creating…' : 'Create group'}
@@ -138,17 +132,20 @@ export default function PropertyGroupsIndex({
                                     >
                                         <Input
                                             aria-label="Rename property group"
-                                            value={editName}
+                                            value={renameForm.data.name}
                                             onChange={(e) =>
-                                                setEditName(e.target.value)
+                                                renameForm.setData(
+                                                    'name',
+                                                    e.target.value,
+                                                )
                                             }
-                                            disabled={busy}
+                                            disabled={renameForm.processing}
                                             required
                                         />
                                         <Button
                                             size="sm"
                                             type="submit"
-                                            disabled={busy}
+                                            disabled={renameForm.processing}
                                         >
                                             Save
                                         </Button>
@@ -160,6 +157,14 @@ export default function PropertyGroupsIndex({
                                         >
                                             Cancel
                                         </Button>
+                                        <InputError
+                                            role="alert"
+                                            className="w-full"
+                                            message={
+                                                renameForm.errors.name ??
+                                                renameForm.refusal
+                                            }
+                                        />
                                     </form>
                                 ) : (
                                     <div className="flex items-center gap-2">
@@ -177,7 +182,11 @@ export default function PropertyGroupsIndex({
                                         variant="outline"
                                         onClick={() => {
                                             setEditingId(group.id);
-                                            setEditName(group.name);
+                                            renameForm.clearErrors();
+                                            renameForm.setData(
+                                                'name',
+                                                group.name,
+                                            );
                                         }}
                                     >
                                         Rename

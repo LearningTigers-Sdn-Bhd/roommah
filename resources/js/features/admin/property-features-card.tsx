@@ -207,6 +207,12 @@ export function PropertyFeaturesCard({
                             }
                         >
                             <option value="">No partner assigned</option>
+                            {partnerId &&
+                                !partners.some((p) => p.id === partnerId) && (
+                                    <option value={String(partnerId)}>
+                                        Current partner (not active)
+                                    </option>
+                                )}
                             {partners.map((p) => (
                                 <option key={p.id} value={String(p.id)}>
                                     {p.name}

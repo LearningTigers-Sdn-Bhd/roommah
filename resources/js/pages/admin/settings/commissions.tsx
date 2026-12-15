@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import { DateText } from '@/components/app/date-text';
 import { EmptyState } from '@/components/app/empty-state';
 import InputError from '@/components/app/input-error';
@@ -7,6 +7,8 @@ import { StatusBadge } from '@/components/app/status-badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
+import { payoutToday } from '@/lib/format-date';
 import { store } from '@/routes/admin/settings/commissions/rates';
 
 type RateRow = {
@@ -27,18 +29,15 @@ export default function AdminCommissionRates({
     commissionRates,
     commissionServices,
 }: Props) {
-    const form = useForm({
+    const form = useRefusableForm({
         service: commissionServices[0]?.value ?? 'booking_engine',
         rate: '',
-        effective_from: new Date().toISOString().slice(0, 10),
+        effective_from: payoutToday(),
     });
 
     function submit(e: React.FormEvent) {
         e.preventDefault();
-        form.submit(store(), {
-            preserveScroll: true,
-            onSuccess: () => form.reset('rate'),
-        });
+        form.send(store(), () => form.reset('rate'));
     }
 
     return (
@@ -101,6 +100,11 @@ export default function AdminCommissionRates({
                 <Button type="submit" disabled={form.processing}>
                     {form.processing ? 'Saving…' : 'Save rate'}
                 </Button>
+                <InputError
+                    role="alert"
+                    className="sm:col-span-4"
+                    message={form.refusal}
+                />
             </form>
 
             {!commissionRates.length ? (

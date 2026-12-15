@@ -1,4 +1,3 @@
-import { useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import InputError from '@/components/app/input-error';
 import { Button } from '@/components/ui/button';
@@ -13,13 +12,14 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { store } from '@/routes/admin/properties';
 
 type Option = { value: string; label: string };
 
 export function CreatePropertyDialog({ types }: { types: Option[] }) {
     const [open, setOpen] = useState(false);
-    const form = useForm({
+    const form = useRefusableForm({
         name: '',
         type: types[0]?.value ?? 'hotel',
         owner_email: '',
@@ -28,11 +28,9 @@ export function CreatePropertyDialog({ types }: { types: Option[] }) {
 
     function submit(e: React.FormEvent) {
         e.preventDefault();
-        form.submit(store(), {
-            onSuccess: () => {
-                form.reset();
-                setOpen(false);
-            },
+        form.send(store(), () => {
+            form.reset();
+            setOpen(false);
         });
     }
 
@@ -119,6 +117,7 @@ export function CreatePropertyDialog({ types }: { types: Option[] }) {
                         />
                         <InputError message={form.errors.country_code} />
                     </div>
+                    <InputError role="alert" message={form.refusal} />
                     <DialogFooter>
                         <Button
                             type="button"

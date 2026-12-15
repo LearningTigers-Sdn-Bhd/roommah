@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { ConfirmButton } from '@/components/app/confirm-button';
 import { DateText } from '@/components/app/date-text';
@@ -9,6 +9,7 @@ import { StatusBadge } from '@/components/app/status-badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { invite, resend, status as setStatus } from '@/routes/admin/partners';
 
 type PartnerRow = {
@@ -33,15 +34,12 @@ type Props = {
 
 export default function PartnersIndex({ partners }: Props) {
     const locked = Boolean(usePage().props.adminRequiresTwoFactor);
-    const inviteForm = useForm({ name: '', email: '' });
+    const inviteForm = useRefusableForm({ name: '', email: '' });
     const [busyId, setBusyId] = useState<number | null>(null);
 
     function submitInvite(e: React.FormEvent) {
         e.preventDefault();
-        inviteForm.submit(invite(), {
-            preserveScroll: true,
-            onSuccess: () => inviteForm.reset(),
-        });
+        inviteForm.send(invite(), () => inviteForm.reset());
     }
 
     function resendInvite(partnerId: number) {
@@ -111,6 +109,11 @@ export default function PartnersIndex({ partners }: Props) {
                     <Button type="submit" disabled={inviteForm.processing}>
                         {inviteForm.processing ? 'Inviting…' : 'Invite partner'}
                     </Button>
+                    <InputError
+                        role="alert"
+                        className="sm:col-span-3"
+                        message={inviteForm.refusal}
+                    />
                 </form>
             )}
 

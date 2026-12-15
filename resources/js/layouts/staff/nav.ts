@@ -107,7 +107,6 @@ export function staffNav(code?: string, support = false): StaffItem[] {
         {
             title: 'Rate calendar',
             group: 'Inventory',
-            support: true,
             icon: CalendarDays,
             href: rateCalendar(code),
             permission: 'rates.view',
@@ -214,7 +213,6 @@ export function staffNav(code?: string, support = false): StaffItem[] {
         {
             title: 'Channels',
             group: 'Setup',
-            support: true,
             icon: Network,
             href: channels(code),
             permission: 'channel.view',
