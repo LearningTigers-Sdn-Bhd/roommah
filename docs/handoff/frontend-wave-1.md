@@ -55,6 +55,13 @@ Pages live under `pages/reservations/{index,show,check-out,facilities,transport}
 - **Backend changes**: Shared lazy `propertyCurrency`, `currencyDecimals`, and `propertyFeatures` (`facilities`, `transportation`) on staff pages; added `bookingSources` and `statuses` on `reservations/index`; added `editOptions` and `confirmationLetters` on `reservations/show`; scoped group check-out result flash per user/property/reservation; added `reference`, `units`, `sessions`, and booking kind metadata on `reservations/facilities`; added `reference`, `units`, `routes`, and boat `departures` on `reservations/transport`.
 - **Checks**: `npm run check` (196 files, 0 warnings), `npm run build`, `npm run types:check` (0 errors), `composer lint:check` (3,399 files), `vendor/bin/phpstan analyse --memory-limit=1G` (0 errors), `node --test resources/js/features/reservations/import-eligibility.test.mjs` (2 passed), and Pest (`ReservationContextTest`, `ReservationListTest`, `ReservationPageTest`, `FacilityBookingTest`, `GroupCheckOutTest`, `TransportLegTest`: 35 passed).
 
+## 3. Folio
+
+`pages/reservations/folio.tsx` arranges `features/folio/{folio-rail,folio-summary,folio-lines-table,post-charge-dialog,record-payment-dialog,refund-dialog,void-payment-dialog,split-line-dialog,move-charges-dialog,apply-discount-dialog}.tsx`. All balances and totals come straight from the server. Posted lines are immutable (only reverse, split, move, refund, void, or discount removal when authorized).
+
+- **Backend changes**: Added active property-scoped `paymentMethods` (via `AvailablePaymentMethod::optionsFor`) and `paymentPurposes` to `FolioTabData` and `ReservationFolioController::show`.
+- **Checks**: `npm run check` (208 files, 0 warnings), `npm run build`, `npm run types:check` (0 errors), `composer lint:check`, PHPStan (0 errors), and `FolioStatementAndOperationsTest` (pass).
+
 ## Improvements
 
 - Generated declarations are split by module. Existing staff, pagination and foundation types stay in place. The transformer still warns about unrelated `Locale`, `ReadinessGroup` and `UnitNight` references.
