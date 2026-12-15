@@ -49,6 +49,9 @@ export default function OwnerCalendar({ month, days, rows, today }: Props) {
                         <Button
                             size="sm"
                             variant="outline"
+                            disabled={
+                                month <= shiftMonth(today.slice(0, 7), -24)
+                            }
                             onClick={() => go(shiftMonth(month, -1))}
                         >
                             Previous month
@@ -63,6 +66,9 @@ export default function OwnerCalendar({ month, days, rows, today }: Props) {
                         <Button
                             size="sm"
                             variant="outline"
+                            disabled={
+                                month >= shiftMonth(today.slice(0, 7), 12)
+                            }
                             onClick={() => go(shiftMonth(month, 1))}
                         >
                             Next month
@@ -82,7 +88,7 @@ export default function OwnerCalendar({ month, days, rows, today }: Props) {
                 </span>
                 <span className="flex items-center gap-1.5">
                     <span className="inline-block size-3 rounded bg-amber-400/70" />
-                    Blocked / maintenance
+                    Blocked or owner stay
                 </span>
                 <span className="flex items-center gap-1.5">
                     <span className="inline-block size-3 rounded border border-dashed" />

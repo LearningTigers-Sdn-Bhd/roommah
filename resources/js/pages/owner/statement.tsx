@@ -71,7 +71,7 @@ export default function OwnerStatementShow({
                                     : 'warning'
                             }
                         >
-                            {payment.status}
+                            {payment.status.replaceAll('_', ' ')}
                         </StatusBadge>
                         {propertyCode && (
                             <Button asChild size="sm">

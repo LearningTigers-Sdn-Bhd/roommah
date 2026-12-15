@@ -1,13 +1,10 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { DateText } from '@/components/app/date-text';
 import { EmptyState } from '@/components/app/empty-state';
 import { MoneyText } from '@/components/app/money-text';
 import { PageHeader } from '@/components/app/page-header';
+import { QueryForm } from '@/components/app/query-form';
 import { StatusBadge } from '@/components/app/status-badge';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { bookings } from '@/routes/owner';
 
 type StayRow = {
@@ -48,23 +45,6 @@ export default function OwnerBookings({
     const { currentProperty, propertyCurrency } = usePage().props;
     const propertyCode = currentProperty?.code ?? '';
     const currency = propertyCurrency ?? 'MYR';
-    const [fromDate, setFromDate] = useState(from);
-    const [toDate, setToDate] = useState(to);
-
-    function apply(e: React.FormEvent) {
-        e.preventDefault();
-        if (!propertyCode) return;
-        const query: Record<string, string | number> = {
-            from: fromDate,
-            to: toDate,
-        };
-        if (room !== null) query.room = room;
-        router.get(
-            bookings.url(propertyCode, { query }),
-            {},
-            { preserveState: true },
-        );
-    }
 
     return (
         <div className="mx-auto grid w-full max-w-6xl min-w-0 gap-6 p-4 sm:p-8">
@@ -74,32 +54,19 @@ export default function OwnerBookings({
                 description="Bookings in your owned units for the selected date range. Guest contact details are kept private."
             />
 
-            <form
-                onSubmit={apply}
-                className="flex flex-wrap items-end gap-3 rounded-xl border p-4"
-            >
-                <div className="grid gap-1">
-                    <Label htmlFor="owner-from">From</Label>
-                    <Input
-                        id="owner-from"
-                        type="date"
-                        value={fromDate}
-                        onChange={(e) => setFromDate(e.target.value)}
-                    />
-                </div>
-                <div className="grid gap-1">
-                    <Label htmlFor="owner-to">To</Label>
-                    <Input
-                        id="owner-to"
-                        type="date"
-                        value={toDate}
-                        onChange={(e) => setToDate(e.target.value)}
-                    />
-                </div>
-                <Button type="submit" variant="secondary">
-                    Apply range
-                </Button>
-            </form>
+            <QueryForm
+                url={bookings.url(propertyCode)}
+                values={{
+                    from,
+                    to,
+                    ...(room !== null && { room: String(room) }),
+                }}
+                fields={[
+                    { name: 'from', label: 'From', type: 'date' },
+                    { name: 'to', label: 'To', type: 'date' },
+                ]}
+                submit="Apply range"
+            />
 
             {!stays.data.length ? (
                 <EmptyState

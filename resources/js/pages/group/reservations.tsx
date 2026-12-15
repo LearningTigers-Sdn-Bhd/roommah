@@ -1,12 +1,10 @@
-import { Head, Link, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { Head, Link } from '@inertiajs/react';
 import { DateText } from '@/components/app/date-text';
 import { EmptyState } from '@/components/app/empty-state';
 import { MoneyText } from '@/components/app/money-text';
 import { PageHeader } from '@/components/app/page-header';
+import { QueryForm } from '@/components/app/query-form';
 import { StatusBadge } from '@/components/app/status-badge';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { reservations } from '@/routes/group';
 
 type BookingRow = {
@@ -52,21 +50,6 @@ export default function GroupReservations({
     filters,
     bookings,
 }: Props) {
-    const [property, setProperty] = useState(filters.property ?? '');
-    const [search, setSearch] = useState(filters.search ?? '');
-    const [from, setFrom] = useState(filters.from ?? '');
-    const [to, setTo] = useState(filters.to ?? '');
-
-    function apply(e: React.FormEvent) {
-        e.preventDefault();
-        const query: Record<string, string> = {};
-        if (property) query.property = property;
-        if (search.trim()) query.search = search.trim();
-        if (from) query.from = from;
-        if (to) query.to = to;
-        router.get(reservations.url(group.id, { query }));
-    }
-
     return (
         <div className="mx-auto grid w-full max-w-7xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title={`Reservations · ${group.name}`} />
@@ -82,65 +65,34 @@ export default function GroupReservations({
                 </p>
             )}
 
-            <form
-                onSubmit={apply}
-                className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2 lg:grid-cols-5"
-            >
-                <select
-                    aria-label="Filter by property"
-                    className="rounded-md border bg-background px-3 py-2 text-sm"
-                    value={property}
-                    onChange={(e) => setProperty(e.target.value)}
-                >
-                    <option value="">All properties</option>
-                    {properties.map((p) => (
-                        <option key={p.code} value={p.code}>
-                            {p.name} ({p.code})
-                        </option>
-                    ))}
-                </select>
-                <Input
-                    type="search"
-                    aria-label="Search reference or guest"
-                    placeholder="Reference or guest"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                />
-                <Input
-                    type="date"
-                    aria-label="From date"
-                    value={from}
-                    onChange={(e) => setFrom(e.target.value)}
-                />
-                <Input
-                    type="date"
-                    aria-label="To date"
-                    value={to}
-                    onChange={(e) => setTo(e.target.value)}
-                />
-                <div className="flex gap-2">
-                    <Button
-                        type="submit"
-                        variant="secondary"
-                        className="flex-1"
-                    >
-                        Filter
-                    </Button>
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        onClick={() => {
-                            setProperty('');
-                            setSearch('');
-                            setFrom('');
-                            setTo('');
-                            router.get(reservations.url(group.id));
-                        }}
-                    >
-                        Reset
-                    </Button>
-                </div>
-            </form>
+            <QueryForm
+                url={reservations.url(group.id)}
+                values={{
+                    property: filters.property ?? '',
+                    search: filters.search ?? '',
+                    from: filters.from ?? '',
+                    to: filters.to ?? '',
+                }}
+                fields={[
+                    {
+                        name: 'property',
+                        label: 'Property',
+                        options: {
+                            '': 'All properties',
+                            ...Object.fromEntries(
+                                properties.map((p) => [
+                                    p.code,
+                                    `${p.name} (${p.code})`,
+                                ]),
+                            ),
+                        },
+                    },
+                    { name: 'search', label: 'Reference or guest' },
+                    { name: 'from', label: 'From', type: 'date' },
+                    { name: 'to', label: 'To', type: 'date' },
+                ]}
+                submit="Filter"
+            />
 
             {!bookings.data.length ? (
                 <EmptyState title="No reservations match these filters" />

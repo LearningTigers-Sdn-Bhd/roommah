@@ -99,7 +99,10 @@ export default function OwnerStatements({
                                                     : 'warning'
                                             }
                                         >
-                                            {s.payment.status}
+                                            {s.payment.status.replaceAll(
+                                                '_',
+                                                ' ',
+                                            )}
                                         </StatusBadge>
                                         {s.payment.paidOn && (
                                             <span className="ml-2 text-xs text-muted-foreground">

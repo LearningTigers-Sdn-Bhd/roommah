@@ -1,11 +1,9 @@
-import { Deferred, Head, Link, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { Deferred, Head, Link } from '@inertiajs/react';
 import { EmptyState } from '@/components/app/empty-state';
 import { PageLinks } from '@/components/app/page-links';
 import { PageHeader } from '@/components/app/page-header';
+import { QueryForm } from '@/components/app/query-form';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { propertyReports } from '@/routes/group';
 
@@ -45,18 +43,6 @@ export default function GroupPropertyReports({
         0,
         ...(result?.properties.map((property) => property.rowCount) ?? []),
     );
-    const [from, setFrom] = useState(filters.from);
-    const [to, setTo] = useState(filters.to);
-
-    function apply(e: React.FormEvent) {
-        e.preventDefault();
-        router.get(
-            propertyReports.url(
-                { propertyGroup: group.id, report },
-                { query: { from, to, page: 1 } },
-            ),
-        );
-    }
 
     return (
         <div className="mx-auto grid w-full max-w-7xl min-w-0 gap-6 p-4 sm:p-8">
@@ -77,7 +63,7 @@ export default function GroupPropertyReports({
                         <Link
                             href={propertyReports(
                                 { propertyGroup: group.id, report: key },
-                                { query: { from, to } },
+                                { query: filters },
                             )}
                         >
                             {key.replaceAll('-', ' ')}
@@ -86,32 +72,15 @@ export default function GroupPropertyReports({
                 ))}
             </div>
 
-            <form
-                onSubmit={apply}
-                className="flex flex-wrap items-end gap-3 rounded-xl border p-4"
-            >
-                <div className="grid gap-1">
-                    <Label htmlFor="pr-from">From</Label>
-                    <Input
-                        id="pr-from"
-                        type="date"
-                        value={from}
-                        onChange={(e) => setFrom(e.target.value)}
-                    />
-                </div>
-                <div className="grid gap-1">
-                    <Label htmlFor="pr-to">To</Label>
-                    <Input
-                        id="pr-to"
-                        type="date"
-                        value={to}
-                        onChange={(e) => setTo(e.target.value)}
-                    />
-                </div>
-                <Button type="submit" variant="secondary">
-                    Load report
-                </Button>
-            </form>
+            <QueryForm
+                url={propertyReports.url({ propertyGroup: group.id, report })}
+                values={filters}
+                fields={[
+                    { name: 'from', label: 'From', type: 'date' },
+                    { name: 'to', label: 'To', type: 'date' },
+                ]}
+                submit="Load report"
+            />
 
             <Deferred data="result" fallback={<Skeleton className="h-72" />}>
                 {result && result.excludedProperties.length > 0 && (
