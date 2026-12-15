@@ -13,11 +13,15 @@ use App\Exceptions\ActionRefused;
 use App\Features\Facilities;
 use App\Models\Facilities\Facility;
 use App\Models\Facilities\FacilityBooking;
+use App\Models\Facilities\FacilitySession;
+use App\Models\Folio\Folio;
 use App\Models\Folio\FolioLine;
+use App\Models\Rates\RatePlan;
 use App\Models\Reservations\Reservation;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
+use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Pennant\Feature;
 use Tests\Support\AuditRace;
 use Tests\Support\FrontDeskTestHelper;
@@ -40,6 +44,37 @@ function bookingInput(array $stay, Facility $facility, array $overrides = []): a
     return [...['reservation_id' => $stay['reservation']->id, 'facility_id' => $facility->id, 'booking_date' => '2026-12-15',
         'starts_at' => '09:00', 'ends_at' => '12:00', 'quantity' => 1], ...$overrides];
 }
+
+test('the facilities page shows live stays and fixed sessions and distinguishes day tours from included activities', function () {
+    $stay = facilityStay();
+    $property = $stay['property'];
+    $activity = Facility::factory()->for($property)->byPerson()->create();
+    FacilitySession::factory()->for($activity)->create(['starts_at' => '09:00:00', 'ends_at' => '12:00:00']);
+    $tour = RatePlan::factory()->for($property)->package(0)->create(['tour_facility_id' => $activity->id]);
+    $folio = Folio::factory()->create(['property_id' => $property->id, 'reservation_id' => $stay['reservation']->id]);
+    $booking = ['property_id' => $property->id, 'reservation_id' => $stay['reservation']->id, 'folio_id' => $folio->id, 'facility_id' => $activity->id];
+    FacilityBooking::factory()->create([...$booking, 'tour_rate_plan_id' => $tour->id, 'quantity' => 3, 'unit_amount' => '325.00']);
+    FacilityBooking::factory()->create([...$booking, 'included_in_package' => true, 'unit_amount' => null]);
+    FrontDeskTestHelper::createOvernightUnit($property, $stay['roomType'], $stay['ratePlan'], $stay['source'], '2026-12-14', '2026-12-17');
+    FacilitySession::factory()->create();
+
+    $this->actingAs($stay['staff'])->get(route('reservations.facilities', [$property, $stay['reservation']]))
+        ->assertInertia(fn (Assert $page) => $page->component('reservations/facilities')
+            ->where('reference', $stay['reservation']->reference)
+            ->where('units', [['id' => $stay['unit']->id, 'roomType' => $stay['roomType']->name, 'arrival' => '2026-12-14', 'departure' => '2026-12-17']])
+            ->has('sessions', 1)->where("sessions.{$activity->id}.0.startsAt", '09:00')->where("sessions.{$activity->id}.0.endsAt", '12:00')
+            ->where('bookings.0.bookedBy', 'person')->where('bookings.0.tour', true)->where('bookings.0.amount', '325.00')
+            ->where('bookings.1.tour', false)->where('bookings.1.includedInPackage', true)->where('bookings.1.amount', null));
+});
+
+test('the reservation facilities page requires reservation access and hides other properties’ stays', function () {
+    $stay = facilityStay();
+    $viewer = PropertyTestHelper::addStaff($stay['property'], DefaultRoleEnum::Housekeeping);
+    $foreign = Reservation::factory()->create();
+
+    $this->actingAs($viewer)->get(route('reservations.facilities', [$stay['property'], $stay['reservation']]))->assertForbidden();
+    $this->actingAs($stay['staff'])->get(route('reservations.facilities', [$stay['property'], $foreign]))->assertNotFound();
+});
 
 test('a reservation books a facility on its folio and a full time slot is refused with nothing written', function () {
     $stay = facilityStay();
