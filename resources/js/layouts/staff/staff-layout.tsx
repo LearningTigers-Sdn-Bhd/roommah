@@ -1,7 +1,7 @@
-import AppLayoutTemplate from '@/layouts/app/app-sidebar-layout';
-import type { BreadcrumbItem } from '@/types';
+import AppLayoutTemplate from '@/layouts/staff/app-sidebar-layout';
+import type { BreadcrumbItem } from '@/types/navigation';
 
-export default function AppLayout({
+export default function StaffLayout({
     breadcrumbs = [],
     children,
 }: {

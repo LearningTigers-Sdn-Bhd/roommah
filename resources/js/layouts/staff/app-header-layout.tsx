@@ -1,7 +1,7 @@
-import { AppContent } from '@/components/app-content';
-import { AppHeader } from '@/components/app-header';
-import { AppShell } from '@/components/app-shell';
-import type { AppLayoutProps } from '@/types';
+import { AppContent } from '@/components/app/app-content';
+import { AppHeader } from '@/components/app/app-header';
+import { AppShell } from '@/components/app/app-shell';
+import type { AppLayoutProps } from '@/types/ui';
 
 export default function AppHeaderLayout({
     children,

@@ -1,8 +1,8 @@
-import { AppContent } from '@/components/app-content';
-import { AppShell } from '@/components/app-shell';
-import { AppSidebar } from '@/components/app-sidebar';
-import { AppSidebarHeader } from '@/components/app-sidebar-header';
-import type { AppLayoutProps } from '@/types';
+import { AppContent } from '@/components/app/app-content';
+import { AppShell } from '@/components/app/app-shell';
+import { AppSidebar } from '@/components/app/app-sidebar';
+import { AppSidebarHeader } from '@/components/app/app-sidebar-header';
+import type { AppLayoutProps } from '@/types/ui';
 
 export default function AppSidebarLayout({
     children,
