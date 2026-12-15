@@ -96,6 +96,7 @@ export default function TransactionCodes({ codes }: Props) {
             />
             <div className="max-w-sm">
                 <Input
+                    aria-label="Search transaction codes"
                     type="search"
                     placeholder="Filter by code, name or category..."
                     value={search}

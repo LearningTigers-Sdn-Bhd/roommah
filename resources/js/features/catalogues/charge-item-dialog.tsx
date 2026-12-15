@@ -6,6 +6,7 @@ import {
 } from '@/actions/App/Http/Controllers/Catalogues/ChargeItemController';
 import { EnumSelect } from '@/components/app/enum-select';
 import { FormSection } from '@/components/app/form-section';
+import { RowErrors } from '@/components/app/row-errors';
 import InputError from '@/components/app/input-error';
 import { MoneyInput } from '@/components/app/money-input';
 import { SaveBar } from '@/components/app/save-bar';
@@ -53,6 +54,15 @@ type ChildPriceDraft = {
     value: string;
 };
 
+/** Same default as the server: a child pays the adult price until someone lowers it. */
+function defaultChildPrice(
+    adultPrice: string | null | undefined,
+): Pick<ChildPriceDraft, 'pricing' | 'value'> {
+    return adultPrice
+        ? { pricing: 'percent', value: '100.00' }
+        : { pricing: 'free', value: '' };
+}
+
 function initialChildPrices(
     item: ChargeItemRecord | undefined,
     ageGroups: PropertyAgeGroup[],
@@ -66,8 +76,9 @@ function initialChildPrices(
 
         return {
             property_age_group_id: group.id,
-            pricing: existing?.pricing ?? 'free',
-            value: existing?.value ?? '',
+            ...(existing
+                ? { pricing: existing.pricing, value: existing.value ?? '' }
+                : defaultChildPrice(item?.default_amount)),
         };
     });
 }
@@ -116,6 +127,26 @@ export function ChargeItemDialog({
             ? [...form.data.tax_ids, id]
             : form.data.tax_ids.filter((taxId) => taxId !== id);
         form.setData('tax_ids', next);
+    }
+
+    /** Keeps child prices nobody has set yet on the default for the new amount. */
+    function changeDefaultAmount(amount: string) {
+        const saved = new Set(
+            (item?.child_prices ?? []).map((p) => p.property_age_group_id),
+        );
+        const before = defaultChildPrice(form.data.default_amount);
+
+        form.setData({
+            ...form.data,
+            default_amount: amount,
+            child_prices: form.data.child_prices.map((row) =>
+                !saved.has(row.property_age_group_id) &&
+                row.pricing === before.pricing &&
+                row.value === before.value
+                    ? { ...row, ...defaultChildPrice(amount) }
+                    : row,
+            ),
+        });
     }
 
     function updateChildPrice(index: number, patch: Partial<ChildPriceDraft>) {
@@ -272,10 +303,7 @@ export function ChargeItemDialog({
                                             decimals={currencyDecimals}
                                             value={form.data.default_amount}
                                             onValueChange={(value) =>
-                                                form.setData(
-                                                    'default_amount',
-                                                    value,
-                                                )
+                                                changeDefaultAmount(value)
                                             }
                                         />
                                         <InputError
@@ -309,6 +337,7 @@ export function ChargeItemDialog({
                                                             Pricing
                                                         </FieldLabel>
                                                         <EnumSelect
+                                                            aria-label={`Pricing for ${group.label}`}
                                                             value={row.pricing}
                                                             options={
                                                                 CHILD_PRICING_OPTIONS
@@ -342,6 +371,7 @@ export function ChargeItemDialog({
                                                             {row.pricing ===
                                                             'percent' ? (
                                                                 <Input
+                                                                    aria-label={`Percent for ${group.label}`}
                                                                     type="text"
                                                                     inputMode="decimal"
                                                                     value={
@@ -362,6 +392,7 @@ export function ChargeItemDialog({
                                                                 />
                                                             ) : (
                                                                 <MoneyInput
+                                                                    aria-label={`Amount for ${group.label}`}
                                                                     currency={
                                                                         currency
                                                                     }
@@ -385,6 +416,10 @@ export function ChargeItemDialog({
                                                             )}
                                                         </Field>
                                                     )}
+                                                    <RowErrors
+                                                        errors={form.errors}
+                                                        row={`child_prices.${idx}`}
+                                                    />
                                                 </div>
                                             );
                                         })}
