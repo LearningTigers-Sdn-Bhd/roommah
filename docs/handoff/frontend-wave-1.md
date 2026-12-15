@@ -8,8 +8,8 @@ Branch `feat/daily-pms-pages`. Paths below start at `resources/js/` unless state
 | ------------------------------------------- | -------- | ------------------ |
 | 1. Dashboards, rooms, guests and operations | Verified | `c8759ce..61a2384` |
 | 2. Reservations                             | Verified | `18f9f1a..86bfa4a` |
-| 3. Folio                                    | Pending  | —                  |
-| 4. Reservation create                       | Pending  | —                  |
+| 3. Folio                                    | Verified | `59f788c..bb2cdc3` |
+| 4. Reservation create                       | Verified | `6624689..7d3879b` |
 | 5. Rate plans                               | Pending  | —                  |
 | 6. Rate calendar and bulk edit              | Pending  | —                  |
 | 7. Front desk                               | Pending  | —                  |
@@ -61,6 +61,12 @@ Pages live under `pages/reservations/{index,show,check-out,facilities,transport}
 
 - **Backend changes**: Added active property-scoped `paymentMethods` (via `AvailablePaymentMethod::optionsFor`) and `paymentPurposes` to `FolioTabData` and `ReservationFolioController::show`.
 - **Checks**: `npm run check` (208 files, 0 warnings), `npm run build`, `npm run types:check` (0 errors), `composer lint:check`, PHPStan (0 errors), and `FolioStatementAndOperationsTest` (pass).
+
+## 4. Reservation create
+
+`pages/reservations/create.tsx` arranges `CreateStaySection`, `CreateLineCard` (with debounced `useLineQuote` calling `BookingQuoteController::quote`), and `CreateGuestSection`. Reusable `GuestPicker` (debounced `GuestMatchController`) and `CompanySelect` live in `components/app/`. Added the New reservation button to `pages/reservations/index.tsx`.
+
+- **Checks**: `npm run check` (216 files, 0 warnings), `npm run build`, `npm run types:check` (0 errors).
 
 ## Improvements
 
