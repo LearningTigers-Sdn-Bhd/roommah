@@ -6,11 +6,11 @@ Last updated: 2026-12-15.
 
 ## Where we are
 
-| Part     | State                                                                                | Next step                                                                                          |
-| -------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| Backend  | **Built.** Phases 00 to 24 are on `main`. 2,031 tests pass.                          | Staging round for the provider checks, then the owner signs off phase 24.                          |
-| Frontend | Wave 0 merged. Wave 1 built on its branch (`feat/daily-pms-pages`), not yet audited. | Audit and merge wave 1. Then waves 2 to 5 on `main`.                                               |
-| Release  | Deploy and rollback scripts ready. Nothing deployed.                                 | The owner sets up staging and production with [deploy.md](deploy.md) and [staging.md](staging.md). |
+| Part     | State                                                       | Next step                                                                                          |
+| -------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Backend  | **Built.** Phases 00 to 24 are on `main`. 2,031 tests pass. | Staging round for the provider checks, then the owner signs off phase 24.                          |
+| Frontend | Waves 0 and 1 merged and audited.                           | Waves 2 to 5, directly on `main`.                                                                  |
+| Release  | Deploy and rollback scripts ready. Nothing deployed.        | The owner sets up staging and production with [deploy.md](deploy.md) and [staging.md](staging.md). |
 
 New backend work is now only fixes, and the small changes the frontend needs (for example a missing prop). Phase 25 starts only when the owner asks.
 
@@ -83,14 +83,14 @@ One staging round closes phases 15, 16, 18, 21 and 24. Follow [staging.md](stagi
 
 Details, page lists and estimates are in [frontend-plan.md](frontend-plan.md).
 
-| Wave | Area                                                           | Status                                                                  |
-| ---- | -------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| 0    | Foundation: layouts, navigation, shared components, taxes page | Merged. [Report](handoff/frontend-wave-0.md)                            |
-| 1    | Daily PMS: dashboard, reservations, folio, front desk, rates   | Built on `feat/daily-pms-pages` (7 slices). Waiting for audit and merge |
-| 2    | Setup: catalogues, property settings, account                  | Not started                                                             |
-| 3    | Back office: reports, finance, city ledger                     | Not started                                                             |
-| 4    | Portals and admin: platform admin, owner, company, partner     | Not started                                                             |
-| 5    | Guest-facing and extras                                        | Not started                                                             |
+| Wave | Area                                                           | Status                                                                       |
+| ---- | -------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| 0    | Foundation: layouts, navigation, shared components, taxes page | Merged. [Report](handoff/frontend-wave-0.md)                                 |
+| 1    | Daily PMS: dashboard, reservations, folio, front desk, rates   | Merged and audited. [Report](handoff/frontend-wave-1.md). Browser check open |
+| 2    | Setup: catalogues, property settings, account                  | Not started                                                                  |
+| 3    | Back office: reports, finance, city ledger                     | Not started                                                                  |
+| 4    | Portals and admin: platform admin, owner, company, partner     | Not started                                                                  |
+| 5    | Guest-facing and extras                                        | Not started                                                                  |
 
 ## How work runs now
 
@@ -101,8 +101,6 @@ The backend is finished, so the branch-per-phase workflow has ended. From wave 2
 - After each slice the agent runs the checks, commits and pushes to `main`. The auditor reviews the pushed commits and fixes or reports problems.
 - A backend change for the frontend (a missing prop, a small fix) is allowed in the same slice. It needs its tests and its own commit.
 - Never force-push `main`. Never commit secrets or guest data.
-
-Wave 1 is the exception. It keeps its branch until it is audited, then it is rebased onto `main` and fast-forwarded.
 
 ## Prompt for a frontend agent
 
