@@ -11,7 +11,7 @@ import {
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { useRoomForm } from '@/features/rooms/use-room-form';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
 
 export function RoomConfirmation({
     title,
@@ -28,7 +28,7 @@ export function RoomConfirmation({
     destructive?: boolean;
     onClose: () => void;
 }) {
-    const form = useRoomForm({});
+    const form = useRefusableForm({});
     return (
         <AlertDialog
             open

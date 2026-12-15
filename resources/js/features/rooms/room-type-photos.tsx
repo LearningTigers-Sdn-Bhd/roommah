@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { RoomConfirmation } from '@/features/rooms/room-confirmation';
-import { useRoomForm } from '@/features/rooms/use-room-form';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { destroy, reorder, store } from '@/routes/rooms/room-types/photos';
 
 type Photo = App.Data.Rooms.RoomTypePhotoData;
@@ -29,8 +29,8 @@ export function RoomTypePhotos({
 }) {
     const [removing, setRemoving] = useState<Photo | null>(null);
     const input = useRef<HTMLInputElement>(null);
-    const upload = useRoomForm<{ photos: File[] }>({ photos: [] });
-    const sorting = useRoomForm({});
+    const upload = useRefusableForm<{ photos: File[] }>({ photos: [] });
+    const sorting = useRefusableForm({});
     const busy = upload.processing || sorting.processing;
     function move(index: number, to: number) {
         const order = photos.map((photo) => photo.id);

@@ -6,7 +6,7 @@ import { SaveBar } from '@/components/app/save-bar';
 import { UnsavedChangesDialog } from '@/components/app/unsaved-changes-dialog';
 import { RoomFormDialog } from '@/features/rooms/room-form-dialog';
 import { RoomTypeFields } from '@/features/rooms/room-type-fields';
-import { useRoomForm } from '@/features/rooms/use-room-form';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { index, store, update } from '@/routes/rooms/room-types';
 
 type RoomType = App.Data.Rooms.RoomTypeData;
@@ -48,7 +48,7 @@ export function RoomTypeForm(props: Props) {
     const { roomType, property, sellUnits, bedsOn } = props;
     const [destination, setDestination] = useState<URL | null>(null);
     const leaving = useRef(false);
-    const form = useRoomForm(fields(roomType));
+    const form = useRefusableForm(fields(roomType));
     useEffect(() => {
         if (!roomType || !form.isDirty) return;
         const stop = router.on('before', ({ detail: { visit } }) => {

@@ -3,7 +3,8 @@ import { useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FlashToast } from '@/types/ui';
 
-export function useRoomForm<T extends FormDataType<T>>(fields: T) {
+/** A form that stays open, with its input and the reason, when the server refuses the action. */
+export function useRefusableForm<T extends FormDataType<T>>(fields: T) {
     const form = useForm<T>(fields);
     const [refusal, setRefusal] = useState<string>();
     function send(route: UrlMethodPair, onSaved?: (page: Page) => void) {
