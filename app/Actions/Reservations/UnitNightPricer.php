@@ -11,6 +11,7 @@ use App\Models\Reservations\Reservation;
 use App\Models\Rooms\RoomType;
 use App\Models\User;
 use App\Services\Rates\Pricing\NightPrice;
+use App\Services\Rates\RateQuote;
 use App\Services\Rates\RateQuoteRequest;
 use App\Services\Rates\RateQuoteService;
 use App\Services\Rates\RestrictionCheck;
@@ -80,7 +81,7 @@ final class UnitNightPricer
             }
         }
 
-        $quote = $this->rateQuoteService->quote(new RateQuoteRequest(
+        $quote = $data->packageNights ? RateQuote::quoted($data->packageNights) : $this->rateQuoteService->quote(new RateQuoteRequest(
             $ratePlan,
             $roomType,
             $arrival,

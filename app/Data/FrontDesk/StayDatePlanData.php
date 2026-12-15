@@ -14,7 +14,7 @@ final class StayDatePlanData extends Data
 {
     /**
      * @param  list<CarbonImmutable>  $addedNights
-     * @param  array<string, array{base_amount: string, extra_amount: string, supplement_amount: string, discount_amount: string, amount: string}>  $prices
+     * @param  array<string, array{base_amount: string, extra_amount: string, supplement_amount: string, discount_amount: string, amount: string, override_amount?: string|null}>  $prices
      */
     public function __construct(
         public ?string $refusal,

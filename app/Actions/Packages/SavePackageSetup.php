@@ -9,22 +9,34 @@ use App\Models\Facilities\FacilitySession;
 use App\Models\Rates\RatePlan;
 use App\Models\Rates\RatePlanActivity;
 use App\Models\Rates\RatePlanInclusion;
+use App\Models\User;
+use App\Services\Packages\PackageItinerary;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class SavePackageSetup
 {
+    public function __construct(private PackageItinerary $itinerary) {}
+
     /** @param array<string,mixed> $data */
-    public function __invoke(RatePlan $plan, array $data): void
+    public function __invoke(RatePlan $plan, array $data, User $actor): void
     {
-        DB::transaction(function () use ($plan, $data): void {
+        DB::transaction(function () use ($plan, $data, $actor): void {
             $plan = RatePlan::query()->where('property_id', $plan->property_id)->active()->lockForUpdate()->findOrFail($plan->id);
             if ($plan->fixed_nights === null && array_diff(array_keys($data), ['inclusions', 'activities'])) {
                 throw ValidationException::withMessages(['prices' => __('Select a package plan to set package prices.')]);
             }
             if (isset($data['tour_facility_id']) && $plan->fixed_nights !== 0) {
                 throw ValidationException::withMessages(['tour_facility_id' => __('Choose a day package for a tour facility.')]);
+            }
+            if (isset($data['legs'])) {
+                $this->itinerary->validate($actor, $plan, $data['legs']);
+                DB::table('rate_plan_package_legs')->where('property_id', $plan->property_id)->where('rate_plan_id', $plan->id)->delete();
+                foreach ($data['legs'] as $order => $leg) {
+                    DB::table('rate_plan_package_legs')->insert([...$leg, 'property_id' => $plan->property_id, 'rate_plan_id' => $plan->id, 'leg_order' => $order]);
+                }
+                unset($data['legs']);
             }
             $plan->fill(Arr::except($data, ['prices', 'inclusions', 'activities']))->save();
             if (isset($data['prices'])) {

@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Data\Reservations;
 
 use App\Enums\Reservations\StayType;
+use App\Services\Rates\Pricing\NightPrice;
 use Carbon\CarbonImmutable;
 
 final class NewUnitData
 {
     /**
+     * @param  list<NightPrice>|null  $packageNights  Server-priced itinerary nights.
      * @param  list<int>  $childAges
      * @param  list<NewAddOnData>  $addOns
      * @param  list<int>  $declinedAutoAddOns
@@ -37,5 +39,6 @@ final class NewUnitData
         public bool $lateArrivalExpected = false,
         public ?int $wholeRoomId = null,
         public bool $pastStayImport = false,
+        public ?array $packageNights = null,
     ) {}
 }

@@ -8,6 +8,7 @@ use App\Actions\FrontDesk\UnitStayResult;
 use App\Data\FrontDesk\StayDatePlanData;
 use App\Enums\Reservations\StayType;
 use App\Enums\Reservations\UnitStatus;
+use App\Models\Folio\FolioLine;
 use App\Models\Reservations\ReservationUnit;
 use App\Models\Reservations\UnitNight;
 use App\Models\Rooms\RoomType;
@@ -20,6 +21,7 @@ use App\Services\Rates\RestrictionCheck;
 use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Shared stateless planner for stay date changes: validates rules, availability, restrictions,
@@ -131,6 +133,19 @@ final class StayDateChangePlan
         }
 
         $prices = [];
+        if (($ratePlan->fixed_nights !== null || $ratePlan->is_complimentary) && DB::table('package_stays')->where('property_id', $unit->property_id)->where('reservation_id', $unit->reservation_id)->exists()) {
+            if ($oldArrival->diffInDays($oldDeparture) !== $newArrival->diffInDays($newDeparture)) {
+                return StayDatePlanData::refused('stay_length_mismatch');
+            }
+            $stored = $unit->nights()->orderBy('date')->get();
+            if (FolioLine::query()->where('property_id', $unit->property_id)->where('source_type', (new UnitNight)->getMorphClass())->whereIn('source_id', $stored->modelKeys())->exists()) {
+                return StayDatePlanData::refused('package_nights_charged');
+            }
+            foreach ($stored as $index => $night) {
+                $prices[$newArrival->addDays($index)->toDateString()] = $night->only(['base_amount', 'extra_amount', 'supplement_amount', 'discount_amount', 'amount', 'override_amount']);
+            }
+            $quotedNights = [];
+        }
         $childAges = array_values($unit->childAges()->pluck('age')->map(static fn (mixed $a): int => (int) $a)->all());
 
         foreach ($this->runs($quotedNights) as $run) {
@@ -188,7 +203,7 @@ final class StayDateChangePlan
             ),
             BigDecimal::zero(),
         );
-        $newTotal = $keptTotal->plus($addedTotal);
+        $newTotal = isset($stored) ? $previousTotal : $keptTotal->plus($addedTotal);
 
         $fingerprint = hash('sha256', json_encode([
             'unit' => $unit->id,

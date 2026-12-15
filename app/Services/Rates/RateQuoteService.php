@@ -236,7 +236,7 @@ final class RateQuoteService
         }
 
         return new StayContext(
-            partyPax: $pax,
+            partyPax: $request->partyPax ?? $pax,
             ratePlan: $pricingPlan,
             roomType: $request->roomType,
             adults: $adults,

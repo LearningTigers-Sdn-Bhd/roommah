@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\Staff\PermissionEnum;
 use App\Http\Controllers\FrontDesk\ArrivalImportController;
+use App\Http\Controllers\Packages\PackageBookingController;
 use App\Http\Controllers\Reservations\BookingFormController;
 use App\Http\Controllers\Reservations\BookingQuoteController;
 use App\Http\Controllers\Reservations\GuestEmailSettingsController;
@@ -20,6 +21,16 @@ use App\Http\Controllers\Reservations\ReservationUnitPriceController;
 use App\Http\Controllers\Reservations\ReservationViewController;
 use App\Http\Middleware\ReadFolioSnapshot;
 use Illuminate\Support\Facades\Route;
+
+Route::prefix('p/{property:code}/packages')->middleware(['auth', 'property.access', 'packages'])->scopeBindings()->name('packages.')->group(function (): void {
+    Route::post('tours', [PackageBookingController::class, 'tour'])->middleware(['facilities', 'can:facilities.book'])->name('tour');
+    Route::middleware('can:reservations.manage')->group(function (): void {
+        Route::post('quote', [PackageBookingController::class, 'quote'])->name('quote');
+        Route::post('/', [PackageBookingController::class, 'store'])->name('store');
+        Route::put('{reservation}/dates', [PackageBookingController::class, 'move'])->name('dates');
+        Route::post('{reservation}/cancel', [PackageBookingController::class, 'cancel'])->name('cancel');
+    });
+});
 
 Route::prefix('p/{property:code}/reservations')
     ->name('reservations.')

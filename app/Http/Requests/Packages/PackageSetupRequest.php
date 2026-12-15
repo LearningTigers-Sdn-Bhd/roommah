@@ -21,6 +21,12 @@ final class PackageSetupRequest extends FormRequest
         $count = ['nullable', 'integer', 'between:1,99'];
 
         return [
+            'legs' => 'sometimes|array|list|max:30',
+            'legs.*' => 'array:leg_property_id,partner_rate_plan_id,third_party_name,default_nights',
+            'legs.*.leg_property_id' => 'nullable|integer|min:1',
+            'legs.*.partner_rate_plan_id' => 'nullable|integer|min:1',
+            'legs.*.third_party_name' => 'nullable|string|max:150',
+            'legs.*.default_nights' => 'required|integer|between:1,30',
             'prices' => 'sometimes|array|max:500',
             'prices.*' => 'array:room_type_id,arrival_from,arrival_to,min_pax,max_pax,min_guests,amount,children',
             'prices.*.room_type_id' => ['nullable', 'integer', $local('room_types')],

@@ -24,5 +24,6 @@ final readonly class RateQuoteRequest
         public int $adults,
         public array $childAges = [],
         public int $beds = 1,
+        public ?int $partyPax = null,
     ) {}
 }

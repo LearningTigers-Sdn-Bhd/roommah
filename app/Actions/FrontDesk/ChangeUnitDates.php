@@ -136,6 +136,12 @@ final class ChangeUnitDates
                 }
 
                 $unassigned = $this->addNights($locked, $roomType, $plan->addedNights, $plan->prices, $previousNights, $plan->template);
+                foreach ($previousNights as $night) {
+                    $price = $plan->prices[$night->date->toDateString()] ?? null;
+                    if ($price !== null && array_key_exists('override_amount', $price) && $night->date->gte($newArrival) && $night->date->lt($newDeparture)) {
+                        $night->fill($price)->save();
+                    }
+                }
                 ($this->addNightlyAddOnRows)($locked, $plan->addedNights, $businessDate);
 
                 activity()

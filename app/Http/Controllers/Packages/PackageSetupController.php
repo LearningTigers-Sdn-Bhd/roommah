@@ -21,7 +21,7 @@ final class PackageSetupController
 
     public function update(PackageSetupRequest $request, Property $property, RatePlan $ratePlan, SavePackageSetup $save): RedirectResponse
     {
-        $save($ratePlan, $request->validated());
+        $save($ratePlan, $request->validated(), $request->user());
 
         return back();
     }
