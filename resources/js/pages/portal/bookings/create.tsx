@@ -13,7 +13,7 @@ import { index, quote, store } from '@/routes/portal/bookings';
 type RatePlanOption = {
     id: number;
     name: string;
-    room_type_ids: number[];
+    room_types: { id: number; name: string }[];
 };
 
 type Props = {
@@ -51,7 +51,7 @@ export default function PortalBookingsCreate({
         firstPlan ? String(firstPlan.id) : '',
     );
     const [roomTypeId, setRoomTypeId] = useState(
-        firstPlan?.room_type_ids[0] ? String(firstPlan.room_type_ids[0]) : '',
+        firstPlan?.room_types[0]?.id ? String(firstPlan.room_types[0]?.id) : '',
     );
     const [adults, setAdults] = useState(1);
     const [externalRef, setExternalRef] = useState('');
@@ -109,7 +109,7 @@ export default function PortalBookingsCreate({
 
     function submitBooking(e: React.FormEvent) {
         e.preventDefault();
-        if (!propertyCode || !quoteData) return;
+        if (!propertyCode || !quoteData || submitting || quoting) return;
         setSubmitting(true);
         router.post(
             store.url(propertyCode),
@@ -142,7 +142,7 @@ export default function PortalBookingsCreate({
     const pageErrors = errors as Record<string, string>;
 
     return (
-        <main className="mx-auto grid w-full max-w-3xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-3xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title={`New booking · ${company.name}`} />
             {propertyCode && (
                 <div className="text-sm">
@@ -172,117 +172,126 @@ export default function PortalBookingsCreate({
                     className="grid gap-5 rounded-xl border p-5"
                 >
                     <InputError message={pageErrors.booking} />
+                    <fieldset
+                        className="grid min-w-0 gap-5"
+                        disabled={quoting || submitting}
+                    >
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="portal-arrival">
+                                    Arrival date
+                                </Label>
+                                <Input
+                                    id="portal-arrival"
+                                    type="date"
+                                    value={arrival}
+                                    min={today}
+                                    onChange={(e) => {
+                                        setArrival(e.target.value);
+                                        setQuoteData(null);
+                                    }}
+                                    required
+                                />
+                                <InputError message={pageErrors.arrival_date} />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="portal-departure">
+                                    Departure date
+                                </Label>
+                                <Input
+                                    id="portal-departure"
+                                    type="date"
+                                    value={departure}
+                                    min={arrival}
+                                    onChange={(e) => {
+                                        setDeparture(e.target.value);
+                                        setQuoteData(null);
+                                    }}
+                                    required
+                                />
+                                <InputError
+                                    message={pageErrors.departure_date}
+                                />
+                            </div>
+                        </div>
 
-                    <div className="grid gap-4 sm:grid-cols-2">
-                        <div className="grid gap-1.5">
-                            <Label htmlFor="portal-arrival">Arrival date</Label>
-                            <Input
-                                id="portal-arrival"
-                                type="date"
-                                value={arrival}
-                                min={today}
-                                onChange={(e) => {
-                                    setArrival(e.target.value);
-                                    setQuoteData(null);
-                                }}
-                                required
-                            />
-                            <InputError message={pageErrors.arrival_date} />
-                        </div>
-                        <div className="grid gap-1.5">
-                            <Label htmlFor="portal-departure">
-                                Departure date
-                            </Label>
-                            <Input
-                                id="portal-departure"
-                                type="date"
-                                value={departure}
-                                min={arrival}
-                                onChange={(e) => {
-                                    setDeparture(e.target.value);
-                                    setQuoteData(null);
-                                }}
-                                required
-                            />
-                            <InputError message={pageErrors.departure_date} />
-                        </div>
-                    </div>
-
-                    <div className="grid gap-4 sm:grid-cols-3">
-                        <div className="grid gap-1.5">
-                            <Label htmlFor="portal-rate-plan">
-                                Contracted rate plan
-                            </Label>
-                            <select
-                                id="portal-rate-plan"
-                                className="rounded-md border bg-background px-3 py-2 text-sm"
-                                value={ratePlanId}
-                                onChange={(e) => {
-                                    const nextId = e.target.value;
-                                    setRatePlanId(nextId);
-                                    const plan = ratePlans.find(
-                                        (p) => String(p.id) === nextId,
-                                    );
-                                    setRoomTypeId(
-                                        plan?.room_type_ids[0]
-                                            ? String(plan.room_type_ids[0])
-                                            : '',
-                                    );
-                                    setQuoteData(null);
-                                }}
-                            >
-                                {ratePlans.map((plan) => (
-                                    <option
-                                        key={plan.id}
-                                        value={String(plan.id)}
-                                    >
-                                        {plan.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                        <div className="grid gap-1.5">
-                            <Label htmlFor="portal-room-type">Room type</Label>
-                            <select
-                                id="portal-room-type"
-                                className="rounded-md border bg-background px-3 py-2 text-sm"
-                                value={roomTypeId}
-                                onChange={(e) => {
-                                    setRoomTypeId(e.target.value);
-                                    setQuoteData(null);
-                                }}
-                            >
-                                {(selectedPlan?.room_type_ids ?? []).map(
-                                    (id) => (
-                                        <option key={id} value={String(id)}>
-                                            Room type #{id}
+                        <div className="grid gap-4 sm:grid-cols-3">
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="portal-rate-plan">
+                                    Contracted rate plan
+                                </Label>
+                                <select
+                                    id="portal-rate-plan"
+                                    className="rounded-md border bg-background px-3 py-2 text-sm"
+                                    value={ratePlanId}
+                                    onChange={(e) => {
+                                        const nextId = e.target.value;
+                                        setRatePlanId(nextId);
+                                        const plan = ratePlans.find(
+                                            (p) => String(p.id) === nextId,
+                                        );
+                                        setRoomTypeId(
+                                            plan?.room_types[0]?.id
+                                                ? String(plan.room_types[0]?.id)
+                                                : '',
+                                        );
+                                        setQuoteData(null);
+                                    }}
+                                >
+                                    {ratePlans.map((plan) => (
+                                        <option
+                                            key={plan.id}
+                                            value={String(plan.id)}
+                                        >
+                                            {plan.name}
                                         </option>
-                                    ),
-                                )}
-                            </select>
+                                    ))}
+                                </select>
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="portal-room-type">
+                                    Room type
+                                </Label>
+                                <select
+                                    id="portal-room-type"
+                                    className="rounded-md border bg-background px-3 py-2 text-sm"
+                                    value={roomTypeId}
+                                    onChange={(e) => {
+                                        setRoomTypeId(e.target.value);
+                                        setQuoteData(null);
+                                    }}
+                                >
+                                    {(selectedPlan?.room_types ?? []).map(
+                                        ({ id, name }) => (
+                                            <option key={id} value={String(id)}>
+                                                {name}
+                                            </option>
+                                        ),
+                                    )}
+                                </select>
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="portal-adults">Adults</Label>
+                                <Input
+                                    id="portal-adults"
+                                    type="number"
+                                    min={1}
+                                    max={20}
+                                    value={adults}
+                                    onChange={(e) => {
+                                        setAdults(Number(e.target.value) || 1);
+                                        setQuoteData(null);
+                                    }}
+                                    required
+                                />
+                            </div>
                         </div>
-                        <div className="grid gap-1.5">
-                            <Label htmlFor="portal-adults">Adults</Label>
-                            <Input
-                                id="portal-adults"
-                                type="number"
-                                min={1}
-                                max={20}
-                                value={adults}
-                                onChange={(e) => {
-                                    setAdults(Number(e.target.value) || 1);
-                                    setQuoteData(null);
-                                }}
-                                required
-                            />
-                        </div>
-                    </div>
-
+                    </fieldset>
                     <div className="flex flex-wrap items-center gap-3 border-y py-4">
                         <Button
                             type="button"
                             variant="secondary"
-                            disabled={quoting || !roomTypeId}
+                            disabled={quoting || submitting || !roomTypeId}
                             onClick={() => void fetchQuote()}
                         >
                             {quoting ? 'Checking price…' : 'Get live quote'}
@@ -310,6 +319,7 @@ export default function PortalBookingsCreate({
                                 id="portal-guest-name"
                                 value={guestName}
                                 onChange={(e) => setGuestName(e.target.value)}
+                                maxLength={150}
                                 required
                             />
                             <InputError
@@ -327,6 +337,10 @@ export default function PortalBookingsCreate({
                                 type="email"
                                 value={guestEmail}
                                 onChange={(e) => setGuestEmail(e.target.value)}
+                                maxLength={255}
+                            />
+                            <InputError
+                                message={pageErrors['lines.0.guests.0.email']}
                             />
                         </div>
                         <div className="grid gap-1.5">
@@ -337,6 +351,10 @@ export default function PortalBookingsCreate({
                                 id="portal-guest-phone"
                                 value={guestPhone}
                                 onChange={(e) => setGuestPhone(e.target.value)}
+                                maxLength={20}
+                            />
+                            <InputError
+                                message={pageErrors['lines.0.guests.0.phone']}
                             />
                         </div>
                         <div className="grid gap-1.5 sm:col-span-2">
@@ -364,6 +382,6 @@ export default function PortalBookingsCreate({
                     </div>
                 </form>
             )}
-        </main>
+        </div>
     );
 }

@@ -62,7 +62,9 @@ test('the portal shows only plans given to the company and excludes public and d
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->has('ratePlans', 1)
-            ->where('ratePlans.0.id', $this->plan->id));
+            ->where('ratePlans.0.id', $this->plan->id)
+            ->where('ratePlans.0.room_types.0.id', $this->roomType->id)
+            ->where('ratePlans.0.room_types.0.name', 'Deluxe'));
 });
 
 test('a company user books on credit and the server prices the stay again', function (): void {

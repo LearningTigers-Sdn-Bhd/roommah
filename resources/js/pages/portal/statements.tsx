@@ -5,6 +5,11 @@ import { EmptyState } from '@/components/app/empty-state';
 import InputError from '@/components/app/input-error';
 import { MoneyText } from '@/components/app/money-text';
 import { PageHeader } from '@/components/app/page-header';
+import {
+    StatementLines,
+    type StatementDetails,
+} from '@/components/app/statement-lines';
+import { PropertyMoney } from '@/components/app/property-money';
 import { StatusBadge } from '@/components/app/status-badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,12 +25,7 @@ import { pdf as statementsPdf } from '@/routes/portal/statements';
 
 type Props = {
     company: { id: number; name: string };
-    statement: {
-        from?: string;
-        to?: string;
-        opening_balance?: string;
-        closing_balance?: string;
-    };
+    statement: StatementDetails;
     summary: {
         balance: string;
         overdue: string;
@@ -73,7 +73,8 @@ export default function PortalStatements({
     canSendProof,
     currency,
 }: Props) {
-    const propertyCode = usePage().props.currentProperty?.code ?? '';
+    const { currentProperty, errors } = usePage().props;
+    const propertyCode = currentProperty?.code ?? '';
     const [from, setFrom] = useState(statement.from ?? '');
     const [to, setTo] = useState(statement.to ?? '');
     const proofForm = useForm<{
@@ -114,7 +115,7 @@ export default function PortalStatements({
     }
 
     return (
-        <main className="mx-auto grid w-full max-w-6xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="mx-auto grid w-full max-w-6xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title={`Statements · ${company.name}`} />
             <PageHeader
                 title="Statements, invoices & payment slips"
@@ -125,8 +126,8 @@ export default function PortalStatements({
                             <a
                                 href={statementsPdf.url(propertyCode, {
                                     query: {
-                                        ...(from ? { from } : {}),
-                                        ...(to ? { to } : {}),
+                                        from: statement.from,
+                                        to: statement.to,
                                     },
                                 })}
                             >
@@ -201,7 +202,25 @@ export default function PortalStatements({
                 <Button type="submit" variant="secondary">
                     Update statement
                 </Button>
+                <InputError message={errors.from ?? errors.to} />
             </form>
+            <section className="grid min-w-0 gap-3">
+                <h2 className="font-semibold">
+                    Statement from <DateText value={statement.from} /> to{' '}
+                    <DateText value={statement.to} />
+                </h2>
+                <div className="flex flex-wrap gap-5 text-sm">
+                    <span>
+                        Opening balance{' '}
+                        <PropertyMoney amount={statement.openingBalance} />
+                    </span>
+                    <span>
+                        Closing balance{' '}
+                        <PropertyMoney amount={statement.closingBalance} />
+                    </span>
+                </div>
+                <StatementLines lines={statement.lines} />
+            </section>
 
             {canSendProof && propertyCode && (
                 <form
@@ -479,6 +498,6 @@ export default function PortalStatements({
                     )}
                 </section>
             </div>
-        </main>
+        </div>
     );
 }

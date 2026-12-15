@@ -1,3 +1,4 @@
+import type { StatementDetails } from '@/components/app/statement-lines';
 export type Account = { id: number; name: string };
 export type Payment = {
     id: number;
@@ -60,19 +61,4 @@ export type AgingRow = {
     credit: string;
     total: string;
 };
-export type Statement = {
-    from: string;
-    to: string;
-    openingBalance: string;
-    closingBalance: string;
-    aging: AgingRow;
-    lines: {
-        date: string;
-        kind: string;
-        label: string;
-        number: string;
-        description: string;
-        amount: string;
-        balance: string;
-    }[];
-};
+export type Statement = StatementDetails & { aging: AgingRow };
