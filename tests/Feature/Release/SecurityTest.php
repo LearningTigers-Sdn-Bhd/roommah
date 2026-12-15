@@ -7,12 +7,15 @@ use App\Integrations\Webhooks\SystemHostResolver;
 use App\Models\Companies\CompanyUser;
 use App\Models\Owners\UnitOwnerUser;
 use App\Models\Staff\StaffInvitation;
+use App\Models\User;
+use App\Providers\AppServiceProvider;
 use App\Services\Platform\AdminTwoFactor;
 use App\Services\Webhooks\WebhookUrlGuard;
 use App\Support\SearchPattern;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 
@@ -115,4 +118,19 @@ test('numeric route parameters reject malformed and oversized identifiers', func
             }
         }
     }
+});
+
+test('production logs a lazy load instead of failing the request', function () {
+    $this->app->detectEnvironment(fn (): string => 'production');
+    (new ReflectionMethod(AppServiceProvider::class, 'configureDefaults'))->invoke(new AppServiceProvider($this->app));
+    Log::spy();
+    User::factory()->count(2)->create();
+
+    try {
+        expect(User::query()->get()->first()->roles)->toBeEmpty();
+    } finally {
+        Model::handleLazyLoadingViolationUsing(null);
+    }
+
+    Log::shouldHaveReceived('warning')->once()->with('Lazy loading violation', Mockery::on(fn (array $context): bool => $context['relation'] === 'roles'));
 });

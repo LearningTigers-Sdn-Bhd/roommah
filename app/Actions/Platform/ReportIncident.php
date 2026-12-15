@@ -17,7 +17,7 @@ final class ReportIncident
     {
         $category = $job ? 'Queue job failed' : 'Application exception';
         $reference = substr(hash('sha256', $category.$error::class.$error->getFile().$error->getLine()), 0, 16);
-        $context = ['reference' => $reference, 'type' => $error::class, 'file' => basename($error->getFile()), 'line' => $error->getLine()];
+        $context = ['reference' => $reference, 'type' => $error::class, 'file' => basename($error->getFile()), 'line' => $error->getLine(), 'trace' => self::frames($error)];
 
         try {
             Log::channel('daily')->error($category, $context);
@@ -37,5 +37,20 @@ final class ReportIncident
             // Never recurse through the exception handler when Redis, mail or the log volume is unavailable.
             error_log('Roommah alert delivery failed '.$reference.' '.$failure::class);
         }
+    }
+
+    /**
+     * File and line of each frame, without arguments or messages, which can hold guest data.
+     *
+     * @return list<string>
+     */
+    private static function frames(Throwable $error): array
+    {
+        $root = base_path().DIRECTORY_SEPARATOR;
+
+        return array_map(
+            static fn (array $frame): string => str_replace($root, '', ($frame['file'] ?? '[internal]').':'.($frame['line'] ?? 0)),
+            array_slice($error->getTrace(), 0, 20),
+        );
     }
 }

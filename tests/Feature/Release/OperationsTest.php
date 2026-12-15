@@ -8,6 +8,7 @@ use App\Notifications\Platform\OperationsAlert;
 use App\Services\Platform\ProductionSettings;
 use Illuminate\Contracts\Queue\Job;
 use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Storage;
@@ -47,4 +48,16 @@ test('failed jobs notify active admins once without payloads', function (): void
     Notification::assertSentTo($admin, OperationsAlert::class, fn (OperationsAlert $notice): bool => ! str_contains(serialize($notice), $problem->getMessage()));
     app(ReportIncident::class)($problem);
     Notification::assertSentToTimes($admin, OperationsAlert::class, 2);
+});
+
+test('incident logs keep the location trail without the message', function (): void {
+    Log::shouldReceive('channel')->with('daily')->andReturnSelf();
+    Log::shouldReceive('error')->once()->with('Application exception', Mockery::on(function (array $context): bool {
+        $trail = implode("\n", $context['trace']);
+
+        return $context['trace'] !== [] && str_contains($trail, 'vendor/')
+            && ! str_contains($trail, base_path()) && ! str_contains(json_encode($context), 'guest secret');
+    }));
+
+    app(ReportIncident::class)(new RuntimeException('guest secret'));
 });

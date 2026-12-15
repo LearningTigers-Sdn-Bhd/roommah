@@ -91,6 +91,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -272,6 +273,12 @@ final class AppServiceProvider extends ServiceProvider
         Date::use(CarbonImmutable::class);
         Markdown::withSecuredEncoding();
         Model::shouldBeStrict();
+        if (app()->isProduction()) {
+            // A lazy load missed by tests must not fail a guest's request: log it and fix it in the next release.
+            Model::handleLazyLoadingViolationUsing(static function (Model $model, string $relation): void {
+                Log::warning('Lazy loading violation', ['model' => $model::class, 'relation' => $relation]);
+            });
+        }
         Relation::enforceMorphMap(self::MORPH_MAP);
 
         DB::prohibitDestructiveCommands(
