@@ -1,6 +1,6 @@
 # Frontend wave 4: administration and portals
 
-Base: e0d63421bb5b2ad897411e033a3000ad73fb8359 (origin/main). Branch: feat/admin-portals. Worktree: /Users/sienz/.codex/worktrees/roommah-wave-4/roommah. Auditor: Opus 5.5. No Wave 3 merge or tracker edits.
+The executor started from `e0d6342` on `feat/admin-portals`. The pre-Opus audit below records the integration with the latest `main` and follow-up fixes.
 
 Pest confirmed current_database() = roommah_wave4_testing and APP_ENV=testing before database resets. Separate dependencies, key, array cache/mail, synchronous queue. Full suite and dependency audit assigned to PR CI.
 
@@ -74,13 +74,13 @@ Status: done.
 - **Backend changes:** None.
 - **Checks:** `npm run check`, `npm run types:check`, `npm run build`, `composer lint:check`. Full suite and `composer audit` pending PR CI.
 
-| Page                             | Controller         | Props                                      |
-| -------------------------------- | ------------------ | ------------------------------------------ |
-| admin/commissions/index          | AdminCommission    | bookings, bookingTotals, cards, properties |
-| admin/commissions/vouchers/index | AdminVoucher       | vouchers, totals                           |
-| admin/commissions/vouchers/show  | AdminVoucher       | voucher detail                             |
-| admin/properties/commissions     | PropertyCommission | periods                                    |
-| admin/settings/commissions       | CommissionRate     | rates                                      |
+| Page                             | Controller         | Props                                           |
+| -------------------------------- | ------------------ | ----------------------------------------------- |
+| admin/commissions/index          | AdminCommission    | bookings, bookingTotals, cards, properties      |
+| admin/commissions/vouchers/index | AdminVoucher       | vouchers, totals                                |
+| admin/commissions/vouchers/show  | AdminVoucher       | voucher, lines, adjustmentKey                   |
+| admin/properties/commissions     | PropertyCommission | property, commissionServices, commissionHistory |
+| admin/settings/commissions       | CommissionRate     | commissionRates, commissionServices             |
 
 Routes: `admin.commissions.index`, `admin.commissions.vouchers.index`, `admin.commissions.vouchers.show`, `admin.commissions.vouchers.adjustments.store`, `admin.commissions.vouchers.approve`, `admin.commissions.vouchers.paid`, `admin.properties.commissions`, `admin.properties.commissions.start`, `admin.properties.commissions.cancel`, `admin.properties.commissions.stop`, `admin.settings.commissions`, `admin.settings.commissions.rates.store`.
 
@@ -184,14 +184,14 @@ Status: done.
 | `resources/js/layouts/staff/staff-layout.tsx`   | Wrapped `layout.children` with persistent read-only support-session banner + End Support Access button; filtered nav items by optional `feature` key | Low–medium: additive wrapper and filter predicate                                                 |
 | `resources/js/layouts/staff/nav.ts`             | Added `Property groups` (no-property state) and feature-gated `Channels` (`channel.view`)                                                            | Medium: Wave 3 adds Staff Reports, Night Audit, Finance and City Ledger entries to the same array |
 
-No edits were made to `docs/README.md` tracker or any Wave 3 finance/reports/city-ledger files.
+The integration preserves the Wave 3 sidebar and shares the statement table between the company portal and city ledger.
 
 ## Backend changes
 
 1. `app/Http/Middleware/HandleInertiaRequests.php` — Share nullable `adminRequiresTwoFactor` on `admin.*` routes (regression tested in `tests/Feature/Platform/AdminTwoFactorTest.php`) and `channels` in `propertyFeatures` (zero extra queries; verified by `RegistrationTermsTest`).
 2. `app/Services/Property/AdminPropertyFeatures.php`, `app/Http/Controllers/Property/AdminPropertyController.php`, `app/Http/Controllers/Staff/AdminPropertyGroupController.php` — Expose property feature flags, active partner list and unassigned properties for admin property/group screens (tested in `AdminPropertyTest` and `PropertyGroupAccessTest`).
 
-## Verification results
+## Executor verification before audit
 
 - `npm run check`: passed (0 warnings/errors across 368 files)
 - `npm run types:check`: passed (`tsc --noEmit`, 0 errors)
@@ -211,10 +211,25 @@ No edits were made to `docs/README.md` tracker or any Wave 3 finance/reports/cit
     - `tests/Feature/Commissions`: 28 passed (216 assertions)
     - `tests/Feature/Owners`: 206 passed (1,117 assertions)
 - Full test suite and `composer audit`: deferred to PR CI per `docs/parallel-workflow.md`.
-- **Browser verification:** Interactive browser walkthrough was not executed because no isolated Wave 4 dev server was running and starting a dev server/watcher is prohibited by `AGENTS.md`. Production bundle built cleanly and all static/type/lint/feature suites passed.
 
-## Roadmap differences & outstanding items
+## Pre-Opus audit
 
-- `portal/bookings/create`: `PortalRatePlans::options()` currently returns `room_type_ids` without room type names; the form labels them `Room type #<id>` until room type names are added to `PortalRatePlans::options()` (left unchanged to keep backend diff minimal).
-- `admin/commissions/vouchers/show`: `AdminVoucherDetail::props()` returns the voucher model without a `currency` field; amounts display formatted exact decimal strings from the server.
-- No live Channex sync, live payment gateway calls or external provider mutations were performed.
+Reviewed the executor's draft at `d3211b8`. The fixes include `main` at `d7ad273`. The tested application tree is `9200742`. The owner authorized updating the draft branch only. PR #11 remains open for independent review.
+
+### Findings and behavior changes
+
+- In `resources/js/pages/admin/settings/commissions.tsx` and `admin/properties/commissions.tsx`, opening either page raised an error reading index 0. Both now use `commissionServices`, with `commissionRates` or `commissionHistory` as appropriate. The property page reads the actual rate and period.
+- A booking with a commission crashed `admin/commissions/index.tsx` when it tried to format a missing amount. Booking rows and totals now use `commissions.booking_engine` and `commissions.channel_manager`. A test booking displayed MYR 123.40 with MYR 12.34 commission.
+- Opening a voucher on the local HTTP site failed when the browser lacked `crypto.randomUUID`. Laravel now supplies the adjustment key. The detail page shows currency, calendar dates and pagination. Issued vouchers use the approved currency. The approval snapshot stays on the server.
+- The wizard showed “undefined of undefined” and marked unfinished setup ready. It now uses `requiredDone` and `requiredTotal`, as does the admin review. The quick-add request returned 422 because base occupancy was missing. A two-adult room now saves with an optional print label. Companies and room revenue have setup links.
+- In Group Reports and Forecast, loading the deferred response raised an error reading `map`. Both use `currencyTotals`. Forecast sends `start_month` and `months` and shows monthly figures. Property reports can advance past 50 rows. The dashboard reads `figures` and nested alerts. Bookings show `roomTotal`.
+- The booking form lists room names from property-scoped `ratePlans[].room_types`. It prevents edits to the stay during pricing and invalidates the quote after an edit. The statement page now shares the back-office entry table and shows the selected period's opening and closing balances.
+- Merged navigation keeps the support banner, channel flag, permissions and back-office availability checks. Forecast remains accessible from owner statements only when enabled. Authenticated pages use one main landmark. Active partners and unassigned properties load through directory services.
+
+### Verification
+
+- Chromium rendered all 51 new pages. The 56 test responses include five wizard steps and the linked company directory. At 1366 px light and 390 px dark each response had one heading, no document overflow and no page errors. Deferred data came from the test kernel. The connection and mapping pages used fake Channex responses.
+- Checked the disabled go-live button, Companies link, quick-add payload and server redirect, three-month forecast request, voucher currency and simulated booking quote followed by an edit. Compared TypeScript prop names to populated responses. The check covers the samples exercised, including the first row of populated collections.
+- The first serial run passed 170 tests and two concurrency tests refused the database suffix. The isolated parallel runner supplied the required test suffix and both passed. Focused reruns passed 134 tests with 1,364 assertions and 27 tests with 311 assertions. The final voucher date and snapshot changes passed six tests with 94 assertions. New room-name, currency, adjustment-key and date assertions failed before their fixes.
+- Pint, PHPStan, Composer audit, TypeScript, production build, npm check and Composer lint passed. Vite warned about chunk size and optional font optimization. The full suite runs on the current PR revision in CI.
+- No migration, package, price, tax, ledger calculation or provider change. Browser tests used production assets and test responses from a rolled-back PostgreSQL transaction. Live providers, real payments, all write paths, all permission combinations, other browsers and screen readers remain outside this walkthrough. Some pages still combine large forms and tables, especially channel management and company statements.
