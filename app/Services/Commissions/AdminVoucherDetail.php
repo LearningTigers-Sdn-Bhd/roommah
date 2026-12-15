@@ -27,7 +27,15 @@ final class AdminVoucherDetail
 
         return [
             'voucher' => [
-                ...$voucher->toArray(),
+                'id' => $voucher->id,
+                'number' => $voucher->number,
+                'period_start' => $voucher->period_start->toDateString(),
+                'period_end' => $voucher->period_end->toDateString(),
+                'due_on' => $voucher->due_on->toDateString(),
+                'amount' => (string) $voucher->amount,
+                'status' => $voucher->status->value,
+                'paid_on' => $voucher->paid_on?->toDateString(),
+                'paid_reference' => $voucher->paid_reference,
                 'currency' => $voucher->snapshot['currency'] ?? DB::table('property_settings')
                     ->where('property_id', $voucher->property_id)->value('currency'),
             ],

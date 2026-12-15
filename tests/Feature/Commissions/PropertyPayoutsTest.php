@@ -55,7 +55,9 @@ it('shows the property currency on draft vouchers and the approved currency on i
         ->assertInertia(fn (Assert $page) => $page->where('voucher.currency', 'SGD')
             ->where('adjustmentKey', fn ($key): bool => is_string($key) && Str::isUuid($key)));
     $this->get(route('admin.commissions.vouchers.show', $approved->id))
-        ->assertInertia(fn (Assert $page) => $page->where('voucher.currency', 'MYR'));
+        ->assertInertia(fn (Assert $page) => $page->where('voucher.currency', 'MYR')
+            ->where('voucher.period_end', '2026-10-15')
+            ->missing('voucher.snapshot'));
 });
 
 /** @return array{0: Property, 1: User} */
