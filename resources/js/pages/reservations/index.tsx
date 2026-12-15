@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Upload } from 'lucide-react';
+import { Plus, Upload } from 'lucide-react';
 import { create as importReservations } from '@/actions/App/Http/Controllers/FrontDesk/ArrivalImportController';
+import { create as createReservation } from '@/actions/App/Http/Controllers/Reservations/BookingFormController';
 import { index } from '@/actions/App/Http/Controllers/Reservations/ReservationListController';
 import { Can } from '@/components/app/can';
 import { PageHeader } from '@/components/app/page-header';
@@ -51,12 +52,20 @@ export default function Reservations({
                     !supportAccess &&
                     currentProperty.status !== 'pending_approval' && (
                         <Can permission="reservations.manage">
-                            <Button asChild variant="outline">
-                                <Link href={importReservations(property)}>
-                                    <Upload />
-                                    Import reservations
-                                </Link>
-                            </Button>
+                            <div className="flex flex-wrap gap-2">
+                                <Button asChild variant="outline">
+                                    <Link href={importReservations(property)}>
+                                        <Upload />
+                                        Import reservations
+                                    </Link>
+                                </Button>
+                                <Button asChild>
+                                    <Link href={createReservation(property)}>
+                                        <Plus />
+                                        New reservation
+                                    </Link>
+                                </Button>
+                            </div>
                         </Can>
                     )
                 }

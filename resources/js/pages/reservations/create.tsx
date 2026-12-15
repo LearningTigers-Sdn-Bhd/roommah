@@ -1,0 +1,277 @@
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { addDays, format, parseISO } from 'date-fns';
+import { ArrowLeft, Plus } from 'lucide-react';
+import { useState } from 'react';
+import { store } from '@/actions/App/Http/Controllers/Reservations/BookingFormController';
+import { index } from '@/actions/App/Http/Controllers/Reservations/ReservationListController';
+import type { PickedGuest } from '@/components/app/guest-picker';
+import InputError from '@/components/app/input-error';
+import { PageHeader } from '@/components/app/page-header';
+import { SaveBar } from '@/components/app/save-bar';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Field, FieldLabel } from '@/components/ui/field';
+import { Textarea } from '@/components/ui/textarea';
+import {
+    CreateGuestSection,
+    type GuestDraft,
+} from '@/features/reservations/create-guest-section';
+import { CreateLineCard } from '@/features/reservations/create-line-card';
+import { CreateStaySection } from '@/features/reservations/create-stay-section';
+import type {
+    BookingFormProps,
+    BookingLineDraft,
+} from '@/features/reservations/create-types';
+import { usePermissions } from '@/hooks/use-permissions';
+
+function blankLine(id: number): BookingLineDraft {
+    return {
+        key: `line-${id}`,
+        room_type_id: '',
+        rate_plan_id: '',
+        adults: '2',
+        child_ages: '',
+        beds: '1',
+        override_total: '',
+        override_reason: '',
+        restriction_override_reason: '',
+    };
+}
+
+export default function Create(props: BookingFormProps) {
+    const { currentProperty, supportAccess, businessDate, currencyDecimals } =
+        usePage().props;
+    const { can } = usePermissions();
+    const today = businessDate ?? props.today;
+    const tomorrow = format(addDays(parseISO(today), 1), 'yyyy-MM-dd');
+
+    const [pickedGuest, setPickedGuest] = useState<PickedGuest | null>(null);
+    const [nextLineKey, setNextLineKey] = useState(2);
+
+    const form = useForm({
+        booking_source_id: props.sources[0] ? String(props.sources[0].id) : '',
+        external_reference: '',
+        arrival_date: today,
+        departure_date: tomorrow,
+        company_id: '',
+        group_name: '',
+        billing_mode: props.billingModes[0]?.value ?? 'master_pays',
+        notes: '',
+        lines: [blankLine(1)],
+        guest: {
+            guest_id: null,
+            full_name: '',
+            email: '',
+            phone: '',
+            nationality_code: props.defaultNationalityCode,
+        } as GuestDraft,
+    });
+
+    if (
+        !currentProperty ||
+        currencyDecimals === null ||
+        !can('reservations.manage')
+    ) {
+        return null;
+    }
+
+    const writable =
+        !supportAccess && currentProperty.status !== 'pending_approval';
+    const property = currentProperty.code;
+
+    form.transform((values) => ({
+        booking_source_id: Number(values.booking_source_id),
+        external_reference: values.external_reference || null,
+        arrival_date: values.arrival_date,
+        departure_date: values.departure_date,
+        company_id: values.company_id ? Number(values.company_id) : null,
+        group_name: values.group_name || null,
+        billing_mode: values.billing_mode,
+        notes: values.notes || null,
+        lines: values.lines.map((line) => ({
+            room_type_id: Number(line.room_type_id),
+            rate_plan_id: Number(line.rate_plan_id),
+            adults: Number(line.adults),
+            child_ages: line.child_ages
+                .split(',')
+                .map((s) => s.trim())
+                .filter(Boolean)
+                .map(Number),
+            beds: Number(line.beds) || 1,
+            override_total: line.override_total || null,
+            override_reason: line.override_reason || null,
+            restriction_override_reason:
+                line.restriction_override_reason || null,
+        })),
+        guests: [
+            values.guest.guest_id
+                ? { guest_id: values.guest.guest_id, stays_in: 0 }
+                : {
+                      full_name: values.guest.full_name,
+                      email: values.guest.email || null,
+                      phone: values.guest.phone || null,
+                      nationality_code: values.guest.nationality_code,
+                      stays_in: 0,
+                  },
+        ],
+    }));
+
+    const errorMap = form.errors as Record<string, string | undefined>;
+
+    return (
+        <div className="mx-auto grid w-full max-w-5xl min-w-0 gap-6 px-4 py-6 sm:p-8">
+            <Head title="New reservation" />
+            <PageHeader
+                title="New reservation"
+                description="Dates, rooms, live server pricing, and guest details."
+                actions={
+                    <Button asChild size="sm" variant="outline">
+                        <Link href={index(property)}>
+                            <ArrowLeft />
+                            All reservations
+                        </Link>
+                    </Button>
+                }
+            />
+
+            <form
+                className="grid min-w-0 gap-6"
+                noValidate
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!writable || form.processing) return;
+                    form.submit(store(property));
+                }}
+            >
+                <CreateStaySection
+                    today={today}
+                    arrivalDate={form.data.arrival_date}
+                    departureDate={form.data.departure_date}
+                    bookingSourceId={form.data.booking_source_id}
+                    externalReference={form.data.external_reference}
+                    companyId={form.data.company_id}
+                    sources={props.sources}
+                    companies={props.companies}
+                    errors={errorMap}
+                    onChange={(patch) =>
+                        form.setData({ ...form.data, ...patch })
+                    }
+                />
+
+                <section className="grid min-w-0 gap-4">
+                    <div className="flex items-center justify-between gap-2">
+                        <h2 className="text-base font-semibold">Rooms</h2>
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                                form.setData('lines', [
+                                    ...form.data.lines,
+                                    blankLine(nextLineKey),
+                                ]);
+                                setNextLineKey((n) => n + 1);
+                            }}
+                        >
+                            <Plus />
+                            Add room
+                        </Button>
+                    </div>
+                    {form.data.lines.map((line, idx) => (
+                        <CreateLineCard
+                            key={line.key}
+                            property={property}
+                            index={idx}
+                            line={line}
+                            arrivalDate={form.data.arrival_date}
+                            departureDate={form.data.departure_date}
+                            companyId={form.data.company_id}
+                            roomTypes={props.addUnitOptions.roomTypes}
+                            ratePlans={props.addUnitOptions.ratePlans}
+                            currency={props.currency}
+                            decimals={currencyDecimals}
+                            canChangePrice={props.canChangePrice}
+                            canOverrideRestrictions={
+                                props.canOverrideRestrictions
+                            }
+                            canRemove={form.data.lines.length > 1}
+                            errors={errorMap}
+                            onChange={(patch) =>
+                                form.setData(
+                                    'lines',
+                                    form.data.lines.map((l, i) =>
+                                        i === idx ? { ...l, ...patch } : l,
+                                    ),
+                                )
+                            }
+                            onRemove={() =>
+                                form.setData(
+                                    'lines',
+                                    form.data.lines.filter((_, i) => i !== idx),
+                                )
+                            }
+                        />
+                    ))}
+                </section>
+
+                <CreateGuestSection
+                    property={property}
+                    guest={form.data.guest}
+                    picked={pickedGuest}
+                    canManageGuests={props.canManageGuests}
+                    countries={props.countries}
+                    errors={errorMap}
+                    onPick={(guest) => {
+                        setPickedGuest(guest);
+                        form.setData('guest', {
+                            guest_id: guest.id,
+                            full_name: guest.fullName,
+                            email: guest.email ?? '',
+                            phone: guest.phone ?? '',
+                            nationality_code:
+                                guest.nationalityCode ??
+                                props.defaultNationalityCode,
+                        });
+                    }}
+                    onClearPick={() => {
+                        setPickedGuest(null);
+                        form.setData('guest', {
+                            guest_id: null,
+                            full_name: '',
+                            email: '',
+                            phone: '',
+                            nationality_code: props.defaultNationalityCode,
+                        });
+                    }}
+                    onChange={(patch) =>
+                        form.setData('guest', { ...form.data.guest, ...patch })
+                    }
+                />
+
+                <Card className="min-w-0 gap-4 p-4 text-sm">
+                    <Field>
+                        <FieldLabel htmlFor="booking_notes">
+                            Notes (optional)
+                        </FieldLabel>
+                        <Textarea
+                            id="booking_notes"
+                            maxLength={2000}
+                            value={form.data.notes}
+                            onChange={(e) =>
+                                form.setData('notes', e.target.value)
+                            }
+                        />
+                        <InputError role="alert" message={errorMap.notes} />
+                    </Field>
+                </Card>
+
+                <SaveBar
+                    processing={form.processing}
+                    disabled={!writable}
+                    label="Create reservation"
+                    onCancel={() => window.history.back()}
+                />
+            </form>
+        </div>
+    );
+}
