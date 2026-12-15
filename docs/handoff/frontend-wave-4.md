@@ -126,7 +126,11 @@ Routes: `owner.index`, `owner.invitations.show`, `owner.invitations.accept`, `ow
 
 ### 7. Company
 
-Status: pending.
+Status: done.
+
+- **Pages (9):** `portal/dashboard`, `portal/invitations/show`, `portal/invitations/unavailable`, `portal/properties`, `portal/property`, `portal/bookings/index`, `portal/bookings/create`, `portal/bookings/show`, `portal/statements`.
+- **Backend changes:** None.
+- **Checks:** `npm run check`, `npm run types:check`, `npm run build`, `composer lint:check`. Full suite and `composer audit` pending PR CI.
 
 | Page                           | Controller       | Props                                                                                       |
 | ------------------------------ | ---------------- | ------------------------------------------------------------------------------------------- |
