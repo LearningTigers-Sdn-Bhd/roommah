@@ -83,6 +83,8 @@ Add a row when you choose something another agent must know. Never edit an old r
 | D-EXTRAS-01 | 2026-12-15 | Qualify the older extras decisions D-026 through D-032 by topic when citing them. In order they cover transport modes, stay changes, boat capacity, van runs, facility settings, tours and event ownership. | The rebase brought in unrelated decisions with the same numbers. This preserves all original rows and distinguishes the extras references. |
 | D-EXTRAS-02 | 2026-12-15 | The night audit posts facility bookings, as estatell does. A new step after scheduled add-ons posts every Tentative or Confirmed priced booking dated on or before the business date that has no `facility:{id}` line, one transaction each. A Tentative booking or a closed folio becomes a `facility` exception linked to the booking, shown on the next readiness panel under its reservation. Posting the booking later resolves it. Event bookings have no reservation, so their exceptions show only on the audit result. | Without it a facility charge reached the folio only when staff pressed Post, and nothing caught a missed one. The owner chose to follow estatell. |
 
+| D-044 | 2026-12-15 | Owner approved `@tanstack/react-table`, `date-fns`, `react-day-picker` and `cmdk` for the frontend. | Use one table with server queries, shared date controls and searchable pickers. Keep money as decimal strings. |
+
 ## Open questions for the owner
 
 | Question                                                                                                                                          | Needed by | Used until answered                                                                         |
