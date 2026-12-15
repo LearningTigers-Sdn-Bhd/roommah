@@ -100,6 +100,11 @@ final class UnitNight extends Model implements BillableNight
         return $this->date;
     }
 
+    public function nightRatePlanId(): int
+    {
+        return $this->rate_plan_id;
+    }
+
     public function nightRatePlanName(): string
     {
         /** @var RatePlan $plan */

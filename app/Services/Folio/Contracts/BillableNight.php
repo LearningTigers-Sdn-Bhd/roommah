@@ -16,6 +16,8 @@ interface BillableNight
 
     public function nightDate(): CarbonImmutable;
 
+    public function nightRatePlanId(): int;
+
     public function nightRatePlanName(): string;
 
     public function nightBaseAmount(): string;

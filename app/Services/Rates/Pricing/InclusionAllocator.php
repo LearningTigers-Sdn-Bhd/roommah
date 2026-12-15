@@ -2,13 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\Services\Packages;
+namespace App\Services\Rates\Pricing;
 
 use App\Enums\Catalogues\ChargingUnit;
 use App\Models\Rates\RatePlan;
 use App\Models\Rates\RatePlanInclusion;
-use App\Services\Rates\Pricing\NightPrice;
-use App\Services\Rates\Pricing\QuoteRefused;
 use Brick\Money\AllocationMode;
 use Brick\Money\Money;
 

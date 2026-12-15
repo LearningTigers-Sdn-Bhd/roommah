@@ -12,13 +12,12 @@ use App\Models\Catalogues\Tax;
 use App\Models\Catalogues\TransactionCode;
 use App\Models\Property\Property;
 use App\Models\Rates\RatePlanInclusion;
-use App\Models\Reservations\UnitNight;
 use App\Services\Catalogues\TaxCalculationResult;
 use App\Services\Catalogues\TaxCalculator;
 use App\Services\Folio\Contracts\BillableNight;
 use App\Services\Folio\Contracts\BillableUnit;
 use App\Services\Folio\Contracts\StayLedgerRepository;
-use App\Services\Packages\InclusionAllocator;
+use App\Services\Rates\Pricing\InclusionAllocator;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Brick\Money\Money;
@@ -148,12 +147,11 @@ final class NightChargeQuote
      */
     private function includedCharges(Property $property, Collection $taxes, BillableUnit $unit, BillableNight $night, Money $gross, bool $first, TransactionCode $room, ?string $nationality, string $key): array
     {
-        $model = $night->asModel();
-        if (! $model instanceof UnitNight || ! Feature::for($property)->active(Packages::class)) {
+        if (! Feature::for($property)->active(Packages::class)) {
             return [];
         }
         $items = RatePlanInclusion::query()->where('property_id', $property->id)
-            ->where('rate_plan_id', $model->rate_plan_id)->whereHas('ratePlan', fn ($q) => $q->packages())
+            ->where('rate_plan_id', $night->nightRatePlanId())->whereHas('ratePlan', fn ($q) => $q->packages())
             ->with('chargeItem.transactionCode')->orderBy('position')->get()->keyBy('id');
         $charges = [];
         foreach ($this->allocator->lines($items, $gross, $unit->unitGuestCount(), $first) as $id => $amount) {
