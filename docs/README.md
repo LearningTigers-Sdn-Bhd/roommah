@@ -9,7 +9,7 @@ Last updated: 2026-12-16.
 | Part     | State                                                       | Next step                                                                                          |
 | -------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | Backend  | **Built.** Phases 00 to 24 are on `main`. 2,031 tests pass. | Staging round for the provider checks, then the owner signs off phase 24.                          |
-| Frontend | Waves 0 to 4 on `main`.                                     | Wave 5 is audited. Merge PR #12.                                                                   |
+| Frontend | Waves 0 to 5 on `main`.                                     | Finish the open manual and browser checks in the wave reports.                                     |
 | Release  | Deploy and rollback scripts ready. Nothing deployed.        | The owner sets up staging and production with [deploy.md](deploy.md) and [staging.md](staging.md). |
 
 New backend work is now only fixes, and the small changes the frontend needs (for example a missing prop). Phase 25 starts only when the owner asks.
@@ -91,7 +91,7 @@ Details, page lists and estimates are in [frontend-plan.md](frontend-plan.md).
 | 2    | Setup: catalogues, property settings, account                  | On `main`. [Report](handoff/frontend-wave-2.md#audit)                               |
 | 3    | Back office: reports, finance, city ledger                     | Audited. [Report](handoff/frontend-wave-3.md#independent-audit)                     |
 | 4    | Portals and admin: platform admin, owner, company, partner     | Audited. [Report](handoff/frontend-wave-4.md#independent-audit). Browser check open |
-| 5    | Guest-facing and extras                                        | Audited. [Report](handoff/frontend-wave-5.md#independent-audit). PR #12 open        |
+| 5    | Guest-facing and extras                                        | Audited. [Report](handoff/frontend-wave-5.md#independent-audit). Manual checks open |
 
 ## How work runs now
 

@@ -1,7 +1,7 @@
 # Frontend plan
 
 Goal: build the pages for the backend that phases 00 to 23 deliver. The owner leads the frontend. This plan sets the order, the shared pieces to build first and a rough time per wave.
-Waves 0 to 4 are merged. Their page lists, estimates and package choices are in `docs/handoff/frontend-wave-N.md` and `decisions.md`. [Wave 5](handoff/frontend-wave-5.md) is implemented on `feat/guest-facing-extras` and audited. It awaits merge.
+Waves 0 to 5 are merged. Their page lists, estimates and package choices are in `docs/handoff/frontend-wave-N.md` and `decisions.md`.
 
 ## Reference: estatell frontend
 
