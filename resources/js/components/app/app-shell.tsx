@@ -57,7 +57,9 @@ export function AppShell({
                         <AppearanceMenu />
                     </div>
                 </header>
-                {children}
+                <div className="min-w-0 flex-1 px-3 sm:px-5 print:px-0 [&>.mx-auto]:max-w-none [&>.mx-auto]:px-0">
+                    {children}
+                </div>
             </SidebarInset>
         </SidebarProvider>
     );

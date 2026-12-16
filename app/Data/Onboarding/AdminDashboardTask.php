@@ -14,7 +14,9 @@ final class AdminDashboardTask extends Data
         public string $key,
         public string $label,
         public int $count,
-        public ?string $url,
+        public string $url,
         public ?string $propertyCode = null,
+        public ?string $propertyName = null,
+        public ?int $daysBehind = null,
     ) {}
 }
