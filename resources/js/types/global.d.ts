@@ -17,6 +17,7 @@ declare module '@inertiajs/core' {
                 partnerName: string | null;
             } | null;
             adminRequiresTwoFactor?: boolean | null;
+            adminTwoFactorReminder?: boolean;
             currentProperty: App.Data.Property.CurrentPropertyData | null;
             accessibleProperties: App.Data.Property.PropertySummaryData[];
             propertyPermissions: App.Data.Staff.PropertyPermissionsData | null;

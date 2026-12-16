@@ -8,6 +8,7 @@ use App\Enums\Property\PropertyStatus;
 use App\Models\Platform\SupportAccessSession;
 use App\Models\Property\Property;
 use App\Models\User;
+use App\Services\Platform\AdminTwoFactor;
 use App\Services\Platform\PartnerAccess;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -17,7 +18,10 @@ final class SupportAccess
 
     public const string ATTRIBUTE = 'activeSupportAccess';
 
-    public function __construct(private readonly PartnerAccess $partners) {}
+    public function __construct(
+        private readonly PartnerAccess $partners,
+        private readonly AdminTwoFactor $twoFactor,
+    ) {}
 
     public function mayView(User $actor, Property $property): bool
     {
@@ -26,7 +30,7 @@ final class SupportAccess
 
     public function isAllowed(User $actor, Property $property): bool
     {
-        return $actor->two_factor_confirmed_at !== null
+        return (! $this->twoFactor->isRequired() || $actor->two_factor_confirmed_at !== null)
             && $property->status !== PropertyStatus::Suspended
             && $this->mayView($actor, $property)
             && $property->settings?->allow_support_access === true;

@@ -9,13 +9,12 @@ return [
     | Require Two-Factor Authentication for Platform Admins
     |--------------------------------------------------------------------------
     |
-    | On by default. Only the local environment may disable this setting;
-    | outside local, platform admins must confirm two-factor authentication
-    | before performing admin write actions.
+    | Off by default: admins without two-factor only see a reminder. On: admin
+    | actions, commissions, Horizon and support access need it (D-052).
     |
     */
 
-    'require_admin_two_factor' => env('PLATFORM_REQUIRE_ADMIN_2FA', true),
+    'require_admin_two_factor' => env('PLATFORM_REQUIRE_ADMIN_2FA', false),
 
     /*
     |--------------------------------------------------------------------------

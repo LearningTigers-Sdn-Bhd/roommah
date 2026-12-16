@@ -102,6 +102,8 @@ class HandleInertiaRequests extends Middleware
             'adminRequiresTwoFactor' => ! $property instanceof Property && $user instanceof User && $user->isPlatformAdmin()
                 ? $this->adminTwoFactor->isMissingFor($user)
                 : null,
+            'adminTwoFactorReminder' => ! $property instanceof Property && $user instanceof User && $user->isPlatformAdmin()
+                && $user->two_factor_confirmed_at === null,
             'name' => config('app.name'),
             'auth' => [
                 'user' => $user instanceof User ? AuthUserData::fromUser($user) : null,

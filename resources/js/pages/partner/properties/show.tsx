@@ -47,10 +47,9 @@ export default function PartnerPropertyShow({ partner, property }: Props) {
             <section className="grid gap-3 rounded-xl border p-5 text-sm">
                 <h2 className="font-semibold">Support access policy</h2>
                 <p className="text-muted-foreground">
-                    Opening a support view requires two-factor authentication
-                    and a documented reason. Support sessions are read-only by
-                    default, logged in the property audit trail and notify the
-                    property owner.
+                    Opening a support view requires a documented reason. Support
+                    sessions are read-only by default, logged in the property
+                    audit trail and notify the property owner.
                 </p>
             </section>
         </div>
