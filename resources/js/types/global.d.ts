@@ -24,6 +24,12 @@ declare module '@inertiajs/core' {
             propertyFeatures: {
                 facilities: boolean;
                 transportation: boolean;
+                boat: boolean;
+                road: boolean;
+                meals: boolean;
+                packages: boolean;
+                aiAssistant: boolean;
+                selfCheckIn: boolean;
                 bookingWebsite: boolean;
                 channels?: boolean;
                 unitOwners: boolean;

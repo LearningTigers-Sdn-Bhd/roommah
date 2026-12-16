@@ -10,6 +10,7 @@ import { UnsavedChangesDialog } from '@/components/app/unsaved-changes-dialog';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
+import { WifiSettings } from '@/features/self-check-in/wifi-settings';
 import { useSetupAccess } from '@/hooks/use-setup-access';
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
 
@@ -389,6 +390,7 @@ export default function PropertySettingsGeneral({
                     />
                 )}
             </form>
+            <WifiSettings />
             <UnsavedChangesDialog
                 open={unsaved.dialogOpen}
                 onOpenChange={unsaved.setDialogOpen}

@@ -2,7 +2,7 @@
 
 Goal: build the pages for the backend that phases 00 to 23 deliver. The owner leads the frontend. This plan sets the order, the shared pieces to build first and a rough time per wave.
 
-Written 2026-12-15. Counts come from the `Inertia::render()` calls in `app/` on `main`. Phase 23 is still on `feat/hotel-extras` and will add more pages.
+Written 2026-12-15. The starting counts below predate the merge of phase 23. See the [wave 5 inventory](handoff/frontend-wave-5.md) for the merged contracts.
 
 ## Where we start
 
@@ -207,13 +207,13 @@ Mostly list and form pages. They reuse wave 0 directly.
 
 ### Wave 5: Guest-facing and extras (1 to 1.5 weeks)
 
-| Area            | Pages                                                                                                  |
-| --------------- | ------------------------------------------------------------------------------------------------------ |
-| Self check-in   | `self-check-in/entry`, `self-check-in/stay`                                                            |
-| AI assistant    | `ai-assistant/inbox`                                                                                   |
-| Phase 23 extras | Meals, transport, boats, transfers, facilities, events, packages. List them once phase 23 is on `main` |
+| Area          | Pages                                                                                                                       |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Self check-in | `self-check-in/entry`, `self-check-in/stay`                                                                                 |
+| AI assistant  | `ai-assistant/inbox`                                                                                                        |
+| Hotel extras  | Meals, transport, boats, transfers, facilities, events and packages. See the [coverage matrix](handoff/frontend-wave-5.md). |
 
-The public booking website uses the JSON API in `routes/api/booking.php`. Decide whether it is part of this app or a separate site before wave 5.
+The separate `roommah-booking-microsite` will use `routes/api/booking.php` for public booking and checkout. Roommah retains website configuration, payments and booking rules, guest self check-in, walk-ins, stay management and guest chat (D-051). Kiosk and card hardware remain outside this wave.
 
 ## Total
 
@@ -234,6 +234,6 @@ Decided on 2026-12-15 (D-046, D-048): agents build the pages and ship each wave 
 ## Open questions
 
 1. Which packages from the list above do we approve?
-2. Is the public booking website in this app or separate?
+2. ~~Is the public booking website in this app or separate?~~ Separate application (D-051).
 3. ~~Do agents build pages, or does the owner build them alone?~~ Agents build them, see D-046.
 4. Do we need a mobile layout for housekeeping and front desk, or desktop only?
