@@ -75,3 +75,7 @@ Added facility and activity setup, ordering, moves, tax choices, session ranges,
 ## Slice 8 — Events
 
 List, payer selection, create, edit, confirm and cancel use EventData permissions. The event page loads bookings and priced or company unpriced summaries. Added facility booking actions, posting, vouchers, invoices, settlement and folio close and reopen. Confirmation completes through folio close for confirmed events. Reused GuestPicker, PageLinks, the discount, refund, payment and void dialogs. Payments request a server quote before confirmation. EventStatement uses the existing folio readers and permission-filtered options. No calculation changes. Passed 34 Events tests, PHPStan, Pint and audit. Browser, PDF and provider checks pending. Facilities passed all four slice checks.
+
+## Slice 9 — Package configuration
+
+Extended rate plan creation and editing with nights, pricing unit, price periods and guest tiers, child overrides, supplements, drop-out pricing, inclusions, meals, activities and linked itinerary. Only changed values are submitted. PackageSetup now supplies property choices. The new settings.rate-plans.package.partner lookup checks group, membership and partner management permission. Itinerary legs are lodge stays. The setup request has no road or boat leg fields. Use reservation transport for these. Reused refusable forms and rate plan navigation. Passed 20 Packages tests, PHPStan, Pint and audit. Browser checks pending. Events passed all four slice checks.
