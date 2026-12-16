@@ -1,53 +1,11 @@
 # Frontend plan
 
 Goal: build the pages for the backend that phases 00 to 23 deliver. The owner leads the frontend. This plan sets the order, the shared pieces to build first and a rough time per wave.
+Waves 0 to 4 are merged. Their page lists, estimates and package choices are in `docs/handoff/frontend-wave-N.md` and `decisions.md`. Only wave 5 is open.
 
-Written 2026-12-15. Counts come from the `Inertia::render()` calls in `app/` on `main`. Phase 23 is still on `feat/hotel-extras` and will add more pages.
+## Reference: estatell frontend
 
-## Where we start
-
-| Item                                                  | Count               |
-| ----------------------------------------------------- | ------------------- |
-| Pages the backend renders                             | 155                 |
-| Pages that exist (auth, profile, security, dashboard) | 9                   |
-| Pages to build                                        | ~146, plus phase 23 |
-| Routes (`route:list --except-vendor`)                 | 679                 |
-
-The starter kit already gives us:
-
-- The app shell: sidebar, header, breadcrumbs, user menu, auth and settings layouts.
-- shadcn parts: alert, avatar, badge, breadcrumb, button, card, checkbox, collapsible, dialog, dropdown menu, input, input OTP, label, navigation menu, select, separator, sheet, sidebar, skeleton, sonner, spinner, toggle, toggle group, tooltip.
-- Auth pages, two-factor, passkeys, profile and security.
-- Wayfinder routes and actions in `@/routes` and `@/actions`.
-- Generated types in `types/generated.d.ts`. These cover the Data classes only. Many pages still pass plain arrays.
-
-Use these first. Add a part only when a page needs it.
-
-## What estatell already has
-
-estatell (`../estatell/estatell/resources/js`) has a full React frontend on the same stack. It is a reference, not a source to copy whole. Its props do not match Roommah's. Read a component, then write it clean against Roommah's props, the same way the backend was ported.
-
-Useful pieces in `components/pms`: `data-table`, `date-picker`, `date-range-picker`, `money-input`, `money-text`, `date-text`, `status-badge`, `enum-select`, `page-header`, `filter-bar`, `filter-menu`, `pagination-footer`, `form-section`, `form-actions`, `save-bar`, `unsaved-changes-dialog`, `guest-picker`, `company-select`, `country-select`, `phone-field`, `stat-card`, `empty-state`, `tab-links`, `stepper`, `document-preview-sheet`, `photo-grid`. The `grid`, `stay-view`, `rate-calendar` and `folio` folders hold the hard screens.
-
-Skip `pos`, `restaurant`, `accounting` and anything else on the cut list in `porting-rules.md`.
-
-## Packages to decide
-
-estatell uses these and Roommah does not have them. Each one needs the owner's yes and a row in `decisions.md`.
-
-| Need                         | Package estatell uses                          | Advice                                  |
-| ---------------------------- | ---------------------------------------------- | --------------------------------------- |
-| Tables: sort, filter, select | `@tanstack/react-table`                        | Yes. Most index pages need it           |
-| Dates and the date pickers   | `date-fns`, `@date-fns/tz`, `react-day-picker` | Yes. Stays, rates and reports need them |
-| Search pickers               | `cmdk`                                         | Yes. Guest, room and company search     |
-| Long lists and grids         | `@tanstack/react-virtual`                      | Only for the front desk timeline        |
-| Charts                       | `recharts`                                     | Reports and dashboards, wave 3          |
-| Drag to reorder              | `@dnd-kit/core`, `@dnd-kit/sortable`           | Only if settings need reordering        |
-| Phone numbers                | `libphonenumber-js`                            | Guest forms                             |
-| AI chat                      | `ai`, `@ai-sdk/react`, `streamdown`            | Only for the AI assistant inbox         |
-| Signature, photo crop        | `signature_pad`, `react-easy-crop`             | Self check-in and property photos       |
-
-Missing shadcn parts to add with `npx shadcn add`: table, tabs, textarea, radio group, switch, popover, calendar, command, combobox, scroll area, pagination, alert dialog, field, input group, empty, progress.
+estatell (`../estatell/estatell/resources/js`) has a React frontend on the same stack. It is a reference, not a source to copy whole: its props do not match Roommah's. Read a component, then write it clean against Roommah's props. Skip `pos`, `restaurant`, `accounting` and anything else on the cut list in `porting-rules.md`.
 
 ## Folder structure
 
@@ -138,74 +96,7 @@ Move a file from `features/` to `components/app/` when a second feature needs it
 - Deferred props show a skeleton while they load.
 - Every action button respects the user's permissions from shared props. The server still checks.
 
-## Waves
-
-The estimates assume one person working with AI help, after wave 0 sets the patterns. They are rough.
-
-### Wave 0: Foundation (3 to 5 days)
-
-| Work                                | Notes                                                                                                                                                                                             |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Decide the packages above           | Record them in `decisions.md`                                                                                                                                                                     |
-| Set up the folders                  | Create the folders in "Folder structure". Move the starter kit's `app-*`, `nav-*` and `user-*` components into `components/app/` and `layouts/`                                                   |
-| Add the missing shadcn parts        | One commit                                                                                                                                                                                        |
-| Shared pieces                       | Data table, page header, filter bar, pagination, money and date text, money input, date and range pickers, status badge, enum select, form section, save bar, unsaved changes dialog, empty state |
-| Navigation per role                 | Staff, platform admin, owner, company portal, partner, group. Each has its own sidebar                                                                                                            |
-| Property switcher and business date | Shown in the staff header                                                                                                                                                                         |
-| One finished sample page            | `catalogues/taxes`: list, create, edit, archive. It proves every pattern                                                                                                                          |
-| Auth                                | `auth/verify-device`, `auth/accept-invitation`, `auth/invitation-unavailable`, `auth/accept-partner-invitation`, `auth/partner-invitation-unavailable`                                            |
-
-### Wave 1: Daily PMS (2 to 3 weeks)
-
-| Area         | Pages                                                                               |
-| ------------ | ----------------------------------------------------------------------------------- |
-| Dashboard    | `property/dashboard`, `dashboard`                                                   |
-| Reservations | `reservations/index`, `create`, `show`, `folio`, `check-out`, `Reservations/Import` |
-| Front desk   | `front-desk/dashboard`, `rooms`, `timeline`                                         |
-| Rooms        | `rooms/rooms/index`, `rooms/room-types/index`, `edit`, `rooms/room-blocks/index`    |
-| Rates        | `rates/calendar`, `rates/bulk`, `settings/rate-plans/*` (8 pages)                   |
-| Guests       | `guests/index`, `guests/show`                                                       |
-| Operations   | `housekeeping/index`, `guest-requests/index`                                        |
-
-Hard screens, budget 2 to 4 days each:
-
-- **Front desk timeline.** Rooms down the side, dates across, stays as bars. Needs virtual scrolling.
-- **Folio.** Lines, payments, refunds, routing, splits and moves. Every action posts a new line, never an edit.
-- **Reservation create.** Dates, room types, rate plan, guests, a live quote from the server.
-- **Rate calendar and bulk edit.** A grid of dates and rate plans.
-
-### Wave 2: Setup (about 1 week)
-
-| Area              | Pages                                                                                                                                                |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Catalogues        | `catalogues/*` (9 pages): taxes, charge items, discounts, payment methods, bank accounts, transaction codes, room revenue                            |
-| Property settings | `property/settings/*` (11 pages): general, business, profile, photos, amenities, age groups, roles, staff, notifications, door locks, agent payments |
-| Other settings    | `settings/printing`, `registration-card`, `guest-emails`, `booking-website/*`, `unit-owners/*`, `webhooks/*`                                         |
-| Account           | `account/inbox`, `account/notifications`, `settings/appearance`                                                                                      |
-
-Mostly list and form pages. They reuse wave 0 directly.
-
-### Wave 3: Back office (1.5 to 2 weeks)
-
-| Area        | Pages                                                                                        |
-| ----------- | -------------------------------------------------------------------------------------------- |
-| Reports     | `reports/show`, `daily-report`, `guest-list`, plus night audit                               |
-| Finance     | `finance/e-invoices/*`, `owner-statements/*`, `payouts/*`, `property-costs/index` (10 pages) |
-| City ledger | `city-ledger/*` (10 pages): companies, invoices, payments, aging, statements                 |
-
-### Wave 4: Portals and admin (about 2 weeks)
-
-| Area           | Pages                                                                                                 |
-| -------------- | ----------------------------------------------------------------------------------------------------- |
-| Platform admin | `admin/*` (21 pages): properties, go-live review, channels, commissions, partners, mail log, settings |
-| Channels       | `property/channels/index`                                                                             |
-| Owner portal   | `owner/*` (10 pages)                                                                                  |
-| Company portal | `portal/*` (9 pages)                                                                                  |
-| Partner, group | `partner/*`, `group/*` (8 pages)                                                                      |
-| Onboarding     | `onboarding/wizard`, `property/not-live`, `property/suspended`                                        |
-| Support        | `support/view-as`                                                                                     |
-
-### Wave 5: Guest-facing and extras (1 to 1.5 weeks)
+## Wave 5: Guest-facing and extras
 
 | Area            | Pages                                                                                                  |
 | --------------- | ------------------------------------------------------------------------------------------------------ |
@@ -214,10 +105,6 @@ Mostly list and form pages. They reuse wave 0 directly.
 | Phase 23 extras | Meals, transport, boats, transfers, facilities, events, packages. List them once phase 23 is on `main` |
 
 The public booking website uses the JSON API in `routes/api/booking.php`. Decide whether it is part of this app or a separate site before wave 5.
-
-## Total
-
-About 8 to 11 weeks. Waves 0 to 2 give a usable PMS in about 4 to 5 weeks.
 
 ## Working with agents
 
@@ -230,10 +117,3 @@ Decided on 2026-12-15 (D-046, D-048): agents build the pages and ship each wave 
 - A missing prop or a small backend fix may be made in the same slice, with its test and in its own commit.
 - The agent checks each page in the browser, light and dark. The owner runs the dev server.
 - The prompt to start a wave is in [README.md](README.md#prompt-for-a-frontend-agent).
-
-## Open questions
-
-1. Which packages from the list above do we approve?
-2. Is the public booking website in this app or separate?
-3. ~~Do agents build pages, or does the owner build them alone?~~ Agents build them, see D-046.
-4. Do we need a mobile layout for housekeeping and front desk, or desktop only?

@@ -6,7 +6,7 @@ Use this for independent phases or for one implementation when local resources a
 
 ## When an agent recommends this option
 
-Agents following [AGENTS.md](../AGENTS.md#optional-parallel-workflow) check at implementation start, on resume and at handoff. You can run the same read-only check from the repository root.
+Agents following [AGENTS.md](../AGENTS.md#working-rules) check at implementation start, on resume and at handoff. You can run the same read-only check from the repository root.
 
 ```sh
 node scripts/check-parallel-work.mjs
@@ -51,7 +51,7 @@ The owner's selection changes only scheduling, when the full checks run and how 
 | When               | What to do                                                                                                                                                                                                                                                  |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | During development | Reproduce defects with focused tests. Run the affected feature, unit, regression and architecture tests. Keep concurrency, permission and cross-property coverage where applicable.                                                                         |
-| At each slice      | Write the [handoff](handoff/TEMPLATE.md) with actual local results and label deferred checks as pending CI. Follow [Before every commit and push](../AGENTS.md#before-every-commit-and-push), including after documentation edits.                          |
+| At each slice      | Write the [handoff](handoff/TEMPLATE.md) with actual local results and label deferred checks as pending CI. Follow [Before every commit and push](git.md#before-every-commit-and-push), including after documentation edits.                                |
 | Before committing  | Verify the worktree and branch. Stage explicit paths or selected hunks. Inspect `git diff --cached --name-status`, `git diff --cached` and `git diff --cached --check`. Rerun `npm run check` and `composer lint:check`. Make a scoped Conventional Commit. |
 | Before publishing  | Review the full diff against the recorded base. Repeat both required checks on the committed version. Push only the approved branch. Batch commits at a meaningful checkpoint and open one PR for the assignment.                                           |
 | During review      | Fix failing tests and audit findings on the same branch. Add regression coverage, repeat local checks and push corrections. Report blockers, missing checks and any external acceptance still pending.                                                      |

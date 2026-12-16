@@ -25,6 +25,7 @@ New backend work is now only fixes, and the small changes the frontend needs (fo
 | [security.md](security.md)                 | Security register. Every row is closed or deferred     |
 | [packages.md](packages.md)                 | Approved and rejected packages                         |
 | [decisions.md](decisions.md)               | Decision log                                           |
+| [git.md](git.md)                           | Commits, pull requests, merge and pre-commit checks    |
 | [audit.md](audit.md)                       | How the auditor checks a slice                         |
 | [deploy.md](deploy.md)                     | Server setup, environment, deploy, rollback and checks |
 | [staging.md](staging.md)                   | Staging setup and the provider sandbox checks          |
@@ -94,7 +95,7 @@ Details, page lists and estimates are in [frontend-plan.md](frontend-plan.md).
 
 ## How work runs now
 
-The backend is finished. Changes reach `main` by the rule in [AGENTS.md](../AGENTS.md#how-a-change-reaches-main-d-048) (D-048):
+The backend is finished. Changes reach `main` by the rule in [git.md](git.md#how-a-change-reaches-main-d-048) (D-048):
 
 - **Big changes go through a pull request:** a new feature, a frontend wave or slice, a big fix, a migration, money or tax logic, sign-in, permissions or security, a new package. Branch from `main`, open a pull request, wait for CI to pass, then merge with **Create a merge commit** and delete the branch (D-050).
 - **Small changes by the owner go straight to `main`:** docs, typos, config tweaks, a small fix in one to three files with no migration.
