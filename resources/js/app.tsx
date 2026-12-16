@@ -59,6 +59,7 @@ void createInertiaApp({
             ].includes(name):
                 return [AccountLayout, SettingsLayout];
             case name.startsWith('account/'):
+            case name.startsWith('support/'):
                 return AccountLayout;
             default:
                 return StaffLayout;
