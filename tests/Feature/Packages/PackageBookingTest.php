@@ -27,6 +27,7 @@ use App\Models\Staff\Role;
 use App\Services\Reservations\ReservationFolioProjection;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Inertia\Testing\AssertableInertia;
 use Laravel\Pennant\Feature;
 use Tests\Support\FrontDeskTestHelper;
 use Tests\Support\PropertyTestHelper;
@@ -53,6 +54,7 @@ it('reads package inclusions once for the entire stay', function (): void {
     RatePlanInclusion::factory()->create(['property_id' => $property->id, 'rate_plan_id' => $this->plan->id, 'allocated_amount' => '25.00']);
     $id = $this->postJson($this->url, $this->data)->assertCreated()->json('reservation_id');
     $reservation = $property->reservations()->findOrFail($id);
+    $this->get(route('reservations.show', [$property->code, $reservation]))->assertInertia(fn (AssertableInertia $page) => $page->where('packageStay', true));
     expect($reservation->units()->sole()->nights()->count())->toBe(2);
 
     DB::flushQueryLog();
@@ -93,6 +95,7 @@ it('uses a derived tour price once for the party and reverses it once', function
     $parent = RatePlan::factory()->for($p)->package(0)->create();
     $plan = RatePlan::factory()->for($p)->package(0)->create(['parent_rate_plan_id' => $parent->id, 'derivation' => 'percent', 'derivation_value' => '-10.00', 'tour_facility_id' => $facility->id]);
     PackagePrice::factory()->create(['property_id' => $p->id, 'rate_plan_id' => $parent->id, 'room_type_id' => null, 'amount' => '300.00']);
+    $this->getJson($this->url.'/tours')->assertOk()->assertJsonFragment(['id' => $plan->id]);
     $id = $this->postJson($this->url.'/tours', ['reservation_id' => $stay['reservation']->id, 'rate_plan_id' => $plan->id, 'booking_date' => '2026-12-14', 'starts_at' => '09:00', 'ends_at' => '11:00', 'adults' => 2, 'unit_amount' => '0.01'])->assertCreated()->assertJsonPath('amount', '540.00')->json('facility_booking_id');
     $booking = FacilityBooking::findOrFail($id);
     $line = app(PostFacilityBooking::class)($this->owner, $booking);
@@ -114,14 +117,18 @@ it('checks both properties again and books partner nights at zero', function ():
     $other['ratePlan']->update(['is_complimentary' => true]);
     $legs = [['leg_property_id' => $p->id, 'default_nights' => 1], ['leg_property_id' => $partner->id, 'partner_rate_plan_id' => $other['ratePlan']->id, 'default_nights' => 1]];
     $setup = "/p/$p->code/settings/rate-plans/".$this->plan->id.'/package';
+    $this->getJson($this->url.'/plans')->assertOk()->assertJsonPath('plans.0.id', $this->plan->id);
+    $this->getJson($this->url.'/plans/'.$other['ratePlan']->id)->assertNotFound();
     $options = "/p/$p->code/settings/rate-plans/package-partners/$partner->id";
     $this->getJson($options)->assertNotFound();
     $this->putJson($setup, ['legs' => $legs])->assertNotFound();
     PropertyTestHelper::addStaff($partner, DefaultRoleEnum::Owner, $this->owner);
     $this->getJson($options)->assertOk()->assertJsonPath('plans.0.id', $other['ratePlan']->id);
     $this->putJson($setup, ['legs' => $legs])->assertRedirect();
+    $this->getJson($this->url.'/plans/'.$this->plan->id)->assertOk()->assertJsonPath('legs.1.rooms.0.id', $other['roomType']->id);
     $this->data['rooms'][0]['partner_rooms'] = [$partner->id => $other['roomType']->id];
     $this->actingAs(PropertyTestHelper::addStaff($p))->postJson($this->url, $this->data)->assertNotFound();
+    $this->getJson($this->url.'/plans/'.$this->plan->id)->assertNotFound();
     expect($p->reservations()->count())->toBe(0);
     $this->actingAs($this->owner)->postJson($this->url, $this->data)->assertCreated();
     expect($partner->reservations()->sole()->units()->sole()->nights()->sole()->amount)->toBe('0.00')
@@ -173,12 +180,12 @@ it('posts a transport fare twice and cancels the package with only one reversal'
 it('refuses disabled package routes and staff without permission', function (string $method, string $suffix): void {
     $p = $this->ctx['property'];
     $id = $this->postJson($this->url, $this->data)->assertCreated()->json('reservation_id');
-    $url = $this->url.str_replace('{id}', (string) $id, $suffix);
+    $url = $this->url.str_replace(['{id}', '{plan}'], [(string) $id, (string) $this->plan->id], $suffix);
     Feature::for($p)->deactivate(Packages::class);
     $this->json($method, $url)->assertNotFound();
     Feature::for($p)->activate(Packages::class);
     $this->actingAs(PropertyTestHelper::addStaff($p, DefaultRoleEnum::Housekeeping))->json($method, $url)->assertForbidden();
-})->with([['POST', ''], ['POST', '/quote'], ['PUT', '/{id}/dates'], ['POST', '/{id}/cancel'], ['POST', '/tours']]);
+})->with([['POST', ''], ['POST', '/quote'], ['PUT', '/{id}/dates'], ['POST', '/{id}/cancel'], ['POST', '/tours'], ['GET', '/plans'], ['GET', '/plans/{plan}'], ['GET', '/tours']]);
 
 it('requires facilities permission for both selected and default activities', function (): void {
     $property = $this->ctx['property'];

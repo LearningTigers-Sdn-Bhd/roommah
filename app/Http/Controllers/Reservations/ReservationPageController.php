@@ -13,6 +13,7 @@ use App\Models\Reservations\Reservation;
 use App\Models\Reservations\ReservationRemark;
 use App\Models\User;
 use App\Services\Meals\MealCounts;
+use App\Services\Packages\PackageOptions;
 use App\Services\Reservations\PaymentScheduleCard;
 use App\Services\Reservations\ReservationActivityFeed;
 use App\Services\Reservations\ReservationFormOptions;
@@ -37,6 +38,7 @@ final class ReservationPageController extends Controller
         PaymentScheduleCard $paymentSchedule,
         ReservationFormOptions $options,
         MealCounts $meals,
+        PackageOptions $packages,
     ): Response {
         /** @var User $user */
         $user = $request->user();
@@ -129,6 +131,6 @@ final class ReservationPageController extends Controller
             ] : null,
             confirmationLetters: $canManage && $canViewGuests ? $options->confirmationLetters($reservation) : [],
             paymentSchedule: $paymentSchedule->forReservation($reservation),
-        ))->with('mealEntitlements', fn () => $meals->forReservation($property, $reservation, $built['staySummary']['first_arrival'], $built['staySummary']['last_departure']));
+        ))->with('packageStay', fn () => $packages->isStay($property, $reservation))->with('mealEntitlements', fn () => $meals->forReservation($property, $reservation, $built['staySummary']['first_arrival'], $built['staySummary']['last_departure']));
     }
 }

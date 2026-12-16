@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\Staff\PermissionEnum;
 use App\Http\Controllers\FrontDesk\ArrivalImportController;
 use App\Http\Controllers\Packages\PackageBookingController;
+use App\Http\Controllers\Packages\PackageOptionsController;
 use App\Http\Controllers\Reservations\BookingFormController;
 use App\Http\Controllers\Reservations\BookingQuoteController;
 use App\Http\Controllers\Reservations\GuestEmailSettingsController;
@@ -23,8 +24,11 @@ use App\Http\Middleware\ReadFolioSnapshot;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('p/{property:code}/packages')->middleware(['auth', 'property.access', 'packages'])->scopeBindings()->name('packages.')->group(function (): void {
+    Route::get('tours', [PackageOptionsController::class, 'tours'])->middleware(['facilities', 'can:facilities.book'])->name('tours');
     Route::post('tours', [PackageBookingController::class, 'tour'])->middleware(['facilities', 'can:facilities.book'])->name('tour');
     Route::middleware('can:reservations.manage')->group(function (): void {
+        Route::get('plans', [PackageOptionsController::class, 'index'])->name('plans');
+        Route::get('plans/{ratePlan}', [PackageOptionsController::class, 'show'])->name('plan');
         Route::post('quote', [PackageBookingController::class, 'quote'])->name('quote');
         Route::post('/', [PackageBookingController::class, 'store'])->name('store');
         Route::put('{reservation}/dates', [PackageBookingController::class, 'move'])->name('dates');
