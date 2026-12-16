@@ -23,6 +23,7 @@ Route::prefix('p/{property:code}/settings/rate-plans')
         Route::get('/', [RatePlanController::class, 'index'])->name('index');
         Route::post('/', [RatePlanController::class, 'store'])->name('store');
         Route::middleware('packages')->group(function (): void {
+            Route::get('package-partners/{partner}', [PackageSetupController::class, 'partner'])->whereNumber('partner')->name('package.partner');
             Route::get('{ratePlan}/package', [PackageSetupController::class, 'show'])->name('package.show');
             Route::put('{ratePlan}/package', [PackageSetupController::class, 'update'])->name('package.update');
         });

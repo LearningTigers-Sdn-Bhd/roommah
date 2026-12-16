@@ -43,7 +43,7 @@ it('saves a child override and a first night inclusion and rejects overlapping t
     $inclusion = ['charge_item_id' => $item->id, 'charging_unit' => 'per_stay', 'quantity' => 1, 'allocated_amount' => '60.00', 'starts_on' => 'arrival_day', 'ends_on' => 'departure_day'];
     $this->put($url, ['prices' => [$price], 'inclusions' => [$inclusion]])->assertSessionHasNoErrors();
     $this->put($url, ['prices' => [$price, $price]])->assertSessionHasErrors('prices');
-    $this->get($url)->assertOk()->assertJsonCount(1, 'prices');
+    $this->get($url)->assertOk()->assertJsonCount(1, 'prices')->assertJsonPath('rooms.0.id', $room->id)->assertJsonPath('ages.0.id', $group->id)->assertJsonPath('seller.id', $property->id);
     $start = CarbonImmutable::parse('2026-12-02');
     $quote = app(RateQuoteService::class)->quote(new RateQuoteRequest($plan, $room, $start, $start->addDays(2), 1, [8]));
     expect((string) $quote->total?->getAmount())->toBe('110.01')

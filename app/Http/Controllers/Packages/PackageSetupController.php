@@ -11,12 +11,18 @@ use App\Models\Rates\RatePlan;
 use App\Services\Packages\PackageSetup;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 final class PackageSetupController
 {
-    public function show(Property $property, RatePlan $ratePlan, PackageSetup $setup): JsonResponse
+    public function partner(Request $request, Property $property, int $partner, PackageSetup $setup): JsonResponse
     {
-        return response()->json($setup->read($ratePlan));
+        return response()->json($setup->partnerPlans($request->user(), $property, $partner));
+    }
+
+    public function show(Request $request, Property $property, RatePlan $ratePlan, PackageSetup $setup): JsonResponse
+    {
+        return response()->json($setup->read($ratePlan, $request->user()));
     }
 
     public function update(PackageSetupRequest $request, Property $property, RatePlan $ratePlan, SavePackageSetup $save): RedirectResponse

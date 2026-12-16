@@ -114,8 +114,11 @@ it('checks both properties again and books partner nights at zero', function ():
     $other['ratePlan']->update(['is_complimentary' => true]);
     $legs = [['leg_property_id' => $p->id, 'default_nights' => 1], ['leg_property_id' => $partner->id, 'partner_rate_plan_id' => $other['ratePlan']->id, 'default_nights' => 1]];
     $setup = "/p/$p->code/settings/rate-plans/".$this->plan->id.'/package';
+    $options = "/p/$p->code/settings/rate-plans/package-partners/$partner->id";
+    $this->getJson($options)->assertNotFound();
     $this->putJson($setup, ['legs' => $legs])->assertNotFound();
     PropertyTestHelper::addStaff($partner, DefaultRoleEnum::Owner, $this->owner);
+    $this->getJson($options)->assertOk()->assertJsonPath('plans.0.id', $other['ratePlan']->id);
     $this->putJson($setup, ['legs' => $legs])->assertRedirect();
     $this->data['rooms'][0]['partner_rooms'] = [$partner->id => $other['roomType']->id];
     $this->actingAs(PropertyTestHelper::addStaff($p))->postJson($this->url, $this->data)->assertNotFound();
