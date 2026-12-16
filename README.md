@@ -75,6 +75,8 @@ composer setup              # install, migrate and build
 composer dev                # app, queue, logs and Vite on localhost:8000
 ```
 
+For demo data, set `DEMO_ADMIN_EMAIL` and `DEMO_ADMIN_PASSWORD` in `.env`, then run `php artisan db:seed --class=DemoSeeder`. It creates three hotels with a week of stays and one platform admin who owns all three. Run it again to change the password. It refuses to run in production.
+
 | Task                             | Command             |
 | -------------------------------- | ------------------- |
 | Run the tests                    | `composer test`     |
