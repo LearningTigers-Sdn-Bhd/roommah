@@ -7,23 +7,37 @@ namespace App\Http\Controllers\SelfCheckIn;
 use App\Actions\SelfCheckIn\OpenStayAccess;
 use App\Data\SelfCheckIn\GuestPropertyData;
 use App\Data\SelfCheckIn\GuestStayData;
+use App\Enums\Reservations\UnitStatus;
+use App\Features\AiAssistant;
+use App\Features\DoorLocks;
+use App\Features\WalkInBooking;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\RequireStayAccess;
+use App\Http\Requests\Catalogues\CatalogueRules;
 use App\Http\Requests\SelfCheckIn\OpenStayAccessRequest;
 use App\Http\Responses\StayAccessRefusal;
 use App\Models\Property\Property;
+use App\Services\BusinessDates\PropertyToday;
+use App\Services\Guests\CountryOptions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Laravel\Pennant\Feature;
 
 final class GuestStayController extends Controller
 {
+    public function __construct(private readonly CountryOptions $countries, private readonly PropertyToday $today) {}
+
     public function entry(Property $property): Response
     {
+        $walkIn = Feature::for($property)->active(WalkInBooking::class);
+
         return Inertia::render('self-check-in/entry', [
-            'property' => GuestPropertyData::fromProperty($property),
+            ...$this->publicDetails($property),
+            'walkIn' => $walkIn,
+            'countries' => $walkIn ? $this->countries->options() : [],
         ]);
     }
 
@@ -49,9 +63,25 @@ final class GuestStayController extends Controller
 
     public function stay(Request $request, Property $property): Response
     {
+        $stay = RequireStayAccess::stay($request);
+
         return Inertia::render('self-check-in/stay', [
-            'property' => GuestPropertyData::fromProperty($property),
-            'stay' => GuestStayData::fromUnit(RequireStayAccess::stay($request)),
+            ...$this->publicDetails($property),
+            'stay' => GuestStayData::fromUnit($stay),
+            'checkedIn' => $stay->status === UnitStatus::CheckedIn,
+            'doorLocks' => Feature::for($property)->active(DoorLocks::class),
+            'countries' => $this->countries->options(),
         ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function publicDetails(Property $property): array
+    {
+        return [
+            'property' => GuestPropertyData::fromProperty($property),
+            'propertyTimeZone' => $this->today->timeZone($property),
+            'currencyDecimals' => CatalogueRules::currencyDecimals($property),
+            'aiAssistant' => Feature::for($property)->active(AiAssistant::class),
+        ];
     }
 }

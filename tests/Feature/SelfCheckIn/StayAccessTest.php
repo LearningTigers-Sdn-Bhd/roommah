@@ -7,6 +7,9 @@ use App\Actions\SelfCheckIn\RevokeStayAccess;
 use App\Enums\Reservations\UnitStatus;
 use App\Enums\Staff\DefaultRoleEnum;
 use App\Features\SelfCheckIn;
+use App\Features\WalkInBooking;
+use App\Models\Folio\Folio;
+use App\Models\Payments\Payment;
 use App\Models\Reservations\ReservationUnit;
 use App\Models\SelfCheckIn\BookingPreCheckInToken;
 use App\Models\User;
@@ -38,7 +41,12 @@ it('exposes only public property information and requires a verified grant for t
     $entry = $this->get(route('self-check-in.entry', $this->property))->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('self-check-in/entry')
             ->where('property.code', $this->property->code)->where('property.name', $this->property->name)->missing('stay')
-            ->missing('currentProperty')->etc());
+            ->where('walkIn', false)->where('countries', [])->where('aiAssistant', false)
+            ->missing('auth')->missing('currentProperty')->etc());
+    $this->get($this->stay)->assertNotFound()->assertSee('Stay access unavailable')->assertDontSee($this->property->name);
+    Feature::for($this->property)->activate(WalkInBooking::class);
+    $this->get(route('self-check-in.entry', $this->property))->assertInertia(fn (Assert $page) => $page
+        ->where('walkIn', true)->has('countries.0.label')->where('currencyDecimals', 2)->has('propertyTimeZone'));
     expect($entry->headers->get('Cache-Control'))->toContain('no-store');
     $entry->assertHeader('Referrer-Policy', 'no-referrer');
     $this->getJson($this->stay)->assertNotFound()->assertHeader('Referrer-Policy', 'no-referrer');
@@ -60,7 +68,18 @@ it('requires the short code and independent email already on file, not name or s
     $this->postJson($this->access, ['short_code' => strtolower($this->reservation->short_code), 'email' => 'TRUSTED.BOOKER@example.test'])
         ->assertOk()->assertJsonPath('redirect', $this->stay);
     $this->get($this->stay)->assertOk()->assertInertia(fn (Assert $page) => $page->component('self-check-in/stay')
-        ->where('stay.arrivalDate', '2026-06-10')->missing('stay.unitId')->missing('stay.email')->etc());
+        ->where('stay.arrivalDate', '2026-06-10')->where('checkedIn', false)->where('doorLocks', false)
+        ->missing('stay.unitId')->missing('stay.email')->missing('auth')->etc());
+});
+
+it('lists only receipts for the verified unit and refuses a different receipt', function (): void {
+    $own = Payment::factory()->for(Folio::factory()->forUnit($this->unit))->create();
+    $other = Payment::factory()->create();
+    $this->postJson($this->access, ['short_code' => $this->reservation->short_code, 'email' => 'trusted.booker@example.test'])->assertOk();
+    $this->getJson(route('self-check-in.bill', $this->property))->assertOk()
+        ->assertJsonPath('receipts', [['id' => $own->id, 'number' => $own->receipt_number]]);
+    $this->getJson(route('self-check-in.receipt', [$this->property, $own->id]))->assertOk()->assertJsonPath('amount', $own->amount);
+    $this->getJson(route('self-check-in.receipt', [$this->property, $other->id]))->assertNotFound();
 });
 
 it('fails closed for a missing trusted email and an ambiguous multi-room reservation', function (): void {

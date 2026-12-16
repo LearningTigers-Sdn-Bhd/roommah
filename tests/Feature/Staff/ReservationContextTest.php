@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Enums\Staff\DefaultRoleEnum;
 use App\Enums\Transportation\TransportMode;
 use App\Features\Facilities;
+use App\Features\Meals;
+use App\Features\SelfCheckIn;
 use App\Features\Transportation;
 use App\Features\UnitOwners;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -17,6 +19,8 @@ test('staff pages share property currency, currency decimals, and module feature
     $staff = PropertyTestHelper::addStaff($property, DefaultRoleEnum::Manager);
 
     Feature::for($property)->activate(Facilities::class);
+    Feature::for($property)->activate(Meals::class);
+    Feature::for($property)->activate(SelfCheckIn::class);
     Feature::for($property)->activate(Transportation::class, [TransportMode::Boat->value]);
     Feature::for($property)->activate(UnitOwners::class);
 
@@ -28,6 +32,12 @@ test('staff pages share property currency, currency decimals, and module feature
             ->where('currencyDecimals', 0)
             ->where('propertyFeatures.facilities', true)
             ->where('propertyFeatures.transportation', true)
+            ->where('propertyFeatures.boat', true)
+            ->where('propertyFeatures.road', false)
+            ->where('propertyFeatures.meals', true)
+            ->where('propertyFeatures.packages', false)
+            ->where('propertyFeatures.aiAssistant', false)
+            ->where('propertyFeatures.selfCheckIn', true)
             ->where('propertyFeatures.unitOwners', true)
             ->where('propertyFeatures.bookingWebsite', false)
             ->where('propertyFeatures.doorLocks', false));
