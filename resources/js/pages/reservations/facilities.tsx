@@ -1,4 +1,5 @@
-import { Head, usePage } from '@inertiajs/react';
+import { index as calendar } from '@/routes/activities';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { EmptyState } from '@/components/app/empty-state';
@@ -62,6 +63,9 @@ export default function Facilities({
                 }
             />
             <ReservationNav reservation={options.reservationId} />
+            <Link className="underline" href={calendar(currentProperty.code)}>
+                Activity calendar and facility timeline
+            </Link>
             {editable && !available && (
                 <p role="status" className="text-sm text-muted-foreground">
                     {!options.units.length

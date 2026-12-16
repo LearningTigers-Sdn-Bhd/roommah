@@ -30,6 +30,8 @@ import { index as eInvoices } from '@/routes/finance/e-invoices';
 import { index as statements } from '@/routes/finance/owner-statements';
 import { index as payouts } from '@/routes/finance/payouts';
 import { panel } from '@/routes/night-audit';
+import { index as calendarActivities } from '@/routes/activities';
+import { index as setupFacilities } from '@/routes/settings/facilities';
 import { index as transfers } from '@/routes/transfers';
 import { index as boats } from '@/routes/boats';
 import { index as transportRoutes } from '@/routes/settings/transportation/routes';
@@ -57,6 +59,7 @@ type StaffItem = NavItem & {
     support?: boolean;
     liveOnly?: boolean;
     feature?:
+        | 'facilities'
         | 'road'
         | 'boat'
         | 'transportation'
@@ -168,6 +171,22 @@ export function staffNav(code?: string, support = false): StaffItem[] {
             icon: ChartColumn,
             href: mealCounts(code),
             permission: 'reports.view',
+        },
+        {
+            title: 'Activities',
+            feature: 'facilities',
+            group: 'Operations',
+            icon: ChartColumn,
+            href: calendarActivities(code),
+            permission: 'reservations.view',
+        },
+        {
+            title: 'Facility setup',
+            feature: 'facilities',
+            group: 'Back office',
+            icon: ChartColumn,
+            href: setupFacilities(code),
+            permission: 'settings.manage',
         },
         {
             title: 'Transfers',

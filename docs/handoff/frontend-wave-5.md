@@ -67,3 +67,7 @@ Added recurring departure setup from route detail, daily board filters, manifest
 ## Slice 6 — Transfers
 
 Added time and van views, crew and van assignment for one or multiple legs, handover details, job management, completion, trip notes, capacity and clash warnings and manifest links. Reused the reservation transport editor through contextual links and the boat board trip form. No backend changes. Browser and export checks pending. Boats passed all four slice checks.
+
+## Slice 7 — Facilities and activities
+
+Added facility and activity setup, ordering, moves, tax choices, session ranges, guides and boats, calendar, crew assignment, timeline and day detail. Linked to reservation facilities for the existing server quote, create, edit, cancel and posting flows. Reused generated facility types, PageHeader, buttons and refusable forms. No backend changes. Browser checks pending. Transfers passed all four checks.
