@@ -15,7 +15,16 @@ import { DetailMoney } from '@/features/reservations/detail-money';
 import { DetailUnits } from '@/features/reservations/detail-units';
 import { ReservationStatus } from '@/features/reservations/reservation-status';
 
-export default function Show(page: App.Data.Reservations.ReservationPageData) {
+export default function Show(
+    page: App.Data.Reservations.ReservationPageData & {
+        mealEntitlements: {
+            date: string;
+            mealPeriodId: number;
+            mealPeriodName: string;
+            guests: number;
+        }[];
+    },
+) {
     const detail = useDetailAccess(page);
     if (!detail) return null;
     const { staySummary: stay, reference, booker, activities } = page;
@@ -85,6 +94,22 @@ export default function Show(page: App.Data.Reservations.ReservationPageData) {
             <div className="grid min-w-0 grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
                 <div className="grid min-w-0 grid-cols-1 gap-6">
                     <DetailUnits detail={detail} />
+                    {page.mealEntitlements.length > 0 && (
+                        <details className="rounded-xl border bg-card p-4">
+                            <summary className="cursor-pointer font-semibold">
+                                Included meals
+                            </summary>
+                            {page.mealEntitlements.map((row) => (
+                                <p
+                                    key={row.date + '-' + row.mealPeriodId}
+                                    className="mt-3 text-sm"
+                                >
+                                    <DateText value={row.date} /> ·{' '}
+                                    {row.mealPeriodName} · {row.guests} guests
+                                </p>
+                            ))}
+                        </details>
+                    )}
                     <DetailGuests detail={detail} />
                 </div>
                 <aside className="grid min-w-0 grid-cols-1 gap-5">

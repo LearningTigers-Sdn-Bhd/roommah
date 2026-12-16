@@ -49,3 +49,9 @@ Passed four slice checks, Pint, PHPStan (0 errors), Composer audit, SelfCheckIn 
 Added the staff inbox and resolution, lobby and stay chat, handover, offer selection and quote links. General settings manages scopes, keys, caps and usage. Admin property details manages activation, grants and connection rotation or revocation. See matrix for routes and permissions. Reused the guest HTTP hook, PageHeader, Card and Button. No backend changes. Guest history lasts for the mounted chat only. No live provider, token rotation or quote checkout exercised. Browser checks pending.
 
 Build, TypeScript and Composer lint passed. Fixed scope type lint warnings.
+
+## Slice 3 — Meals
+
+Meal periods supports adding, editing and deactivating periods in one save. Daily counts filters by date range. Staff navigation checks Meals and permissions. Reservation details now lists included meals by date, period and guest count. Reused PageHeader, Input, Button and DateText. Rate plan inclusion editing belongs with package configuration.
+
+ReservationPageController adds mealEntitlements from MealCounts scoped by property and reservation, using the existing eligibility and boat rules. No financial changes. Regression coverage includes another booking with the same plan. Passed Pint, PHPStan, Composer audit, 37 Meals tests and 3 ReservationPage tests. Browser checks pending.
