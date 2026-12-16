@@ -200,6 +200,8 @@ test('the event page shows its folio, and the bookings and summary answer JSON',
             ->where('event.canCancel', true)
             ->where('event.canEdit', true)
             ->where('folio.id', $folio->id)
+            ->has('folio.rows')->has('folio.paymentMethods')->has('folio.chargeItems')->has('folio.discounts')
+            ->where('facilities.0.id', $hall->id)
             ->where('folio.balance', '0.00'));
 
     $this->actingAs($owner)->getJson(route('events.bookings', [$property->code, $event]))
