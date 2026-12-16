@@ -1,4 +1,5 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { index as setup } from '@/routes/settings/transportation/routes';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { clear } from '@/actions/App/Http/Controllers/Transportation/ReservationTransportController';
@@ -64,6 +65,15 @@ export default function Transport({
             <Head title={`Transport · ${reference}`} />
             <PageHeader
                 title="Transportation"
+                actions={
+                    !supportAccess && can('settings.manage') ? (
+                        <Button asChild variant="outline">
+                            <Link href={setup(currentProperty.code)}>
+                                Transport setup
+                            </Link>
+                        </Button>
+                    ) : undefined
+                }
                 description={`Reservation ${reference}`}
             />
             <ReservationNav reservation={reservationId} />

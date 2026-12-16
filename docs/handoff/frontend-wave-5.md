@@ -55,3 +55,7 @@ Build, TypeScript and Composer lint passed. Fixed scope type lint warnings.
 Meal periods supports adding, editing and deactivating periods in one save. Daily counts filters by date range. Staff navigation checks Meals and permissions. Reservation details now lists included meals by date, period and guest count. Reused PageHeader, Input, Button and DateText. Rate plan inclusion editing belongs with package configuration.
 
 ReservationPageController adds mealEntitlements from MealCounts scoped by property and reservation, using the existing eligibility and boat rules. No financial changes. Regression coverage includes another booking with the same plan. Passed Pint, PHPStan, Composer audit, 37 Meals tests and 3 ReservationPage tests. Browser checks pending.
+
+## Slice 4 — Transportation setup
+
+Added route list and detail, fares, vehicles and crew. Existing reservation leg editor and removal remain in place with a settings link. Reused the refusable form hook and shared inputs. Settings links require settings.manage. Backend supplies active vehicles, fare codes, override status, taxes and child prices to preserve settings on edits. No calculation changes. Passed 72 Transportation tests, PHPStan, Pint and audit. Browser checks pending. The previous slice passed all four frontend and lint checks.

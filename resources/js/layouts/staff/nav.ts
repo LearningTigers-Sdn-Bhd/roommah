@@ -30,6 +30,7 @@ import { index as eInvoices } from '@/routes/finance/e-invoices';
 import { index as statements } from '@/routes/finance/owner-statements';
 import { index as payouts } from '@/routes/finance/payouts';
 import { panel } from '@/routes/night-audit';
+import { index as transportRoutes } from '@/routes/settings/transportation/routes';
 import { index as periods } from '@/routes/settings/meal-periods';
 import { mealCounts, dailyReport } from '@/routes/reports';
 import { dashboard as frontDesk } from '@/routes/front-desk';
@@ -53,7 +54,13 @@ type StaffItem = NavItem & {
     permission?: App.Enums.Staff.PermissionEnum;
     support?: boolean;
     liveOnly?: boolean;
-    feature?: 'meals' | 'aiAssistant' | 'channels' | 'unitOwners' | 'payouts';
+    feature?:
+        | 'transportation'
+        | 'meals'
+        | 'aiAssistant'
+        | 'channels'
+        | 'unitOwners'
+        | 'payouts';
 };
 export function staffNav(code?: string, support = false): StaffItem[] {
     if (!code)
@@ -157,6 +164,14 @@ export function staffNav(code?: string, support = false): StaffItem[] {
             icon: ChartColumn,
             href: mealCounts(code),
             permission: 'reports.view',
+        },
+        {
+            title: 'Transport setup',
+            feature: 'transportation',
+            group: 'Back office',
+            icon: ChartColumn,
+            href: transportRoutes(code),
+            permission: 'settings.manage',
         },
         {
             title: 'Meal periods',
