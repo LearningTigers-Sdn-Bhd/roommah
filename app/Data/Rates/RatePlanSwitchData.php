@@ -29,7 +29,7 @@ final class RatePlanSwitchData extends Data
         return array_values($property->ratePlans()
             ->active()
             ->ordered()
-            ->get(['id', 'name', 'pricing_basis'])
+            ->get(['id', 'name', 'pricing_basis', 'package_unit'])
             ->map(static fn (RatePlan $plan): self => new self(
                 id: $plan->id,
                 name: $plan->name,

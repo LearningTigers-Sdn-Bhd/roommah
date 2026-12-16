@@ -11,6 +11,7 @@ use App\Models\Rooms\RoomType;
 use App\Services\Rates\RateQuoteRequest;
 use App\Services\Rates\RateQuoteService;
 use Carbon\CarbonImmutable;
+use Inertia\Testing\AssertableInertia;
 use Laravel\Pennant\Feature;
 use Tests\Support\PropertyTestHelper;
 
@@ -37,6 +38,7 @@ it('saves a child override and a first night inclusion and rejects overlapping t
     $path = "/p/$property->code/settings/rate-plans";
     $this->actingAs($owner)->post($path, ['name' => 'Island', 'pricing_basis' => 'package', 'fixed_nights' => 2, 'package_unit' => 'per_guest', 'room_type_ids' => [$room->id]])->assertSessionHasNoErrors();
     $plan = $property->ratePlans()->packages()->sole();
+    $this->get($path.'/'.$plan->id)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('ratePlanSwitch.0.usesChildPrices', true));
     $url = $path.'/'.$plan->id.'/package';
     $price = ['room_type_id' => $room->id, 'arrival_from' => '2026-12-01', 'arrival_to' => '2026-12-31', 'amount' => '100.00', 'children' => [['property_age_group_id' => $group->id, 'amount' => '10.01']]];
     $item = ChargeItem::factory()->for($property)->create();
