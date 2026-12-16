@@ -43,3 +43,9 @@ Implemented both pages, mobile guest layout, access by fragment or booking detai
 Backend and behavior: added public country options, zone, currency precision, availability flags and checked-in state without staff data. Bills list scoped completed payment receipt references. Expired browser access has a generic 404 with a next step. Staff context shares individual mode and module flags. No calculation changes.
 
 Passed four slice checks, Pint, PHPStan (0 errors), Composer audit, SelfCheckIn (38), ReservationContext (2) and RegistrationTerms (16). Browser checks tracked below. Real mail, locks, bank redirects, live payment and webhook delivery not exercised. Hosted handler uses the existing order and signature API, not an FPX redirect callback.
+
+## Slice 2 — Assistant
+
+Added the staff inbox and resolution, lobby and stay chat, handover, offer selection and quote links. General settings manages scopes, keys, caps and usage. Admin property details manages activation, grants and connection rotation or revocation. See matrix for routes and permissions. Reused the guest HTTP hook, PageHeader, Card and Button. No backend changes. Guest history lasts for the mounted chat only. No live provider, token rotation or quote checkout exercised. Browser checks pending.
+
+Build, TypeScript and Composer lint passed. Fixed scope type lint warnings.

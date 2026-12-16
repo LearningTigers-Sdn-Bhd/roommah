@@ -1,10 +1,13 @@
+import { Chat } from '@/features/self-check-in/chat';
 import { Head } from '@inertiajs/react';
 import { AccessForm } from '@/features/self-check-in/access-form';
 import { WalkIn } from '@/features/self-check-in/walk-in';
 export default function Entry({
+    aiAssistant,
     property,
     walkIn,
 }: {
+    aiAssistant: boolean;
     property: App.Data.SelfCheckIn.GuestPropertyData;
     walkIn: boolean;
 }) {
@@ -22,6 +25,7 @@ export default function Entry({
             </div>
             <AccessForm property={property.code} />
             {walkIn && <WalkIn property={property.code} />}
+            {aiAssistant && <Chat property={property.code} inStay={false} />}
         </>
     );
 }

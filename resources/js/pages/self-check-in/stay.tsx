@@ -1,3 +1,4 @@
+import { Chat } from '@/features/self-check-in/chat';
 import { Head } from '@inertiajs/react';
 import { DateText } from '@/components/app/date-text';
 import { Arrival } from '@/features/self-check-in/arrival';
@@ -7,11 +8,13 @@ import { StayServices } from '@/features/self-check-in/stay-services';
 import { DoorPin } from '@/features/self-check-in/door-pin';
 import { Departure } from '@/features/self-check-in/departure';
 export default function Stay({
+    aiAssistant,
     property: { code },
     stay,
     checkedIn,
     doorLocks,
 }: {
+    aiAssistant: boolean;
     property: App.Data.SelfCheckIn.GuestPropertyData;
     stay: App.Data.SelfCheckIn.GuestStayData;
     checkedIn: boolean;
@@ -35,6 +38,7 @@ export default function Stay({
             {checkedIn && <StayServices property={code} />}
             <StayBill property={code} checkedIn={checkedIn} />
             {checkedIn && <Departure property={code} />}
+            {aiAssistant && <Chat property={code} inStay={true} />}
         </>
     );
 }

@@ -4,6 +4,7 @@ import { DateText } from '@/components/app/date-text';
 import { PageHeader } from '@/components/app/page-header';
 import { StatusBadge } from '@/components/app/status-badge';
 import { Button } from '@/components/ui/button';
+import { AssistantSettings } from '@/features/admin/assistant-settings';
 import {
     PropertyFeaturesCard,
     type PropertyFeatureFlags,
@@ -292,6 +293,13 @@ export default function PropertyShow({
                 </section>
             </div>
 
+            {!locked && (
+                <AssistantSettings
+                    key={property.code}
+                    code={property.code}
+                    admin
+                />
+            )}
             <PropertyFeaturesCard
                 propertyCode={property.code}
                 features={features}

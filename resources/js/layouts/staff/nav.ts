@@ -33,6 +33,7 @@ import { panel } from '@/routes/night-audit';
 import { dailyReport } from '@/routes/reports';
 import { dashboard as frontDesk } from '@/routes/front-desk';
 import { index as groups } from '@/routes/group';
+import { index as chats } from '@/routes/ai-assistant/inbox';
 import { index as requests } from '@/routes/guest-requests';
 import { index as guests } from '@/routes/guests';
 import { index as housekeeping } from '@/routes/housekeeping';
@@ -51,7 +52,7 @@ type StaffItem = NavItem & {
     permission?: App.Enums.Staff.PermissionEnum;
     support?: boolean;
     liveOnly?: boolean;
-    feature?: 'channels' | 'unitOwners' | 'payouts';
+    feature?: 'aiAssistant' | 'channels' | 'unitOwners' | 'payouts';
 };
 export function staffNav(code?: string, support = false): StaffItem[] {
     if (!code)
@@ -124,6 +125,14 @@ export function staffNav(code?: string, support = false): StaffItem[] {
             icon: SprayCan,
             href: housekeeping(code),
             permission: 'housekeeping.view',
+        },
+        {
+            title: 'Guest chats',
+            feature: 'aiAssistant',
+            group: 'Operations',
+            icon: MessageSquareText,
+            href: chats(code),
+            permission: 'front-desk.view',
         },
         {
             title: 'Guest requests',
