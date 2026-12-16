@@ -21,6 +21,14 @@ final class DashboardController extends Controller
         /** @var User $user */
         $user = $request->user();
 
+        if ($user->isPlatformAdmin()) {
+            return to_route('admin.dashboard');
+        }
+
+        if ($user->is_company_user) {
+            return to_route('portal.dashboard');
+        }
+
         if ($user->is_unit_owner) {
             return to_route('owner.index');
         }

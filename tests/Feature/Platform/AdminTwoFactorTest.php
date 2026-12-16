@@ -147,7 +147,7 @@ test('only admin pages share whether platform writes require two-factor setup', 
     $admin = User::factory()->admin()->create();
     $this->actingAs($admin)->get(route('admin.dashboard'))
         ->assertInertia(fn (Assert $page) => $page->where('adminRequiresTwoFactor', true));
-    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('adminRequiresTwoFactor', null));
+    $this->get(route('account.inbox.index'))->assertInertia(fn (Assert $page) => $page->where('adminRequiresTwoFactor', null));
     $this->actingAs(User::factory()->admin()->withTwoFactor()->create())->get(route('admin.admins.index'))
         ->assertInertia(fn (Assert $page) => $page->where('adminRequiresTwoFactor', false));
 });
