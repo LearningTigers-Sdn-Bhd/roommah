@@ -1,6 +1,6 @@
 # Frontend wave 5: guest services and hotel extras
 
-Executor branch `feat/guest-facing-extras`, based on `1ca80ac`. D-051 leaves marketing, public booking and checkout to `roommah-booking-microsite`. No kiosk, POS, hardware or microsite work. Not independently audited or merged.
+Executor branch `feat/guest-facing-extras`, based on `1ca80ac`. D-051 leaves marketing, public booking and checkout to `roommah-booking-microsite`. No kiosk, POS, hardware or microsite work. Pre-Opus audit complete. PR #12 remains open.
 
 ## Coverage matrix
 
@@ -29,7 +29,7 @@ Executor branch `feat/guest-facing-extras`, based on `1ca80ac`. D-051 leaves mar
 | 8 `events/index`, `create`, `show`                    | Event, EventStatus, EventBooking, EventFacilityBooking                          | `events.*`                                                                                                                                                                          | events, filters, periods, statuses, canManage, currency, defaultDate, companies, canViewCompany, event, folio, bookings and summary | Facilities, events.view / manage, company.view, facilities.book                                                       | Implemented, host rendered. See 11 for interaction limits. |
 | 8 event finance                                       | EventFolio, EventFolioLifecycle, EventPayment                                   | `events.payments.quote`, `events.folios.*`                                                                                                                                          | discounts, lines, settlement, payments, vouchers, invoices and receipts                                                             | folio.post-charge / reverse / discount / close / reopen / print-voucher, payment.record / refund, city ledger invoice | Implemented, host rendered. See 11 for interaction limits. |
 | 9 rate plan edit                                      | PackageSetup, RatePlanSwitchData                                                | `settings.rate-plans.package.*`, including `settings.rate-plans.package.partner`                                                                                                    | setup JSON, update redirect                                                                                                         | Packages, settings.manage                                                                                             | Implemented, host rendered. See 11 for interaction limits. |
-| 10 reservations and tours                             | PackageBooking, PackageOptions                                                  | `packages.plans`, `.plan`, `.tours`, `packages.quote`, `.store`, `.dates`, `.cancel`, `.tour`                                                                                       | plans, scoped rooms, quote, reservation, tour booking                                                                               | Packages, reservations.manage; tours require Facilities and facilities.book                                           | Implemented, host rendered. See 11 for interaction limits. |
+| 10 reservations and tours                             | PackageBooking, PackageOptions                                                  | `packages.plans`, `.plan`, `.tours`, `.reservation-tours`, `.event-tours`, `packages.quote`, `.store`, `.dates`, `.cancel`, `.tour`                                                 | plans, scoped rooms, quote, reservation, tour booking                                                                               | Packages, reservations.manage; tours require Facilities and facilities.book                                           | Implemented, host rendered. See 11 for interaction limits. |
 | 11 reports and controls                               | ReportPage, ReportExport, ReportLayout, AdminProperty and feature controllers   | `reports.*`, `admin.properties.*`                                                                                                                                                   | meal-summary, boat-manifest, transfer-manifest, facility-bookings, features                                                         | reports.view, settings.manage for layouts, module flags; platform admin for controls                                  | Implemented, host rendered. See 11 for interaction limits. |
 
 ## Verification convention
@@ -92,8 +92,36 @@ The final inventory has 807 non-vendor routes. All 177 literal render targets re
 
 These results supersede earlier pending browser notes. Isolated Chrome with intercepted requests and a testing database rendered 41 cases at 390 and 1366 pixels in both themes without observed console errors or horizontal overflow. Cases included the matrix hosts, disabled and restricted dashboard shortcuts and four extras reports. Checked invalid and valid guest lookup, denied stay access without a session, registration, readiness and bill responses. Exercised selected setup dialogs, package options, tour choices, facility timeline and day data, assistant settings and simulated lobby messages and history.
 
-Outstanding checks include full guest and staff write journeys, uploads, signature submission, receipt and report downloads, linked property changes, financial settlement, every permission combination, keyboard and screen reader testing and physical phones. No live payments, messages, AI providers or locks were exercised. A rendered host does not verify each action. Independent audit is pending.
+Outstanding checks include full guest and staff write journeys, uploads, signature submission, receipt and report downloads, linked property changes, financial settlement, every permission combination, keyboard and screen reader testing and physical phones. No live payments, messages, AI providers or locks were exercised. A rendered host does not verify each action. See the pre-Opus audit below for follow-up checks.
 
 ### CI follow-up
 
-The first CI run caught two failures. ReservationPageController now uses ReservationMeals and PackageStayLookup contracts owned by Reservations. The partner lookup inherits the global 18-digit ID limit. ModuleDirectionTest, Release SecurityTest, ReservationPageTest, Meals and Packages passed locally after the fix. Pint, PHPStan and Composer audit passed. All four slice checks passed for integration. See PR #12 for the final CI run.
+The first CI run caught two failures. ReservationPageController now uses ReservationMeals and PackageStayLookup contracts owned by Reservations. The partner lookup inherits the global 18-digit ID limit. ModuleDirectionTest, Release SecurityTest, ReservationPageTest, Meals and Packages passed locally after the fix. Pint, PHPStan and Composer audit passed. All four slice checks passed for integration. See [PR #12](https://github.com/LearningTigers-Sdn-Bhd/roommah/pull/12) for the full CI run.
+
+## Pre-Opus audit
+
+**PASS after fixes** on 16 December 2026. Reviewed the branch at `c36872a` against the Wave 5 plan and the Roommah audit checklist. No known blocker remains in the checked flows. Leave the PR open for the next review.
+
+### Behavior changes
+
+Line numbers below refer to the original PR head.
+
+- `GuestStayController.php:84` showed chat with the feature enabled even when concierge access was off or the property had no provider credential. A regression test received true with access off. Guest pages now use the same availability check as chat requests.
+- `ai-assistant/inbox.tsx:15` ignored the handover notification's thread. In Chrome, opening a notification showed the list and made zero detail requests. It now makes one request for the matching waiting conversation. An unlisted ID made none.
+- `self-check-in/chat.tsx:38` and `ai-assistant/inbox.tsx:52` used browser time. With Chrome set to Los Angeles, an 08:00 UTC message showed midnight. Both views now use hotel time. The Kuala Lumpur fixture showed 16:00.
+- `PackageOptions.php:33` offered restricted tours without checking the payer. The test found one offer where none was eligible. Reservation and event lookups now check the property, permissions, company, market and desk access. The general list returns unrestricted choices.
+- `BookTour.php:35` ignored the event payer. A qualifying company event got HTTP 404. Compared with estatell `352deaf75`, `BookTour.php:31`. Booking now locks the owner record and checks the event's paying company. The same test got 201 and the guest event still got 404. Pricing and posting rules are unchanged.
+
+Chat fixes are in `e2b5265`. Tour fixes are in `9c78c59`. The new lookup routes use `packages.reservation-tours` and `packages.event-tours`. The latter requires event view and manage access. Both require the Packages and Facilities features and permission to book facilities.
+
+### Checks
+
+- Recounted 809 non-vendor routes after the two lookups. All 177 literal Inertia targets resolve, including the existing case-insensitive import fallback. The branch adds 22 pages.
+- Focused parallel Pest on the test database returned `349 passed (7683 assertions)` across guest services, assistant, hotel extras, rates, reservation context, module direction and release security. The five existing Node tests passed.
+- `vendor/bin/pint --dirty --format agent` passed. PHPStan returned `[OK] No errors`. Composer audit returned `No security vulnerability advisories found.` No new cut-list references, migrations or dependencies.
+- `npm run check`, `npm run types:check`, `npm run build` and `composer lint:check` passed. Full-suite verification runs in PR CI per project rules.
+- Isolated Chrome used built assets, intercepted requests and testing data. Checked reservation facilities, events, guest entry, rate plan setup, boats, transfers, activities and meal counts at 390 and 1366 pixels. Both tour lookups returned 200. No console errors or page overflow observed. Notification and time checks used a simulated inbox thread.
+
+### Still open
+
+The manual checks under Slice 11 remain open, including live providers, physical devices, uploads, signatures, downloads, linked stays, complete financial workflows, accessibility and the full permission matrix. The public booking site and kiosk remain separate.
