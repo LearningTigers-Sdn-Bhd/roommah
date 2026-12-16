@@ -1,11 +1,12 @@
 @import 'tailwindcss';
 
 @import 'tw-animate-css';
+@import './horizon.css';
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is(.dark:where(:not(:has([data-brand='horizon']))) *));
 
 @theme {
     --font-sans:
@@ -97,7 +98,7 @@
     --sidebar-ring: oklch(0.87 0 0);
 }
 
-.dark {
+.dark:where(:not(:has([data-brand='horizon']))) {
     --background: oklch(0.145 0 0);
     --foreground: oklch(0.985 0 0);
     --card: oklch(0.145 0 0);

@@ -1,0 +1,35 @@
+@theme static {
+    --color-horizon-ink: #0a0d14;
+    --color-horizon-navy: #0c3a78;
+    --color-horizon-sky: #2f8fd8;
+    --color-horizon-sand: #efc794;
+    --color-horizon-paper: #fbf8f2;
+    --color-horizon-white: #ffffff;
+}
+
+/* Resolve shared Tailwind aliases at the root, including controls rendered in portals. */
+:root:has([data-brand='horizon']) {
+    color-scheme: light !important;
+    background-color: var(--color-horizon-paper);
+    --background: var(--color-horizon-paper);
+    --foreground: var(--color-horizon-ink);
+    --card: var(--color-horizon-white);
+    --card-foreground: var(--foreground);
+    --popover: var(--card);
+    --popover-foreground: var(--foreground);
+    --primary: var(--color-horizon-navy);
+    --primary-foreground: var(--color-horizon-white);
+    --secondary: var(--color-horizon-sand);
+    --secondary-foreground: var(--primary);
+    --muted: color-mix(in srgb, var(--primary) 6%, var(--card));
+    --muted-foreground: color-mix(in srgb, var(--foreground) 72%, var(--card));
+    --accent: color-mix(in srgb, var(--color-horizon-sky) 14%, var(--card));
+    --accent-foreground: var(--primary);
+    --border: color-mix(in srgb, var(--primary) 20%, var(--card));
+    --input: color-mix(in srgb, var(--primary) 65%, var(--card));
+    --ring: var(--primary);
+}
+
+[data-brand='horizon'] [data-slot='input'] {
+    background-color: var(--card);
+}
