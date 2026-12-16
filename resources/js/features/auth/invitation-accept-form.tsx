@@ -115,6 +115,7 @@ export default function InvitationAcceptForm({
                         <div className="grid gap-2">
                             <Label htmlFor="password">Password</Label>
                             <PasswordInput
+                                toggleTabIndex={0}
                                 id="password"
                                 name="password"
                                 required
@@ -139,6 +140,7 @@ export default function InvitationAcceptForm({
                                 Confirm password
                             </Label>
                             <PasswordInput
+                                toggleTabIndex={0}
                                 id="password_confirmation"
                                 name="password_confirmation"
                                 required

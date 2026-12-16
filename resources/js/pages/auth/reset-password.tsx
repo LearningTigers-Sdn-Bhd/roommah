@@ -37,6 +37,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                                 readOnly
                             />
                             <InputError
+                                role="alert"
                                 message={errors.email}
                                 className="mt-2"
                             />
@@ -45,6 +46,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                         <div className="grid gap-2">
                             <Label htmlFor="password">Password</Label>
                             <PasswordInput
+                                toggleTabIndex={0}
                                 id="password"
                                 name="password"
                                 autoComplete="new-password"
@@ -53,7 +55,10 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                                 placeholder="Password"
                                 passwordrules={passwordRules}
                             />
-                            <InputError message={errors.password} />
+                            <InputError
+                                role="alert"
+                                message={errors.password}
+                            />
                         </div>
 
                         <div className="grid gap-2">
@@ -61,6 +66,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                                 Confirm password
                             </Label>
                             <PasswordInput
+                                toggleTabIndex={0}
                                 id="password_confirmation"
                                 name="password_confirmation"
                                 autoComplete="new-password"
@@ -69,6 +75,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                                 passwordrules={passwordRules}
                             />
                             <InputError
+                                role="alert"
                                 message={errors.password_confirmation}
                                 className="mt-2"
                             />
@@ -91,6 +98,6 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
 }
 
 ResetPassword.layout = {
-    title: 'Reset password',
-    description: 'Please enter your new password below',
+    title: 'Set a new password',
+    description: 'Choose a new password for the account below.',
 };

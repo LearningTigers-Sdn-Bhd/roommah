@@ -1,5 +1,6 @@
 import { Head, setLayoutProps, useForm, usePage } from '@inertiajs/react';
 import InputError from '@/components/app/input-error';
+import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -49,9 +50,10 @@ export default function OwnerAcceptInvitation({
                 </div>
                 <div className="grid gap-1.5">
                     <Label htmlFor="owner-password">Password</Label>
-                    <Input
+                    <PasswordInput
                         id="owner-password"
-                        type="password"
+                        toggleTabIndex={0}
+                        autoComplete="new-password"
                         value={form.data.password}
                         onChange={(e) =>
                             form.setData('password', e.target.value)
@@ -64,9 +66,10 @@ export default function OwnerAcceptInvitation({
                     <Label htmlFor="owner-password-confirmation">
                         Confirm password
                     </Label>
-                    <Input
+                    <PasswordInput
                         id="owner-password-confirmation"
-                        type="password"
+                        toggleTabIndex={0}
+                        autoComplete="new-password"
                         value={form.data.password_confirmation}
                         onChange={(e) =>
                             form.setData(

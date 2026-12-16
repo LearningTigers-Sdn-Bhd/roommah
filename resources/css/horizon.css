@@ -28,8 +28,69 @@
     --border: color-mix(in srgb, var(--primary) 20%, var(--card));
     --input: color-mix(in srgb, var(--primary) 65%, var(--card));
     --ring: var(--primary);
+    --destructive: var(--color-red-800);
+    --destructive-foreground: var(--destructive);
 }
 
-[data-brand='horizon'] [data-slot='input'] {
-    background-color: var(--card);
+@layer components {
+    .horizon-wrap {
+        @apply mx-auto w-[88%] max-w-7xl;
+    }
+
+    .horizon-label {
+        @apply text-xs font-semibold tracking-[0.16em] text-primary uppercase;
+    }
+
+    .horizon-heading {
+        @apply mt-4 font-serif text-4xl leading-[1.08] tracking-[-0.045em] md:text-5xl xl:text-6xl;
+    }
+}
+
+[data-brand='horizon'] {
+    :is(a, button, summary):focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 4px;
+    }
+
+    [data-slot='button']:focus-visible {
+        outline-color: var(--primary);
+    }
+
+    .bg-primary [data-slot='button']:focus-visible {
+        outline-color: var(--secondary);
+    }
+
+    [data-slot='input'] {
+        background-color: var(--card);
+        min-height: 3rem;
+        border-radius: var(--radius-lg);
+        font-size: 1rem;
+    }
+
+    main[data-auth] {
+        overflow-wrap: anywhere;
+
+        [data-slot='button'] {
+            min-height: 3rem;
+            border-radius: var(--radius-lg);
+            font-size: 1rem;
+            white-space: normal;
+            height: auto;
+        }
+
+        [role='status'] {
+            @apply rounded-lg bg-accent p-4 text-sm font-medium text-primary;
+        }
+
+        .text-red-600 {
+            color: var(--destructive);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        * {
+            animation: none !important;
+            transition: none !important;
+        }
+    }
 }
