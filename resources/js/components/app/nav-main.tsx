@@ -31,7 +31,11 @@ export function NavMain({ items }: { items: NavItem[] }) {
                                     tooltip={{ children: item.title }}
                                 >
                                     {item.external ? (
-                                        <a href={toUrl(item.href)}>
+                                        <a
+                                            href={toUrl(item.href)}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                        >
                                             {item.icon && <item.icon />}
                                             <span>{item.title}</span>
                                         </a>
