@@ -125,6 +125,11 @@ test('a deleted crew member leaves the list and frees the name', function () {
 test('a route takes only available fares of its unit and keeps one it already has', function () {
     ['property' => $property, 'staff' => $staff] = TransportationTestHelper::world();
     $perGuest = TransportationTestHelper::fare($property, 'Airport van');
+    TransportVehicle::factory()->create(['property_id' => $property->id, 'name' => 'Airport shuttle']);
+    $this->actingAs($staff)->get(settingsUrl($property->code, 'routes'))
+        ->assertInertia(fn (Assert $page) => $page->where('vehicles.0.name', 'Airport shuttle'));
+    $this->get(settingsUrl($property->code, 'fares'))
+        ->assertInertia(fn (Assert $page) => $page->where('fares.0.code', $perGuest->transactionCode->code)->has('fares.0.taxIds')->has('fares.0.childPrices')->has('taxOptions')->has('ageGroups'));
     $once = TransportationTestHelper::fare($property, 'Charter Boat', ChargingUnit::PerItem, '450.00');
     $this->actingAs($staff);
 

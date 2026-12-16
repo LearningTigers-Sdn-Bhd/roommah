@@ -6,6 +6,8 @@ namespace App\Http\Controllers\Transportation;
 
 use App\Actions\Transportation\CreateTransportFare;
 use App\Actions\Transportation\UpdateTransportFare;
+use App\Data\Catalogues\TaxOptionData;
+use App\Data\Property\PropertyAgeGroupData;
 use App\Data\Transportation\TransportFareData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Transportation\TransportFareRequest;
@@ -26,7 +28,9 @@ final class TransportFareController extends Controller
         $routes = TransportRoute::query()->where('property_id', $property->id)->where('active', true)->get(['per_person_charge_item_id', 'private_charge_item_id']);
 
         return Inertia::render('settings/transportation/fares', [
-            'fares' => array_values($fares->query($property)->ordered()->get()->map(
+            'taxOptions' => $property->taxes()->orderBy('name')->get()->map(TaxOptionData::fromTax(...))->all(),
+            'ageGroups' => $property->ageGroups()->orderBy('min_age')->get()->map(PropertyAgeGroupData::fromAgeGroup(...))->all(),
+            'fares' => array_values($fares->query($property)->with(['transactionCode', 'taxes', 'childPrices.ageGroup'])->ordered()->get()->map(
                 fn (ChargeItem $item): TransportFareData => TransportFareData::fromItem(
                     $item,
                     $routes->filter(fn (TransportRoute $route): bool => $route->per_person_charge_item_id === $item->id || $route->private_charge_item_id === $item->id)->count(),
