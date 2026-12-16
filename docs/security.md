@@ -47,11 +47,4 @@ This list is a start, not a limit. Review every file you port. Add a row when yo
 
 ## Checks for every endpoint
 
-- [ ] Signed in, or protected by a token or signed link, and rate limited if public.
-- [ ] Permission checked on the route, not only hidden in the page.
-- [ ] Every id in the URL and body belongs to the current property. Test with another property's id and expect 404 or 422.
-- [ ] Only `validated()` input reaches the Action. Status, price and `property_id` never come from the browser.
-- [ ] Two identical requests at the same moment do not book, charge or refund twice.
-- [ ] Uploads: type checked by content, size limited, random file name, private disk.
-- [ ] Personal data is not in logs, activity log text, URLs or error messages.
-- [ ] Props contain only what this user may see.
+The checklist lives in [AGENTS.md](../AGENTS.md#security-every-endpoint), so every agent loads it. Use it for each new route.
