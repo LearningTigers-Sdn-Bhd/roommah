@@ -136,6 +136,8 @@ declare namespace App {
                 status: App.Enums.Property.PropertyStatus;
                 city: string | null;
                 country_code: string | null;
+                owner_name: string | null;
+                partner_name: string | null;
                 created_at: string;
             };
             export type CurrentPropertyData = {

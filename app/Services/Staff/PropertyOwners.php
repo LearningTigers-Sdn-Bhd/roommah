@@ -20,10 +20,17 @@ final class PropertyOwners
             ->exists();
     }
 
+    /** @return Builder<User> */
+    public function firstNameForDirectory(): Builder
+    {
+        return $this->activeOwnersQuery()
+            ->whereColumn('roles.property_id', 'properties.id')
+            ->select('users.name')->orderBy('users.id')->limit(1);
+    }
+
     public function firstFor(Property $property): ?User
     {
-        return $this->activeOwnersQuery($property)
-            ->whereNull('users.deactivated_at')
+        return $this->activeOwnersQuery()->where('roles.property_id', $property->id)
             ->select('users.*')
             ->orderBy('users.id')
             ->first();
@@ -31,7 +38,7 @@ final class PropertyOwners
 
     public function hasActiveOwner(Property $property): bool
     {
-        return $this->activeOwnersQuery($property)->exists();
+        return $this->activeOwnersQuery()->where('roles.property_id', $property->id)->exists();
     }
 
     public function openInvitation(Property $property): ?StaffInvitation
@@ -46,7 +53,7 @@ final class PropertyOwners
 
     public function hasActiveOwnerOtherThan(Property $property, User $user): bool
     {
-        return $this->activeOwnersQuery($property)
+        return $this->activeOwnersQuery()->where('roles.property_id', $property->id)
             ->where('users.id', '<>', $user->id)
             ->exists();
     }
@@ -54,10 +61,9 @@ final class PropertyOwners
     /**
      * @return Builder<User>
      */
-    private function activeOwnersQuery(Property $property): Builder
+    private function activeOwnersQuery(): Builder
     {
         return $this->ownersQuery()
-            ->where('roles.property_id', $property->id)
             ->whereNotNull('property_memberships.id')
             ->whereNull('property_memberships.deactivated_at')
             ->whereNull('users.deactivated_at');

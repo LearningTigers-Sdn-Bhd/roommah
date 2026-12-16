@@ -60,7 +60,7 @@ function Portfolio({ summary }: { summary: Summary }) {
                             <p className="text-sm text-muted-foreground">
                                 {locked
                                     ? 'Enable two-factor authentication to start adding properties.'
-                                    : 'Open Properties and select New property to start onboarding. Activity and growth will appear here.'}
+                                    : 'Open Properties and select Add property to start onboarding. Activity and growth will appear here.'}
                             </p>
                             <Button asChild>
                                 <Link href={locked ? security() : properties()}>

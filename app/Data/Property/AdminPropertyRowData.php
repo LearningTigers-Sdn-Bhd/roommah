@@ -21,6 +21,8 @@ final class AdminPropertyRowData extends Data
         public PropertyStatus $status,
         public ?string $city,
         public ?string $country_code,
+        public ?string $owner_name,
+        public ?string $partner_name,
         public string $created_at,
     ) {}
 
@@ -34,6 +36,8 @@ final class AdminPropertyRowData extends Data
             status: $property->status,
             city: $property->city,
             country_code: $property->country_code,
+            owner_name: $property->getAttribute('owner_name'),
+            partner_name: $property->getAttribute('partner_name'),
             created_at: $property->created_at?->toIso8601String() ?? '',
         );
     }

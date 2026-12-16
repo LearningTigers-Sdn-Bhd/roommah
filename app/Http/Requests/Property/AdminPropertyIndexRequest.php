@@ -22,6 +22,7 @@ final class AdminPropertyIndexRequest extends FormRequest
             'search' => ['nullable', 'string', 'max:150'],
             'status' => ['nullable', 'string', 'max:50'],
             'type' => ['nullable', 'string', 'max:50'],
+            'partner' => $this->input('partner') === 'direct' ? ['string'] : ['bail', 'nullable', 'integer', 'min:1', 'exists:partners,id'],
             'sort' => ['nullable', 'string', 'max:50'],
         ];
     }

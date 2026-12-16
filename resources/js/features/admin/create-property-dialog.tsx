@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import InputError from '@/components/app/input-error';
 import { Button } from '@/components/ui/button';
@@ -37,7 +38,9 @@ export function CreatePropertyDialog({ types }: { types: Option[] }) {
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button>New property</Button>
+                <Button className="h-10 rounded-lg">
+                    <Plus /> Add property
+                </Button>
             </DialogTrigger>
             <DialogContent>
                 <DialogHeader>

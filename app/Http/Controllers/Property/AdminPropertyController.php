@@ -32,31 +32,22 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 final class AdminPropertyController extends Controller
 {
-    public function index(AdminPropertyIndexRequest $request, PropertyDirectory $directory): Response
+    public function index(AdminPropertyIndexRequest $request, PropertyDirectory $directory, PartnerDirectory $partners): Response
     {
-        $search = $request->string('search')->toString();
-        $status = $request->string('status')->toString();
-        $type = $request->string('type')->toString();
-        $sort = $request->string('sort')->toString();
-
-        $properties = $directory->paginate(
-            search: $search !== '' ? $search : null,
-            status: $status !== '' ? $status : null,
-            type: $type !== '' ? $type : null,
-            sort: $sort !== '' ? $sort : null,
-        )->through(static fn (Property $property): AdminPropertyRowData => AdminPropertyRowData::fromProperty($property));
+        $filters = $request->validated() + ['search' => null, 'status' => null, 'type' => null, 'sort' => null, 'partner' => null];
+        $filters['partner'] = $request->filled('partner') ? $request->string('partner')->toString() : null;
+        $page = $directory->paginate(...$filters);
 
         return Inertia::render('admin/properties/index', [
-            'properties' => $properties,
-            'filters' => [
-                'search' => $search !== '' ? $search : null,
-                'status' => $status !== '' ? $status : null,
-                'type' => $type !== '' ? $type : null,
-                'sort' => $sort !== '' ? $sort : null,
-            ],
+            'properties' => $page['properties']->through(AdminPropertyRowData::fromProperty(...)),
+            'filters' => $filters,
+            'partners' => $partners->propertyFilters(),
+            'matchingTotal' => array_sum($page['counts']),
             'statuses' => array_map(
-                static fn (PropertyStatus $item): array => ['value' => $item->value, 'label' => $item->label()],
-                PropertyStatus::cases(),
+                static fn (PropertyStatus $item): array => [
+                    'value' => $item->value, 'label' => $item->label(), 'count' => $page['counts'][$item->value] ?? 0,
+                ],
+                [PropertyStatus::Live, PropertyStatus::PendingApproval, PropertyStatus::Onboarding, PropertyStatus::Suspended],
             ),
             'types' => array_map(
                 static fn (PropertyType $item): array => ['value' => $item->value, 'label' => $item->label()],

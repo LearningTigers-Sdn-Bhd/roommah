@@ -6,12 +6,15 @@ use App\Actions\Platform\UpdatePlatformSettings;
 use App\Enums\Property\PropertyStatus;
 use App\Enums\Property\PropertyType;
 use App\Models\Platform\Activity;
+use App\Models\Platform\Partner;
 use App\Models\Property\Property;
 use App\Models\Staff\StaffInvitation;
 use App\Models\User;
 use App\Notifications\Staff\StaffInvitationNotification;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Support\PropertyTestHelper;
 
 function adminWithTwoFactor(): User
 {
@@ -146,6 +149,58 @@ test('admin property directory search escapes wildcards literally (SEC-15)', fun
             ->has('properties.data', 1)
             ->where('properties.data.0.code', 'RH3002'),
         );
+});
+
+test('status counts cover all pages while respecting search, partner and type filters', function (): void {
+    $partner = Partner::factory()->active()->create();
+    $attributes = ['partner_id' => $partner->id, 'city' => 'Ipoh'];
+    Property::factory()->live()->count(26)->create($attributes);
+    Property::factory()->create($attributes);
+    Property::factory()->live()->create($attributes + ['type' => PropertyType::Resort]);
+    Property::factory()->live()->create(['partner_id' => $partner->id, 'city' => 'Kuching']);
+    $direct = Property::factory()->live()->create(['city' => 'Ipoh']);
+    $this->actingAs(adminWithTwoFactor());
+    $this->get(route('admin.properties.index', ['search' => 'Ipoh', 'partner' => $partner->id, 'type' => 'hotel', 'status' => 'live', 'page' => 2]))
+        ->assertInertia(fn (Assert $page) => $page->where('matchingTotal', 27)->where('properties.total', 26)
+            ->has('properties.data', 1)->where('properties.data.0.partner_name', $partner->name)
+            ->where('statuses.0.count', 26)->where('statuses.1.count', 0)->where('statuses.2.count', 1)
+            ->where('statuses.3.count', 0)->where('partners.0.name', $partner->name));
+    $this->get(route('admin.properties.index', ['partner' => 'direct']))
+        ->assertInertia(fn (Assert $page) => $page->where('matchingTotal', 1)->where('properties.data.0.code', $direct->code)
+            ->where('properties.data.0.partner_name', null));
+    $this->getJson(route('admin.properties.index', ['partner' => 'invalid']))->assertJsonValidationErrors('partner');
+});
+
+test('directory lists only active owners on their own properties and sorts the full result', function (): void {
+    $first = PropertyTestHelper::createProperty();
+    $second = PropertyTestHelper::createProperty();
+    $first->update(['name' => 'Alpine Hotel']);
+    $second->update(['name' => 'Bay Hotel']);
+    $former = PropertyTestHelper::addStaff($first);
+    $first->memberships()->where('user_id', $former->id)->update(['deactivated_at' => now()]);
+    $owner = PropertyTestHelper::addStaff($second);
+    $this->actingAs(adminWithTwoFactor())->get(route('admin.properties.index', ['sort' => 'name']))
+        ->assertInertia(fn (Assert $page) => $page->where('properties.data.0.code', $first->code)
+            ->where('properties.data.0.owner_name', null)->where('properties.data.1.owner_name', $owner->name)
+            ->missing('properties.data.1.email'));
+    $this->get(route('admin.properties.index', ['sort' => '-name']))
+        ->assertInertia(fn (Assert $page) => $page->where('properties.data.0.code', $second->code));
+});
+
+test('property directory query count is independent of the number of rows', function (): void {
+    $this->actingAs(adminWithTwoFactor());
+    PropertyTestHelper::addStaff(PropertyTestHelper::createProperty());
+    $url = route('admin.properties.index');
+    $this->get($url)->assertOk();
+    DB::enableQueryLog();
+    DB::flushQueryLog();
+    $this->get($url)->assertOk();
+    $baseline = count(DB::getQueryLog());
+    Property::factory()->count(24)->create(['partner_id' => Partner::factory()->active()->create()->id]);
+    DB::flushQueryLog();
+    $this->get($url)->assertOk();
+    expect(count(DB::getQueryLog()))->toBeLessThanOrEqual($baseline);
+    DB::disableQueryLog();
 });
 
 test('admin can suspend and reactivate a property restoring its prior status', function () {

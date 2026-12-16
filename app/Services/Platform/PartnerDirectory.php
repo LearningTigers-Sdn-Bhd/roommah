@@ -19,6 +19,15 @@ final class PartnerDirectory
             ->map(static fn (Partner $partner): array => ['id' => $partner->id, 'name' => $partner->name])->all());
     }
 
+    /** @return list<array{id: int, name: string}> */
+    public function propertyFilters(): array
+    {
+        // Suspended partners can still have properties assigned to them.
+        return array_values(Partner::query()->whereHas('properties')
+            ->orderBy('name')->orderBy('id')->get(['id', 'name'])
+            ->map(static fn (Partner $partner): array => ['id' => $partner->id, 'name' => $partner->name])->all());
+    }
+
     /** @return LengthAwarePaginator<int, PartnerData> */
     public function __invoke(): LengthAwarePaginator
     {
