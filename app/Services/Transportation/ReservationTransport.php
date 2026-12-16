@@ -8,6 +8,7 @@ use App\Data\Transportation\TransportLegRowData;
 use App\Data\Transportation\TransportRouteData;
 use App\Enums\Reservations\StayType;
 use App\Enums\Reservations\UnitStatus;
+use App\Enums\Transportation\RunKind;
 use App\Enums\Transportation\TransportDirection;
 use App\Enums\Transportation\TransportMode;
 use App\Features\Transportation;
@@ -16,6 +17,7 @@ use App\Models\Reservations\Reservation;
 use App\Models\Reservations\ReservationUnit;
 use App\Models\Transportation\TransportDeparture;
 use App\Models\Transportation\TransportRoute;
+use App\Models\Transportation\TransportRun;
 use App\Models\Transportation\UnitTransportLeg;
 use Illuminate\Support\Collection;
 
@@ -64,6 +66,28 @@ final class ReservationTransport
         }
 
         return $rows;
+    }
+
+    /**
+     * @param  list<array{arrival:string,departure:string}>  $units
+     * @return list<array<string,mixed>>
+     */
+    public function sailings(Property $property, array $units): array
+    {
+        if (! Transportation::allows($property, TransportMode::Boat)) {
+            return [];
+        }
+
+        $dates = array_unique([...array_column($units, 'arrival'), ...array_column($units, 'departure')]);
+
+        return array_values(TransportRun::query()->where('property_id', $property->id)->where('mode', TransportMode::Boat)
+            ->where('kind', RunKind::Guests)->whereIn('date', $dates)->whereNull('cancelled_at')
+            ->with(['vehicle' => fn ($q) => $q->where('property_id', $property->id)])->orderBy('id')->get()
+            ->map(static fn (TransportRun $run): array => [
+                'id' => $run->id, 'date' => $run->date->toDateString(), 'direction' => $run->direction?->value,
+                'departureId' => $run->transport_departure_id, 'boat' => $run->vehicle?->name,
+                'time' => $run->leaves_at === null ? null : substr($run->leaves_at, 0, 5),
+            ])->all());
     }
 
     /**

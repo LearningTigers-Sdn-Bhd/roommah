@@ -29,10 +29,13 @@ final class ReservationTransportController extends Controller
 {
     public function show(Property $property, Reservation $reservation, ReservationTransport $transport): Response
     {
+        $units = $transport->units($reservation);
+
         return Inertia::render('reservations/transport', [
             'reservationId' => $reservation->id,
             'reference' => $reservation->reference,
-            'units' => $transport->units($reservation),
+            'units' => $units,
+            'sailings' => $transport->sailings($property, $units),
             'rows' => $transport->rows($reservation),
             'routes' => $transport->routes($property),
             'departures' => $transport->departures($property),
