@@ -25,7 +25,10 @@ export function AppShell({
 }) {
     const { sidebarOpen } = usePage().props;
     return (
-        <SidebarProvider defaultOpen={sidebarOpen}>
+        <SidebarProvider
+            defaultOpen={sidebarOpen}
+            className="md:[@media(max-height:800px)]:[--sidebar-width:14.5rem]!"
+        >
             <AppSidebar items={items} portal={portal} guest={guest} />
             <SidebarInset className="min-w-0 overflow-x-clip">
                 <header className="flex min-h-16 items-center gap-3 border-b px-4 sm:px-6">

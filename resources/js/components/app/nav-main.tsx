@@ -20,13 +20,21 @@ export function NavMain({ items }: { items: NavItem[] }) {
             {Object.entries(
                 Object.groupBy(items, (item) => item.group ?? ''),
             ).map(([group, links]) => (
-                <SidebarGroup key={group} className="px-2 py-0">
-                    {group && <SidebarGroupLabel>{group}</SidebarGroupLabel>}
-                    <SidebarMenu>
+                <SidebarGroup
+                    key={group}
+                    className="px-2 py-0 not-first:before:my-2 not-first:before:border-t not-first:before:border-sidebar-border md:[@media(max-height:800px)]:not-first:before:my-1.5"
+                >
+                    {group && (
+                        <SidebarGroupLabel className="gap-2 text-[13px] font-semibold before:h-3 before:w-1 before:rounded-full before:bg-sidebar-primary md:[@media(max-height:800px)]:h-6.5 md:[@media(max-height:800px)]:group-data-[collapsible=icon]:-mt-6.5">
+                            {group}
+                        </SidebarGroupLabel>
+                    )}
+                    <SidebarMenu className="md:[@media(max-height:800px)]:gap-0.5">
                         {links?.map((item) => (
                             <SidebarMenuItem key={item.title}>
                                 <SidebarMenuButton
                                     asChild
+                                    className="max-md:h-11 md:[@media(max-height:800px)]:h-7.5"
                                     isActive={isCurrentUrl(item.href)}
                                     tooltip={{ children: item.title }}
                                 >
