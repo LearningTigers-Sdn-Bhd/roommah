@@ -2,10 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Actions\Meals\SeedMealPeriods;
+use App\Enums\Rates\InclusionEnd;
+use App\Enums\Rates\InclusionStart;
 use App\Enums\Reservations\RemarkKind;
 use App\Enums\Reservations\ReservationStatus;
 use App\Enums\Reservations\UnitStatus;
 use App\Enums\Staff\DefaultRoleEnum;
+use App\Features\Meals;
 use App\Models\Guests\Guest;
 use App\Models\Platform\Activity;
 use App\Models\Rates\RatePlan;
@@ -21,6 +25,8 @@ use App\Models\Staff\Role;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Laravel\Pennant\Feature;
+use Tests\Support\MealsTestHelper;
 use Tests\Support\PropertyTestHelper;
 
 test('reservation page returns multi-unit mixed-status details, occupants, remarks, sales person, and activity', function (): void {
@@ -53,6 +59,18 @@ test('reservation page returns multi-unit mixed-status details, occupants, remar
         'reservation_id' => $reservation->id,
         'kind' => RemarkKind::Dietary,
         'body' => 'No peanuts',
+    ]);
+
+    Feature::for($property)->activate(Meals::class);
+    app(SeedMealPeriods::class)($property);
+    MealsTestHelper::include($plan, MealsTestHelper::period($property, 'Breakfast'), InclusionStart::DayAfterArrival, InclusionEnd::DepartureDay);
+    ReservationUnit::factory()->create([
+        'property_id' => $property->id,
+        'room_type_id' => $roomType->id,
+        'rate_plan_id' => $plan->id,
+        'arrival_date' => '2026-12-20',
+        'departure_date' => '2026-12-24',
+        'status' => UnitStatus::Confirmed,
     ]);
 
     // Unit 1: CheckedIn, 2 nights @ 200.50 = 401.00
@@ -101,6 +119,8 @@ test('reservation page returns multi-unit mixed-status details, occupants, remar
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('reservations/show')
+            ->has('mealEntitlements', 2)
+            ->where('mealEntitlements.0.mealPeriodName', 'Breakfast')
             ->where('id', $reservation->id)
             ->where('salesPerson.name', $salesPerson->name)
             ->has('editOptions.roomTypes', 1)

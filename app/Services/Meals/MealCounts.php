@@ -10,14 +10,17 @@ use App\Enums\Reservations\StayType;
 use App\Enums\Reservations\UnitStatus;
 use App\Enums\Transportation\TransportDirection;
 use App\Enums\Transportation\TransportMode;
+use App\Features\Meals;
 use App\Features\Transportation;
 use App\Models\Meals\MealPeriod;
 use App\Models\Property\Property;
 use App\Models\Rates\RatePlanInclusion;
+use App\Models\Reservations\Reservation;
 use App\Models\Reservations\ReservationUnit;
 use App\Models\Transportation\UnitTransportLeg;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
+use Laravel\Pennant\Feature;
 
 /**
  * The meals the kitchen must prepare, from the stays that are booked, in house or gone and the meal inclusions of
@@ -28,13 +31,23 @@ final class MealCounts
 {
     public function __construct(private readonly MealEntitlementResolver $resolver) {}
 
+    /** @return list<MealCountRowData> */
+    public function forReservation(Property $property, Reservation $reservation, ?string $arrival, ?string $departure): array
+    {
+        if ($arrival === null || $departure === null || ! Feature::for($property)->active(Meals::class)) {
+            return [];
+        }
+
+        return $this->between($property, CarbonImmutable::parse($arrival), CarbonImmutable::parse($departure), $reservation);
+    }
+
     /**
      * One row per date and meal period with guests from `$from` to `$to`, both included, sorted by date then meal
      * start time. Stays and inclusions are loaded once for the whole range.
      *
      * @return list<MealCountRowData>
      */
-    public function between(Property $property, CarbonImmutable $from, CarbonImmutable $to): array
+    public function between(Property $property, CarbonImmutable $from, CarbonImmutable $to, ?Reservation $reservation = null): array
     {
         $inclusions = RatePlanInclusion::query()
             ->where('property_id', $property->id)
@@ -51,6 +64,7 @@ final class MealCounts
         }
 
         $units = ReservationUnit::query()
+            ->when($reservation !== null, fn ($query) => $query->where('reservation_id', $reservation?->id))
             ->where('property_id', $property->id)
             ->whereIn('rate_plan_id', $inclusions->keys())
             ->whereIn('status', [UnitStatus::Confirmed, UnitStatus::CheckedIn, UnitStatus::CheckedOut])
