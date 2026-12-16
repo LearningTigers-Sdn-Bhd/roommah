@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { DateText } from '@/components/app/date-text';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -35,7 +36,9 @@ export function History({ turns }: { turns: Turn[] }) {
         >
             {turns.map((t) => (
                 <li key={t.id}>
-                    <small>{new Date(t.at).toLocaleString()}</small>
+                    <small>
+                        <DateText value={t.at} />
+                    </small>
                     <p className="rounded-lg bg-muted p-3">{t.message}</p>
                     <p className="p-2">{t.reply || t.outcome}</p>
                 </li>

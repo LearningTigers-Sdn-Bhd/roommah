@@ -28,10 +28,8 @@ final class AssistantAccess
     {
         $property = Property::query()->whereKey($context->propertyId)->where('status', PropertyStatus::Live)->first();
         $place = $context->place === AiPlace::Api ? AiScope::Api : AiScope::Concierge;
-        if ($property === null || ! Feature::for($property)->active(AiAssistant::class)
-            || ! $this->scopeEnabled($property, $place)
-            || ($capability !== null && ! $this->scopeEnabled($property, $capability))
-            || ! PropertyAiCredential::query()->where('property_id', $property->id)->exists()) {
+        if ($property === null || ! $this->available($property, $place)
+            || ($capability !== null && ! $this->scopeEnabled($property, $capability))) {
             return null;
         }
 
@@ -49,6 +47,13 @@ final class AssistantAccess
         $stay = $this->stayAccess->resolve($property, $context->grantId);
 
         return $stay !== null && $stay->id === $context->stayId ? ['property' => $property, 'stay' => $stay] : null;
+    }
+
+    public function available(Property $property, AiScope $place): bool
+    {
+        return Feature::for($property)->active(AiAssistant::class)
+            && $this->scopeEnabled($property, $place)
+            && PropertyAiCredential::query()->where('property_id', $property->id)->exists();
     }
 
     public function scopeEnabled(Property $property, AiScope $scope): bool

@@ -1,8 +1,9 @@
 import { Head, usePage, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { History, type Turn } from '@/features/self-check-in/chat';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { DateText } from '@/components/app/date-text';
 import { PageHeader } from '@/components/app/page-header';
 import { useGuestRequest } from '@/hooks/use-guest-request';
 import { show, resolve } from '@/routes/ai-assistant/inbox';
@@ -13,11 +14,29 @@ type Thread = {
     escalatedAt: string;
 };
 export default function Inbox({ threads }: { threads: Thread[] }) {
-    const { currentProperty, supportAccess } = usePage().props;
+    const {
+        url,
+        props: { currentProperty, supportAccess },
+    } = usePage();
     const [detail, setDetail] = useState<{ thread: Thread; turns: Turn[] }>();
     const { pending, message, send } = useGuestRequest();
-    if (!currentProperty) return null;
-    const code = currentProperty.code;
+    const code = currentProperty?.code;
+    const requested = new URLSearchParams(url.split('?')[1]).get('thread');
+    const linkedThread = threads.find((thread) => thread.id === requested)?.id;
+    const openThread = useCallback(
+        async (id: string) => {
+            if (!code) return;
+            const result = await send<{ thread: Thread; turns: Turn[] }>(
+                show([code, id]),
+            );
+            if (result) setDetail(result);
+        },
+        [code, send],
+    );
+    useEffect(() => {
+        if (linkedThread) void openThread(linkedThread);
+    }, [linkedThread, openThread]);
+    if (!code) return null;
     return (
         <>
             <Head title="Guest chats" />
@@ -39,17 +58,9 @@ export default function Inbox({ threads }: { threads: Thread[] }) {
                             }
                             key={t.id}
                             disabled={pending}
-                            onClick={async () =>
-                                setDetail(
-                                    await send<{
-                                        thread: Thread;
-                                        turns: Turn[];
-                                    }>(show([code, t.id])),
-                                )
-                            }
+                            onClick={() => void openThread(t.id)}
                         >
-                            {t.place} ·{' '}
-                            {new Date(t.escalatedAt).toLocaleString()} ·{' '}
+                            {t.place} · <DateText value={t.escalatedAt} /> ·{' '}
                             {t.waitingForStaff ? 'Waiting' : 'Resolved'}
                         </Button>
                     ))}

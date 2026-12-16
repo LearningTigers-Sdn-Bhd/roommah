@@ -8,7 +8,6 @@ use App\Actions\SelfCheckIn\OpenStayAccess;
 use App\Data\SelfCheckIn\GuestPropertyData;
 use App\Data\SelfCheckIn\GuestStayData;
 use App\Enums\Reservations\UnitStatus;
-use App\Features\AiAssistant;
 use App\Features\DoorLocks;
 use App\Features\WalkInBooking;
 use App\Http\Controllers\Controller;
@@ -81,7 +80,6 @@ final class GuestStayController extends Controller
             'property' => GuestPropertyData::fromProperty($property),
             'propertyTimeZone' => $this->today->timeZone($property),
             'currencyDecimals' => CatalogueRules::currencyDecimals($property),
-            'aiAssistant' => Feature::for($property)->active(AiAssistant::class),
         ];
     }
 }
