@@ -32,6 +32,7 @@ import { index as payouts } from '@/routes/finance/payouts';
 import { panel } from '@/routes/night-audit';
 import { index as calendarActivities } from '@/routes/activities';
 import { index as setupFacilities } from '@/routes/settings/facilities';
+import { index as events } from '@/routes/events';
 import { index as transfers } from '@/routes/transfers';
 import { index as boats } from '@/routes/boats';
 import { index as transportRoutes } from '@/routes/settings/transportation/routes';
@@ -187,6 +188,14 @@ export function staffNav(code?: string, support = false): StaffItem[] {
             icon: ChartColumn,
             href: setupFacilities(code),
             permission: 'settings.manage',
+        },
+        {
+            title: 'Events',
+            feature: 'facilities',
+            group: 'Operations',
+            icon: ChartColumn,
+            href: events(code),
+            permission: 'events.view',
         },
         {
             title: 'Transfers',

@@ -71,3 +71,7 @@ Added time and van views, crew and van assignment for one or multiple legs, hand
 ## Slice 7 — Facilities and activities
 
 Added facility and activity setup, ordering, moves, tax choices, session ranges, guides and boats, calendar, crew assignment, timeline and day detail. Linked to reservation facilities for the existing server quote, create, edit, cancel and posting flows. Reused generated facility types, PageHeader, buttons and refusable forms. No backend changes. Browser checks pending. Transfers passed all four checks.
+
+## Slice 8 — Events
+
+List, payer selection, create, edit, confirm and cancel use EventData permissions. The event page loads bookings and priced or company unpriced summaries. Added facility booking actions, posting, vouchers, invoices, settlement and folio close and reopen. Confirmation completes through folio close for confirmed events. Reused GuestPicker, PageLinks, the discount, refund, payment and void dialogs. Payments request a server quote before confirmation. EventStatement uses the existing folio readers and permission-filtered options. No calculation changes. Passed 34 Events tests, PHPStan, Pint and audit. Browser, PDF and provider checks pending. Facilities passed all four slice checks.

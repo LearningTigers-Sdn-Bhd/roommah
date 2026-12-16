@@ -19,31 +19,44 @@ function newKey(): string {
         : `void-${Date.now()}`;
 }
 
+import events from '@/routes/events';
+
 export function VoidPaymentDialog({
     property,
     reservationId,
+    eventId,
     folioId,
     paymentRow,
     onClose,
 }: {
     property: string;
-    reservationId: number;
+
     folioId: number;
     paymentRow: App.Data.Folio.FolioRowData;
     onClose: () => void;
-}) {
+} & (
+    | { reservationId: number; eventId?: never }
+    | { eventId: number; reservationId?: never }
+)) {
     const [idempotencyKey] = useState(newKey);
     const form = useRefusableForm({
         notes: '',
         idempotency_key: idempotencyKey,
     });
 
-    const action = voidMethod({
-        property,
-        reservation: reservationId,
-        folio: folioId,
-        payment: paymentRow.paymentId!,
-    });
+    const action = eventId
+        ? events.folios.payments.void([
+              property,
+              eventId,
+              folioId,
+              paymentRow.paymentId!,
+          ])
+        : voidMethod({
+              property,
+              reservation: reservationId!,
+              folio: folioId,
+              payment: paymentRow.paymentId!,
+          });
 
     return (
         <Dialog
