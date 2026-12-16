@@ -25,6 +25,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('p/{property:code}/packages')->middleware(['auth', 'property.access', 'packages'])->scopeBindings()->name('packages.')->group(function (): void {
     Route::get('tours', [PackageOptionsController::class, 'tours'])->middleware(['facilities', 'can:facilities.book'])->name('tours');
+    Route::get('tours/{reservation}', [PackageOptionsController::class, 'reservationTours'])
+        ->middleware(['facilities', 'can:facilities.book', 'can:reservations.manage'])->name('reservation-tours');
+    Route::get('tours/events/{event}', [PackageOptionsController::class, 'eventTours'])
+        ->middleware(['facilities', 'can:facilities.book', 'can:events.view', 'can:events.manage'])->name('event-tours');
     Route::post('tours', [PackageBookingController::class, 'tour'])->middleware(['facilities', 'can:facilities.book'])->name('tour');
     Route::middleware('can:reservations.manage')->group(function (): void {
         Route::get('plans', [PackageOptionsController::class, 'index'])->name('plans');

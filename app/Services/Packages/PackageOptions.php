@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\Packages;
 
+use App\Enums\Companies\CompanyAccess;
+use App\Enums\Companies\CompanyRateMarket;
 use App\Features\Facilities;
 use App\Features\Packages;
+use App\Models\Companies\Company;
 use App\Models\Property\Property;
 use App\Models\Rates\RatePlan;
 use App\Models\Rates\RatePlanActivity;
@@ -26,11 +29,24 @@ final readonly class PackageOptions implements PackageStayLookup
     }
 
     /** @return array<string,mixed> */
-    public function plans(Property $property, bool $tour): array
+    public function plans(Property $property, bool $tour, ?int $companyId = null): array
     {
+        $company = $companyId === null ? null : Company::query()->where('property_id', $property->id)
+            ->findOrFail($companyId, ['id', 'market']);
         $plans = RatePlan::query()->where('property_id', $property->id)->active()->packages()
             ->when($tour, fn ($q) => $q->where('fixed_nights', 0)->whereNotNull('tour_facility_id'), fn ($q) => $q->where('fixed_nights', '>', 0))
-            ->orderBy('name')->get()->filter(fn (RatePlan $p) => $tour || $this->access->deskAllows($p, null));
+            ->where(function ($query) use ($company): void {
+                $query->where('company_access', CompanyAccess::Everyone);
+                if ($company !== null) {
+                    $query->orWhere(fn ($rates) => $rates
+                        ->whereIn('company_market', CompanyRateMarket::valuesOfferedTo($company->market))
+                        ->where(fn ($access) => $access
+                            ->where(fn ($all) => $all->where('company_access', CompanyAccess::All)->where('company_at_desk', true))
+                            ->orWhere(fn ($selected) => $selected->where('company_access', CompanyAccess::Selected)
+                                ->whereHas('companies', fn ($rows) => $rows->whereKey($company->id)->where('company_rate_plans.at_desk', true)))));
+                }
+            })
+            ->orderBy('name')->get(['id', 'name', 'fixed_nights']);
 
         return ['plans' => $plans->map(fn (RatePlan $p) => $p->only(['id', 'name', 'fixed_nights']))->values()->all()];
     }

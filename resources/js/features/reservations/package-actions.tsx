@@ -145,7 +145,17 @@ export function Tour({
                                                     id: number;
                                                     name: string;
                                                 }[];
-                                            }>(api.tours(code))
+                                            }>(
+                                                'reservation_id' in owner
+                                                    ? api.reservationTours([
+                                                          code,
+                                                          owner.reservation_id,
+                                                      ])
+                                                    : api.eventTours([
+                                                          code,
+                                                          owner.event_id,
+                                                      ]),
+                                            )
                                         )?.plans,
                                     )
                                 }

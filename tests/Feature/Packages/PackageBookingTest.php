@@ -7,11 +7,14 @@ use App\Actions\Facilities\PostFacilityBooking;
 use App\Actions\Folio\PostRoomCharges;
 use App\Actions\Folio\PostScheduledAddOns;
 use App\Actions\Packages\ReversePackageNights;
+use App\Enums\Companies\CompanyAccess;
 use App\Enums\Reservations\UnitStatus;
 use App\Enums\Staff\DefaultRoleEnum;
 use App\Features\Facilities;
 use App\Features\Packages;
 use App\Features\Transportation;
+use App\Models\Companies\Company;
+use App\Models\Events\Event;
 use App\Models\Facilities\Facility;
 use App\Models\Facilities\FacilityBooking;
 use App\Models\Facilities\FacilitySession;
@@ -86,6 +89,66 @@ it('books, moves and cancels an included activity with the stay', function (): v
         $this->postJson($this->url."/$id/cancel")->assertOk();
     }
     expect($unit->refresh()->status)->toBe(UnitStatus::Cancelled)->and($booking->refresh()->cancelled_at)->not->toBeNull();
+});
+
+it('offers desk tours only to eligible reservations at this property', function (): void {
+    $property = $this->ctx['property'];
+    $facility = Facility::factory()->for($property)->byPerson()->create();
+    $tour = RatePlan::factory()->for($property)->package(0)->create([
+        'tour_facility_id' => $facility->id, 'company_access' => CompanyAccess::All, 'company_at_desk' => true,
+    ]);
+    $company = Company::factory()->for($property)->create();
+    $reservation = Reservation::factory()->for($property)->create(['company_id' => $company->id]);
+    $other = Reservation::factory()->create();
+
+    $this->getJson($this->url.'/tours')->assertOk()->assertJsonCount(0, 'plans');
+    $this->getJson($this->url.'/tours/'.$reservation->id)->assertOk()->assertJsonPath('plans.0.id', $tour->id);
+    $this->getJson($this->url.'/tours/'.$other->id)->assertNotFound();
+    $this->actingAs(PropertyTestHelper::addStaff($property, DefaultRoleEnum::Housekeeping))
+        ->getJson($this->url.'/tours/'.$reservation->id)->assertForbidden();
+});
+
+it('limits selected company tours by desk permission and market', function (): void {
+    $property = $this->ctx['property'];
+    $facility = Facility::factory()->for($property)->byPerson()->create();
+    $parent = RatePlan::factory()->for($property)->package(0)->create();
+    $tour = RatePlan::factory()->for($property)->package(0)->create([
+        'parent_rate_plan_id' => $parent->id, 'derivation' => 'percent', 'derivation_value' => '-10.00',
+        'tour_facility_id' => $facility->id, 'company_access' => CompanyAccess::Selected, 'company_market' => 'local',
+    ]);
+    $company = Company::factory()->for($property)->create(['market' => 'local']);
+    $reservation = Reservation::factory()->for($property)->create(['company_id' => $company->id]);
+    $url = $this->url.'/tours/'.$reservation->id;
+    $tour->companies()->attach($company->id, ['at_desk' => false, 'in_portal' => true]);
+    $this->getJson($url)->assertOk()->assertJsonCount(0, 'plans');
+
+    $tour->companies()->updateExistingPivot($company->id, ['at_desk' => true]);
+    $this->getJson($url)->assertOk()->assertJsonPath('plans.0.id', $tour->id);
+
+    $company->update(['market' => 'international']);
+    $this->getJson($url)->assertOk()->assertJsonCount(0, 'plans');
+});
+
+it('applies the event payer to both the tour list and the booking', function (): void {
+    $property = $this->ctx['property'];
+    $facility = Facility::factory()->for($property)->byPerson()->create();
+    $tour = RatePlan::factory()->for($property)->package(0)->create([
+        'tour_facility_id' => $facility->id, 'company_access' => CompanyAccess::All, 'company_at_desk' => true,
+    ]);
+    PackagePrice::factory()->create(['property_id' => $property->id, 'rate_plan_id' => $tour->id, 'room_type_id' => null, 'amount' => '300.00']);
+    $company = Company::factory()->for($property)->create();
+    $event = Event::factory()->for($property)->create(['payer_company_id' => $company->id, 'payer_guest_id' => null]);
+    $guestEvent = Event::factory()->for($property)->create();
+    $data = ['rate_plan_id' => $tour->id, 'booking_date' => '2026-12-20', 'starts_at' => '09:00', 'ends_at' => '11:00', 'adults' => 2];
+    $url = $this->url.'/tours';
+
+    $this->postJson($url, ['event_id' => $guestEvent->id, ...$data])->assertNotFound();
+    $this->postJson($url, ['event_id' => $event->id, ...$data])->assertCreated()->assertJsonPath('amount', '600.00');
+    $this->getJson($url.'/events/'.$event->id)->assertOk()->assertJsonPath('plans.0.id', $tour->id);
+    $this->getJson($url.'/events/'.$guestEvent->id)->assertOk()->assertJsonCount(0, 'plans');
+    $this->getJson($url.'/events/'.Event::factory()->create()->id)->assertNotFound();
+    $this->actingAs(PropertyTestHelper::addStaff($property, DefaultRoleEnum::Housekeeping))
+        ->getJson($url.'/events/'.$event->id)->assertForbidden();
 });
 
 it('uses a derived tour price once for the party and reverses it once', function (): void {
