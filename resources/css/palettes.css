@@ -1,0 +1,159 @@
+/*
+ * Theme colour choices for signed-in pages (resources/js/lib/pms-palettes.ts has the swatches).
+ * Each choice sets two inputs: a primary for light mode (white text on it) and one for dark mode
+ * (near-black text on it). Both pass 4.5:1 contrast; palettes.test.mjs checks them.
+ * Light primaries darkened from a swatch: ember #FE0102, tangerine #FE4801.
+ * The public Horizon pages keep their own colours, so every rule skips them.
+ */
+:root[data-palette='vivid-nightfall'] {
+    --palette-primary: #7230b6;
+    --palette-primary-dark: #bc80f8;
+}
+
+:root[data-palette='deep-sea'] {
+    --palette-primary: #465a75;
+    --palette-primary-dark: #7c8ba6;
+}
+
+:root[data-palette='meadow'] {
+    --palette-primary: #39749a;
+    --palette-primary-dark: #6eb49b;
+}
+
+:root[data-palette='midnight-plum'] {
+    --palette-primary: #45404f;
+    --palette-primary-dark: #aaa2b3;
+}
+
+:root[data-palette='mocha'] {
+    --palette-primary: #60433d;
+    --palette-primary-dark: #c1a094;
+}
+
+:root[data-palette='midnight-navy'] {
+    --palette-primary: #303d59;
+    --palette-primary-dark: #98a9c4;
+}
+
+:root[data-palette='periwinkle'] {
+    --palette-primary: #2b4bd7;
+    --palette-primary-dark: #7a8fe8;
+}
+
+:root[data-palette='ultraviolet'] {
+    --palette-primary: #8327ea;
+    --palette-primary-dark: #e551c2;
+}
+
+:root[data-palette='botanical'] {
+    --palette-primary: #024516;
+    --palette-primary-dark: #06d4cb;
+}
+
+:root[data-palette='orchid'] {
+    --palette-primary: #704495;
+    --palette-primary-dark: #fe2785;
+}
+
+:root[data-palette='sky'] {
+    --palette-primary: #2a5ce6;
+    --palette-primary-dark: #5b83eb;
+}
+
+:root[data-palette='ember'] {
+    --palette-primary: #c40102;
+    --palette-primary-dark: #fe0102;
+}
+
+:root[data-palette='lagoon'] {
+    --palette-primary: #0077b6;
+    --palette-primary-dark: #00b4d8;
+}
+
+:root[data-palette='reef'] {
+    --palette-primary: #015c88;
+    --palette-primary-dark: #02c4a1;
+}
+
+:root[data-palette='tangerine'] {
+    --palette-primary: #c23a01;
+    --palette-primary-dark: #fe4801;
+}
+
+:root[data-palette]:not(:has([data-brand='horizon'])) {
+    --primary: var(--palette-primary);
+    --primary-foreground: oklch(1 0 0);
+    --ring: color-mix(in oklab, var(--palette-primary) 55%, white);
+    --secondary: color-mix(in oklab, var(--palette-primary) 7%, white);
+    --muted: color-mix(in oklab, var(--palette-primary) 7%, white);
+    --accent: color-mix(in oklab, var(--palette-primary) 11%, white);
+    --border: color-mix(in oklab, var(--palette-primary) 14%, oklch(0.922 0 0));
+    --input: color-mix(in oklab, var(--palette-primary) 14%, oklch(0.922 0 0));
+    --sidebar: color-mix(in oklab, var(--palette-primary) 5%, oklch(0.985 0 0));
+    --sidebar-primary: var(--palette-primary);
+    --sidebar-primary-foreground: oklch(1 0 0);
+    --sidebar-accent: color-mix(in oklab, var(--palette-primary) 12%, white);
+    --sidebar-border: color-mix(
+        in oklab,
+        var(--palette-primary) 14%,
+        oklch(0.922 0 0)
+    );
+    --sidebar-ring: color-mix(in oklab, var(--palette-primary) 55%, white);
+}
+
+:root.dark[data-palette]:not(:has([data-brand='horizon'])) {
+    --primary: var(--palette-primary-dark);
+    --primary-foreground: oklch(0.145 0 0);
+    --ring: color-mix(
+        in oklab,
+        var(--palette-primary-dark) 50%,
+        oklch(0.145 0 0)
+    );
+    --secondary: color-mix(
+        in oklab,
+        var(--palette-primary-dark) 14%,
+        oklch(0.145 0 0)
+    );
+    --muted: color-mix(
+        in oklab,
+        var(--palette-primary-dark) 14%,
+        oklch(0.145 0 0)
+    );
+    --accent: color-mix(
+        in oklab,
+        var(--palette-primary-dark) 20%,
+        oklch(0.145 0 0)
+    );
+    --border: color-mix(
+        in oklab,
+        var(--palette-primary-dark) 22%,
+        oklch(0.269 0 0)
+    );
+    --input: color-mix(
+        in oklab,
+        var(--palette-primary-dark) 22%,
+        oklch(0.269 0 0)
+    );
+    --sidebar: color-mix(
+        in oklab,
+        var(--palette-primary-dark) 8%,
+        oklch(0.205 0 0)
+    );
+    --sidebar-primary: var(--palette-primary-dark);
+    --sidebar-primary-foreground: oklch(0.145 0 0);
+    --sidebar-accent: color-mix(
+        in oklab,
+        var(--palette-primary-dark) 20%,
+        oklch(0.205 0 0)
+    );
+    --sidebar-border: color-mix(
+        in oklab,
+        var(--palette-primary-dark) 22%,
+        oklch(0.269 0 0)
+    );
+    --sidebar-ring: color-mix(
+        in oklab,
+        var(--palette-primary-dark) 50%,
+        oklch(0.145 0 0)
+    );
+}

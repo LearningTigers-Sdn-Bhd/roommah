@@ -3,6 +3,7 @@ import type { ComponentType } from 'react';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
+import { initializePalette } from '@/hooks/use-palette';
 import AdminLayout from '@/layouts/admin/admin-layout';
 import GroupLayout from '@/layouts/group/group-layout';
 import GuestLayout from '@/layouts/guest/guest-layout';
@@ -76,3 +77,4 @@ void createInertiaApp({
 
 // This will set light / dark mode on load...
 initializeTheme();
+initializePalette();

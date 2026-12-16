@@ -12,7 +12,11 @@ None.
 
 ## Left out
 
-The marketing and authentication redesigns, booking microsite and PMS theme selector are separate tasks. The starter content and its illustration remain on the welcome page.
+The marketing and authentication redesigns and the booking microsite are separate tasks. The starter content and its illustration remain on the welcome page.
+
+## Theme selector
+
+Settings, Appearance has a Theme colour section with Default and the 15 palettes. The choice is saved on the device (local storage and a `palette` cookie, so the server sets `data-palette` on first paint) and applies to every signed-in role, admins included. `resources/css/palettes.css` gives each palette a light and a dark primary and derives the rest from it. Public Horizon pages ignore it. `resources/js/lib/palettes.test.mjs` checks 4.5:1 contrast for every primary.
 
 ## Fixed while porting
 
@@ -55,4 +59,4 @@ Chrome checked /, /login and /forgot-password using light at 1280px and dark and
 
 ## Open
 
-The browser checks used a simulated layout change. Signed-in navigation, invitation links, other browsers and physical devices remain unverified. The PMS catalogue is ready for a future selector and semantic colour mapping.
+The browser checks used a simulated layout change. Signed-in navigation, invitation links, other browsers and physical devices remain unverified. The theme choice is per device, not per account. Charts keep their default colours.

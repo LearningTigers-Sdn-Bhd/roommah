@@ -64,7 +64,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(ProtectSelfCheckInResponses::class);
         $middleware->prepend(SecurityHeaders::class);
-        $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+        $middleware->encryptCookies(except: ['appearance', 'palette', 'sidebar_state']);
 
         $middleware->alias([
             'admin.2fa' => RequireAdminTwoFactor::class,
@@ -204,6 +204,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
             $appearance = $request->cookie('appearance');
             View::share('appearance', in_array($appearance, ['light', 'dark', 'system'], true) ? $appearance : 'system');
+            View::share('palette', HandleAppearance::palette($request));
             Inertia::flushShared();
 
             $response = $exception->rootView('app')->render('errors', ['status' => $status])->toResponse($request);
