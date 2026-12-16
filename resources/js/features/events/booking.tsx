@@ -1,9 +1,9 @@
+import { Editor } from '@/components/app/editor';
+import { Pick } from '@/components/app/pick';
 import { usePage } from '@inertiajs/react';
 import { Input } from '@/components/ui/input';
-import { Editor, Pick } from '@/features/transportation/setup';
 import { useRefusableForm } from '@/hooks/use-refusable-form';
 import api from '@/routes/events';
-import type { Facility } from '@/features/facilities/directory';
 import type { EventDetail } from './editor';
 export type Booking = {
     id: number;
@@ -28,7 +28,7 @@ export function BookingEditor({
     saved,
 }: {
     event: EventDetail;
-    facilities: Facility[];
+    facilities: App.Data.Facilities.FacilityData[];
     row?: Booking;
     saved: () => void;
 }) {
@@ -128,12 +128,19 @@ export function BookingEditor({
                     onChange={(e) => f.setData('children', e.target.value)}
                 />
             </label>
-            {facility?.bookedBy === 'person' && (
+            {(facility?.privateAmount || f.data.private) && (
                 <label>
                     <input
                         type="checkbox"
                         checked={f.data.private}
-                        onChange={(e) => f.setData('private', e.target.checked)}
+                        onChange={(e) =>
+                            f.setData({
+                                ...f.data,
+                                private: e.target.checked,
+                                // Blank lets the server use the list price for the new choice.
+                                unit_amount: '',
+                            })
+                        }
                     />{' '}
                     Private
                 </label>
@@ -142,7 +149,11 @@ export function BookingEditor({
                 Unit price
                 <Input
                     inputMode="decimal"
-                    placeholder={facility?.defaultAmount ?? 'Manual'}
+                    placeholder={
+                        (f.data.private
+                            ? facility?.privateAmount
+                            : facility?.defaultAmount) ?? 'Manual'
+                    }
                     value={f.data.unit_amount}
                     onChange={(e) => f.setData('unit_amount', e.target.value)}
                 />

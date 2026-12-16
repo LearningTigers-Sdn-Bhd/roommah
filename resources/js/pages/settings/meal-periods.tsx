@@ -35,7 +35,7 @@ export default function Periods({
     if (!currentProperty) return null;
     const rows = form.data.meal_periods;
     return (
-        <>
+        <div className="mx-auto grid w-full max-w-6xl min-w-0 gap-6 px-4 py-6 sm:p-8">
             <Head title="Meal periods" />
             <PageHeader
                 title="Meal periods"
@@ -180,6 +180,6 @@ export default function Periods({
                     </div>
                 </fieldset>
             </form>
-        </>
+        </div>
     );
 }

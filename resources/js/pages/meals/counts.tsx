@@ -1,3 +1,4 @@
+import { DateText } from '@/components/app/date-text';
 import { Head, useForm, usePage } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -25,7 +26,7 @@ export default function Counts({
     const form = useForm({ from, to });
     if (!currentProperty) return null;
     return (
-        <>
+        <div className="mx-auto grid w-full max-w-6xl min-w-0 gap-6 px-4 py-6 sm:p-8">
             <Head title="Meal counts" />
             <PageHeader
                 title="Meal counts"
@@ -61,7 +62,9 @@ export default function Counts({
                         key={row.date + '-' + row.mealPeriodId}
                         className="gap-2 p-5"
                     >
-                        <p>{row.date}</p>
+                        <p>
+                            <DateText value={row.date} />
+                        </p>
                         <h2 className="font-semibold">{row.mealPeriodName}</h2>
                         <p className="text-2xl tabular-nums">
                             {row.guests} guests
@@ -72,6 +75,6 @@ export default function Counts({
                     </Card>
                 ))}
             </div>
-        </>
+        </div>
     );
 }

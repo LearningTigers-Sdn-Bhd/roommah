@@ -1,14 +1,13 @@
+import { Editor } from '@/components/app/editor';
+import { choices, type Choice, Pick } from '@/components/app/pick';
 import { Link, usePage } from '@inertiajs/react';
 import {
     Directory,
     directory,
-    choices,
     type Facility,
     type Kind,
-    type Choice,
 } from '@/features/facilities/directory';
 import { useRefusableForm } from '@/hooks/use-refusable-form';
-import { Editor, Pick } from '@/features/transportation/setup';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 type Session = App.Data.Facilities.FacilitySessionData;

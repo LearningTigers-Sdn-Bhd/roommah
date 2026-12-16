@@ -1,9 +1,9 @@
+import { Pick } from '@/components/app/pick';
 import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Pick } from '@/features/transportation/setup';
 import { useGuestRequest } from '@/hooks/use-guest-request';
 import api from '@/routes/packages';
 import { ages } from './package-sale';

@@ -1,7 +1,7 @@
+import { Pick } from '@/components/app/pick';
 import { useState, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Pick } from '@/features/transportation/setup';
 import { useGuestRequest } from '@/hooks/use-guest-request';
 import { partner } from '@/routes/settings/rate-plans/package';
 export type Item = { id: number; name: string };

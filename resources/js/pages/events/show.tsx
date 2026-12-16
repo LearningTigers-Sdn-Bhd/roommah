@@ -1,3 +1,5 @@
+import { DateText } from '@/components/app/date-text';
+import { MoneyText } from '@/components/app/money-text';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState, useEffect, useCallback } from 'react';
 import { Tour } from '@/features/reservations/package-actions';
@@ -11,7 +13,6 @@ import {
 } from '@/features/events/editor';
 import { BookingEditor, type Booking } from '@/features/events/booking';
 import { EventFolio, type Statement } from '@/features/events/folio';
-import type { Facility } from '@/features/facilities/directory';
 import { useGuestRequest } from '@/hooks/use-guest-request';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useRefusableForm } from '@/hooks/use-refusable-form';
@@ -34,10 +35,11 @@ export default function Show({
 }: Options & {
     event: EventDetail;
     folio: Statement | null;
-    facilities: Facility[];
+    facilities: App.Data.Facilities.FacilityData[];
     currency: string;
 }) {
-    const { currentProperty, supportAccess } = usePage().props;
+    const { currentProperty, supportAccess, currencyDecimals } =
+        usePage().props;
     const code = currentProperty!.code;
     const { can } = usePermissions();
     const [rows, setRows] = useState<Booking[]>([]);
@@ -152,15 +154,37 @@ export default function Show({
                     <h2>Booking summary</h2>
                     {summary.facilities.map((b) => (
                         <p key={b.id}>
-                            {b.date} · {b.facilityName} · {b.quantity} ·{' '}
-                            {b.status} {b.amount}
+                            <DateText value={b.date} /> · {b.facilityName} ·{' '}
+                            {b.quantity} · {b.status}{' '}
+                            {b.amount !== null && (
+                                <MoneyText
+                                    amount={b.amount}
+                                    currency={currency}
+                                    decimals={currencyDecimals ?? 2}
+                                />
+                            )}
                         </p>
                     ))}
                     {summary.showPrices && (
                         <p>
-                            {currency} · Scheduled before tax{' '}
-                            {summary.scheduledBeforeTax} · Charges{' '}
-                            {summary.charges} · Paid {summary.paid}
+                            Scheduled before tax{' '}
+                            <MoneyText
+                                amount={summary.scheduledBeforeTax}
+                                currency={currency}
+                                decimals={currencyDecimals ?? 2}
+                            />{' '}
+                            · Charges{' '}
+                            <MoneyText
+                                amount={summary.charges}
+                                currency={currency}
+                                decimals={currencyDecimals ?? 2}
+                            />{' '}
+                            · Paid{' '}
+                            <MoneyText
+                                amount={summary.paid}
+                                currency={currency}
+                                decimals={currencyDecimals ?? 2}
+                            />
                         </p>
                     )}
                 </Card>
@@ -174,10 +198,20 @@ export default function Show({
             {rows.map((b) => (
                 <Card className="gap-3 p-4" key={b.id}>
                     <strong>
-                        {b.date} · {b.startsAt} – {b.endsAt} · {b.facilityName}
+                        <DateText value={b.date} /> · {b.startsAt} – {b.endsAt}{' '}
+                        · {b.facilityName}
                     </strong>
                     <p>
-                        {b.quantity} · {b.status} · {b.amount ?? 'Manual'}{' '}
+                        {b.quantity} · {b.status} ·{' '}
+                        {b.amount === null ? (
+                            'Manual'
+                        ) : (
+                            <MoneyText
+                                amount={b.amount}
+                                currency={currency}
+                                decimals={currencyDecimals ?? 2}
+                            />
+                        )}{' '}
                         {b.posted && ' · Posted'} {b.notes}
                     </p>
                     {book && b.status !== 'cancelled' && (

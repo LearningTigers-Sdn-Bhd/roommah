@@ -6,10 +6,6 @@ import activities from '@/routes/settings/activities';
 import facilities from '@/routes/settings/facilities';
 export type Kind = App.Enums.Facilities.FacilityKind;
 export type Facility = App.Data.Facilities.FacilityData;
-export type Choice = { value: string; label: string };
-export function choices(items: Choice[]) {
-    return items.map((o) => ({ id: o.value, name: o.label }));
-}
 export function directory(kind: Kind) {
     return kind === 'activity' ? activities : facilities;
 }

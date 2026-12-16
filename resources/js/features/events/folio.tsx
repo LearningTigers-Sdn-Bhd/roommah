@@ -1,10 +1,13 @@
+import { DateText } from '@/components/app/date-text';
+import { MoneyText } from '@/components/app/money-text';
+import { Editor } from '@/components/app/editor';
+import { Pick } from '@/components/app/pick';
 import { usePage } from '@inertiajs/react';
 import type { UrlMethodPair } from '@inertiajs/core';
 import { useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Editor, Pick } from '@/features/transportation/setup';
 import { RecordPaymentDialog } from '@/features/folio/record-payment-dialog';
 import { RefundDialog } from '@/features/folio/refund-dialog';
 import { VoidPaymentDialog } from '@/features/folio/void-payment-dialog';
@@ -162,7 +165,12 @@ export function EventFolio({
                 Folio {f.number} · {f.status}
             </h2>
             <strong>
-                Balance {currency} {f.balance}
+                Balance{' '}
+                <MoneyText
+                    amount={f.balance}
+                    currency={currency}
+                    decimals={currencyDecimals ?? 2}
+                />
             </strong>
             {!f.rows.length && 'No postings.'}
             {f.rows.map((r) => (
@@ -185,10 +193,17 @@ export function EventFolio({
                                     }
                                 />
                             )}{' '}
-                            {r.date} · {r.description}{' '}
+                            {r.date && <DateText value={r.date} />} ·{' '}
+                            {r.description}{' '}
                             {r.tags.map((t) => t.label).join(' · ')}
                         </span>
-                        <strong>{r.amount}</strong>
+                        <strong>
+                            <MoneyText
+                                amount={r.amount}
+                                currency={currency}
+                                decimals={currencyDecimals ?? 2}
+                            />
+                        </strong>
                     </div>
                     <div className="flex flex-wrap gap-2">
                         {r.paymentId && r.canDownloadReceipt && (

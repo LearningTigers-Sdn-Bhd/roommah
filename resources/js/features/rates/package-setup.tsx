@@ -1,9 +1,9 @@
+import { Pick } from '@/components/app/pick';
 import { useState } from 'react';
 import { usePage } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Pick } from '@/features/transportation/setup';
 import { useGuestRequest } from '@/hooks/use-guest-request';
 import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { show, update } from '@/routes/settings/rate-plans/package';

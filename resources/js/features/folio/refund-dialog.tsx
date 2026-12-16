@@ -1,3 +1,4 @@
+import events from '@/routes/events';
 import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { useState } from 'react';
 import {
@@ -25,8 +26,6 @@ function newKey(): string {
         ? crypto.randomUUID()
         : `ref-${Date.now()}`;
 }
-
-import events from '@/routes/events';
 
 export function RefundDialog({
     property,

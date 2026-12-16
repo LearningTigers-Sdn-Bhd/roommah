@@ -1,4 +1,4 @@
-import { Pick } from './setup';
+import { Pick } from '@/components/app/pick';
 import { Input } from '@/components/ui/input';
 export type Person = { id: number; name: string };
 export type Fleet = {
@@ -17,8 +17,14 @@ export function Crew({
     return (
         <fieldset className="grid gap-2">
             <legend>Crew · first selected leads</legend>
-            {!members.length && 'No crew available.'}
-            {members.map((m) => (
+            {!members.length && !selected.length && 'No crew available.'}
+            {[
+                ...members,
+                // Keep inactive crew visible, or the server refuses a save nobody can fix.
+                ...selected
+                    .filter((id) => !members.some((m) => m.id === id))
+                    .map((id) => ({ id, name: 'Unavailable · ' + id })),
+            ].map((m) => (
                 <label key={m.id}>
                     <input
                         type="checkbox"

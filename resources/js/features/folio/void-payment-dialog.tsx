@@ -1,3 +1,4 @@
+import events from '@/routes/events';
 import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { useState } from 'react';
 import { voidMethod } from '@/actions/App/Http/Controllers/Reservations/ReservationPaymentController';
@@ -18,8 +19,6 @@ function newKey(): string {
         ? crypto.randomUUID()
         : `void-${Date.now()}`;
 }
-
-import events from '@/routes/events';
 
 export function VoidPaymentDialog({
     property,

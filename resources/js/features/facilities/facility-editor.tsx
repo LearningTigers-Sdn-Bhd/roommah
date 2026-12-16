@@ -1,14 +1,9 @@
+import { Editor } from '@/components/app/editor';
+import { Pick, choices, type Choice } from '@/components/app/pick';
 import { usePage } from '@inertiajs/react';
 import { Input } from '@/components/ui/input';
-import { Editor, Pick } from '@/features/transportation/setup';
 import { useRefusableForm } from '@/hooks/use-refusable-form';
-import {
-    choices,
-    directory,
-    type Kind,
-    type Facility,
-    type Choice,
-} from './directory';
+import { directory, type Kind, type Facility } from './directory';
 export type Options = {
     kind: Kind;
     bookedByOptions: Choice[];
@@ -91,7 +86,16 @@ export function FacilityEditor({
                 options={choices(bookedByOptions)}
                 value={f.data.booked_by}
                 onChange={(v) =>
-                    f.setData({ ...f.data, booked_by: v, private_amount: '' })
+                    f.setData({
+                        ...f.data,
+                        booked_by: v,
+                        rate_basis: rateBasisOptions[v].some(
+                            (o) => o.value === f.data.rate_basis,
+                        )
+                            ? f.data.rate_basis
+                            : rateBasisOptions[v][0].value,
+                        private_amount: '',
+                    })
                 }
             />
             <Pick

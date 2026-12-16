@@ -1,9 +1,10 @@
+import { Editor } from '@/components/app/editor';
+import { Pick } from '@/components/app/pick';
 import { usePage } from '@inertiajs/react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useRefusableForm } from '@/hooks/use-refusable-form';
 import transfers from '@/routes/transfers';
-import { Editor, Pick } from './setup';
 type Item = { id: number; name: string };
 type Team = { vehicle: Item | null; driver: Item | null; guide: Item | null };
 export type Leg = Team & {

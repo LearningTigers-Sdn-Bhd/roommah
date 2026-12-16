@@ -1,10 +1,7 @@
+import { Editor } from '@/components/app/editor';
+import { Pick } from '@/components/app/pick';
 import { usePage } from '@inertiajs/react';
-import {
-    Editor,
-    Setup,
-    Pick,
-    type Vehicle,
-} from '@/features/transportation/setup';
+import { Setup, type Vehicle } from '@/features/transportation/setup';
 import { Input } from '@/components/ui/input';
 import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { store, update } from '@/routes/settings/transportation/vehicles';

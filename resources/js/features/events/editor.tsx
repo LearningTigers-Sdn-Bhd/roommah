@@ -1,9 +1,9 @@
+import { Editor } from '@/components/app/editor';
+import { Pick, choices, type Choice } from '@/components/app/pick';
 import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { GuestPicker, type PickedGuest } from '@/components/app/guest-picker';
 import { Input } from '@/components/ui/input';
-import { Editor, Pick } from '@/features/transportation/setup';
-import { choices, type Choice } from '@/features/facilities/directory';
 import { useRefusableForm } from '@/hooks/use-refusable-form';
 import api from '@/routes/events';
 export type EventDetail = {

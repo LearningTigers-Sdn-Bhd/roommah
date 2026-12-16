@@ -125,3 +125,30 @@ Chat fixes are in `e2b5265`. Tour fixes are in `9c78c59`. The new lookup routes 
 ### Still open
 
 The manual checks under Slice 11 remain open, including live providers, physical devices, uploads, signatures, downloads, linked stays, complete financial workflows, accessibility and the full permission matrix. The public booking site and kiosk remain separate.
+
+## Independent audit
+
+**PASS after fixes** on 16 December 2026. Reviewed the full diff of [PR #12](https://github.com/LearningTigers-Sdn-Bhd/roommah/pull/12) at `8862926`. Every new form was compared with its Form Request. No backend change was needed: property scope, permissions, locking and posting rules hold.
+
+### Fixed
+
+- Online check-in showed the country list for the postal code and saved a country code as the postcode. Only nationality and country now use that list.
+- Changing an event booking between shared and private kept the old price. The price now clears, so the server applies the matching list price. Staff can still type one.
+- The Private choice appeared on facilities with no private price, which the server refuses. It now appears only when a private price exists or the booking is already private.
+- A departure or sailing with an inactive crew member could not be saved, because that person was hidden but still submitted. They now show as unavailable and can be unticked.
+- Changing who books a facility could leave an invalid rate basis. The form now picks a valid one.
+- Meal counts, meal periods and the guest chat inbox had no page padding.
+- Guest chats with no reply showed raw codes such as `cap_reached`. They now show a sentence.
+- Fares with no price showed "null".
+- Event pages and meal counts now use the shared date and money components.
+- `Editor` and `Pick` moved from the transportation feature to `components/app`, because five features use them. Imports in the middle of four folio dialogs moved to the top.
+
+### Checks
+
+`npm run check`, `npm run types:check`, `npm run build` and `composer lint:check` passed. The five Node tests passed. No PHP changed, so Pest was left to CI. The fixes were checked by reading and by types, not in a browser, and have no automated test.
+
+### Still open
+
+- The wave uses the browser's own `window.confirm` box in 25 files. The rest of the app uses `ConfirmButton`.
+- Selling a package does not send the quoted total, so a price changed between quote and booking is not flagged.
+- The manual checks listed above remain open.

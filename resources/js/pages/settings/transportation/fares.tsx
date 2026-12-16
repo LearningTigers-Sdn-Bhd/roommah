@@ -1,5 +1,7 @@
+import { Editor } from '@/components/app/editor';
+import { Pick } from '@/components/app/pick';
 import { usePage } from '@inertiajs/react';
-import { Setup, Editor, Pick } from '@/features/transportation/setup';
+import { Setup } from '@/features/transportation/setup';
 import { Input } from '@/components/ui/input';
 import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { store, update } from '@/routes/settings/transportation/fares';
@@ -53,7 +55,7 @@ function Edit({ row, taxOptions, ageGroups }: Options & { row?: Fare }) {
                 row
                     ? row.name +
                       ' · ' +
-                      row.price +
+                      (row.price ?? 'No price') +
                       ' · ' +
                       row.usedByRoutes +
                       ' active routes' +

@@ -1,10 +1,10 @@
+import { Pick } from '@/components/app/pick';
 import { usePage, router } from '@inertiajs/react';
 import { useState } from 'react';
 import { GuestPicker, type PickedGuest } from '@/components/app/guest-picker';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Pick } from '@/features/transportation/setup';
 import { useGuestRequest } from '@/hooks/use-guest-request';
 import api from '@/routes/packages';
 import { show } from '@/routes/reservations';

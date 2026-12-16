@@ -1,10 +1,11 @@
+import { DateText } from '@/components/app/date-text';
+import { MoneyText } from '@/components/app/money-text';
+import { Pick, choices, type Choice } from '@/components/app/pick';
 import { Head, Link, usePage, useForm } from '@inertiajs/react';
 import { PageHeader } from '@/components/app/page-header';
 import { PageLinks, type Pagination } from '@/components/app/page-links';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Pick } from '@/features/transportation/setup';
-import { choices, type Choice } from '@/features/facilities/directory';
 import api from '@/routes/events';
 type Row = {
     id: number;
@@ -32,7 +33,8 @@ export default function Index({
     canManage,
     currency,
 }: Props) {
-    const { currentProperty, supportAccess } = usePage().props;
+    const { currentProperty, supportAccess, currencyDecimals } =
+        usePage().props;
     const code = currentProperty!.code;
     const f = useForm({ filter: filters });
     return (
@@ -91,13 +93,19 @@ export default function Index({
                         {r.number} · {r.name}
                     </strong>
                     <span>
-                        {r.startsOn} – {r.endsOn}
+                        <DateText value={r.startsOn} /> –{' '}
+                        <DateText value={r.endsOn} />
                     </span>
                     <span>
                         {r.payerName} · {r.statusLabel}
                     </span>
                     <span>
-                        Balance {currency} {r.balance}
+                        Balance{' '}
+                        <MoneyText
+                            amount={r.balance}
+                            currency={currency}
+                            decimals={currencyDecimals ?? 2}
+                        />
                     </span>
                 </Link>
             ))}

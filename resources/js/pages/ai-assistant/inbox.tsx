@@ -38,7 +38,7 @@ export default function Inbox({ threads }: { threads: Thread[] }) {
     }, [linkedThread, openThread]);
     if (!code) return null;
     return (
-        <>
+        <div className="mx-auto grid w-full max-w-6xl min-w-0 gap-6 px-4 py-6 sm:p-8">
             <Head title="Guest chats" />
             <PageHeader
                 title="Guest chats"
@@ -91,6 +91,6 @@ export default function Inbox({ threads }: { threads: Thread[] }) {
                     </Card>
                 )}
             </div>
-        </>
+        </div>
     );
 }

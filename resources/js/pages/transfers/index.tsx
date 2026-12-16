@@ -1,3 +1,4 @@
+import { Pick } from '@/components/app/pick';
 import { Head, Link, usePage, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -5,7 +6,6 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/app/page-header';
 import { Van, type Board } from '@/features/transportation/van';
-import { Pick } from '@/features/transportation/setup';
 import { Trip } from '@/features/transportation/trip';
 import transfers from '@/routes/transfers';
 import { transport } from '@/routes/reservations';

@@ -1,5 +1,6 @@
+import { Editor } from '@/components/app/editor';
 import { usePage } from '@inertiajs/react';
-import { Editor, Setup } from '@/features/transportation/setup';
+import { Setup } from '@/features/transportation/setup';
 import { Input } from '@/components/ui/input';
 import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { store, update, destroy } from '@/routes/settings/transportation/crew';
@@ -10,7 +11,7 @@ type Item = {
     worksFor: string | null;
     active: boolean;
 };
-function Edit({ row, modes: _modes }: { row?: Item; modes?: string[] }) {
+function Edit({ row }: { row?: Item }) {
     const code = usePage().props.currentProperty!.code;
     const f = useRefusableForm({
         name: row?.name ?? '',
@@ -90,19 +91,13 @@ function Edit({ row, modes: _modes }: { row?: Item; modes?: string[] }) {
         </Editor>
     );
 }
-export default function Index({
-    crew,
-    modes,
-}: {
-    crew: Item[];
-    modes?: string[];
-}) {
+export default function Index({ crew }: { crew: Item[] }) {
     return (
         <Setup title="Transport crew">
-            <Edit modes={modes} />
+            <Edit />
             {!crew.length && 'No crew yet.'}
             {crew.map((row) => (
-                <Edit key={row.id} row={row} modes={modes} />
+                <Edit key={row.id} row={row} />
             ))}
         </Setup>
     );

@@ -1,7 +1,7 @@
+import { Editor } from '@/components/app/editor';
 import { usePage } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Editor } from '@/features/transportation/setup';
 import { useRefusableForm } from '@/hooks/use-refusable-form';
 import activities from '@/routes/settings/activities';
 import { Directory } from './directory';

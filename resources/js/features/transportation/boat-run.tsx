@@ -1,8 +1,9 @@
+import { Editor } from '@/components/app/editor';
+import { Pick } from '@/components/app/pick';
 import { usePage } from '@inertiajs/react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Crew, Times, type Fleet, type Person } from './boat-fields';
-import { Editor, Pick } from './setup';
 import { useRefusableForm } from '@/hooks/use-refusable-form';
 import runs from '@/routes/boats/runs';
 import sailings from '@/routes/boats/sailings';

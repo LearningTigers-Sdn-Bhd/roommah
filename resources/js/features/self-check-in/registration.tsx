@@ -96,7 +96,10 @@ export function Registration({ property }: { property: string }) {
                                                       : 'text'
                                             }
                                             choices={
-                                                name.endsWith('_code')
+                                                [
+                                                    'nationality_code',
+                                                    'country_code',
+                                                ].includes(name)
                                                     ? 'countries'
                                                     : name === 'gender'
                                                       ? [

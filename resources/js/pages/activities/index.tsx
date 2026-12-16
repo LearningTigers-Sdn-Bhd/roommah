@@ -1,10 +1,11 @@
+import { Editor } from '@/components/app/editor';
+import { Pick } from '@/components/app/pick';
 import { Head, usePage, useForm } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/app/page-header';
 import { Timeline } from '@/features/facilities/timeline';
-import { Pick, Editor } from '@/features/transportation/setup';
 import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { index, assign } from '@/routes/activities';
 type Person = { id: number; name: string; active: boolean };

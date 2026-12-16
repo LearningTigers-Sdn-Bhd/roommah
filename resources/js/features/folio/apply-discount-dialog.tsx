@@ -1,3 +1,4 @@
+import events from '@/routes/events';
 import { HttpNetworkError, HttpResponseError } from '@inertiajs/core';
 import { http } from '@inertiajs/react';
 import { useRefusableForm } from '@/hooks/use-refusable-form';
@@ -26,8 +27,6 @@ type DiscountQuoteResult = {
     total: string;
     lines: { description: string; amount: string }[];
 };
-
-import events from '@/routes/events';
 
 export function ApplyDiscountDialog({
     property,

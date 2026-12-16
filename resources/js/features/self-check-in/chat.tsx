@@ -28,6 +28,11 @@ type Offer = {
         currency: string;
     }[];
 };
+const outcomes: Record<string, string> = {
+    escalated: 'Sent to the front desk.',
+    failed: 'The assistant could not reply. Ask staff for help.',
+    cap_reached: 'The assistant is unavailable. Ask staff for help.',
+};
 export function History({ turns }: { turns: Turn[] }) {
     return (
         <ol
@@ -40,7 +45,7 @@ export function History({ turns }: { turns: Turn[] }) {
                         <DateText value={t.at} />
                     </small>
                     <p className="rounded-lg bg-muted p-3">{t.message}</p>
-                    <p className="p-2">{t.reply || t.outcome}</p>
+                    <p className="p-2">{t.reply || outcomes[t.outcome]}</p>
                 </li>
             ))}
         </ol>

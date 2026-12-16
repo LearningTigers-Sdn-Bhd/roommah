@@ -1,6 +1,8 @@
+import { Editor } from '@/components/app/editor';
+import { Pick } from '@/components/app/pick';
 import { usePage } from '@inertiajs/react';
 import { Input } from '@/components/ui/input';
-import { Editor, Pick, type Vehicle } from './setup';
+import { type Vehicle } from './setup';
 import { store, update } from '@/routes/settings/transportation/routes';
 import { useRefusableForm } from '@/hooks/use-refusable-form';
 type Fare = { id: number; name: string; price: string | null };
