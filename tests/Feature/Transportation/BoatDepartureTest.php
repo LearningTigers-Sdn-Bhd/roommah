@@ -18,7 +18,7 @@ test('a boat schedule saves departures by direction and displays them in time or
     $this->actingAs($staff)->post($url, $payload)->assertSessionHasNoErrors();
     $this->postJson($url, $payload)->assertUnprocessable()->assertJsonPath('error.code', 'departure_time_taken');
     $this->post($url, [...$payload, 'direction' => 'out'])->assertSessionHasNoErrors();
-    $this->get($url)->assertInertia(fn (Assert $page) => $page->has('departures', 2)
+    $this->get($url)->assertInertia(fn (Assert $page) => $page->has('crew')->has('vehicles')->has('departures', 2)
         ->where('departures.0.direction', 'in')->where('departures.1.direction', 'out'));
 });
 
