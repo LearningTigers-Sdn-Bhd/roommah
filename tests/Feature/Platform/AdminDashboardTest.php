@@ -6,6 +6,7 @@ use App\Enums\Property\PropertyStatus;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\BusinessDates\BusinessDate;
 use App\Models\Guests\Guest;
+use App\Models\Platform\Partner;
 use App\Models\Property\Property;
 use App\Models\Reservations\Reservation;
 use App\Models\User;
@@ -74,6 +75,23 @@ test('admin search returns bounded property hits and exact booking references wi
         ->assertJsonPath('hits.0.url', route('support.access.show', $property, absolute: false))->assertDontSee('Private Guest');
     $this->getJson($query('Private Guest'))->assertJsonCount(0, 'hits');
     $this->getJson($query('X'))->assertJsonValidationErrors('q');
+});
+
+test('platform record search denies direct requests outside verified admin access', function (): void {
+    $property = PropertyTestHelper::createProperty(live: true);
+    $booking = Reservation::factory()->for($property)->create();
+    $url = route('admin.search', ['q' => $booking->reference]);
+
+    $this->getJson($url)->assertUnauthorized();
+    $this->actingAs(User::factory()->admin()->unverified()->create())->getJson($url)->assertForbidden();
+    foreach ([
+        PropertyTestHelper::addStaff($property),
+        User::factory()->unitOwner()->create(),
+        User::factory()->create(['is_company_user' => true]),
+        Partner::factory()->active()->create()->user,
+    ] as $user) {
+        $this->actingAs($user)->getJson($url)->assertNotFound()->assertJsonMissingPath('hits');
+    }
 });
 
 test('dashboard aggregate query count does not grow with the number of properties', function (): void {

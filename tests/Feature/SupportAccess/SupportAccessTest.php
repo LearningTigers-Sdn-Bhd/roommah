@@ -48,6 +48,7 @@ test('read-only support access blocks passwords, roles, security and payouts and
         ->where('supportAccess.actorName', $admin->name)->where('supportAccess.staffName', $owner->name));
     $this->assertAuthenticatedAs($admin);
 
+    $this->getJson(route('admin.search', ['q' => $other->code]))->assertForbidden()->assertJsonMissingPath('hits');
     $this->getJson(route('property.settings.roles.index', $property))->assertForbidden();
     $this->getJson(route('security.edit'))->assertForbidden();
     $this->putJson(route('user-password.update'), [])->assertForbidden();

@@ -1,10 +1,12 @@
 import { AppShell } from '@/components/app/app-shell';
 import { Link, usePage } from '@inertiajs/react';
-import { AdminSearch } from '@/features/admin/admin-search';
 import { adminNav } from '@/layouts/admin/nav';
-import { dashboard } from '@/routes/admin';
+import { dashboard, search } from '@/routes/admin';
 import { edit } from '@/routes/security';
 import type { AppLayoutProps } from '@/types/ui';
+
+const searchRecords = (q: string) => search({ query: { q } });
+
 export default function AdminLayout(layout: AppLayoutProps) {
     const { component, url, props } = usePage();
     const page = component
@@ -17,7 +19,7 @@ export default function AdminLayout(layout: AppLayoutProps) {
         <AppShell
             breadcrumbs={
                 layout.breadcrumbs ?? [
-                    { title: 'Platform', href: dashboard() },
+                    { title: 'Admin', href: dashboard() },
                     {
                         title:
                             props.currentProperty?.name ??
@@ -29,13 +31,17 @@ export default function AdminLayout(layout: AppLayoutProps) {
             portal="Platform admin"
             items={
                 locked
-                    ? adminNav.filter((i) => i.group !== 'Finance')
+                    ? adminNav.filter(
+                          (i) => i.group !== 'Finance' && !i.external,
+                      )
                     : adminNav
             }
-            header={
-                !locked && props.auth.user?.email_verified_at ? (
-                    <AdminSearch key={url} />
-                ) : null
+            recordSearch={
+                !locked &&
+                props.homePortal?.kind === 'admin' &&
+                props.auth.user?.email_verified_at
+                    ? searchRecords
+                    : undefined
             }
         >
             {locked && (
