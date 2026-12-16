@@ -63,3 +63,7 @@ Added route list and detail, fares, vehicles and crew. Existing reservation leg 
 ## Slice 5 — Boats
 
 Added recurring departure setup from route detail, daily board filters, manifest download, boarding and notes, scheduled overrides, cancellation, reset, additional boats, independent guest runs and jobs. The board uses server totals and permissions. Reused setup fields, Card and refusable forms. Added assignment options to BoatSchedule and BoatBoardController and sailing notes to BoatBoard. Passed 72 Transportation tests, PHPStan, Pint and audit. Browser and manifest rendering pending. Transport setup passed the four slice checks.
+
+## Slice 6 — Transfers
+
+Added time and van views, crew and van assignment for one or multiple legs, handover details, job management, completion, trip notes, capacity and clash warnings and manifest links. Reused the reservation transport editor through contextual links and the boat board trip form. No backend changes. Browser and export checks pending. Boats passed all four slice checks.
