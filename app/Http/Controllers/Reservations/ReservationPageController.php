@@ -12,6 +12,8 @@ use App\Models\Property\Property;
 use App\Models\Reservations\Reservation;
 use App\Models\Reservations\ReservationRemark;
 use App\Models\User;
+use App\Services\Reservations\Contracts\PackageStayLookup;
+use App\Services\Reservations\Contracts\ReservationMeals;
 use App\Services\Reservations\PaymentScheduleCard;
 use App\Services\Reservations\ReservationActivityFeed;
 use App\Services\Reservations\ReservationFormOptions;
@@ -35,6 +37,8 @@ final class ReservationPageController extends Controller
         ReservationActivityFeed $activityFeed,
         PaymentScheduleCard $paymentSchedule,
         ReservationFormOptions $options,
+        ReservationMeals $meals,
+        PackageStayLookup $packages,
     ): Response {
         /** @var User $user */
         $user = $request->user();
@@ -127,6 +131,6 @@ final class ReservationPageController extends Controller
             ] : null,
             confirmationLetters: $canManage && $canViewGuests ? $options->confirmationLetters($reservation) : [],
             paymentSchedule: $paymentSchedule->forReservation($reservation),
-        ));
+        ))->with('packageStay', fn () => $packages->isStay($property, $reservation))->with('mealEntitlements', fn () => $meals->forReservation($property, $reservation, $built['staySummary']['first_arrival'], $built['staySummary']['last_departure']));
     }
 }

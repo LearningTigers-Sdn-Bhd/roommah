@@ -5,6 +5,7 @@ import { DateText } from '@/components/app/date-text';
 import { Can } from '@/components/app/can';
 import { show as account } from '@/routes/finance/city-ledger/companies';
 import { PageHeader } from '@/components/app/page-header';
+import { PackageStay } from '@/features/reservations/package-actions';
 import { ReservationNav } from '@/components/app/reservation-nav';
 import { Button } from '@/components/ui/button';
 import { useDetailAccess } from '@/features/reservations/detail-access';
@@ -15,7 +16,17 @@ import { DetailMoney } from '@/features/reservations/detail-money';
 import { DetailUnits } from '@/features/reservations/detail-units';
 import { ReservationStatus } from '@/features/reservations/reservation-status';
 
-export default function Show(page: App.Data.Reservations.ReservationPageData) {
+export default function Show(
+    page: App.Data.Reservations.ReservationPageData & {
+        packageStay: boolean;
+        mealEntitlements: {
+            date: string;
+            mealPeriodId: number;
+            mealPeriodName: string;
+            guests: number;
+        }[];
+    },
+) {
     const detail = useDetailAccess(page);
     if (!detail) return null;
     const { staySummary: stay, reference, booker, activities } = page;
@@ -56,6 +67,12 @@ export default function Show(page: App.Data.Reservations.ReservationPageData) {
                 }
             />
             <ReservationNav reservation={page.id} />
+            {page.packageStay &&
+                detail.manage &&
+                stay.first_arrival &&
+                page.status !== 'cancelled' && (
+                    <PackageStay id={page.id} arrival={stay.first_arrival} />
+                )}
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border bg-muted/40 p-4 text-sm">
                 <ReservationStatus status={page.status} />
                 {stay.first_arrival && (
@@ -85,6 +102,22 @@ export default function Show(page: App.Data.Reservations.ReservationPageData) {
             <div className="grid min-w-0 grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
                 <div className="grid min-w-0 grid-cols-1 gap-6">
                     <DetailUnits detail={detail} />
+                    {page.mealEntitlements.length > 0 && (
+                        <details className="rounded-xl border bg-card p-4">
+                            <summary className="cursor-pointer font-semibold">
+                                Included meals
+                            </summary>
+                            {page.mealEntitlements.map((row) => (
+                                <p
+                                    key={row.date + '-' + row.mealPeriodId}
+                                    className="mt-3 text-sm"
+                                >
+                                    <DateText value={row.date} /> ·{' '}
+                                    {row.mealPeriodName} · {row.guests} guests
+                                </p>
+                            ))}
+                        </details>
+                    )}
                     <DetailGuests detail={detail} />
                 </div>
                 <aside className="grid min-w-0 grid-cols-1 gap-5">

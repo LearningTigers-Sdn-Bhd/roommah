@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Relations\Pivot;
  *
  * @phpstan-type Crew array{id: int, name: string, inCharge: bool}
  * @phpstan-type Job array{runId: int, time: string, jobType: string, title: string, boat: ?string, vehicleId: ?int, crew: list<Crew>, note: ?string, done: bool}
- * @phpstan-type Group array{key: string, kind: string, title: string, rows: list<Passenger>, taken: int, boarded: int, jobs?: list<Job>, direction?: string, departureId?: ?int, runId?: ?int, isMain?: bool, isExtra?: bool, leavesAt?: string, arrivesAt?: ?string, pickupPoint?: ?string, timeChanged?: bool, seats?: ?int, boat?: ?string, vehicleId?: ?int, crew?: list<Crew>, cancelled?: bool}
+ * @phpstan-type Group array{key: string, kind: string, title: string, rows: list<Passenger>, taken: int, boarded: int, jobs?: list<Job>, direction?: string, departureId?: ?int, runId?: ?int, isMain?: bool, isExtra?: bool, leavesAt?: string, arrivesAt?: ?string, pickupPoint?: ?string, timeChanged?: bool, seats?: ?int, boat?: ?string, vehicleId?: ?int, crew?: list<Crew>, cancelled?: bool, note?: ?string}
  */
 final class BoatBoard
 {
@@ -179,6 +179,7 @@ final class BoatBoard
             'boat' => $boat?->name,
             'vehicleId' => $boat?->id,
             'crew' => $this->crew($run->crew ?? $departure?->crew),
+            'note' => $run?->note,
             'cancelled' => $run?->cancelled_at !== null,
         ];
     }

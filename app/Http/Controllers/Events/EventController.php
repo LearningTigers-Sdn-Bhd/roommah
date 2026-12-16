@@ -9,6 +9,7 @@ use App\Actions\Events\UpdateEvent;
 use App\Data\Events\EventData;
 use App\Data\Events\EventRowData;
 use App\Enums\Events\EventStatus;
+use App\Enums\Facilities\FacilityKind;
 use App\Enums\Staff\PermissionEnum;
 use App\Http\Requests\Events\EventRequest;
 use App\Models\Events\Event;
@@ -17,6 +18,8 @@ use App\Models\Property\Property;
 use App\Models\User;
 use App\Services\BusinessDates\PropertyBusinessDate;
 use App\Services\Events\EventDirectory;
+use App\Services\Events\EventStatement;
+use App\Services\Facilities\FacilityDirectory;
 use App\Services\Folio\FolioBalance;
 use App\Support\Toast;
 use Illuminate\Http\RedirectResponse;
@@ -67,7 +70,7 @@ final class EventController
         return to_route('events.show', ['property' => $property, 'event' => $event]);
     }
 
-    public function show(Request $request, Property $property, Event $event, EventDirectory $directory, FolioBalance $balance): Response
+    public function show(Request $request, Property $property, Event $event, EventDirectory $directory, FolioBalance $balance, EventStatement $statement, FacilityDirectory $facilities): Response
     {
         /** @var User $user */
         $user = $request->user();
@@ -77,7 +80,9 @@ final class EventController
 
         return Inertia::render('events/show', [
             'event' => EventData::fromModel($event, $user->can(PermissionEnum::EventsManage->value)),
+            'facilities' => $user->can(PermissionEnum::FacilitiesBook->value) ? [...$facilities->list($property, FacilityKind::Facility), ...$facilities->list($property, FacilityKind::Activity)] : [],
             'folio' => $folio === null ? null : [
+                ...$statement->forFolio($property, $folio, $user),
                 'id' => $folio->id, 'number' => $folio->number, 'status' => $folio->status->value, 'balance' => $balance->forFolio($folio),
             ],
             'canViewCompany' => $canViewCompany,

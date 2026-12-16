@@ -127,6 +127,8 @@ test('moving guests onto an extra boat keeps the original fare and follows the n
         'date' => '2026-10-14', 'kind' => 'guests', 'direction' => 'in', 'leaves_at' => '10:00', 'arrives_at' => '10:30',
     ])->assertSessionHasNoErrors();
     $run = TransportRun::query()->sole();
+    $this->get(route('reservations.transport', [$property->code, $unit->reservation_id]))
+        ->assertInertia(fn (Assert $page) => $page->where('sailings.0.id', $run->id)->where('sailings.0.date', '2026-10-14'));
 
     $leg = app(SetTransportLeg::class)($staff, $unit, new TransportLegData(
         TransportMode::Boat, TransportDirection::In, TransportChargeType::PerPerson, departureId: $departure->id, runId: $run->id,

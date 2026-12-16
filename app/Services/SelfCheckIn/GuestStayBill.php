@@ -57,6 +57,11 @@ final class GuestStayBill
         }
 
         return ['currency' => $currency, 'balance' => $this->balance->forFolio($folio), 'assistanceRequired' => false,
+            'receipts' => Payment::query()->where('property_id', $stay->property_id)->where('folio_id', $folio->id)
+                ->whereNull('refund_of_id')->where('status', PaymentStatus::Completed)->whereNotNull('receipt_number')
+                ->orderByDesc('id')->get(['id', 'receipt_number'])->map(static fn (Payment $payment): array => [
+                    'id' => $payment->id, 'number' => $payment->receipt_number,
+                ])->all(),
             'lines' => $lines->map(static fn (FolioLine $line): array => [
                 'date' => $line->service_date->toDateString(), 'amount' => $line->amount, 'kind' => $line->kind->value,
             ])->all()];

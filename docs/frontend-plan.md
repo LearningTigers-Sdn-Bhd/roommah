@@ -1,7 +1,7 @@
 # Frontend plan
 
 Goal: build the pages for the backend that phases 00 to 23 deliver. The owner leads the frontend. This plan sets the order, the shared pieces to build first and a rough time per wave.
-Waves 0 to 4 are merged. Their page lists, estimates and package choices are in `docs/handoff/frontend-wave-N.md` and `decisions.md`. Only wave 5 is open.
+Waves 0 to 4 are merged. Their page lists, estimates and package choices are in `docs/handoff/frontend-wave-N.md` and `decisions.md`. [Wave 5](handoff/frontend-wave-5.md) is implemented on `feat/guest-facing-extras` and audited. It awaits merge.
 
 ## Reference: estatell frontend
 
@@ -98,13 +98,13 @@ Move a file from `features/` to `components/app/` when a second feature needs it
 
 ## Wave 5: Guest-facing and extras
 
-| Area            | Pages                                                                                                  |
-| --------------- | ------------------------------------------------------------------------------------------------------ |
-| Self check-in   | `self-check-in/entry`, `self-check-in/stay`                                                            |
-| AI assistant    | `ai-assistant/inbox`                                                                                   |
-| Phase 23 extras | Meals, transport, boats, transfers, facilities, events, packages. List them once phase 23 is on `main` |
+| Area          | Pages                                                                                                                       |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Self check-in | `self-check-in/entry`, `self-check-in/stay`                                                                                 |
+| AI assistant  | `ai-assistant/inbox`                                                                                                        |
+| Hotel extras  | Meals, transport, boats, transfers, facilities, events and packages. See the [coverage matrix](handoff/frontend-wave-5.md). |
 
-The public booking website uses the JSON API in `routes/api/booking.php`. Decide whether it is part of this app or a separate site before wave 5.
+The separate `roommah-booking-microsite` will use `routes/api/booking.php` for public booking and checkout. Roommah retains website configuration, payments and booking rules, guest self check-in, walk-ins, stay management and guest chat (D-051). Kiosk and card hardware remain outside this wave.
 
 ## Working with agents
 

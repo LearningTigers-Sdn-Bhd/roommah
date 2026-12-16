@@ -1,4 +1,5 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { index as setup } from '@/routes/settings/transportation/routes';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { clear } from '@/actions/App/Http/Controllers/Transportation/ReservationTransportController';
@@ -30,6 +31,14 @@ type Props = {
     rows: App.Data.Transportation.TransportLegRowData[];
     routes: App.Data.Transportation.TransportRouteData[];
     departures: TransportDepartureOption[];
+    sailings: {
+        id: number;
+        departureId: number | null;
+        date: string;
+        direction: string;
+        boat: string | null;
+        time: string | null;
+    }[];
     modes: App.Enums.Transportation.TransportMode[];
     chargeTypes: Record<
         App.Enums.Transportation.TransportMode,
@@ -44,10 +53,12 @@ export default function Transport({
     rows,
     routes,
     departures,
+    sailings,
     chargeTypes,
 }: Props) {
     const { currentProperty, supportAccess } = usePage().props;
     const { can } = usePermissions();
+    const [removing, setRemoving] = useState(false);
     const [editing, setEditing] =
         useState<App.Data.Transportation.TransportLegRowData | null>(null);
 
@@ -64,6 +75,15 @@ export default function Transport({
             <Head title={`Transport · ${reference}`} />
             <PageHeader
                 title="Transportation"
+                actions={
+                    !supportAccess && can('settings.manage') ? (
+                        <Button asChild variant="outline">
+                            <Link href={setup(currentProperty.code)}>
+                                Transport setup
+                            </Link>
+                        </Button>
+                    ) : undefined
+                }
                 description={`Reservation ${reference}`}
             />
             <ReservationNav reservation={reservationId} />
@@ -90,7 +110,10 @@ export default function Transport({
                                     <div className="min-w-0 space-y-1">
                                         <div className="flex flex-wrap items-center gap-2">
                                             <span className="font-semibold capitalize">
-                                                {row.mode} ·{' '}
+                                                {row.mode}{' '}
+                                                {row.mode === 'road' &&
+                                                    'leg ' + row.part}{' '}
+                                                ·{' '}
                                                 {row.direction === 'in'
                                                     ? 'Arrival'
                                                     : 'Departure'}
@@ -143,7 +166,47 @@ export default function Transport({
                                         )}
                                     </div>
                                     {editable && row.canChange && (
-                                        <div className="flex items-center gap-2">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            {row.mode === 'road' &&
+                                                row.legId &&
+                                                row.part < 5 &&
+                                                !rows.some(
+                                                    (other) =>
+                                                        other.unitId ===
+                                                            row.unitId &&
+                                                        other.mode ===
+                                                            row.mode &&
+                                                        other.direction ===
+                                                            row.direction &&
+                                                        other.part > row.part,
+                                                ) && (
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        onClick={() =>
+                                                            setEditing({
+                                                                ...row,
+                                                                legId: null,
+                                                                part:
+                                                                    row.part +
+                                                                    1,
+                                                                routeId: null,
+                                                                routeName: null,
+                                                                chargeType:
+                                                                    null,
+                                                                time: null,
+                                                                note: null,
+                                                                handoverNote:
+                                                                    null,
+                                                                flightNumber:
+                                                                    null,
+                                                                bags: null,
+                                                            })
+                                                        }
+                                                    >
+                                                        Add next leg
+                                                    </Button>
+                                                )}
                                             <Button
                                                 size="sm"
                                                 variant="outline"
@@ -156,7 +219,11 @@ export default function Transport({
                                                     size="icon"
                                                     variant="ghost"
                                                     aria-label={`Remove ${row.mode} ${row.direction} transport`}
+                                                    disabled={removing}
                                                     onClick={() =>
+                                                        window.confirm(
+                                                            'Remove this transport leg and its unposted charges?',
+                                                        ) &&
                                                         router.delete(
                                                             clear.url(
                                                                 {
@@ -177,6 +244,14 @@ export default function Transport({
                                                             ),
                                                             {
                                                                 preserveScroll: true,
+                                                                onStart: () =>
+                                                                    setRemoving(
+                                                                        true,
+                                                                    ),
+                                                                onFinish: () =>
+                                                                    setRemoving(
+                                                                        false,
+                                                                    ),
                                                             },
                                                         )
                                                     }
@@ -198,6 +273,14 @@ export default function Transport({
                     property={currentProperty.code}
                     reservationId={reservationId}
                     row={editing}
+                    sailings={sailings.filter(
+                        (s) =>
+                            s.direction === editing.direction &&
+                            s.date ===
+                                (editing.direction === 'in'
+                                    ? unitMap.get(editing.unitId)?.arrival
+                                    : unitMap.get(editing.unitId)?.departure),
+                    )}
                     routes={routes}
                     departures={departures}
                     chargeTypes={chargeTypes[editing.mode] ?? []}

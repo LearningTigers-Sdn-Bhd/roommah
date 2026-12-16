@@ -29,10 +29,10 @@ final class BookTour
         return DB::transaction(function () use ($actor, $property, $data): FacilityBooking {
             $event = isset($data['event_id']);
             abort_unless($actor->can($event ? 'events.manage' : 'reservations.manage'), 403);
-            $owner = $event ? Event::query()->where('property_id', $property->id)->findOrFail((int) $data['event_id']) :
-                Reservation::query()->where('property_id', $property->id)->findOrFail((int) $data['reservation_id']);
+            $owner = $event ? Event::query()->where('property_id', $property->id)->lockForUpdate()->findOrFail((int) $data['event_id']) :
+                Reservation::query()->where('property_id', $property->id)->lockForUpdate()->findOrFail((int) $data['reservation_id']);
             $plan = RatePlan::query()->where('property_id', $property->id)->active()->where('fixed_nights', 0)->lockForUpdate()->findOrFail((int) $data['rate_plan_id']);
-            abort_unless($this->access->deskAllows($plan, $owner->company_id ?? null), 404);
+            abort_unless($this->access->deskAllows($plan, $owner instanceof Event ? $owner->payer_company_id : $owner->company_id), 404);
             $facility = Facility::query()->where('property_id', $property->id)->findOrFail($plan->tour_facility_id);
             $ages = array_values(array_map('intval', $data['child_ages'] ?? []));
             $quote = $this->rates->dayTour($plan, CarbonImmutable::parse($data['booking_date']), (int) $data['adults'], $ages);

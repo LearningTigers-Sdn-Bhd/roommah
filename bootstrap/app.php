@@ -174,6 +174,9 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             $status = $exception instanceof HttpExceptionInterface ? $exception->getStatusCode() : 500;
+            if ($status === 404 && $request->isMethod('GET') && ! $request->expectsJson()) {
+                return response()->view('self-check-in-unavailable', [], 404);
+            }
 
             return $status >= 500 ? response()->json(
                 ['message' => __('The server could not complete this request. Try again later.')],

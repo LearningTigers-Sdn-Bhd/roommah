@@ -35,6 +35,20 @@ function chatProperty(): Property
     return $property;
 }
 
+test('the lobby offers guest chat only with concierge access and a configured provider', function (): void {
+    $property = chatProperty();
+    $url = route('self-check-in.entry', $property);
+    $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('aiAssistant', true));
+
+    $scope = PropertyAiScope::query()->whereBelongsTo($property)->sole();
+    $scope->update(['enabled' => false]);
+    $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('aiAssistant', false));
+
+    $scope->update(['enabled' => true]);
+    PropertyAiCredential::query()->whereBelongsTo($property)->delete();
+    $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('aiAssistant', false));
+});
+
 test('lobby chat redacts contact details and its history belongs to the browser and property', function (): void {
     $property = chatProperty();
     $other = chatProperty();

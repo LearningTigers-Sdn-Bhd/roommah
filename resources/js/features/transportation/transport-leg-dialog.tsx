@@ -31,6 +31,7 @@ export function TransportLegDialog({
     row,
     routes,
     departures,
+    sailings,
     chargeTypes,
     onClose,
 }: {
@@ -39,6 +40,12 @@ export function TransportLegDialog({
     row: App.Data.Transportation.TransportLegRowData;
     routes: App.Data.Transportation.TransportRouteData[];
     departures: TransportDepartureOption[];
+    sailings: {
+        id: number;
+        departureId: number | null;
+        boat: string | null;
+        time: string | null;
+    }[];
     chargeTypes: { value: string; label: string }[];
     onClose: () => void;
 }) {
@@ -50,6 +57,7 @@ export function TransportLegDialog({
         transport_departure_id: row.departureId ? String(row.departureId) : '',
         time: row.time ?? '',
         part: row.part,
+        transport_run_id: row.runId ? String(row.runId) : '',
         flight_number: row.flightNumber ?? '',
         bags: row.bags !== null ? String(row.bags) : '',
         note: row.note ?? '',
@@ -72,6 +80,10 @@ export function TransportLegDialog({
             : null,
         time: values.time || null,
         part: values.part,
+        transport_run_id:
+            values.transport_departure_id && values.charge_type === 'per_person'
+                ? Number(values.transport_run_id) || null
+                : null,
         flight_number: values.flight_number || null,
         bags: values.bags !== '' ? Number(values.bags) : null,
         note: values.note || null,
@@ -163,6 +175,7 @@ export function TransportLegDialog({
                                             transport_route_id:
                                                 value === 'none' ? '' : value,
                                             transport_departure_id: '',
+                                            transport_run_id: '',
                                         })
                                     }
                                 />
@@ -195,10 +208,14 @@ export function TransportLegDialog({
                                             })),
                                         ]}
                                         onValueChange={(value) =>
-                                            form.setData(
-                                                'transport_departure_id',
-                                                value === 'none' ? '' : value,
-                                            )
+                                            form.setData({
+                                                ...form.data,
+                                                transport_run_id: '',
+                                                transport_departure_id:
+                                                    value === 'none'
+                                                        ? ''
+                                                        : value,
+                                            })
                                         }
                                     />
                                     <InputError
@@ -206,6 +223,56 @@ export function TransportLegDialog({
                                         message={
                                             form.errors.transport_departure_id
                                         }
+                                    />
+                                </Field>
+                            )}
+                        {row.mode === 'boat' &&
+                            form.data.charge_type === 'per_person' &&
+                            form.data.transport_departure_id && (
+                                <Field>
+                                    <FieldLabel htmlFor="transport_run_id">
+                                        Sailing on this date
+                                    </FieldLabel>
+                                    <EnumSelect
+                                        id="transport_run_id"
+                                        value={
+                                            form.data.transport_run_id || 'main'
+                                        }
+                                        options={[
+                                            {
+                                                value: 'main',
+                                                label: 'Main sailing',
+                                            },
+                                            ...sailings
+                                                .filter(
+                                                    (s) =>
+                                                        !s.departureId ||
+                                                        String(
+                                                            s.departureId,
+                                                        ) ===
+                                                            form.data
+                                                                .transport_departure_id,
+                                                )
+                                                .map((s) => ({
+                                                    value: String(s.id),
+                                                    label: [
+                                                        s.time,
+                                                        s.boat,
+                                                        'Run ' + s.id,
+                                                    ]
+                                                        .filter(Boolean)
+                                                        .join(' · '),
+                                                })),
+                                        ]}
+                                        onValueChange={(v) =>
+                                            form.setData(
+                                                'transport_run_id',
+                                                v === 'main' ? '' : v,
+                                            )
+                                        }
+                                    />
+                                    <InputError
+                                        message={form.errors.transport_run_id}
                                     />
                                 </Field>
                             )}

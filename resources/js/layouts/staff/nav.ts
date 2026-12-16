@@ -3,6 +3,14 @@ import {
     BedDouble,
     BookOpenText,
     ChartColumn,
+    Bus,
+    Ship,
+    Utensils,
+    CalendarRange,
+    MapPin,
+    Car,
+    Clock,
+    Building2,
     FileSpreadsheet,
     Landmark,
     Moon,
@@ -30,9 +38,17 @@ import { index as eInvoices } from '@/routes/finance/e-invoices';
 import { index as statements } from '@/routes/finance/owner-statements';
 import { index as payouts } from '@/routes/finance/payouts';
 import { panel } from '@/routes/night-audit';
-import { dailyReport } from '@/routes/reports';
+import { index as calendarActivities } from '@/routes/activities';
+import { index as setupFacilities } from '@/routes/settings/facilities';
+import { index as events } from '@/routes/events';
+import { index as transfers } from '@/routes/transfers';
+import { index as boats } from '@/routes/boats';
+import { index as transportRoutes } from '@/routes/settings/transportation/routes';
+import { index as periods } from '@/routes/settings/meal-periods';
+import { mealCounts, dailyReport } from '@/routes/reports';
 import { dashboard as frontDesk } from '@/routes/front-desk';
 import { index as groups } from '@/routes/group';
+import { index as chats } from '@/routes/ai-assistant/inbox';
 import { index as requests } from '@/routes/guest-requests';
 import { index as guests } from '@/routes/guests';
 import { index as housekeeping } from '@/routes/housekeeping';
@@ -51,7 +67,16 @@ type StaffItem = NavItem & {
     permission?: App.Enums.Staff.PermissionEnum;
     support?: boolean;
     liveOnly?: boolean;
-    feature?: 'channels' | 'unitOwners' | 'payouts';
+    feature?:
+        | 'facilities'
+        | 'road'
+        | 'boat'
+        | 'transportation'
+        | 'meals'
+        | 'aiAssistant'
+        | 'channels'
+        | 'unitOwners'
+        | 'payouts';
 };
 export function staffNav(code?: string, support = false): StaffItem[] {
     if (!code)
@@ -126,6 +151,14 @@ export function staffNav(code?: string, support = false): StaffItem[] {
             permission: 'housekeeping.view',
         },
         {
+            title: 'Guest chats',
+            feature: 'aiAssistant',
+            group: 'Operations',
+            icon: MessageSquareText,
+            href: chats(code),
+            permission: 'front-desk.view',
+        },
+        {
             title: 'Guest requests',
             group: 'Operations',
             icon: MessageSquareText,
@@ -139,6 +172,70 @@ export function staffNav(code?: string, support = false): StaffItem[] {
             href: panel(code),
             permission: 'night-audit.run',
             liveOnly: true,
+        },
+        {
+            title: 'Meal counts',
+            feature: 'meals',
+            group: 'Operations',
+            icon: Utensils,
+            href: mealCounts(code),
+            permission: 'reports.view',
+        },
+        {
+            title: 'Activities',
+            feature: 'facilities',
+            group: 'Operations',
+            icon: MapPin,
+            href: calendarActivities(code),
+            permission: 'reservations.view',
+        },
+        {
+            title: 'Facility setup',
+            feature: 'facilities',
+            group: 'Back office',
+            icon: Building2,
+            href: setupFacilities(code),
+            permission: 'settings.manage',
+        },
+        {
+            title: 'Events',
+            feature: 'facilities',
+            group: 'Operations',
+            icon: CalendarRange,
+            href: events(code),
+            permission: 'events.view',
+        },
+        {
+            title: 'Transfers',
+            feature: 'road',
+            group: 'Operations',
+            icon: Bus,
+            href: transfers(code),
+            permission: 'reservations.view',
+        },
+        {
+            title: 'Boats',
+            feature: 'boat',
+            group: 'Operations',
+            icon: Ship,
+            href: boats(code),
+            permission: 'reservations.view',
+        },
+        {
+            title: 'Transport setup',
+            feature: 'transportation',
+            group: 'Back office',
+            icon: Car,
+            href: transportRoutes(code),
+            permission: 'settings.manage',
+        },
+        {
+            title: 'Meal periods',
+            feature: 'meals',
+            group: 'Back office',
+            icon: Clock,
+            href: periods(code),
+            permission: 'settings.manage',
         },
         {
             title: 'Reports',

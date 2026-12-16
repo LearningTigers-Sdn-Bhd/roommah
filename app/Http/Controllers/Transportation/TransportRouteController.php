@@ -8,6 +8,7 @@ use App\Actions\Transportation\DeleteTransportRoute;
 use App\Actions\Transportation\SaveTransportRoute;
 use App\Actions\Transportation\SetTransportRouteAvailable;
 use App\Data\Transportation\TransportRouteData;
+use App\Data\Transportation\TransportVehicleData;
 use App\Enums\Catalogues\ChargingUnit;
 use App\Enums\Transportation\TransportMode;
 use App\Features\Transportation;
@@ -15,6 +16,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Transportation\TransportRouteRequest;
 use App\Models\Property\Property;
 use App\Models\Transportation\TransportRoute;
+use App\Models\Transportation\TransportVehicle;
 use App\Models\User;
 use App\Services\Transportation\TransportFares;
 use App\Support\Toast;
@@ -35,6 +37,7 @@ final class TransportRouteController extends Controller
                 ->orderBy('mode')->orderBy('name')->get()
                 ->map(TransportRouteData::fromModel(...))->all()),
             'modes' => $modes,
+            'vehicles' => $this->vehicles($property, $modes),
             'perPersonFares' => $this->options($fares, $property, ChargingUnit::PerGuest),
             'privateFares' => $this->options($fares, $property, ChargingUnit::PerItem),
         ]);
@@ -55,6 +58,7 @@ final class TransportRouteController extends Controller
     {
         return Inertia::render('settings/transportation/route', [
             'route' => TransportRouteData::fromModel($transportRoute),
+            'vehicles' => $this->vehicles($property, [$transportRoute->mode]),
             'perPersonFares' => $this->options($fares, $property, ChargingUnit::PerGuest),
             'privateFares' => $this->options($fares, $property, ChargingUnit::PerItem),
         ]);
@@ -92,6 +96,17 @@ final class TransportRouteController extends Controller
         Toast::success(__('Route deleted.'));
 
         return to_route('settings.transportation.routes.index', ['property' => $property->code]);
+    }
+
+    /**
+     * @param  list<TransportMode>  $modes
+     * @return list<TransportVehicleData>
+     */
+    private function vehicles(Property $property, array $modes): array
+    {
+        return array_values(TransportVehicle::query()->where('property_id', $property->id)
+            ->whereIn('mode', $modes)->where('active', true)->orderBy('name')->get()
+            ->map(TransportVehicleData::fromModel(...))->all());
     }
 
     /**

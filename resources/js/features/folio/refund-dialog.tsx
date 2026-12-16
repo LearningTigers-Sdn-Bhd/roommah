@@ -1,3 +1,4 @@
+import events from '@/routes/events';
 import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { useState } from 'react';
 import {
@@ -29,6 +30,7 @@ function newKey(): string {
 export function RefundDialog({
     property,
     reservationId,
+    eventId,
     folioId,
     paymentRow,
     creditAmount,
@@ -38,7 +40,7 @@ export function RefundDialog({
     onClose,
 }: {
     property: string;
-    reservationId: number;
+
     folioId: number;
     paymentRow?: App.Data.Folio.FolioRowData;
     creditAmount?: string;
@@ -46,7 +48,10 @@ export function RefundDialog({
     currency: string;
     decimals: number;
     onClose: () => void;
-}) {
+} & (
+    | { reservationId: number; eventId?: never }
+    | { eventId: number; reservationId?: never }
+)) {
     const [discard, setDiscard] = useState(false);
     const [idempotencyKey] = useState(newKey);
     const isPayment = !!paymentRow?.paymentId;
@@ -77,18 +82,28 @@ export function RefundDialog({
         else onClose();
     }
 
-    const action = isPayment
-        ? refund({
-              property,
-              reservation: reservationId,
-              folio: folioId,
-              payment: paymentRow.paymentId!,
-          })
-        : refundCredit({
-              property,
-              reservation: reservationId,
-              folio: folioId,
-          });
+    const action =
+        eventId !== undefined
+            ? isPayment
+                ? events.folios.payments.refunds.store([
+                      property,
+                      eventId,
+                      folioId,
+                      paymentRow.paymentId!,
+                  ])
+                : events.folios.refundCredit.store([property, eventId, folioId])
+            : isPayment
+              ? refund({
+                    property,
+                    reservation: reservationId,
+                    folio: folioId,
+                    payment: paymentRow.paymentId!,
+                })
+              : refundCredit({
+                    property,
+                    reservation: reservationId,
+                    folio: folioId,
+                });
 
     return (
         <Dialog

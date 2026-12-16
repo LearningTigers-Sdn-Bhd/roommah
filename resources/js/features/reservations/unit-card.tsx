@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import type { Detail, Unit } from '@/features/reservations/detail-access';
 import { ReservationStatus } from '@/features/reservations/reservation-status';
+import { StayLink } from '@/components/app/stay-link';
 
 export type UnitCardAction =
     | { mode: 'party' | 'price' | 'add_on'; unit: Unit }
@@ -62,6 +63,9 @@ export function UnitCard({
                 </div>
             </div>
 
+            {open && (
+                <StayLink reservation={params.reservation} unit={unit.id} />
+            )}
             {unit.nights.length > 0 && (
                 <div className="overflow-x-auto rounded-lg border">
                     <table className="w-full text-left text-xs">

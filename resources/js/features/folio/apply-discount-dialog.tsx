@@ -1,3 +1,4 @@
+import events from '@/routes/events';
 import { HttpNetworkError, HttpResponseError } from '@inertiajs/core';
 import { http } from '@inertiajs/react';
 import { useRefusableForm } from '@/hooks/use-refusable-form';
@@ -30,6 +31,7 @@ type DiscountQuoteResult = {
 export function ApplyDiscountDialog({
     property,
     reservationId,
+    eventId,
     folioId,
     discounts,
     currency,
@@ -37,13 +39,16 @@ export function ApplyDiscountDialog({
     onClose,
 }: {
     property: string;
-    reservationId: number;
+
     folioId: number;
     discounts: App.Data.Folio.FolioTabData['discounts'];
     currency: string;
     decimals: number;
     onClose: () => void;
-}) {
+} & (
+    | { reservationId: number; eventId?: never }
+    | { eventId: number; reservationId?: never }
+)) {
     const [quoting, setQuoting] = useState(false);
     const [quoteError, setQuoteError] = useState<string | null>(null);
     const [quote, setQuote] = useState<DiscountQuoteResult | null>(null);
@@ -57,7 +62,7 @@ export function ApplyDiscountDialog({
     const selected = discounts.find(
         (d) => String(d.id) === form.data.discount_id,
     );
-    const params = { property, reservation: reservationId, folio: folioId };
+    const params = { property, reservation: reservationId!, folio: folioId };
 
     async function loadQuote() {
         if (quoting || !form.data.discount_id) return;
@@ -65,7 +70,13 @@ export function ApplyDiscountDialog({
         setQuoteError(null);
         try {
             const res = await http.getClient().request({
-                ...quoteDiscount(params),
+                ...(eventId
+                    ? events.folios.discounts.quote([
+                          property,
+                          eventId,
+                          folioId,
+                      ])
+                    : quoteDiscount(params)),
                 data: {
                     discount_id: Number(form.data.discount_id),
                     amount: form.data.amount || null,
@@ -118,7 +129,16 @@ export function ApplyDiscountDialog({
                     onSubmit={(e) => {
                         e.preventDefault();
                         if (form.processing || !quote) return;
-                        form.send(storeDiscount(params), onClose);
+                        form.send(
+                            eventId
+                                ? events.folios.discounts.store([
+                                      property,
+                                      eventId,
+                                      folioId,
+                                  ])
+                                : storeDiscount(params),
+                            onClose,
+                        );
                     }}
                 >
                     <Field>

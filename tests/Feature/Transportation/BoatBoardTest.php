@@ -70,7 +70,7 @@ test('the business date shows an implicit main without creating a run', function
     ]);
 
     $this->actingAs($staff)->get(boatBoardUrl($property).'?direction=in')
-        ->assertInertia(fn (Assert $page) => $page->component('boats/index', false)
+        ->assertInertia(fn (Assert $page) => $page->component('boats/index', false)->has('crew')->has('vehicles')->has('groups.0.note')
             ->where('date', '2026-10-13')->where('today', '2026-10-13')->where('direction', 'in')
             ->has('groups', 1)->where('groups.0.runId', null)->where('groups.0.isMain', true)
             ->where('groups.0.boat', 'MV Island')->where('groups.0.seats', 5)

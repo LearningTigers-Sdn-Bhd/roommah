@@ -1,3 +1,5 @@
+import { useGuestRequest } from '@/hooks/use-guest-request';
+import events from '@/routes/events';
 import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { useState } from 'react';
 import {
@@ -30,6 +32,7 @@ function newIdempotencyKey(): string {
 export function RecordPaymentDialog({
     property,
     reservationId,
+    eventId,
     folio,
     paymentMethods,
     paymentPurposes,
@@ -39,15 +42,21 @@ export function RecordPaymentDialog({
     onClose,
 }: {
     property: string;
-    reservationId: number;
-    folio: App.Data.Folio.FolioData;
+
+    folio: Pick<
+        App.Data.Folio.FolioData,
+        'key' | 'balance' | 'paymentUnitId' | 'name'
+    >;
     paymentMethods: App.Data.Folio.FolioTabData['paymentMethods'];
     paymentPurposes: App.Data.Folio.FolioTabData['paymentPurposes'];
     currency: string;
     decimals: number;
     businessDate: string;
     onClose: () => void;
-}) {
+} & (
+    | { reservationId: number; eventId?: never }
+    | { eventId: number; reservationId?: never }
+)) {
     const [discard, setDiscard] = useState(false);
     const [idempotencyKey] = useState(newIdempotencyKey);
     const folioId = Number(folio.key);
@@ -84,17 +93,21 @@ export function RecordPaymentDialog({
         else onClose();
     }
 
-    const action = hasNumericId
-        ? storeForFolio({
-              property,
-              reservation: reservationId,
-              folio: folioId,
-          })
-        : storeForUnit({
-              property,
-              reservation: reservationId,
-              unit: folio.paymentUnitId ?? 0,
-          });
+    const preview = useGuestRequest();
+    const action =
+        eventId !== undefined
+            ? events.folios.payments.store([property, eventId, folioId])
+            : hasNumericId
+              ? storeForFolio({
+                    property,
+                    reservation: reservationId,
+                    folio: folioId,
+                })
+              : storeForUnit({
+                    property,
+                    reservation: reservationId,
+                    unit: folio.paymentUnitId ?? 0,
+                });
 
     return (
         <Dialog
@@ -113,14 +126,46 @@ export function RecordPaymentDialog({
                 <form
                     className="grid min-w-0 grid-cols-1 gap-4"
                     noValidate
-                    onSubmit={(e) => {
+                    onSubmit={async (e) => {
                         e.preventDefault();
                         if (form.processing) return;
+                        if (eventId) {
+                            const result = await preview.send<{
+                                quote: {
+                                    total: string;
+                                    surcharge: string;
+                                    surcharge_tax: string;
+                                };
+                            }>(events.payments.quote([property, eventId]), {
+                                payment_method_id: form.data.payment_method_id,
+                                amount: form.data.amount,
+                            });
+                            if (
+                                !result ||
+                                !window.confirm(
+                                    'Record ' +
+                                        currency +
+                                        ' ' +
+                                        result.quote.total +
+                                        ' including surcharge ' +
+                                        result.quote.surcharge +
+                                        ' and surcharge tax ' +
+                                        result.quote.surcharge_tax +
+                                        '?',
+                                )
+                            )
+                                return;
+                        }
                         form.send(action, onClose);
                     }}
                 >
+                    <p role="status">
+                        {preview.pending
+                            ? 'Checking payment…'
+                            : preview.message}
+                    </p>
                     <fieldset
-                        disabled={form.processing}
+                        disabled={form.processing || preview.pending}
                         className="grid min-w-0 grid-cols-1 gap-4"
                     >
                         <div className="grid gap-4 sm:grid-cols-2">

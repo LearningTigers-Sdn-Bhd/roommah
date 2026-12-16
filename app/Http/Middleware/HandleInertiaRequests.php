@@ -9,10 +9,15 @@ use App\Data\Property\CurrentPropertyData;
 use App\Data\Property\PropertySummaryData;
 use App\Data\Staff\PropertyPermissionsData;
 use App\Enums\Staff\PermissionEnum;
+use App\Enums\Transportation\TransportMode;
+use App\Features\AiAssistant;
 use App\Features\BookingEngine;
 use App\Features\ChannelManager;
 use App\Features\DoorLocks;
 use App\Features\Facilities;
+use App\Features\Meals;
+use App\Features\Packages;
+use App\Features\SelfCheckIn;
 use App\Features\Transportation;
 use App\Features\UnitOwners;
 use App\Http\Requests\Catalogues\CatalogueRules;
@@ -118,11 +123,20 @@ class HandleInertiaRequests extends Middleware
             'propertyFeatures' => $staffProperty instanceof Property
                 ? function () use ($staffProperty, $propertyPermissions): array {
                     // Loads every flag in one query.
-                    Feature::for($staffProperty)->load([Facilities::class, Transportation::class, BookingEngine::class, ChannelManager::class, UnitOwners::class, DoorLocks::class]);
+                    $features = Feature::for($staffProperty);
+                    $features->load([Facilities::class, Transportation::class, BookingEngine::class, ChannelManager::class, UnitOwners::class, DoorLocks::class,
+                        SelfCheckIn::class, Meals::class, Packages::class, AiAssistant::class]);
+                    $modes = Transportation::modes($staffProperty);
 
                     return [
                         'facilities' => Feature::for($staffProperty)->active(Facilities::class),
-                        'transportation' => Transportation::modes($staffProperty) !== [],
+                        'transportation' => $modes !== [],
+                        'boat' => in_array(TransportMode::Boat, $modes, true),
+                        'road' => in_array(TransportMode::Road, $modes, true),
+                        'meals' => $features->active(Meals::class),
+                        'packages' => $features->active(Packages::class),
+                        'aiAssistant' => $features->active(AiAssistant::class),
+                        'selfCheckIn' => $features->active(SelfCheckIn::class),
                         'bookingWebsite' => Feature::for($staffProperty)->active(BookingEngine::class),
                         'channels' => Feature::for($staffProperty)->active(ChannelManager::class),
                         'unitOwners' => Feature::for($staffProperty)->active(UnitOwners::class),

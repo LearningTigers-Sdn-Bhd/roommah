@@ -16,6 +16,7 @@ import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { PackageSetup } from '@/features/rates/package-setup';
 import { RatePlanTabs } from '@/features/rates/rate-plan-tabs';
 import type {
     EnumChoice,
@@ -37,8 +38,12 @@ export default function RatePlanEdit({
     weekdays,
     currency,
 }: Props) {
-    const { currentProperty, supportAccess, currencyDecimals } =
-        usePage().props;
+    const {
+        currentProperty,
+        supportAccess,
+        currencyDecimals,
+        propertyFeatures,
+    } = usePage().props;
     const { can } = usePermissions();
 
     const form = useForm({
@@ -88,6 +93,13 @@ export default function RatePlanEdit({
                 isDayUse={ratePlan.pricingBasis === 'day_use'}
             />
 
+            {editable && propertyFeatures?.packages && (
+                <PackageSetup
+                    key={ratePlan.id}
+                    code={property}
+                    id={ratePlan.id}
+                />
+            )}
             <form
                 className="grid min-w-0 gap-6"
                 noValidate
