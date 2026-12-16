@@ -30,6 +30,7 @@ import { index as eInvoices } from '@/routes/finance/e-invoices';
 import { index as statements } from '@/routes/finance/owner-statements';
 import { index as payouts } from '@/routes/finance/payouts';
 import { panel } from '@/routes/night-audit';
+import { index as boats } from '@/routes/boats';
 import { index as transportRoutes } from '@/routes/settings/transportation/routes';
 import { index as periods } from '@/routes/settings/meal-periods';
 import { mealCounts, dailyReport } from '@/routes/reports';
@@ -55,6 +56,7 @@ type StaffItem = NavItem & {
     support?: boolean;
     liveOnly?: boolean;
     feature?:
+        | 'boat'
         | 'transportation'
         | 'meals'
         | 'aiAssistant'
@@ -164,6 +166,14 @@ export function staffNav(code?: string, support = false): StaffItem[] {
             icon: ChartColumn,
             href: mealCounts(code),
             permission: 'reports.view',
+        },
+        {
+            title: 'Boats',
+            feature: 'boat',
+            group: 'Operations',
+            icon: ChartColumn,
+            href: boats(code),
+            permission: 'reservations.view',
         },
         {
             title: 'Transport setup',

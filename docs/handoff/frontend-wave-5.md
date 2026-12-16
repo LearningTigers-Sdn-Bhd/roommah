@@ -59,3 +59,7 @@ ReservationPageController adds mealEntitlements from MealCounts scoped by proper
 ## Slice 4 — Transportation setup
 
 Added route list and detail, fares, vehicles and crew. Existing reservation leg editor and removal remain in place with a settings link. Reused the refusable form hook and shared inputs. Settings links require settings.manage. Backend supplies active vehicles, fare codes, override status, taxes and child prices to preserve settings on edits. No calculation changes. Passed 72 Transportation tests, PHPStan, Pint and audit. Browser checks pending. The previous slice passed all four frontend and lint checks.
+
+## Slice 5 — Boats
+
+Added recurring departure setup from route detail, daily board filters, manifest download, boarding and notes, scheduled overrides, cancellation, reset, additional boats, independent guest runs and jobs. The board uses server totals and permissions. Reused setup fields, Card and refusable forms. Added assignment options to BoatSchedule and BoatBoardController and sailing notes to BoatBoard. Passed 72 Transportation tests, PHPStan, Pint and audit. Browser and manifest rendering pending. Transport setup passed the four slice checks.

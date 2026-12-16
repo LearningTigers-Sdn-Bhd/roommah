@@ -1,4 +1,5 @@
-import { usePage } from '@inertiajs/react';
+import { index as schedule } from '@/routes/settings/transportation/departures';
+import { Link, usePage } from '@inertiajs/react';
 import { Setup } from '@/features/transportation/setup';
 import {
     RouteEditor,
@@ -14,6 +15,11 @@ export default function Detail(props: Options & { route: Route }) {
     const f = useRefusableForm({ active: !r.active });
     return (
         <Setup title={r.name + ' · ' + r.mode}>
+            {r.mode === 'boat' && (
+                <Link className="underline" href={schedule([code, r.id])}>
+                    Departure schedule
+                </Link>
+            )}
             <RouteEditor {...props} />
             <div className="flex flex-wrap gap-2">
                 <Button
