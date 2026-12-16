@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Integrations\Curlec\CurlecGateway;
 use App\Integrations\Curlec\HttpCurlecGateway;
 use App\Models\BookingEngine\BookingClient;
+use App\Models\BookingEngine\NearbyPlace;
 use App\Models\BookingEngine\PropertyBookingSite;
 use App\Services\Availability\Contracts\HoldSource;
 use App\Services\BookingEngine\HeldUnits;
@@ -29,6 +30,7 @@ final class BookingEngineServiceProvider extends ServiceProvider
     {
         Relation::morphMap([
             'booking_client' => BookingClient::class,
+            'nearby_place' => NearbyPlace::class,
             'property_booking_site' => PropertyBookingSite::class,
         ]);
     }

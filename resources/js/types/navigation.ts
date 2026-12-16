@@ -12,4 +12,6 @@ export type NavItem = {
     href: NonNullable<InertiaLinkProps['href']>;
     icon?: LucideIcon | null;
     isActive?: boolean;
+    /** A page outside the app, such as Horizon: a normal link, not an Inertia visit. */
+    external?: boolean;
 };

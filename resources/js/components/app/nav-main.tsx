@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/sidebar';
 import { useSidebar } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/hooks/use-current-url';
+import { toUrl } from '@/lib/utils';
 import type { NavItem } from '@/types/navigation';
 
 export function NavMain({ items }: { items: NavItem[] }) {
@@ -29,18 +30,25 @@ export function NavMain({ items }: { items: NavItem[] }) {
                                     isActive={isCurrentUrl(item.href)}
                                     tooltip={{ children: item.title }}
                                 >
-                                    <Link
-                                        href={item.href}
-                                        aria-current={
-                                            isCurrentUrl(item.href)
-                                                ? 'page'
-                                                : undefined
-                                        }
-                                        onClick={() => setOpenMobile(false)}
-                                    >
-                                        {item.icon && <item.icon />}
-                                        <span>{item.title}</span>
-                                    </Link>
+                                    {item.external ? (
+                                        <a href={toUrl(item.href)}>
+                                            {item.icon && <item.icon />}
+                                            <span>{item.title}</span>
+                                        </a>
+                                    ) : (
+                                        <Link
+                                            href={item.href}
+                                            aria-current={
+                                                isCurrentUrl(item.href)
+                                                    ? 'page'
+                                                    : undefined
+                                            }
+                                            onClick={() => setOpenMobile(false)}
+                                        >
+                                            {item.icon && <item.icon />}
+                                            <span>{item.title}</span>
+                                        </Link>
+                                    )}
                                 </SidebarMenuButton>
                             </SidebarMenuItem>
                         ))}
