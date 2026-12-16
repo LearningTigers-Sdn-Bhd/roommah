@@ -28,6 +28,7 @@ use App\Services\BusinessDates\PropertyToday;
 use App\Services\Commissions\PropertyPayouts;
 use App\Services\Notifications\NotificationInbox;
 use App\Services\Platform\AdminTwoFactor;
+use App\Services\Platform\HomePortal;
 use App\Services\Staff\RoleGuard;
 use App\Services\Staff\StaffProperties;
 use Illuminate\Http\Request;
@@ -44,6 +45,7 @@ class HandleInertiaRequests extends Middleware
         private readonly PropertyBusinessDate $propertyBusinessDate,
         private readonly PropertyToday $propertyToday,
         private readonly AdminTwoFactor $adminTwoFactor,
+        private readonly HomePortal $homePortal,
     ) {}
 
     /**
@@ -96,13 +98,16 @@ class HandleInertiaRequests extends Middleware
 
         return [
             ...parent::share($request),
-            'adminRequiresTwoFactor' => $request->routeIs('admin.*') && $user instanceof User && $user->isPlatformAdmin()
+            // For admins on admin and account pages, so the admin menu hides what needs two-factor. Not on property pages.
+            'adminRequiresTwoFactor' => ! $property instanceof Property && $user instanceof User && $user->isPlatformAdmin()
                 ? $this->adminTwoFactor->isMissingFor($user)
                 : null,
             'name' => config('app.name'),
             'auth' => [
                 'user' => $user instanceof User ? AuthUserData::fromUser($user) : null,
             ],
+            // Only off property pages: property pages always use the staff layout, and this costs a query.
+            'homePortal' => $user instanceof User && ! $request->is('p/*') ? $this->homePortal->for($user) : null,
             'currentProperty' => $currentProperty,
             'propertyPermissions' => $propertyPermissions,
             'accessibleProperties' => $accessibleProperties,

@@ -12,6 +12,10 @@ declare module '@inertiajs/core' {
             name: string;
             auth: { user: User | null };
             sidebarOpen: boolean;
+            homePortal: {
+                kind: 'admin' | 'company' | 'owner' | 'partner' | 'staff';
+                partnerName: string | null;
+            } | null;
             adminRequiresTwoFactor?: boolean | null;
             currentProperty: App.Data.Property.CurrentPropertyData | null;
             accessibleProperties: App.Data.Property.PropertySummaryData[];

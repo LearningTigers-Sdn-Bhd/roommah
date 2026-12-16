@@ -143,11 +143,13 @@ test('a passkey sign-in still blocks admin writes without two-factor', function 
         ->assertForbidden();
 });
 
-test('only admin pages share whether platform writes require two-factor setup', function (): void {
+test('only admins share whether platform writes require two-factor setup', function (): void {
     $admin = User::factory()->admin()->create();
     $this->actingAs($admin)->get(route('admin.dashboard'))
         ->assertInertia(fn (Assert $page) => $page->where('adminRequiresTwoFactor', true));
-    $this->get(route('account.inbox.index'))->assertInertia(fn (Assert $page) => $page->where('adminRequiresTwoFactor', null));
+    // Account pages share it too, so an admin keeps the admin menu there. Other people never get it.
+    $this->get(route('account.inbox.index'))->assertInertia(fn (Assert $page) => $page->where('adminRequiresTwoFactor', true));
+    $this->actingAs(User::factory()->create())->get(route('account.inbox.index'))->assertInertia(fn (Assert $page) => $page->where('adminRequiresTwoFactor', null));
     $this->actingAs(User::factory()->admin()->withTwoFactor()->create())->get(route('admin.admins.index'))
         ->assertInertia(fn (Assert $page) => $page->where('adminRequiresTwoFactor', false));
 });

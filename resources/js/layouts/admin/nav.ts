@@ -101,7 +101,12 @@ export const adminNav: NavItem[] = [
         icon: ShieldCheck,
         group: 'System',
     },
-    { title: 'Settings', href: edit(), icon: Settings, group: 'System' },
+    {
+        title: 'Platform settings',
+        href: edit(),
+        icon: Settings,
+        group: 'System',
+    },
     {
         title: 'Horizon',
         href: '/horizon',

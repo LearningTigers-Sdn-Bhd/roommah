@@ -4,6 +4,7 @@ import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
 import { initializePalette } from '@/hooks/use-palette';
+import AccountLayout from '@/layouts/account-layout';
 import AdminLayout from '@/layouts/admin/admin-layout';
 import GroupLayout from '@/layouts/group/group-layout';
 import GuestLayout from '@/layouts/guest/guest-layout';
@@ -56,7 +57,9 @@ void createInertiaApp({
                 'settings/security',
                 'settings/appearance',
             ].includes(name):
-                return [StaffLayout, SettingsLayout];
+                return [AccountLayout, SettingsLayout];
+            case name.startsWith('account/'):
+                return AccountLayout;
             default:
                 return StaffLayout;
         }
