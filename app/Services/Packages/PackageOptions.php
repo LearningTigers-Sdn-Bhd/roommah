@@ -12,10 +12,11 @@ use App\Models\Rates\RatePlanActivity;
 use App\Models\Reservations\Reservation;
 use App\Models\User;
 use App\Services\Rates\CompanyRateAccess;
+use App\Services\Reservations\Contracts\PackageStayLookup;
 use Illuminate\Support\Facades\DB;
 use Laravel\Pennant\Feature;
 
-final readonly class PackageOptions
+final readonly class PackageOptions implements PackageStayLookup
 {
     public function __construct(private PackageItinerary $itinerary, private CompanyRateAccess $access) {}
 

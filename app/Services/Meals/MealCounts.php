@@ -18,6 +18,7 @@ use App\Models\Rates\RatePlanInclusion;
 use App\Models\Reservations\Reservation;
 use App\Models\Reservations\ReservationUnit;
 use App\Models\Transportation\UnitTransportLeg;
+use App\Services\Reservations\Contracts\ReservationMeals;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Laravel\Pennant\Feature;
@@ -27,7 +28,7 @@ use Laravel\Pennant\Feature;
  * their rate plans. Reads only. Cancelled, no-show and day use stays never count. An early check-out has already moved
  * the departure date, so checked-out stays count up to it.
  */
-final class MealCounts
+final class MealCounts implements ReservationMeals
 {
     public function __construct(private readonly MealEntitlementResolver $resolver) {}
 

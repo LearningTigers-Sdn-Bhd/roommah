@@ -12,8 +12,8 @@ use App\Models\Property\Property;
 use App\Models\Reservations\Reservation;
 use App\Models\Reservations\ReservationRemark;
 use App\Models\User;
-use App\Services\Meals\MealCounts;
-use App\Services\Packages\PackageOptions;
+use App\Services\Reservations\Contracts\PackageStayLookup;
+use App\Services\Reservations\Contracts\ReservationMeals;
 use App\Services\Reservations\PaymentScheduleCard;
 use App\Services\Reservations\ReservationActivityFeed;
 use App\Services\Reservations\ReservationFormOptions;
@@ -37,8 +37,8 @@ final class ReservationPageController extends Controller
         ReservationActivityFeed $activityFeed,
         PaymentScheduleCard $paymentSchedule,
         ReservationFormOptions $options,
-        MealCounts $meals,
-        PackageOptions $packages,
+        ReservationMeals $meals,
+        PackageStayLookup $packages,
     ): Response {
         /** @var User $user */
         $user = $request->user();

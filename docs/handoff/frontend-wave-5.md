@@ -93,3 +93,7 @@ The final inventory has 807 non-vendor routes. All 177 literal render targets re
 These results supersede earlier pending browser notes. Isolated Chrome with intercepted requests and a testing database rendered 41 cases at 390 and 1366 pixels in both themes without observed console errors or horizontal overflow. Cases included the matrix hosts, disabled and restricted dashboard shortcuts and four extras reports. Checked invalid and valid guest lookup, denied stay access without a session, registration, readiness and bill responses. Exercised selected setup dialogs, package options, tour choices, facility timeline and day data, assistant settings and simulated lobby messages and history.
 
 Outstanding checks include full guest and staff write journeys, uploads, signature submission, receipt and report downloads, linked property changes, financial settlement, every permission combination, keyboard and screen reader testing and physical phones. No live payments, messages, AI providers or locks were exercised. A rendered host does not verify each action. Independent audit is pending.
+
+### CI follow-up
+
+The first CI run caught two failures. ReservationPageController now uses ReservationMeals and PackageStayLookup contracts owned by Reservations. The partner lookup inherits the global 18-digit ID limit. ModuleDirectionTest, Release SecurityTest, ReservationPageTest, Meals and Packages passed locally after the fix. Pint, PHPStan and Composer audit passed. All four slice checks passed for integration. See PR #12 for the final CI run.
