@@ -5,6 +5,7 @@ import { DateText } from '@/components/app/date-text';
 import { Can } from '@/components/app/can';
 import { show as account } from '@/routes/finance/city-ledger/companies';
 import { PageHeader } from '@/components/app/page-header';
+import { PackageStay } from '@/features/reservations/package-actions';
 import { ReservationNav } from '@/components/app/reservation-nav';
 import { Button } from '@/components/ui/button';
 import { useDetailAccess } from '@/features/reservations/detail-access';
@@ -17,6 +18,7 @@ import { ReservationStatus } from '@/features/reservations/reservation-status';
 
 export default function Show(
     page: App.Data.Reservations.ReservationPageData & {
+        packageStay: boolean;
         mealEntitlements: {
             date: string;
             mealPeriodId: number;
@@ -65,6 +67,12 @@ export default function Show(
                 }
             />
             <ReservationNav reservation={page.id} />
+            {page.packageStay &&
+                detail.manage &&
+                stay.first_arrival &&
+                page.status !== 'cancelled' && (
+                    <PackageStay id={page.id} arrival={stay.first_arrival} />
+                )}
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border bg-muted/40 p-4 text-sm">
                 <ReservationStatus status={page.status} />
                 {stay.first_arrival && (

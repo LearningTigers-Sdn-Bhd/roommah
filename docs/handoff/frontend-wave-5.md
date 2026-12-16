@@ -79,3 +79,7 @@ List, payer selection, create, edit, confirm and cancel use EventData permission
 ## Slice 9 — Package configuration
 
 Extended rate plan creation and editing with nights, pricing unit, price periods and guest tiers, child overrides, supplements, drop-out pricing, inclusions, meals, activities and linked itinerary. Only changed values are submitted. PackageSetup now supplies property choices. The new settings.rate-plans.package.partner lookup checks group, membership and partner management permission. Itinerary legs are lodge stays. The setup request has no road or boat leg fields. Use reservation transport for these. Reused refusable forms and rate plan navigation. Passed 20 Packages tests, PHPStan, Pint and audit. Browser checks pending. Events passed all four slice checks.
+
+## Slice 10 — Selling packages
+
+Added overnight package sales to Reservations with guest and room selection, partner rooms, child ages, activities and server totals. Actual package stays expose local date changes and cancellation. Changes do not update other properties. Day tours attach to reservations and events. The tour endpoint prices on submission and has no preview endpoint. Reused GuestPicker, server request handling and reservation navigation. PackageOptionsController provides packages.plans, packages.plan and packages.tours. Reservation details receives packageStay. Passed 23 Packages and 3 ReservationPage tests, PHPStan, Pint and audit. Package setup passed all four checks. Browser checks follow.

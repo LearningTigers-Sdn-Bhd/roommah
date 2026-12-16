@@ -4,6 +4,7 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { EmptyState } from '@/components/app/empty-state';
 import { PageHeader } from '@/components/app/page-header';
+import { Tour } from '@/features/reservations/package-actions';
 import { ReservationNav } from '@/components/app/reservation-nav';
 import { Button } from '@/components/ui/button';
 import { BookingActionDialog } from '@/features/facilities/booking-action-dialog';
@@ -63,6 +64,11 @@ export default function Facilities({
                 }
             />
             <ReservationNav reservation={options.reservationId} />
+            {editable &&
+                can('reservations.manage') &&
+                options.units.length > 0 && (
+                    <Tour owner={{ reservation_id: options.reservationId }} />
+                )}
             <Link className="underline" href={calendar(currentProperty.code)}>
                 Activity calendar and facility timeline
             </Link>

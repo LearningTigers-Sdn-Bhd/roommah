@@ -1,5 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState, useEffect, useCallback } from 'react';
+import { Tour } from '@/features/reservations/package-actions';
 import { PageHeader } from '@/components/app/page-header';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -165,6 +166,7 @@ export default function Show({
                 </Card>
             )}
             <h2 className="text-xl font-semibold">Facility bookings</h2>
+            {book && <Tour owner={{ event_id: r.id }} saved={load} />}
             {book && facilities.some((x) => x.active) && (
                 <BookingEditor event={r} facilities={facilities} saved={load} />
             )}

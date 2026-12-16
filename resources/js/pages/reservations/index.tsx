@@ -4,6 +4,7 @@ import { create as importReservations } from '@/actions/App/Http/Controllers/Fro
 import { create as createReservation } from '@/actions/App/Http/Controllers/Reservations/BookingFormController';
 import { index } from '@/actions/App/Http/Controllers/Reservations/ReservationListController';
 import { Can } from '@/components/app/can';
+import { PackageSale } from '@/features/reservations/package-sale';
 import { PageHeader } from '@/components/app/page-header';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -24,8 +25,12 @@ export default function Reservations({
     canManageReservations,
     canViewGuests,
 }: App.Data.Reservations.ReservationListPageData) {
-    const { currentProperty, supportAccess, currencyDecimals } =
-        usePage().props;
+    const {
+        currentProperty,
+        supportAccess,
+        currencyDecimals,
+        propertyFeatures,
+    } = usePage().props;
     const { can } = usePermissions();
     if (
         !currentProperty ||
@@ -70,6 +75,13 @@ export default function Reservations({
                     )
                 }
             />
+            {propertyFeatures?.packages &&
+                canManageReservations &&
+                canViewGuests &&
+                !supportAccess &&
+                currentProperty.status !== 'pending_approval' && (
+                    <PackageSale code={property} />
+                )}
             <Tabs
                 className="min-w-0 gap-4"
                 value={openView.key}
