@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ConfirmButton } from '@/components/app/confirm-button';
 import InputError from '@/components/app/input-error';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import PasswordInput from '@/components/password-input';
 import { Label } from '@/components/ui/label';
 import { accept, decline } from '@/routes/portal/invitations';
 
@@ -62,9 +62,10 @@ export default function PortalInvitationShow({
                             <Label htmlFor="portal-password">
                                 Choose a password
                             </Label>
-                            <Input
+                            <PasswordInput
                                 id="portal-password"
-                                type="password"
+                                toggleTabIndex={0}
+                                autoComplete="new-password"
                                 value={form.data.password}
                                 onChange={(e) =>
                                     form.setData('password', e.target.value)
@@ -77,9 +78,10 @@ export default function PortalInvitationShow({
                             <Label htmlFor="portal-password-confirmation">
                                 Confirm password
                             </Label>
-                            <Input
+                            <PasswordInput
                                 id="portal-password-confirmation"
-                                type="password"
+                                toggleTabIndex={0}
+                                autoComplete="new-password"
                                 value={form.data.password_confirmation}
                                 onChange={(e) =>
                                     form.setData(
