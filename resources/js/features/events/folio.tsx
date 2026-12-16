@@ -26,6 +26,12 @@ export type Statement = Pick<
     hasArInvoice: boolean;
     rows: Row[];
 };
+function chargeKey() {
+    return (
+        crypto.randomUUID?.() ??
+        Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')
+    );
+}
 function Charge({
     items,
     params,
@@ -39,7 +45,7 @@ function Charge({
         amount: items[0]?.default_amount ?? '',
         description: '',
         notes: '',
-        idempotency_key: crypto.randomUUID(),
+        idempotency_key: chargeKey(),
     });
     const item = items.find((i) => i.id === f.data.charge_item_id);
     return (
@@ -52,7 +58,7 @@ function Charge({
                 if (window.confirm('Post this charge?'))
                     f.send(api.charges.store(params), () => {
                         f.reset();
-                        f.setData('idempotency_key', crypto.randomUUID());
+                        f.setData('idempotency_key', chargeKey());
                     });
             }}
         >

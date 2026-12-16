@@ -1,3 +1,7 @@
+import { index as meals } from '@/routes/settings/meal-periods';
+import { index as transport } from '@/routes/settings/transportation/routes';
+import { index as facilities } from '@/routes/settings/facilities';
+import { index as activities } from '@/routes/settings/activities';
 import { Link, usePage } from '@inertiajs/react';
 import { usePermissions } from '@/hooks/use-permissions';
 import { cn } from '@/lib/utils';
@@ -26,7 +30,13 @@ type SettingsLink = {
     href: string;
     permission: App.Enums.Staff.PermissionEnum;
     matchPrefix?: boolean;
-    feature?: 'bookingWebsite' | 'doorLocks' | 'unitOwners';
+    feature?:
+        | 'meals'
+        | 'transportation'
+        | 'facilities'
+        | 'bookingWebsite'
+        | 'doorLocks'
+        | 'unitOwners';
     /** Support sessions may open only these pages. */
     support?: boolean;
 };
@@ -111,6 +121,30 @@ export function PropertySettingsNav() {
         {
             title: 'Operations',
             items: [
+                {
+                    label: 'Meal periods',
+                    href: meals.url(code),
+                    permission: 'settings.manage',
+                    feature: 'meals',
+                },
+                {
+                    label: 'Transport',
+                    href: transport.url(code),
+                    permission: 'settings.manage',
+                    feature: 'transportation',
+                },
+                {
+                    label: 'Facilities',
+                    href: facilities.url(code),
+                    permission: 'settings.manage',
+                    feature: 'facilities',
+                },
+                {
+                    label: 'Activities',
+                    href: activities.url(code),
+                    permission: 'settings.manage',
+                    feature: 'facilities',
+                },
                 {
                     label: 'Door locks',
                     href: doorLocks.url(code),

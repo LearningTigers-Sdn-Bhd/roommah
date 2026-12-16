@@ -16,7 +16,8 @@ export default function Dashboard({
     property: App.Data.Property.CurrentPropertyData;
     stays: Stays | null;
 }) {
-    const { businessDate, propertyTimeZone, supportAccess } = usePage().props;
+    const { businessDate, propertyTimeZone, supportAccess, propertyFeatures } =
+        usePage().props;
     const { can } = usePermissions();
     const links = staffNav(property.code, Boolean(supportAccess)).filter(
         (item) =>
@@ -29,7 +30,8 @@ export default function Dashboard({
                 'rooms.view',
                 'rooms.block',
             ].includes(item.permission) &&
-            can(item.permission),
+            can(item.permission) &&
+            (!item.feature || propertyFeatures?.[item.feature]),
     );
     return (
         <div className="mx-auto grid w-full max-w-6xl min-w-0 gap-6 px-4 py-6 wrap-anywhere sm:p-8">

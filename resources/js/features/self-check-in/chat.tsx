@@ -67,6 +67,22 @@ export function Chat({
                     door codes private.
                 </p>
                 <History turns={turns} />
+                {thread && (
+                    <Button
+                        variant="outline"
+                        disabled={pending}
+                        onClick={async () => {
+                            const result = await send<{ turns: Turn[] }>(
+                                api.show(property, {
+                                    query: { thread_id: thread },
+                                }),
+                            );
+                            if (result) setTurns(result.turns);
+                        }}
+                    >
+                        Refresh conversation
+                    </Button>
+                )}
                 <fieldset disabled={pending} className="grid min-w-0 gap-3">
                     {offers?.rooms?.map((r) => (
                         <Button

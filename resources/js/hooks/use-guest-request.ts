@@ -6,7 +6,7 @@ import type { RouteDefinition } from '@/wayfinder';
 type Endpoint = RouteDefinition<'get' | 'post' | 'put' | 'delete'>;
 type Refusal = {
     message?: string;
-    error?: { code: string; message: string };
+    error?: string | { code: string; message: string };
     errors?: Record<string, string[]>;
 };
 export function useGuestRequest() {
@@ -41,6 +41,10 @@ export function useGuestRequest() {
                     ]?.includes('application/json')
                         ? JSON.parse(response.data)
                         : {};
+                    const reason =
+                        typeof body.error === 'string'
+                            ? body.error
+                            : body.error?.message;
                     const fields = body.errors ?? {};
                     setErrors(fields);
                     setMessage(
@@ -49,9 +53,9 @@ export function useGuestRequest() {
                             : response.status === 419
                               ? 'Your session expired. Refresh the page and try again.'
                               : response.status === 404
-                                ? (body.error?.message ??
-                                  'Stay access unavailable. Check your details or request a new link from the front desk.')
-                                : body.error?.message ||
+                                ? (reason ??
+                                  'Access unavailable. Refresh the page or request a new stay link from the front desk.')
+                                : reason ||
                                   Object.values(fields).flat().join(' ') ||
                                   body.message ||
                                   'Unable to finish. Please ask the front desk.',
