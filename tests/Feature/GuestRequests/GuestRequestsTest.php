@@ -312,6 +312,9 @@ test('routes enforce permissions, property isolation, malformed IDs, privacy for
         ->not->toContain('299.00');
 
     // Fixed query count for list with 1 vs 11 requests
+    // A returning user: the one-off write that remembers a newly opened property is not part of the page.
+    $ownerA->forceFill(['last_property_id' => $propertyA->id])->save();
+
     DB::enableQueryLog();
     DB::flushQueryLog();
     $this->actingAs($ownerA)->get(route('guest-requests.index', $propertyA))->assertOk();

@@ -241,6 +241,9 @@ test('the unit reports keep a fixed query count as the rows grow', function (): 
     $property = ReportsTestHelper::propertyWithArrivals(25)['property'];
     $user = PropertyTestHelper::addStaff($property);
 
+    // A returning user: the one-off write that remembers a newly opened property is not part of the page.
+    $user->forceFill(['last_property_id' => $property->id])->save();
+
     DB::flushQueryLog();
     DB::enableQueryLog();
     $this->actingAs($user)->get(reportRequest($property, 'arrivals', '2026-06-10', '2026-06-10'))->assertOk();

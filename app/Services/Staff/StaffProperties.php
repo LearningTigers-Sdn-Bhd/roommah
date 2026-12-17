@@ -41,7 +41,7 @@ final class StaffProperties
         return Property::query()
             ->whereIn('id', $this->activeMemberships($user)->select('property_id'))
             ->orderBy('name')
-            ->get(['id', 'code', 'name', 'status']);
+            ->get(['id', 'code', 'name', 'status', 'property_group_id']);
     }
 
     /** The last opened property if the user may still open it, else the first by name. */

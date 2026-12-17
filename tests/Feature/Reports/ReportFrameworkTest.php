@@ -288,6 +288,9 @@ test('a report of many rows runs a fixed number of queries', function (): void {
     $property = ReportsTestHelper::propertyWithArrivals(30)['property'];
     $user = PropertyTestHelper::addStaff($property);
 
+    // A returning user: the one-off write that remembers a newly opened property is not part of the page.
+    $user->forceFill(['last_property_id' => $property->id])->save();
+
     DB::flushQueryLog();
     DB::enableQueryLog();
     $this->actingAs($user)->get(reportUrl($property))->assertOk();

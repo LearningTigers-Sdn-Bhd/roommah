@@ -87,8 +87,9 @@ class HandleInertiaRequests extends Middleware
         $propertyPermissions = $property instanceof Property && $user instanceof User
             ? new PropertyPermissionsData($this->roleGuard->actorPermissions($property, $user))
             : null;
-        $accessibleProperties = $user instanceof User
-            ? $this->staffProperties->accessibleProperties($user)
+        $properties = $user instanceof User ? $this->staffProperties->accessibleProperties($user) : null;
+        $accessibleProperties = $properties !== null
+            ? $properties
                 ->map(static fn (Property $item): PropertySummaryData => PropertySummaryData::fromProperty($item))
                 ->values()
                 ->all()
@@ -117,8 +118,8 @@ class HandleInertiaRequests extends Middleware
             'propertyPermissions' => $propertyPermissions,
             'accessibleProperties' => $accessibleProperties,
             // For the workspace switcher, which only the staff and group layouts show.
-            'accessibleGroups' => $user instanceof User && $request->is('p/*', 'g/*', 'groups')
-                ? fn (): array => $this->groupAccess->directory($user)
+            'accessibleGroups' => $properties !== null && $request->is('p/*', 'g/*', 'groups')
+                ? fn (): array => $this->groupAccess->switcherFor($properties)
                 : [],
             'unreadNotificationsCount' => $unreadNotificationsCount,
             // Closures, so partial reloads that do not ask for them skip the queries.
