@@ -45,6 +45,8 @@ final class ReservationActivityFeed
             return null;
         }
 
-        return $causer->is_admin || $activity->properties?->get('via_support') === true ? SupportViewer::HOTEL_NAME : $causer->name;
+        $supportName = $activity->properties?->get('hotel_name');
+
+        return is_string($supportName) ? $supportName : ($causer->is_admin ? SupportViewer::HOTEL_NAME : $causer->name);
     }
 }

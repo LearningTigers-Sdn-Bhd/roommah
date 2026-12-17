@@ -7,7 +7,6 @@ namespace App\Notifications\Onboarding;
 use App\Enums\Notifications\NotificationType;
 use App\Models\Property\Property;
 use App\Notifications\Notifications\PropertyNotification;
-use App\Support\SupportViewer;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Str;
 
@@ -17,7 +16,7 @@ final class SupportMoneyCorrected extends PropertyNotification
 
     private readonly string $action;
 
-    public function __construct(Property $property, string $route)
+    public function __construct(Property $property, string $route, private readonly string $by)
     {
         parent::__construct(NotificationType::SupportMoneyCorrection, $property->id);
         $this->path = route('property.dashboard', $property, absolute: false);
@@ -29,7 +28,7 @@ final class SupportMoneyCorrected extends PropertyNotification
     {
         return [
             'title' => __('Money correction by support'),
-            'body' => __(':name made a money correction at your property (:action).', ['name' => SupportViewer::HOTEL_NAME, 'action' => $this->action]),
+            'body' => __(':name made a money correction at your property (:action).', ['name' => $this->by, 'action' => $this->action]),
             'url' => $this->path,
         ];
     }

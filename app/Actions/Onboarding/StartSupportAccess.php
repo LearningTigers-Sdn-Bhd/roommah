@@ -26,7 +26,7 @@ final class StartSupportAccess
             $actor = User::query()->lockForUpdate()->findOrFail($actor->id);
             $locked = Property::query()->lockForUpdate()->findOrFail($property->id);
             if (! $this->access->isAllowed($actor, $locked)) {
-                throw ActionRefused::because(__('Support access requires owner consent, an active property and confirmed two-factor authentication.'), 'support_access_refused', 403);
+                throw ActionRefused::because(__('Support access requires an active property, owner consent for partners and, when required, two-factor authentication.'), 'support_access_refused', 403);
             }
 
             $staff = $this->access->availableStaff($locked, $actor)->findOrFail($staffId);

@@ -137,9 +137,9 @@ function SupportForm({
         return (
             <>
                 <p className="text-sm">
-                    Support requires the owner’s permission and an unsuspended
-                    property. Check your two-factor authentication settings if
-                    required.
+                    Support needs an unsuspended property. Partners also need
+                    the owner’s permission. Check your two-factor authentication
+                    settings if required.
                 </p>
                 <DialogFooter>
                     <Button variant="outline" onClick={close}>

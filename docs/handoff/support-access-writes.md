@@ -5,7 +5,8 @@
 - Support can change the property as a chosen staff member. Blocked: admin, partner and account pages, staff, roles, bank details, guest ID documents, webhooks, booking API, AI and e-invoice settings, OTA accounts, door lock connection, go-live.
 - Owner switch for refunds and voids, on by default. Owners are notified of each one.
 - No time limit. The banner reminds after 30 minutes. No notice at start.
-- Hotels see "Roommah Support Team". End returns to the property page.
+- Hotels see "Roommah Support Team" for an admin, the company name for a partner. End returns to the property page.
+- The Owner switch blocks partners only.
 
 ## Behavior changes
 

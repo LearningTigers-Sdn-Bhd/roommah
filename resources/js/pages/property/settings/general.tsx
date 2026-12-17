@@ -375,7 +375,7 @@ export default function PropertySettingsGeneral({
                 <FormSection title="Support access">
                     <div className="flex min-h-8 items-center justify-between gap-2">
                         <FieldLabel htmlFor="gen-support">
-                            Allow Roommah support to work in this property
+                            Allow your partner to work in this property
                         </FieldLabel>
                         <Switch
                             id="gen-support"

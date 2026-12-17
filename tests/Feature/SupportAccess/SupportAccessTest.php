@@ -8,7 +8,9 @@ use App\Models\Platform\Partner;
 use App\Models\Platform\SupportAccessSession;
 use App\Models\User;
 use App\Notifications\Onboarding\SupportMoneyCorrected;
+use App\Services\Onboarding\SupportAccess;
 use App\Services\Onboarding\SupportRestrictions;
+use App\Support\SupportViewer;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
@@ -35,10 +37,16 @@ test('support access requires confirmed two-factor, owner consent and a local ac
     $this->actingAs($admin)->postJson($url, ['staff_id' => $foreign->id, 'reason' => 'support'])->assertNotFound();
     $this->postJson($url, ['staff_id' => $owner->id])->assertJsonValidationErrors('reason');
 
+    // The Owner's switch stops partners, not the platform.
     $property->settings()->update(['allow_support_access' => false]);
-    $this->getJson($options)->assertJsonPath('allowed', false)->assertJsonCount(0, 'staff');
-    $this->postJson($url, $input)->assertForbidden();
-    expect(SupportAccessSession::query()->count())->toBe(0);
+    $partnerUser = User::factory()->withTwoFactor()->create();
+    $partner = Partner::factory()->active()->create(['user_id' => $partnerUser->id]);
+    $property->forceFill(['partner_id' => $partner->id])->save();
+    $this->actingAs($partnerUser)->postJson($url, $input)->assertForbidden();
+    expect(SupportAccessSession::query()->count())->toBe(0)
+        ->and(app(SupportAccess::class)->hotelName($partnerUser))->toBe($partner->name)
+        ->and(app(SupportAccess::class)->hotelName($admin))->toBe(SupportViewer::HOTEL_NAME);
+    $this->actingAs($admin)->getJson($options)->assertJsonPath('allowed', true);
     Notification::assertNothingSent();
 });
 

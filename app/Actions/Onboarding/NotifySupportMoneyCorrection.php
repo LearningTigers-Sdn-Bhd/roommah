@@ -12,10 +12,10 @@ final class NotifySupportMoneyCorrection
 {
     public function __construct(private readonly NotificationRecipients $recipients) {}
 
-    public function __invoke(Property $property, string $route): void
+    public function __invoke(Property $property, string $route, string $by): void
     {
         foreach ($this->recipients->owners($property) as $owner) {
-            $owner->notify(new SupportMoneyCorrected($property, $route));
+            $owner->notify(new SupportMoneyCorrected($property, $route, $by));
         }
     }
 }
