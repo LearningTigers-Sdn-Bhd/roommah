@@ -48,7 +48,7 @@ test('non-property pages share null property currency, decimals, and module flag
     $staff = PropertyTestHelper::addStaff($property, DefaultRoleEnum::Manager);
 
     $this->actingAs($staff)
-        ->get(route('dashboard'))
+        ->get(route('profile.edit'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('propertyCurrency', null)

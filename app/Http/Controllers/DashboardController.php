@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Enums\Property\PropertyStatus;
+use App\Models\Property\PropertyGroup;
 use App\Models\User;
+use App\Services\Group\GroupAccess;
 use App\Services\Platform\PartnerAccess;
 use App\Services\Staff\PropertyOwners;
 use App\Services\Staff\StaffProperties;
@@ -16,7 +18,7 @@ use Inertia\Response;
 
 final class DashboardController extends Controller
 {
-    public function __invoke(Request $request, StaffProperties $properties, PropertyOwners $owners, PartnerAccess $partners): Response|RedirectResponse
+    public function __invoke(Request $request, StaffProperties $properties, PropertyOwners $owners, PartnerAccess $partners, GroupAccess $groups): Response|RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();
@@ -37,13 +39,23 @@ final class DashboardController extends Controller
             return to_route('partner.index');
         }
 
-        $accessible = $properties->accessibleProperties($user);
-        $property = $accessible->first();
+        $group = $user->last_property_group_id === null ? null : PropertyGroup::query()->find($user->last_property_group_id);
 
-        if ($accessible->count() === 1 && $property !== null && in_array($property->status, [PropertyStatus::Onboarding, PropertyStatus::PendingApproval], true) && $owners->isOwner($property, $user)) {
+        if ($group !== null && $groups->forGroup($user, $group) !== null) {
+            return to_route('group.dashboard', $group);
+        }
+
+        $property = $properties->defaultFor($user);
+
+        // Only a user with no property stays here.
+        if ($property === null) {
+            return Inertia::render('dashboard');
+        }
+
+        if (in_array($property->status, [PropertyStatus::Onboarding, PropertyStatus::PendingApproval], true) && $owners->isOwner($property, $user)) {
             return to_route('property.onboarding.show', $property);
         }
 
-        return Inertia::render('dashboard');
+        return to_route('property.dashboard', $property);
     }
 }

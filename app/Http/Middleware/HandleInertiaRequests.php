@@ -27,6 +27,7 @@ use App\Models\User;
 use App\Services\BusinessDates\PropertyBusinessDate;
 use App\Services\BusinessDates\PropertyToday;
 use App\Services\Commissions\PropertyPayouts;
+use App\Services\Group\GroupAccess;
 use App\Services\Notifications\NotificationInbox;
 use App\Services\Platform\AdminTwoFactor;
 use App\Services\Platform\HomePortal;
@@ -47,6 +48,7 @@ class HandleInertiaRequests extends Middleware
         private readonly PropertyToday $propertyToday,
         private readonly AdminTwoFactor $adminTwoFactor,
         private readonly HomePortal $homePortal,
+        private readonly GroupAccess $groupAccess,
     ) {}
 
     /**
@@ -114,6 +116,10 @@ class HandleInertiaRequests extends Middleware
             'currentProperty' => $currentProperty,
             'propertyPermissions' => $propertyPermissions,
             'accessibleProperties' => $accessibleProperties,
+            // For the workspace switcher, which only the staff and group layouts show.
+            'accessibleGroups' => $user instanceof User && $request->is('p/*', 'g/*', 'groups')
+                ? fn (): array => $this->groupAccess->directory($user)
+                : [],
             'unreadNotificationsCount' => $unreadNotificationsCount,
             // Closures, so partial reloads that do not ask for them skip the queries.
             'businessDate' => $staffProperty instanceof Property

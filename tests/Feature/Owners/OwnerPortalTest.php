@@ -63,7 +63,7 @@ test('an owner login opens its own dashboard and lands there after sign-in', fun
 test('a staff user still gets the staff dashboard', function () {
     $world = portal();
 
-    $this->actingAs($world['staff'])->get('/dashboard')->assertOk()->assertInertia(fn ($page) => $page->component('dashboard'));
+    $this->actingAs($world['staff'])->get('/dashboard')->assertRedirect(route('property.dashboard', $world['property']));
 });
 
 test('a login with two properties sees both and one of each owner\'s data only', function () {

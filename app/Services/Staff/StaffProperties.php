@@ -44,6 +44,16 @@ final class StaffProperties
             ->get(['id', 'code', 'name', 'status']);
     }
 
+    /** The last opened property if the user may still open it, else the first by name. */
+    public function defaultFor(User $user): ?Property
+    {
+        return Property::query()
+            ->whereIn('id', $this->activeMemberships($user)->select('property_id'))
+            ->orderByRaw('id = ? DESC', [$user->last_property_id ?? 0])
+            ->orderBy('name')
+            ->first();
+    }
+
     /** @return Builder<PropertyMembership> */
     private function activeMemberships(User $user): Builder
     {

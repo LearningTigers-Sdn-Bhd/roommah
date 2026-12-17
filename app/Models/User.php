@@ -39,6 +39,8 @@ use Spatie\Permission\Traits\HasRoles;
  * @property bool $is_admin
  * @property bool $is_unit_owner
  * @property bool $is_company_user
+ * @property int|null $last_property_id
+ * @property int|null $last_property_group_id
  * @property string|null $remember_token
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
@@ -57,6 +59,8 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
      */
     protected $attributes = [
         'is_company_user' => false,
+        'last_property_id' => null,
+        'last_property_group_id' => null,
         'is_admin' => false,
         'email_device_check' => true,
         'initial_password_expires_at' => null,

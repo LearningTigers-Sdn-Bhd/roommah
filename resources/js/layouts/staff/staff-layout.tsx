@@ -1,15 +1,14 @@
-import { Link, router, usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { Bell } from 'lucide-react';
 import { AppShell } from '@/components/app/app-shell';
 import { DateText } from '@/components/app/date-text';
 import { SupportBanner } from '@/components/app/support-banner';
+import { WorkspaceSwitcher } from '@/components/app/workspace-switcher';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Combobox } from '@/components/ui/combobox';
 import { usePermissions } from '@/hooks/use-permissions';
 import { staffNav } from '@/layouts/staff/nav';
 import { index as inbox } from '@/routes/account/inbox';
-import { dashboard } from '@/routes/property';
 import type { AppLayoutProps } from '@/types/ui';
 
 export default function StaffLayout(layout: AppLayoutProps) {
@@ -17,7 +16,6 @@ export default function StaffLayout(layout: AppLayoutProps) {
         currentProperty,
         propertyFeatures,
         supportAccess,
-        accessibleProperties,
         unreadNotificationsCount,
         businessDate,
     } = usePage().props;
@@ -42,18 +40,7 @@ export default function StaffLayout(layout: AppLayoutProps) {
                     </span>
                 </p>
             )}
-            {!supportAccess && accessibleProperties.length > 0 && (
-                <Combobox
-                    label="Property"
-                    placeholder="Choose property"
-                    value={currentProperty?.code}
-                    options={accessibleProperties.map((property) => ({
-                        value: property.code,
-                        label: property.name + ' · ' + property.code,
-                    }))}
-                    onValueChange={(code) => router.visit(dashboard(code))}
-                />
-            )}
+            {!supportAccess && <WorkspaceSwitcher />}
             {!supportAccess && unreadNotificationsCount !== null && (
                 <Button
                     asChild

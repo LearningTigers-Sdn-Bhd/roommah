@@ -20,6 +20,7 @@ declare module '@inertiajs/core' {
             adminTwoFactorReminder?: boolean;
             currentProperty: App.Data.Property.CurrentPropertyData | null;
             accessibleProperties: App.Data.Property.PropertySummaryData[];
+            accessibleGroups: { id: number; name: string }[];
             propertyPermissions: App.Data.Staff.PropertyPermissionsData | null;
             unreadNotificationsCount: number | null;
             businessDate: string | null;
