@@ -15,13 +15,46 @@ import { UserInfo } from '@/components/app/user-info';
 import { UserMenuContent } from '@/components/app/user-menu-content';
 import { useIsMobile } from '@/hooks/use-mobile';
 
-export function NavUser() {
+/** `compact` shows the avatar alone, for a narrow rail. */
+export function NavUser({ compact = false }: { compact?: boolean }) {
     const { auth } = usePage().props;
     const { state } = useSidebar();
     const isMobile = useIsMobile();
 
     if (!auth.user) {
         return null;
+    }
+
+    const menu = (
+        <DropdownMenuContent
+            className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
+            align="end"
+            side={
+                isMobile
+                    ? 'bottom'
+                    : compact
+                      ? 'right'
+                      : state === 'collapsed'
+                        ? 'left'
+                        : 'bottom'
+            }
+        >
+            <UserMenuContent user={auth.user} />
+        </DropdownMenuContent>
+    );
+
+    if (compact) {
+        return (
+            <DropdownMenu>
+                <DropdownMenuTrigger
+                    className="shrink-0 rounded-full focus-visible:ring-2 focus-visible:ring-sidebar-ring [&_[data-slot=avatar-fallback]]:bg-sidebar-primary-foreground/20 [&_[data-slot=avatar-fallback]]:text-current [&>div:last-child]:sr-only"
+                    data-test="sidebar-menu-button"
+                >
+                    <UserInfo user={auth.user} />
+                </DropdownMenuTrigger>
+                {menu}
+            </DropdownMenu>
+        );
     }
 
     return (
@@ -38,19 +71,7 @@ export function NavUser() {
                             <ChevronsUpDown className="ml-auto size-4" />
                         </SidebarMenuButton>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent
-                        className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
-                        align="end"
-                        side={
-                            isMobile
-                                ? 'bottom'
-                                : state === 'collapsed'
-                                  ? 'left'
-                                  : 'bottom'
-                        }
-                    >
-                        <UserMenuContent user={auth.user} />
-                    </DropdownMenuContent>
+                    {menu}
                 </DropdownMenu>
             </SidebarMenuItem>
         </SidebarMenu>
