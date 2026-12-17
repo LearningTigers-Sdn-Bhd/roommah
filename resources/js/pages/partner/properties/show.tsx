@@ -55,8 +55,8 @@ export default function PartnerPropertyShow({ partner, property }: Props) {
                 <h2 className="font-semibold">Support access policy</h2>
                 <p className="text-muted-foreground">
                     Opening a support view requires a documented reason. Support
-                    sessions are read-only by default, logged in the property
-                    audit trail and notify the property owner.
+                    sessions can make changes, are logged in the property audit
+                    trail, and the owner is told about refunds and voids.
                 </p>
             </section>
         </div>

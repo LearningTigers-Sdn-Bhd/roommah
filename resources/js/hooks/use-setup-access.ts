@@ -6,8 +6,7 @@ export function useSetupAccess(permission: App.Enums.Staff.PermissionEnum) {
     const { can } = usePermissions();
     const locked = currentProperty?.status === 'pending_approval';
     const hasPermission = can(permission);
-    const editable =
-        Boolean(currentProperty) && !locked && !supportAccess && hasPermission;
+    const editable = Boolean(currentProperty) && !locked && hasPermission;
 
     return {
         property: currentProperty,

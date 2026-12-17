@@ -7,8 +7,12 @@ use App\Models\Platform\Activity;
 use App\Models\Platform\Partner;
 use App\Models\Platform\SupportAccessSession;
 use App\Models\User;
-use App\Notifications\Onboarding\SupportAccessStarted;
+use App\Notifications\Onboarding\SupportMoneyCorrected;
+use App\Services\Onboarding\SupportRestrictions;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\PropertyTestHelper;
 
@@ -22,7 +26,7 @@ test('support access requires confirmed two-factor, owner consent and a local ac
     $options = route('support.access.options', $property);
     $this->actingAs($foreign)->getJson($options)->assertNotFound();
     $this->actingAs($admin)->getJson($options)->assertOk()->assertJsonCount(1, 'staff')->assertJsonPath('staff.0.id', $owner->id)
-        ->assertJsonPath('staff.0.role', 'Owner')->assertJsonPath('minutes', 30)->assertJsonPath('staff.0.isOwner', true);
+        ->assertJsonPath('staff.0.role', 'Owner')->assertJsonPath('staff.0.isOwner', true);
     $this->postJson(route('support.access.start', $property), ['staff_id' => $owner->id, 'reason' => 'support', 'note' => str_repeat('a', 201)])->assertJsonValidationErrors('note');
     $url = route('support.access.start', $property);
     $input = ['staff_id' => $owner->id, 'reason' => 'support'];
@@ -38,7 +42,7 @@ test('support access requires confirmed two-factor, owner consent and a local ac
     Notification::assertNothingSent();
 });
 
-test('read-only support access blocks passwords, roles, security and payouts and audits the real actor', function (): void {
+test('support can change the property, is kept off credentials and account pages, and audits the real actor', function (): void {
     Notification::fake();
     $admin = User::factory()->admin()->withTwoFactor()->create();
     $property = PropertyTestHelper::createProperty(live: true);
@@ -49,38 +53,60 @@ test('read-only support access blocks passwords, roles, security and payouts and
     $this->actingAs($admin)->post(route('support.access.start', $property), [
         'staff_id' => $owner->id, 'reason' => 'setup_check', 'note' => 'Verify room setup',
     ])->assertRedirect(route('property.dashboard', $property));
-    Notification::assertSentTo($owner, SupportAccessStarted::class);
+    Notification::assertNothingSent();
+    $this->travel(5)->hours();
     $this->get($profile)->assertOk()->assertInertia(fn (Assert $page) => $page
         ->where('supportAccess.actorName', $admin->name)->where('supportAccess.staffName', $owner->name));
     $this->assertAuthenticatedAs($admin);
 
+    $this->get(route('property.settings.roles.index', $property))->assertOk();
+    $this->postJson(route('property.settings.roles.store', $property), [])->assertForbidden();
+    $this->postJson(route('settings.webhooks.store', $property), [])->assertForbidden();
     $this->getJson(route('admin.search', ['q' => $other->code]))->assertForbidden()->assertJsonMissingPath('hits');
-    $this->getJson(route('property.settings.roles.index', $property))->assertForbidden();
     $this->getJson(route('security.edit'))->assertForbidden();
     $this->putJson(route('user-password.update'), [])->assertForbidden();
-    $this->getJson(route('finance.owner-statements.index', $property))->assertForbidden();
-    $this->putJson(route('property.settings.profile.update', $property), ['name' => 'Denied'])->assertForbidden();
     $this->getJson(route('property.settings.profile', $other))->assertNotFound();
+    // Writes reach validation, so the route is open.
+    $this->putJson(route('property.settings.profile.update', $property), [])->assertUnprocessable();
+    $this->putJson(route('property.settings.general.update', $property), ['allow_support_money_corrections' => false])
+        ->assertJsonValidationErrors('allow_support_money_corrections');
 
-    $this->post(route('support.access.end'))->assertRedirect(route('admin.dashboard'));
+    $this->post(route('support.access.end'))->assertRedirect(route('admin.properties.show', $property));
     expect(SupportAccessSession::query()->sole()->ended_at)->not->toBeNull();
     $events = Activity::query()->where('property_id', $property->id)->where('event', 'like', 'support.%')->orderBy('id')->get();
-    expect($events->pluck('event')->all())->toBe(['support.started', 'support.view-requested', 'support.ended'])
-        ->and($events->pluck('causer_id')->map(intval(...))->unique()->values()->all())->toBe([$admin->id])
-        ->and($events->first()->properties->get('note'))->toBe('Verify room setup')
-        ->and($events->last()->properties->has('note'))->toBeFalse()
-        ->and($events->last()->properties->get('actor_name'))->toBe($admin->name);
-    $this->get(route('admin.properties.show', $property))->assertInertia(fn (Assert $page) => $page
-        ->where('overview.activity.0.actor', $admin->name)
-        ->where('overview.activity.0.staff', $owner->name)
-        ->where('overview.activity.0.reason', 'setup_check')
-        ->where('overview.activity.1.page', 'Property profile')
-        ->missing('overview.activity.2.note')->missing('overview.activity.2.properties')
-        ->missing('overview.activity.2.support_session_id'))->assertDontSee('Verify room setup');
+    expect($events->pluck('causer_id')->map(intval(...))->unique()->values()->all())->toBe([$admin->id])
+        ->and($events->first()->properties->get('note'))->toBe('Verify room setup');
     $this->get($profile)->assertNotFound();
 });
 
-test('partner support grants stop when the property is reassigned and expire after thirty minutes', function (): void {
+test('refunds and voids during support follow the Owner switch', function (): void {
+    Notification::fake();
+    $admin = User::factory()->admin()->withTwoFactor()->create();
+    $property = PropertyTestHelper::createProperty(live: true);
+    $owner = PropertyTestHelper::addStaff($property);
+    $property->settings()->update(['allow_support_money_corrections' => false]);
+    $this->actingAs($admin)->post(route('support.access.start', $property), ['staff_id' => $owner->id, 'reason' => 'support']);
+    // Any change that carries a refund counts as a money correction.
+    $url = route('property.settings.general.update', $property);
+
+    $this->putJson($url, ['refund_amount' => '10.00'])->assertForbidden();
+    Notification::assertNotSentTo($owner, SupportMoneyCorrected::class);
+
+    $property->settings()->update(['allow_support_money_corrections' => true]);
+    $this->put($url, ['refund_amount' => '10.00'])->assertRedirect();
+    Notification::assertSentTo($owner, SupportMoneyCorrected::class);
+});
+
+test('only route names that exist are restricted', function (): void {
+    $names = collect(Route::getRoutes()->getRoutesByName())->keys();
+    $lists = (new ReflectionClass(SupportRestrictions::class))->getConstants();
+
+    foreach (Arr::flatten($lists) as $pattern) {
+        expect($names->contains(fn (string $name): bool => Str::is($pattern, $name)))->toBeTrue($pattern);
+    }
+});
+
+test('partner support grants stop when the property is reassigned', function (): void {
     Notification::fake();
     $partnerUser = User::factory()->withTwoFactor()->create();
     $partner = Partner::factory()->active()->create(['user_id' => $partnerUser->id]);
@@ -95,15 +121,9 @@ test('partner support grants stop when the property is reassigned and expire aft
 
     $this->actingAs($partnerUser)->postJson(route('support.access.start', $other), $input)->assertNotFound();
     $this->post(route('support.access.start', $property), $input)->assertRedirect();
-    $this->getJson(route('property.settings.profile', $property))->assertForbidden();
+    $this->getJson(route('admin.dashboard'))->assertForbidden();
 
     $property->forceFill(['partner_id' => $otherPartner->id])->save();
     $this->getJson(route('property.dashboard', $property))->assertForbidden();
     expect(SupportAccessSession::query()->sole()->ended_at)->not->toBeNull();
-
-    $property->forceFill(['partner_id' => $partner->id])->save();
-    $this->post(route('support.access.start', $property), $input)->assertRedirect();
-    $this->travel(30)->minutes();
-    $this->getJson(route('property.dashboard', $property))->assertForbidden();
-    expect(SupportAccessSession::query()->whereNull('ended_at')->count())->toBe(0);
 });

@@ -19,7 +19,7 @@ export default function Dashboard({
     const { businessDate, propertyTimeZone, supportAccess, propertyFeatures } =
         usePage().props;
     const { can } = usePermissions();
-    const links = staffNav(property.code, Boolean(supportAccess)).filter(
+    const links = staffNav(property.code).filter(
         (item) =>
             item.permission &&
             [

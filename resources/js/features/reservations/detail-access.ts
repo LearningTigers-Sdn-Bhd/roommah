@@ -24,7 +24,6 @@ export function useDetailAccess(
 ) {
     const {
         currentProperty,
-        supportAccess,
         businessDate,
         propertyTimeZone,
         currencyDecimals,
@@ -38,8 +37,7 @@ export function useDetailAccess(
         !can('reservations.view')
     )
         return null;
-    const writable =
-        !supportAccess && currentProperty.status !== 'pending_approval';
+    const writable = currentProperty.status !== 'pending_approval';
     const manage =
         writable && page.permissions.can_manage && can('reservations.manage');
     return {

@@ -43,7 +43,7 @@ export default function RatePlanCompanies({
     companies,
     available,
 }: Props) {
-    const { currentProperty, supportAccess } = usePage().props;
+    const { currentProperty } = usePage().props;
     const { can } = usePermissions();
 
     const form = useForm({
@@ -57,8 +57,7 @@ export default function RatePlanCompanies({
     if (!currentProperty || !can('settings.manage')) return null;
 
     const property = currentProperty.code;
-    const editable =
-        !supportAccess && currentProperty.status !== 'pending_approval';
+    const editable = currentProperty.status !== 'pending_approval';
 
     return (
         <div className="mx-auto grid w-full max-w-5xl min-w-0 gap-6 px-4 py-6 sm:p-8">

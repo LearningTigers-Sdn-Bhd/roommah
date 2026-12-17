@@ -21,7 +21,7 @@ export default function Periods({
     mealTypes: { value: string; label: string }[];
     maxPeriods: number;
 }) {
-    const { currentProperty, supportAccess } = usePage().props;
+    const { currentProperty } = usePage().props;
     const form = useForm({
         meal_periods: mealPeriods.map((p) => ({
             id: p.id,
@@ -51,7 +51,7 @@ export default function Periods({
             >
                 <fieldset
                     className="grid min-w-0 gap-4"
-                    disabled={form.processing || Boolean(supportAccess)}
+                    disabled={form.processing}
                 >
                     {!rows.length &&
                         'Add a meal period to start planning service.'}

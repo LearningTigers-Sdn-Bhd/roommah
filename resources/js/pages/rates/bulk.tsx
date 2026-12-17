@@ -16,8 +16,7 @@ type Props = {
 };
 
 export default function RateBulk({ plans, currency, today, from, to }: Props) {
-    const { currentProperty, supportAccess, currencyDecimals } =
-        usePage().props;
+    const { currentProperty, currencyDecimals } = usePage().props;
     const { can } = usePermissions();
 
     if (!currentProperty || currencyDecimals === null || !can('rates.manage')) {
@@ -43,10 +42,7 @@ export default function RateBulk({ plans, currency, today, from, to }: Props) {
             />
             <BulkRateForm
                 property={property}
-                editable={
-                    !supportAccess &&
-                    currentProperty.status !== 'pending_approval'
-                }
+                editable={currentProperty.status !== 'pending_approval'}
                 plans={plans.filter((p) => p.pricingBasis !== 'day_use')}
                 currency={currency}
                 currencyDecimals={currencyDecimals}

@@ -16,7 +16,7 @@ type Thread = {
 export default function Inbox({ threads }: { threads: Thread[] }) {
     const {
         url,
-        props: { currentProperty, supportAccess },
+        props: { currentProperty },
     } = usePage();
     const [detail, setDetail] = useState<{ thread: Thread; turns: Turn[] }>();
     const { pending, message, send } = useGuestRequest();
@@ -68,7 +68,7 @@ export default function Inbox({ threads }: { threads: Thread[] }) {
                 {detail && (
                     <Card className="min-w-0 p-5">
                         <History turns={detail.turns} />
-                        {detail.thread.waitingForStaff && !supportAccess && (
+                        {detail.thread.waitingForStaff && (
                             <Button
                                 disabled={pending}
                                 onClick={async () => {

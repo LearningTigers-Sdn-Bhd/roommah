@@ -39,8 +39,7 @@ function makeKey(unitId: number): string {
 }
 
 export default function CheckOut({ checkOut, canPrintReceipts }: Props) {
-    const { currentProperty, supportAccess, currencyDecimals } =
-        usePage().props;
+    const { currentProperty, currencyDecimals } = usePage().props;
     const { can } = usePermissions();
     const { preview } = checkOut;
 
@@ -74,8 +73,7 @@ export default function CheckOut({ checkOut, canPrintReceipts }: Props) {
         return null;
     }
 
-    const writable =
-        !supportAccess && currentProperty.status !== 'pending_approval';
+    const writable = currentProperty.status !== 'pending_approval';
     const selectedRows = preview.rows.filter(
         (row) => selections[row.unit_id]?.selected,
     );

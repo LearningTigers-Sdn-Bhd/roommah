@@ -44,7 +44,7 @@ declare module '@inertiajs/core' {
             } | null;
             supportAccess?: {
                 reason?: string;
-                expiresAt?: string;
+                startedAt?: string;
             } | null;
             [key: string]: unknown;
         };

@@ -44,9 +44,9 @@ type Props = Fleet & {
 };
 export default function Boats(props: Props) {
     const { date, direction, groups, can, isPast, today } = props;
-    const { currentProperty, supportAccess } = usePage().props;
+    const { currentProperty } = usePage().props;
     const code = currentProperty!.code;
-    const edit = can.manage && !isPast && !supportAccess;
+    const edit = can.manage && !isPast;
     const f = useForm({ date, direction });
     return (
         <div

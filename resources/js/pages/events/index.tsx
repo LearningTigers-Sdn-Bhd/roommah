@@ -33,8 +33,7 @@ export default function Index({
     canManage,
     currency,
 }: Props) {
-    const { currentProperty, supportAccess, currencyDecimals } =
-        usePage().props;
+    const { currentProperty, currencyDecimals } = usePage().props;
     const code = currentProperty!.code;
     const f = useForm({ filter: filters });
     return (
@@ -43,7 +42,7 @@ export default function Index({
             <PageHeader
                 title="Events"
                 actions={
-                    canManage && !supportAccess ? (
+                    canManage ? (
                         <Button asChild>
                             <Link href={api.create(code)}>New event</Link>
                         </Button>

@@ -2,8 +2,6 @@ import { Link } from '@inertiajs/react';
 import { index as partnersIndex } from '@/routes/admin/partners';
 import {
     Headphones,
-    Clock3,
-    ShieldCheck,
     Handshake,
     PauseCircle,
     PlayCircle,
@@ -111,7 +109,6 @@ type SupportOptions = {
     staff: (Choice & { role: string | null; isOwner: boolean })[];
     reasons: string[];
     allowed: boolean;
-    minutes: number;
 };
 const reasonLabels: Record<string, string> = {
     onboarding: 'Onboarding help',
@@ -124,7 +121,6 @@ function SupportForm({
     staff,
     reasons,
     allowed,
-    minutes,
     close,
 }: SupportOptions & { code: string } & Close) {
     const initials = useInitials();
@@ -174,16 +170,6 @@ function SupportForm({
                 form.send(start(code), close);
             }}
         >
-            <div className="flex items-center justify-between gap-2 rounded-lg bg-muted/60 px-3 py-2 text-sm">
-                <span className="inline-flex items-center gap-2 font-medium">
-                    <ShieldCheck className="size-4 text-primary" />
-                    Read-only session
-                </span>
-                <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                    <Clock3 className="size-4" />
-                    {minutes} min
-                </span>
-            </div>
             <ChoiceSelect
                 label="Staff member"
                 placeholder="Choose a staff member"
@@ -245,8 +231,9 @@ function SupportForm({
                 </span>
             </label>
             <p className="text-sm text-muted-foreground">
-                Roommah logs this session and notifies the owners. You can view
-                approved pages only. Changes, refunds and voids are blocked.
+                You work as this staff member, with no time limit. Roommah logs
+                the session. The hotel sees your changes as Roommah Support
+                Team.
             </p>
             <InputError
                 message={form.refusal ?? Object.values(form.errors)[0]}
@@ -266,7 +253,7 @@ function SupportForm({
                     <span className="truncate">
                         {selected
                             ? 'View as ' + selected.name
-                            : 'Start read-only session'}
+                            : 'Start support session'}
                     </span>
                 </Button>
             </DialogFooter>

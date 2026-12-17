@@ -11,9 +11,9 @@ import transfers from '@/routes/transfers';
 import { transport } from '@/routes/reservations';
 export default function Transfers(board: Board) {
     const { date, groups, view, summary, jobs } = board;
-    const { currentProperty, supportAccess } = usePage().props;
+    const { currentProperty } = usePage().props;
     const code = currentProperty!.code;
-    const edit = board.can.manage && !board.isPast && !supportAccess;
+    const edit = board.can.manage && !board.isPast;
     const [selected, select] = useState<number[]>([]);
     const legs = groups
         .flatMap((g) => g.rows)

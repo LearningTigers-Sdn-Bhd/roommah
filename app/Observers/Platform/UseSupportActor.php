@@ -18,6 +18,7 @@ final class UseSupportActor
         $actor = $this->request->attributes->get(RunSupportView::ACTOR);
         if ($actor instanceof User) {
             $activity->causer()->associate($actor);
+            $activity->properties = collect($activity->properties ?? [])->put('via_support', true);
         }
     }
 }

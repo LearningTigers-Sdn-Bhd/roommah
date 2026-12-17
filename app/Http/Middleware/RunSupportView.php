@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Actions\Onboarding\EndSupportAccess;
+use App\Actions\Onboarding\NotifySupportMoneyCorrection;
 use App\Actions\Onboarding\RecordSupportAccess;
 use App\Data\Onboarding\SupportAccessData;
+use App\Enums\Property\PropertyStatus;
+use App\Exceptions\ActionRefused;
 use App\Models\Platform\SupportAccessSession;
 use App\Models\Property\Property;
 use App\Models\User;
 use App\Services\Onboarding\SupportAccess;
+use App\Services\Onboarding\SupportRestrictions;
 use App\Services\Staff\PropertyOwners;
 use Closure;
 use Illuminate\Http\Request;
@@ -28,6 +32,8 @@ final class RunSupportView
         private readonly PropertyOwners $owners,
         private readonly RecordSupportAccess $audit,
         private readonly EndSupportAccess $end,
+        private readonly SupportRestrictions $restrictions,
+        private readonly NotifySupportMoneyCorrection $notify,
     ) {}
 
     /** @param Closure(Request): Response $next */
@@ -42,13 +48,29 @@ final class RunSupportView
             abort(403, __('Support access was withdrawn. Return to the property list.'));
         }
 
+        if ($property->status === PropertyStatus::PendingApproval && ! $request->isMethodSafe()) {
+            throw ActionRefused::because(__('Withdraw the go-live request before changing setup.'), 'support_access_blocked', 403);
+        }
+
+        $isCorrection = $this->restrictions->isMoneyCorrection($request);
+        if ($isCorrection && $property->settings?->allow_support_money_corrections !== true) {
+            throw ActionRefused::because(__('The property Owner has not allowed refunds and voids during support access.'), 'support_money_blocked', 403);
+        }
+
         $request->attributes->set(self::ACTOR, $actor);
         $request->attributes->set(EnsurePropertyAccess::ACTIVE_PROPERTY_IDS, [$property->id]);
         $request->attributes->set(EnsurePropertyAccess::ONBOARDING_OWNER, $this->owners->isOwner($property, $staff));
-        Inertia::share('supportAccess', new SupportAccessData($actor->name, $staff->name, $session->reason, $session->expires_at->toIso8601String()));
+        Inertia::share('supportAccess', new SupportAccessData($actor->name, $staff->name, $session->reason, $session->started_at->toIso8601String()));
         ($this->audit)($actor, $session, 'view-requested', $request->route()?->getName());
 
-        return $this->asStaff($request, $next, $property, $actor, $staff);
+        $response = $this->asStaff($request, $next, $property, $actor, $staff);
+
+        // A response carrying an exception is a refusal or a validation error: nothing was corrected.
+        if ($isCorrection && $response->getStatusCode() < 400 && ($response->exception ?? null) === null) {
+            ($this->notify)($property, (string) $request->route()?->getName());
+        }
+
+        return $response;
     }
 
     /** @param Closure(Request): Response $next */

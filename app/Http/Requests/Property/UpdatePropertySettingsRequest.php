@@ -8,7 +8,9 @@ use App\Enums\Property\Locale;
 use App\Enums\Property\MissedArrivalPolicy;
 use App\Enums\Property\OverdueDeparturePolicy;
 use App\Enums\Property\WeekendNights;
+use App\Models\Property\Property;
 use App\Support\IsoCodes;
+use App\Support\SupportViewer;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -42,8 +44,21 @@ final class UpdatePropertySettingsRequest extends FormRequest
             'missed_arrival_policy' => ['sometimes', 'string', Rule::enum(MissedArrivalPolicy::class)],
             'overdue_departure_policy' => ['sometimes', 'string', Rule::enum(OverdueDeparturePolicy::class)],
             'weekend_nights' => ['sometimes', 'string', Rule::enum(WeekendNights::class)],
-            'allow_support_access' => ['sometimes', 'boolean'],
+            'allow_support_access' => ['sometimes', 'boolean', $this->ownerOnly('allow_support_access')],
+            'allow_support_money_corrections' => ['sometimes', 'boolean', $this->ownerOnly('allow_support_money_corrections')],
             'id_document_retention_days' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:3650'],
         ];
+    }
+
+    /** Support may not change what the Owner allows it to do. */
+    private function ownerOnly(string $setting): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) use ($setting): void {
+            $property = $this->route('property');
+            if ($this->attributes->has(SupportViewer::ATTRIBUTE) && $property instanceof Property
+                && filter_var($value, FILTER_VALIDATE_BOOLEAN) !== $property->settings?->{$setting}) {
+                $fail(__('Only the property can change its support access settings.'));
+            }
+        };
     }
 }

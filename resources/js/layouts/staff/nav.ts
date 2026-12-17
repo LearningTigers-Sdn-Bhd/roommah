@@ -65,7 +65,6 @@ import type { NavItem } from '@/types/navigation';
 
 type StaffItem = NavItem & {
     permission?: App.Enums.Staff.PermissionEnum;
-    support?: boolean;
     liveOnly?: boolean;
     feature?:
         | 'facilities'
@@ -79,7 +78,7 @@ type StaffItem = NavItem & {
         | 'unitOwners'
         | 'payouts';
 };
-export function staffNav(code?: string, support = false): StaffItem[] {
+export function staffNav(code?: string): StaffItem[] {
     if (!code)
         return [
             { title: 'Dashboard', icon: LayoutDashboard, href: dashboard() },
@@ -88,7 +87,6 @@ export function staffNav(code?: string, support = false): StaffItem[] {
     const items: StaffItem[] = [
         {
             title: 'Dashboard',
-            support: true,
             icon: LayoutDashboard,
             href: propertyDashboard(code),
         },
@@ -102,7 +100,6 @@ export function staffNav(code?: string, support = false): StaffItem[] {
         {
             title: 'Reservations',
             group: 'Reception',
-            support: true,
             icon: CalendarDays,
             href: reservations(code),
             permission: 'reservations.view',
@@ -110,7 +107,6 @@ export function staffNav(code?: string, support = false): StaffItem[] {
         {
             title: 'Rooms',
             group: 'Inventory',
-            support: true,
             icon: BedDouble,
             href: rooms(code),
             permission: 'rooms.view',
@@ -121,7 +117,6 @@ export function staffNav(code?: string, support = false): StaffItem[] {
             icon: BookOpenCheck,
             href: types(code),
             permission: 'rooms.view',
-            support: true,
         },
         {
             title: 'Room blocks',
@@ -280,7 +275,6 @@ export function staffNav(code?: string, support = false): StaffItem[] {
         {
             title: 'Rate plans',
             group: 'Setup',
-            support: true,
             icon: Tags,
             href: ratePlans(code),
             permission: 'settings.manage',
@@ -288,7 +282,6 @@ export function staffNav(code?: string, support = false): StaffItem[] {
         {
             title: 'Catalogues',
             group: 'Setup',
-            support: true,
             icon: ReceiptText,
             href: chargeItems(code),
             permission: 'settings.manage',
@@ -296,7 +289,6 @@ export function staffNav(code?: string, support = false): StaffItem[] {
         {
             title: 'Taxes',
             group: 'Setup',
-            support: true,
             icon: ReceiptText,
             href: taxes(code),
             permission: 'settings.manage',
@@ -304,7 +296,6 @@ export function staffNav(code?: string, support = false): StaffItem[] {
         {
             title: 'Property settings',
             group: 'Setup',
-            support: true,
             icon: Settings,
             href: propertySettings(code),
             permission: 'settings.manage',
@@ -326,5 +317,5 @@ export function staffNav(code?: string, support = false): StaffItem[] {
             permission: 'staff.view',
         },
     ];
-    return support ? items.filter((item) => item.support) : items;
+    return items;
 }

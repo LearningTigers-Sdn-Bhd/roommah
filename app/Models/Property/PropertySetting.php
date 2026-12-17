@@ -36,6 +36,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property bool $auto_clean_on_check_out
  * @property WeekendNights $weekend_nights
  * @property bool $allow_support_access
+ * @property bool $allow_support_money_corrections
  * @property int|null $id_document_retention_days
  * @property RegistrationCardScope $registration_card_scope
  * @property bool $card_required_for_check_in
@@ -66,6 +67,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'auto_clean_on_check_out',
     'weekend_nights',
     'allow_support_access',
+    'allow_support_money_corrections',
     'id_document_retention_days',
     'registration_card_scope',
     'card_required_for_check_in',
@@ -107,6 +109,7 @@ final class PropertySetting extends Model
             'auto_clean_on_check_out' => 'boolean',
             'weekend_nights' => WeekendNights::class,
             'allow_support_access' => 'boolean',
+            'allow_support_money_corrections' => 'boolean',
             'id_document_retention_days' => 'integer',
             'registration_card_scope' => RegistrationCardScope::class,
             'card_required_for_check_in' => 'boolean',

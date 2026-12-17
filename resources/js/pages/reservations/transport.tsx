@@ -56,7 +56,7 @@ export default function Transport({
     sailings,
     chargeTypes,
 }: Props) {
-    const { currentProperty, supportAccess } = usePage().props;
+    const { currentProperty } = usePage().props;
     const { can } = usePermissions();
     const [removing, setRemoving] = useState(false);
     const [editing, setEditing] =
@@ -65,7 +65,6 @@ export default function Transport({
     if (!currentProperty || !can('reservations.view')) return null;
 
     const editable =
-        !supportAccess &&
         currentProperty.status !== 'pending_approval' &&
         can('reservations.manage');
     const unitMap = new Map(units.map((u) => [u.id, u]));
@@ -76,7 +75,7 @@ export default function Transport({
             <PageHeader
                 title="Transportation"
                 actions={
-                    !supportAccess && can('settings.manage') ? (
+                    can('settings.manage') ? (
                         <Button asChild variant="outline">
                             <Link href={setup(currentProperty.code)}>
                                 Transport setup

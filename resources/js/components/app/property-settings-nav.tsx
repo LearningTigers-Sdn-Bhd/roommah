@@ -37,8 +37,6 @@ type SettingsLink = {
         | 'bookingWebsite'
         | 'doorLocks'
         | 'unitOwners';
-    /** Support sessions may open only these pages. */
-    support?: boolean;
 };
 
 type SettingsGroup = {
@@ -66,7 +64,6 @@ export function PropertySettingsNav() {
                     label: 'General',
                     href: general.url(code),
                     permission: 'settings.manage',
-                    support: true,
                 },
                 {
                     label: 'Business',
@@ -77,7 +74,6 @@ export function PropertySettingsNav() {
                     label: 'Profile & logo',
                     href: profile.url(code),
                     permission: 'settings.manage',
-                    support: true,
                 },
                 {
                     label: 'Photos',
@@ -88,7 +84,6 @@ export function PropertySettingsNav() {
                     label: 'Amenities',
                     href: amenities.url(code),
                     permission: 'settings.manage',
-                    support: true,
                 },
                 {
                     label: 'Age groups',
@@ -207,7 +202,6 @@ export function PropertySettingsNav() {
             items: group.items.filter(
                 (item) =>
                     can(item.permission) &&
-                    (!props.supportAccess || item.support) &&
                     (!item.feature || props.propertyFeatures?.[item.feature]),
             ),
         }))

@@ -15,6 +15,6 @@ final class SupportAccessData extends Data
         public string $actorName,
         public string $staffName,
         public SupportReason $reason,
-        public string $expiresAt,
+        public string $startedAt,
     ) {}
 }

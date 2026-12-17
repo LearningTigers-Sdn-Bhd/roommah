@@ -21,15 +21,11 @@ export default function Housekeeping({
     canUpdate,
     canInspect,
 }: Props) {
-    const { auth, currentProperty, supportAccess } = usePage().props;
+    const { auth, currentProperty } = usePage().props;
     const { can } = usePermissions();
     const locked = currentProperty?.status === 'pending_approval';
     const editable =
-        !!currentProperty &&
-        !locked &&
-        !supportAccess &&
-        canUpdate &&
-        can('housekeeping.update');
+        !!currentProperty && !locked && canUpdate && can('housekeeping.update');
     return (
         <div className="mx-auto grid w-full max-w-7xl min-w-0 gap-6 px-4 py-6 sm:p-8">
             <Head title="Housekeeping" />

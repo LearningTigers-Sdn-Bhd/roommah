@@ -181,6 +181,7 @@ declare namespace App {
                 auto_assign_rooms: boolean;
                 weekend_nights: App.Enums.Property.WeekendNights;
                 allow_support_access: boolean;
+                allow_support_money_corrections: boolean;
             };
             export type PropertySummaryData = {
                 code: string;

@@ -38,7 +38,6 @@ final class SupportAccessController
         return response()->json([
             'allowed' => $allowed,
             'staff' => $staff,
-            'minutes' => StartSupportAccess::MINUTES,
             'reasons' => array_column(SupportReason::cases(), 'value'),
         ])->header('Cache-Control', 'private, no-store');
     }
@@ -57,14 +56,19 @@ final class SupportAccessController
             : to_route('property.onboarding.show', $property);
     }
 
-    public function end(Request $request, EndSupportAccess $end): RedirectResponse
+    public function end(Request $request, EndSupportAccess $end, SupportAccess $access): RedirectResponse
     {
         /** @var User $actor */
         $actor = $request->user();
         $id = $request->session()->pull(SupportAccess::SESSION_KEY);
+        $property = is_int($id) ? $access->openSession($id, $actor)?->property : null;
         if (is_int($id)) {
             $end($actor, $id);
             $request->session()->regenerate();
+        }
+
+        if ($property !== null && $access->mayView($actor, $property)) {
+            return to_route($actor->isPlatformAdmin() ? 'admin.properties.show' : 'partner.properties.show', $property);
         }
 
         return $actor->isPlatformAdmin() ? to_route('admin.dashboard') : to_route('partner.index');

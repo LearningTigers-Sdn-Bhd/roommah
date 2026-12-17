@@ -27,6 +27,7 @@ type PropertySetting = {
     auto_assign_rooms: boolean;
     weekend_nights: string;
     allow_support_access: boolean;
+    allow_support_money_corrections: boolean;
     id_document_retention_days: number | null;
     auto_audit_enabled: boolean;
     audit_time: string;
@@ -70,6 +71,8 @@ export default function PropertySettingsGeneral({
         auto_assign_rooms: settings.auto_assign_rooms,
         weekend_nights: settings.weekend_nights,
         allow_support_access: settings.allow_support_access,
+        allow_support_money_corrections:
+            settings.allow_support_money_corrections,
         id_document_retention_days:
             settings.id_document_retention_days !== null
                 ? String(settings.id_document_retention_days)
@@ -114,6 +117,8 @@ export default function PropertySettingsGeneral({
                         auto_assign_rooms: data.auto_assign_rooms,
                         weekend_nights: data.weekend_nights,
                         allow_support_access: data.allow_support_access,
+                        allow_support_money_corrections:
+                            data.allow_support_money_corrections,
                         id_document_retention_days:
                             data.id_document_retention_days.trim() === ''
                                 ? null
@@ -370,8 +375,7 @@ export default function PropertySettingsGeneral({
                 <FormSection title="Support access">
                     <div className="flex min-h-8 items-center justify-between gap-2">
                         <FieldLabel htmlFor="gen-support">
-                            Allow Roommah support to view this property
-                            (read-only)
+                            Allow Roommah support to work in this property
                         </FieldLabel>
                         <Switch
                             id="gen-support"
@@ -379,6 +383,22 @@ export default function PropertySettingsGeneral({
                             checked={form.data.allow_support_access}
                             onCheckedChange={(v) =>
                                 form.setData('allow_support_access', v)
+                            }
+                        />
+                    </div>
+                    <div className="flex min-h-8 items-center justify-between gap-2">
+                        <FieldLabel htmlFor="gen-support-money">
+                            Allow support to refund, void and issue credit notes
+                        </FieldLabel>
+                        <Switch
+                            id="gen-support-money"
+                            disabled={!editable}
+                            checked={form.data.allow_support_money_corrections}
+                            onCheckedChange={(v) =>
+                                form.setData(
+                                    'allow_support_money_corrections',
+                                    v,
+                                )
                             }
                         />
                     </div>

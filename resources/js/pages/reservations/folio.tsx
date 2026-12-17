@@ -37,13 +37,8 @@ export default function Folio({
     paymentMethods,
     paymentPurposes,
 }: App.Data.Folio.FolioTabData) {
-    const {
-        currentProperty,
-        supportAccess,
-        businessDate,
-        currencyDecimals,
-        errors,
-    } = usePage().props;
+    const { currentProperty, businessDate, currencyDecimals, errors } =
+        usePage().props;
     const { can } = usePermissions();
     const [dialog, setDialog] = useState<DialogState | null>(null);
     const close = () => setDialog(null);
@@ -58,8 +53,7 @@ export default function Folio({
     }
 
     const property = currentProperty.code;
-    const writable =
-        !supportAccess && currentProperty.status !== 'pending_approval';
+    const writable = currentProperty.status !== 'pending_approval';
     const numericFolioId =
         folio && Number.isInteger(Number(folio.key)) && Number(folio.key) > 0
             ? Number(folio.key)

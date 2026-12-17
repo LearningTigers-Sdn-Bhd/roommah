@@ -10,13 +10,14 @@ use App\Models\Property\Property;
 use App\Models\User;
 use App\Services\Platform\AdminTwoFactor;
 use App\Services\Platform\PartnerAccess;
+use App\Support\SupportViewer;
 use Illuminate\Database\Eloquent\Builder;
 
 final class SupportAccess
 {
     public const string SESSION_KEY = 'supportAccessId';
 
-    public const string ATTRIBUTE = 'activeSupportAccess';
+    public const string ATTRIBUTE = SupportViewer::ATTRIBUTE;
 
     public function __construct(
         private readonly PartnerAccess $partners,
