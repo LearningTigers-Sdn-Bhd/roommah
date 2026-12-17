@@ -1,14 +1,9 @@
 import { router } from '@inertiajs/react';
 import { CirclePause, CirclePlay, RotateCcw, Send } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import type { ReactNode } from 'react';
 import { ConfirmButton } from '@/components/app/confirm-button';
+import { Hint } from '@/components/app/hint';
 import { Button } from '@/components/ui/button';
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipTrigger,
-} from '@/components/ui/tooltip';
 import { toast } from 'sonner';
 import { reset } from '@/routes/admin/partners/passwords';
 import { useJsonForm } from '@/hooks/use-json-form';
@@ -118,14 +113,5 @@ export function PartnerActions({
                 </Hint>
             )}
         </div>
-    );
-}
-
-function Hint({ label, children }: { label: string; children: ReactNode }) {
-    return (
-        <Tooltip>
-            <TooltipTrigger asChild>{children}</TooltipTrigger>
-            <TooltipContent>{label}</TooltipContent>
-        </Tooltip>
     );
 }

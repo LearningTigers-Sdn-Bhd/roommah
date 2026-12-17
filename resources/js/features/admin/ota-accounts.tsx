@@ -1,3 +1,4 @@
+import { SelectBox } from '@/components/app/select-box';
 import { Link, router } from '@inertiajs/react';
 import { useState, useEffect, type FormEvent } from 'react';
 import {
@@ -331,7 +332,7 @@ function AccountDialog({
                         <>
                             <label className="grid gap-1.5">
                                 Booking site
-                                <select
+                                <SelectBox
                                     className="h-9 rounded-md border bg-background px-2"
                                     name="channel"
                                     required
@@ -348,7 +349,7 @@ function AccountDialog({
                                             {c.name}
                                         </option>
                                     ))}
-                                </select>
+                                </SelectBox>
                             </label>
                             {other && (
                                 <label className="grid gap-1.5">

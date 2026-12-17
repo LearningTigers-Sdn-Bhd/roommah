@@ -72,7 +72,7 @@ function DialogContent({
           }
         }}
         className={cn(
-          modal.content, "sm:max-w-lg",
+          modal.content, "sm:max-w-md",
           className
         )}
         {...props}
@@ -91,7 +91,7 @@ function DialogHeader({ className, icon, children, ...props }: React.ComponentPr
   return (
     <div data-slot="dialog-header" className={cn("flex min-w-0 gap-1.5 pr-8 text-left", icon ? "items-start gap-3" : "flex-col", className)} {...props}>
       {icon ? <>
-        <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary [&_svg]:size-5">{icon}</span>
+        <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary [&_svg]:size-4">{icon}</span>
         <div className="grid min-w-0 gap-1">{children}</div>
       </> : children}
     </div>

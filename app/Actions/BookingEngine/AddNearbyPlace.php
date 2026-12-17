@@ -48,7 +48,7 @@ final class AddNearbyPlace
     }
 
     /** The normalised name plus the spot rounded to four decimals (about 10 metres). */
-    private static function fingerprint(string $name, string $latitude, string $longitude): string
+    public static function fingerprint(string $name, string $latitude, string $longitude): string
     {
         $normalised = trim((string) preg_replace('/[^\p{L}\p{N}]+/u', ' ', Str::lower($name)));
 

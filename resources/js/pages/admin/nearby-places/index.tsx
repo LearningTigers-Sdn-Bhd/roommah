@@ -1,22 +1,49 @@
-import { Form, Head } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
+import type { ColumnDef } from '@tanstack/react-table';
+import {
+    Ban,
+    Check,
+    CircleCheck,
+    CircleSlash,
+    ExternalLink,
+    Hourglass,
+    List,
+    MapPin,
+    Pencil,
+    Plus,
+    Search,
+    SearchX,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ConfirmButton } from '@/components/app/confirm-button';
+import { DataTable } from '@/components/app/data-table';
 import { EmptyState } from '@/components/app/empty-state';
-import InputError from '@/components/app/input-error';
-import { PageHeader } from '@/components/app/page-header';
+import { Hint } from '@/components/app/hint';
+import { OfficeTabs } from '@/components/app/office-tabs';
+import { RowsSummary, sizeQuery } from '@/components/app/rows-summary';
+import type { RowsPagination } from '@/components/app/rows-summary';
 import { StatusBadge } from '@/components/app/status-badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { approve, reject, store, update } from '@/routes/admin/nearby-places';
+import { NearbyPlaceDialog } from '@/features/admin/nearby-place-dialog';
+import { approve, index, reject } from '@/routes/admin/nearby-places';
 
+type Status = 'pending' | 'approved' | 'rejected';
 type Place = {
     id: number;
     name: string;
     googleMapsUrl: string;
     latitude: string;
     longitude: string;
-    status: 'pending' | 'approved' | 'rejected';
+    status: Status;
     statusLabel: string;
     propertyCount: number;
     suggestedBy: string | null;
+};
+type Props = {
+    places: RowsPagination & { data: Place[] };
+    filters: { search: string | null; status: string | null };
+    counts: Partial<Record<Status, number>>;
 };
 
 const tone = {
@@ -24,137 +51,290 @@ const tone = {
     approved: 'success',
     rejected: 'danger',
 } as const;
+const tabs = [
+    { value: 'pending', label: 'Pending', icon: Hourglass },
+    { value: 'approved', label: 'Approved', icon: CircleCheck },
+    { value: 'rejected', label: 'Rejected', icon: CircleSlash },
+] as const;
 
-export default function NearbyPlaces({ places }: { places: Place[] }) {
-    return (
-        <div className="mx-auto grid w-full max-w-6xl min-w-0 gap-5 p-4 sm:p-8">
-            <Head title="Nearby places" />
-            <PageHeader
-                title="Nearby places"
-                description="One shared list. Properties choose from the approved places for their booking website."
-            />
-            <Form
-                action={store()}
-                resetOnSuccess
-                className="grid min-w-0 gap-3 rounded-xl border p-4 text-sm sm:grid-cols-2 lg:grid-cols-4"
+const columns = (onRename?: (place: Place) => void): ColumnDef<Place>[] => [
+    {
+        accessorKey: 'name',
+        header: 'Place',
+        cell: ({ row: { original: place } }) => (
+            <a
+                href={place.googleMapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Open in Google Maps"
+                className="inline-flex min-w-44 items-center gap-1.5 font-medium whitespace-normal text-primary hover:underline"
             >
-                {({ errors, processing }) => (
-                    <>
-                        <label className="grid gap-1">
-                            Name
-                            <Input name="name" maxLength={255} required />
-                            <InputError message={errors.name} />
-                        </label>
-                        <label className="grid gap-1">
-                            Latitude
-                            <Input
-                                name="latitude"
-                                inputMode="decimal"
-                                placeholder="5.9804"
-                                required
-                            />
-                            <InputError message={errors.latitude} />
-                        </label>
-                        <label className="grid gap-1">
-                            Longitude
-                            <Input
-                                name="longitude"
-                                inputMode="decimal"
-                                placeholder="116.0735"
-                                required
-                            />
-                            <InputError message={errors.longitude} />
-                        </label>
-                        <label className="grid gap-1 sm:col-span-2 lg:col-span-3">
-                            Google Maps link
-                            <Input
-                                type="url"
-                                name="google_maps_url"
-                                placeholder="https://maps.app.goo.gl/…"
-                                maxLength={2048}
-                                required
-                            />
-                            <InputError message={errors.google_maps_url} />
-                        </label>
-                        <div className="flex items-end">
-                            <Button disabled={processing}>Add place</Button>
-                        </div>
-                    </>
-                )}
-            </Form>
-            {!places.length ? (
-                <EmptyState
-                    title="No nearby places yet"
-                    description="Add the first place above."
-                />
-            ) : (
-                <div className="divide-y rounded-xl border">
-                    {places.map((place) => (
-                        <div
-                            className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm"
-                            key={place.id}
-                        >
-                            <Form
-                                action={update(place.id)}
-                                className="flex min-w-0 flex-1 flex-wrap items-center gap-2"
-                            >
-                                {({ errors, processing }) => (
-                                    <div className="grid min-w-0 flex-1 gap-1">
-                                        <div className="flex gap-2">
-                                            <Input
-                                                name="name"
-                                                aria-label={`Name of ${place.name}`}
-                                                defaultValue={place.name}
-                                                maxLength={255}
-                                                required
-                                            />
-                                            <Button
-                                                variant="outline"
-                                                disabled={processing}
-                                            >
-                                                Save name
-                                            </Button>
-                                        </div>
-                                        <InputError message={errors.name} />
-                                        <p className="text-muted-foreground">
-                                            <a
-                                                className="underline"
-                                                href={place.googleMapsUrl}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                            >
-                                                Open in Google Maps
-                                            </a>{' '}
-                                            · {place.propertyCount}{' '}
-                                            {place.propertyCount === 1
-                                                ? 'property'
-                                                : 'properties'}
-                                            {place.suggestedBy &&
-                                                ` · Suggested by ${place.suggestedBy}`}
-                                        </p>
-                                    </div>
-                                )}
-                            </Form>
-                            <StatusBadge tone={tone[place.status]}>
-                                {place.statusLabel}
-                            </StatusBadge>
-                            <div className="flex gap-2">
-                                {place.status !== 'approved' && (
-                                    <Form action={approve(place.id)}>
-                                        <Button size="sm">Approve</Button>
-                                    </Form>
-                                )}
-                                {place.status !== 'rejected' && (
-                                    <Form action={reject(place.id)}>
-                                        <Button size="sm" variant="outline">
-                                            Reject
-                                        </Button>
-                                    </Form>
-                                )}
-                            </div>
-                        </div>
-                    ))}
+                <span className="wrap-anywhere">{place.name}</span>
+                <ExternalLink className="size-3.5 shrink-0" />
+            </a>
+        ),
+    },
+    {
+        id: 'coordinates',
+        header: 'Coordinates',
+        cell: ({ row: { original: place } }) => (
+            <span className="text-muted-foreground tabular-nums">
+                {place.latitude}, {place.longitude}
+            </span>
+        ),
+    },
+    {
+        accessorKey: 'status',
+        header: 'Status',
+        cell: ({ row: { original: place } }) => (
+            <StatusBadge tone={tone[place.status]}>
+                {place.statusLabel}
+            </StatusBadge>
+        ),
+    },
+    {
+        accessorKey: 'propertyCount',
+        header: 'Properties',
+        cell: ({ row }) => (
+            <span className="tabular-nums">{row.original.propertyCount}</span>
+        ),
+    },
+    {
+        accessorKey: 'suggestedBy',
+        header: 'Suggested by',
+        cell: ({ row }) =>
+            row.original.suggestedBy ?? (
+                <span className="text-muted-foreground">Platform</span>
+            ),
+    },
+    ...(onRename
+        ? [
+              {
+                  id: 'actions',
+                  header: () => (
+                      <span className="block text-right">Actions</span>
+                  ),
+                  cell: ({ row }) => (
+                      <PlaceActions place={row.original} onRename={onRename} />
+                  ),
+              } satisfies ColumnDef<Place>,
+          ]
+        : []),
+];
+
+function PlaceActions({
+    place,
+    onRename,
+}: {
+    place: Place;
+    onRename: (place: Place) => void;
+}) {
+    const [busy, setBusy] = useState(false);
+    const send = (route: ReturnType<typeof approve>) =>
+        router.put(
+            route.url,
+            {},
+            {
+                preserveScroll: true,
+                onStart: () => setBusy(true),
+                onFinish: () => setBusy(false),
+            },
+        );
+    const icon = {
+        size: 'icon',
+        variant: 'outline',
+        className: 'size-8',
+        disabled: busy,
+    } as const;
+
+    return (
+        <div className="flex justify-end gap-2">
+            {place.status !== 'approved' && (
+                <Hint label="Approve">
+                    <Button
+                        {...icon}
+                        className="size-8 text-emerald-700 hover:text-emerald-700 dark:text-emerald-400"
+                        aria-label={`Approve ${place.name}`}
+                        onClick={() => send(approve(place.id))}
+                    >
+                        <Check />
+                    </Button>
+                </Hint>
+            )}
+            <Hint label="Edit">
+                <Button
+                    {...icon}
+                    aria-label={`Edit ${place.name}`}
+                    onClick={() => onRename(place)}
+                >
+                    <Pencil />
+                </Button>
+            </Hint>
+            {place.status !== 'rejected' && (
+                <Hint label="Reject">
+                    <ConfirmButton
+                        {...icon}
+                        className="size-8 text-destructive hover:text-destructive"
+                        aria-label={`Reject ${place.name}`}
+                        title={`Reject ${place.name}?`}
+                        description="It is also removed from every property that shows it."
+                        confirmLabel="Reject"
+                        onConfirm={() => send(reject(place.id))}
+                    >
+                        <Ban />
+                    </ConfirmButton>
+                </Hint>
+            )}
+        </div>
+    );
+}
+
+export default function NearbyPlaces({ places, filters, counts }: Props) {
+    const locked = Boolean(usePage().props.adminRequiresTwoFactor);
+    const [search, setSearch] = useState(filters.search ?? '');
+    // null is closed, 'new' adds, a place renames it.
+    const [editing, setEditing] = useState<Place | 'new' | null>(null);
+    const timer = useRef<number | undefined>(undefined);
+    const filtered = Boolean(filters.search || filters.status);
+    const size = sizeQuery(places.per_page);
+    const total = Object.values(counts).reduce<number>(
+        (sum, n) => sum + (n ?? 0),
+        0,
+    );
+    useEffect(() => () => window.clearTimeout(timer.current), []);
+
+    function visit(query: Record<string, string | number | null | undefined>) {
+        window.clearTimeout(timer.current);
+        router.get(
+            index.url({ query }),
+            {},
+            { preserveState: true, preserveScroll: true, replace: true },
+        );
+    }
+    function find(value: string) {
+        window.clearTimeout(timer.current);
+        setSearch(value);
+        timer.current = window.setTimeout(
+            () => visit({ ...size, ...filters, search: value || null }),
+            300,
+        );
+    }
+    function clear() {
+        setSearch('');
+        visit(size);
+    }
+
+    const add = !locked && (
+        <Button className="h-9 rounded-lg" onClick={() => setEditing('new')}>
+            <Plus />
+            Add place
+        </Button>
+    );
+
+    return (
+        <div className="@container grid min-w-0 grid-cols-1 gap-3 py-4">
+            <Head title="Nearby places" />
+            <header className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h1 className="text-[22px] font-semibold tracking-tight">
+                        Nearby places
+                    </h1>
+                    <p className="text-[13px] text-muted-foreground">
+                        One shared list. Properties show the approved places on
+                        their booking website.
+                    </p>
                 </div>
+                {add}
+            </header>
+            <OfficeTabs
+                label="Filter by status"
+                variant="segmented"
+                items={[{ value: '', label: 'All', icon: List }, ...tabs].map(
+                    ({ value, label, icon }) => ({
+                        label,
+                        icon,
+                        count: value ? (counts[value as Status] ?? 0) : total,
+                        attention: value === 'pending',
+                        active: (filters.status ?? '') === value,
+                        href: index({
+                            query: {
+                                ...size,
+                                search: search || null,
+                                status: value || null,
+                            },
+                        }),
+                        preserveScroll: true,
+                        preserveState: true,
+                        onBefore: () => {
+                            window.clearTimeout(timer.current);
+                        },
+                    }),
+                )}
+            />
+            <div role="search" className="relative">
+                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                    type="search"
+                    aria-label="Search places"
+                    placeholder="Search by name"
+                    maxLength={255}
+                    className="h-9 rounded-lg pl-9 shadow-none"
+                    value={search}
+                    onChange={(event) => find(event.target.value)}
+                />
+            </div>
+            <DataTable
+                label="Nearby places"
+                columns={columns(locked ? undefined : setEditing)}
+                data={places.data}
+                getRowId={(row) => String(row.id)}
+                server={{
+                    route: ({ mergeQuery }) => {
+                        window.clearTimeout(timer.current);
+                        return index({
+                            query: { ...filters, ...size, ...mergeQuery },
+                        });
+                    },
+                    pagination: places,
+                    paginationSummary: places.total > 0 && (
+                        <RowsSummary
+                            pagination={places}
+                            noun={['place', 'places']}
+                            onSizeChange={(per_page) =>
+                                visit({ ...filters, per_page })
+                            }
+                        />
+                    ),
+                }}
+                empty={
+                    <EmptyState
+                        icon={filtered ? SearchX : MapPin}
+                        title={
+                            filtered
+                                ? 'No matching places'
+                                : 'No nearby places yet'
+                        }
+                        description={
+                            filtered
+                                ? 'Try another search or status.'
+                                : 'Add a place for properties to show to guests.'
+                        }
+                    >
+                        {filtered ? (
+                            <Button variant="outline" onClick={clear}>
+                                Reset filters
+                            </Button>
+                        ) : (
+                            add
+                        )}
+                    </EmptyState>
+                }
+            />
+            {editing && (
+                <NearbyPlaceDialog
+                    place={editing === 'new' ? undefined : editing}
+                    close={() => setEditing(null)}
+                />
             )}
         </div>
     );

@@ -1,3 +1,4 @@
+import { SelectBox } from '@/components/app/select-box';
 import { usePage } from '@inertiajs/react';
 import type { ComponentProps } from 'react';
 import InputError from '@/components/app/input-error';
@@ -24,11 +25,11 @@ export function GuestField({
                 {props.required ? ' *' : ''}
             </span>
             {choices ? (
-                <select
+                <SelectBox
                     className="w-full min-w-0 rounded-md border bg-background px-3 text-base focus-visible:ring-2"
                     name={name}
                     required={props.required}
-                    defaultValue={props.defaultValue}
+                    defaultValue={props.defaultValue?.toString()}
                     aria-invalid={!!error}
                 >
                     <option value="">Choose…</option>
@@ -39,7 +40,7 @@ export function GuestField({
                             </option>
                         ),
                     )}
-                </select>
+                </SelectBox>
             ) : (
                 <Input {...props} name={name} aria-invalid={!!error} />
             )}

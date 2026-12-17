@@ -1,3 +1,4 @@
+import { SelectBox } from '@/components/app/select-box';
 import { Head, useForm, usePage } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -82,7 +83,7 @@ export default function Periods({
                                 </label>
                                 <label>
                                     Meal type
-                                    <select
+                                    <SelectBox
                                         className="block h-9 w-full rounded-md border bg-background px-2"
                                         value={row.meal_type}
                                         onChange={(e) =>
@@ -99,7 +100,7 @@ export default function Periods({
                                                 {t.label}
                                             </option>
                                         ))}
-                                    </select>
+                                    </SelectBox>
                                 </label>
                                 <label>
                                     Starts

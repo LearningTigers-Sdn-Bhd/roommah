@@ -1,3 +1,4 @@
+import { SelectBox } from '@/components/app/select-box';
 import { Form, Head, Link } from '@inertiajs/react';
 import { DateText } from '@/components/app/date-text';
 import { EmptyState } from '@/components/app/empty-state';
@@ -86,7 +87,7 @@ export default function SignInLog({ counts, results, filters, events }: Props) {
                         </label>
                         <label className="grid gap-1">
                             Result
-                            <select
+                            <SelectBox
                                 className="min-w-0 rounded-md border bg-background p-2"
                                 name="result"
                                 defaultValue={filters.result ?? ''}
@@ -97,7 +98,7 @@ export default function SignInLog({ counts, results, filters, events }: Props) {
                                         {o.label}
                                     </option>
                                 ))}
-                            </select>
+                            </SelectBox>
                             <InputError message={errors.result} />
                         </label>
                         {(['from', 'to'] as const).map((field) => (

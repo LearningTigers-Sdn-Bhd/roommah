@@ -1,7 +1,17 @@
 import type { LucideIcon } from 'lucide-react';
-import { ChevronDown } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { Children, isValidElement, type ReactNode } from 'react';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 
+/** Radix refuses an empty item value, and "" is what "All" filters use. */
+const NONE = '__none';
+
+/** A filter dropdown. Pass `<option>` children, as for a native select. */
 export function FilterSelect({
     label,
     icon: Icon,
@@ -15,18 +25,35 @@ export function FilterSelect({
     onChange: (value: string) => void;
     children: ReactNode;
 }) {
+    const options = Children.toArray(children).flatMap((child) =>
+        isValidElement<{ value: string | number; children: ReactNode }>(child)
+            ? [child.props]
+            : [],
+    );
+
     return (
-        <div className="relative min-w-0">
-            <Icon className="pointer-events-none absolute top-1/2 left-3 hidden size-4 -translate-y-1/2 text-muted-foreground @md:block" />
-            <select
+        <Select
+            value={value || NONE}
+            onValueChange={(next) => onChange(next === NONE ? '' : next)}
+        >
+            <SelectTrigger
                 aria-label={label}
-                className="h-9 w-full cursor-pointer appearance-none truncate rounded-lg border border-input bg-background pr-8 pl-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none @md:pl-9"
-                value={value}
-                onChange={(event) => onChange(event.target.value)}
+                className="w-full min-w-0 cursor-pointer justify-start gap-2 rounded-lg bg-background *:data-[slot=select-value]:flex-1 *:data-[slot=select-value]:truncate"
             >
-                {children}
-            </select>
-            <ChevronDown className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
-        </div>
+                <Icon className="hidden size-4 @md:block" />
+                <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="rounded-xl">
+                {options.map((option) => (
+                    <SelectItem
+                        key={option.value}
+                        value={String(option.value) || NONE}
+                        className="cursor-pointer rounded-lg"
+                    >
+                        {option.children}
+                    </SelectItem>
+                ))}
+            </SelectContent>
+        </Select>
     );
 }

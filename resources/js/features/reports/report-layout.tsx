@@ -1,3 +1,4 @@
+import { SelectBox } from '@/components/app/select-box';
 import { useState } from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { ConfirmButton } from '@/components/app/confirm-button';
@@ -59,7 +60,7 @@ export function ReportLayout({
                 </DialogHeader>
                 <label className="text-sm">
                     Orientation{' '}
-                    <select
+                    <SelectBox
                         className="rounded border bg-background p-2"
                         value={form.data.orientation}
                         onChange={(e) =>
@@ -71,7 +72,7 @@ export function ReportLayout({
                                 {o.label}
                             </option>
                         ))}
-                    </select>
+                    </SelectBox>
                     <InputError message={form.errors.orientation} />
                 </label>
                 <ul className="divide-y">
@@ -106,7 +107,7 @@ export function ReportLayout({
                                     />{' '}
                                     {label}
                                 </label>
-                                <select
+                                <SelectBox
                                     aria-label={label + ' alignment'}
                                     className="rounded border bg-background p-1"
                                     value={col.align}
@@ -127,7 +128,7 @@ export function ReportLayout({
                                     {['left', 'center', 'right'].map((a) => (
                                         <option key={a}>{a}</option>
                                     ))}
-                                </select>
+                                </SelectBox>
                                 <Button
                                     size="icon"
                                     variant="outline"

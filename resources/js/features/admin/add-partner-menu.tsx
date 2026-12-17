@@ -14,7 +14,7 @@ import { AddPartnerDialog } from '@/features/admin/add-partner-dialog';
 import { InvitePartnerDialog } from '@/features/admin/invite-partner-dialog';
 import { create as bulk } from '@/routes/admin/partners/bulk';
 
-const item = 'cursor-pointer items-start gap-3 rounded-lg p-2.5';
+const item = 'cursor-pointer gap-2.5 rounded-lg px-2 py-1.5';
 
 function Choice({
     icon: Icon,
@@ -27,10 +27,10 @@ function Choice({
 }) {
     return (
         <>
-            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10">
+            <span className="grid size-7 shrink-0 place-items-center rounded-md bg-primary/10">
                 <Icon className="text-primary!" />
             </span>
-            <span className="grid gap-0.5">
+            <span className="grid">
                 <span className="font-medium text-foreground">{title}</span>
                 <span className="text-xs leading-4 text-muted-foreground">
                     {hint}
@@ -60,7 +60,7 @@ export function AddPartnerMenu({
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
                     align="end"
-                    className="w-80 rounded-xl p-1.5"
+                    className="w-64 rounded-xl p-1"
                 >
                     <DropdownMenuItem
                         className={item}
@@ -69,7 +69,7 @@ export function AddPartnerMenu({
                         <Choice
                             icon={Mail}
                             title="Invite by email"
-                            hint="They get a link and set their own password."
+                            hint="They get an email link"
                         />
                     </DropdownMenuItem>
                     <DropdownMenuItem
@@ -78,8 +78,8 @@ export function AddPartnerMenu({
                     >
                         <Choice
                             icon={KeyRound}
-                            title="Add with temporary password"
-                            hint="You pass on the sign-in details yourself."
+                            title="Add with password"
+                            hint="You send the sign-in details"
                         />
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
@@ -88,7 +88,7 @@ export function AddPartnerMenu({
                             <Choice
                                 icon={ListPlus}
                                 title="Bulk add"
-                                hint="Type or upload many partners at once."
+                                hint="Type or upload many"
                             />
                         </Link>
                     </DropdownMenuItem>

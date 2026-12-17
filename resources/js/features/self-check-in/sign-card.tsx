@@ -1,3 +1,4 @@
+import { SelectBox } from '@/components/app/select-box';
 import { useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import { Button } from '@/components/ui/button';
@@ -80,7 +81,7 @@ export function SignCard({
                 {terms.locales.length > 1 && (
                     <label className="grid gap-2">
                         Language
-                        <select
+                        <SelectBox
                             className="rounded-md border bg-background px-3"
                             value={terms.locale}
                             onChange={(e) => onLanguage(e.target.value)}
@@ -90,7 +91,7 @@ export function SignCard({
                                     {l === 'ms' ? 'Bahasa Malaysia' : 'English'}
                                 </option>
                             ))}
-                        </select>
+                        </SelectBox>
                     </label>
                 )}
                 {/* TermsRenderer strips raw HTML and unsafe links before publishing. */}

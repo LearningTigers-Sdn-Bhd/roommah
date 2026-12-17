@@ -1,3 +1,4 @@
+import { SelectBox } from '@/components/app/select-box';
 import { useState } from 'react';
 export function TokenExpiry() {
     const [value, setValue] = useState('');
@@ -5,7 +6,7 @@ export function TokenExpiry() {
         <div className="grid gap-1.5 text-sm">
             <label className="grid gap-2">
                 Token lifetime
-                <select
+                <SelectBox
                     name="expiry"
                     required
                     value={value}
@@ -22,7 +23,7 @@ export function TokenExpiry() {
                     ))}
                     <option value="year">1 year</option>
                     <option value="never">Never expires</option>
-                </select>
+                </SelectBox>
             </label>
             {value === 'never' && (
                 <p role="status" className="text-sm text-muted-foreground">

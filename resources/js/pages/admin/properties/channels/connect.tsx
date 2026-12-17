@@ -1,3 +1,4 @@
+import { SelectBox } from '@/components/app/select-box';
 import { HttpResponseError } from '@inertiajs/core';
 import { PropertyShell } from '@/features/admin/property-shell';
 import { http, useForm, usePage } from '@inertiajs/react';
@@ -126,7 +127,7 @@ export default function AdminChannelConnect({
                                     {field.required ? ' *' : ''}
                                 </Label>
                                 {field.type === 'select' ? (
-                                    <select
+                                    <SelectBox
                                         id={`field-${field.name}`}
                                         className="rounded-md border bg-background px-3 py-2 text-sm"
                                         value={String(
@@ -151,7 +152,7 @@ export default function AdminChannelConnect({
                                                 </option>
                                             );
                                         })}
-                                    </select>
+                                    </SelectBox>
                                 ) : (
                                     <Input
                                         id={`field-${field.name}`}

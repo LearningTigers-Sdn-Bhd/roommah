@@ -1,3 +1,4 @@
+import { SelectBox } from '@/components/app/select-box';
 export type Choice = { value: string; label: string };
 
 export function choices(items: Choice[]) {
@@ -20,7 +21,7 @@ export function Pick({
     return (
         <label>
             {label}
-            <select
+            <SelectBox
                 className="block h-9 w-full rounded-md border bg-background px-2"
                 required={!optional}
                 value={value ?? ''}
@@ -36,7 +37,7 @@ export function Pick({
                         {o.name}
                     </option>
                 ))}
-            </select>
+            </SelectBox>
         </label>
     );
 }

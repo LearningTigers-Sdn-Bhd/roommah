@@ -20,7 +20,10 @@ export function ChoiceSelect({
     onChange,
     placeholder,
     className,
+    name,
 }: {
+    /** Set it to send the choice with a plain form. */
+    name?: string;
     label: string;
     value: string;
     options: Option[];
@@ -34,7 +37,7 @@ export function ChoiceSelect({
             <label className="text-sm font-medium" htmlFor={id}>
                 {label}
             </label>
-            <Select value={value} onValueChange={onChange}>
+            <Select name={name} value={value} onValueChange={onChange}>
                 <SelectTrigger
                     id={id}
                     className={`min-h-10 w-full min-w-0 rounded-xl px-3 text-left data-[size=default]:h-auto [&>[data-slot=select-value]]:min-w-0 [&>[data-slot=select-value]]:flex-1 ${className ?? ''}`}

@@ -1,3 +1,4 @@
+import { SelectBox } from '@/components/app/select-box';
 import { Form, Link } from '@inertiajs/react';
 import InputError from '@/components/app/input-error';
 import { Button } from '@/components/ui/button';
@@ -38,7 +39,7 @@ export function MailFilters({ filters, properties, statuses }: Filters) {
                             className="grid min-w-0 gap-1 capitalize"
                         >
                             {field}
-                            <select
+                            <SelectBox
                                 className="min-w-0 rounded-md border bg-background p-2"
                                 name={field}
                                 defaultValue={filters[field] ?? ''}
@@ -52,7 +53,7 @@ export function MailFilters({ filters, properties, statuses }: Filters) {
                                         {o.label}
                                     </option>
                                 ))}
-                            </select>
+                            </SelectBox>
                             <InputError message={errors[field]} />
                         </label>
                     ))}

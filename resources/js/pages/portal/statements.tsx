@@ -1,3 +1,4 @@
+import { SelectBox } from '@/components/app/select-box';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { DateText } from '@/components/app/date-text';
@@ -239,7 +240,7 @@ export default function PortalStatements({
                         <Label htmlFor="proof-invoice">
                             Invoice (optional)
                         </Label>
-                        <select
+                        <SelectBox
                             id="proof-invoice"
                             className="rounded-md border bg-background px-3 py-2 text-sm"
                             value={proofForm.data.ar_invoice_id}
@@ -256,7 +257,7 @@ export default function PortalStatements({
                                     {inv.number} ({inv.amount})
                                 </option>
                             ))}
-                        </select>
+                        </SelectBox>
                         <InputError message={proofForm.errors.ar_invoice_id} />
                     </div>
                     <div className="grid gap-1.5">

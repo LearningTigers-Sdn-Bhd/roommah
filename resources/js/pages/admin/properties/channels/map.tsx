@@ -1,3 +1,4 @@
+import { SelectBox } from '@/components/app/select-box';
 import { PropertyShell } from '@/features/admin/property-shell';
 import { router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
@@ -224,7 +225,7 @@ export default function AdminChannelMap({
                                         {row.occupancy ?? 'Any'}
                                     </td>
                                     <td className="px-3 py-2.5">
-                                        <select
+                                        <SelectBox
                                             aria-label={`Map ${row.roomTitle} ${row.rateTitle}, ${row.occupancy ?? 'any'} guests`}
                                             className="w-full min-w-52 rounded-md border bg-background px-2.5 py-1.5 text-sm"
                                             value={row.ratePlanMappingId ?? ''}
@@ -248,7 +249,7 @@ export default function AdminChannelMap({
                                                     </option>
                                                 ),
                                             )}
-                                        </select>
+                                        </SelectBox>
                                     </td>
                                     {usesPrimary && (
                                         <td className="px-3 py-2.5">
@@ -270,7 +271,7 @@ export default function AdminChannelMap({
                                     )}
                                     {rateTypes.length > 0 && (
                                         <td className="px-3 py-2.5">
-                                            <select
+                                            <SelectBox
                                                 aria-label={`Rate type: ${row.roomTitle} ${row.rateTitle}, ${row.occupancy ?? 'any'} guests`}
                                                 className="rounded-md border bg-background px-2 py-1.5 text-sm"
                                                 value={row.rateType ?? ''}
@@ -305,7 +306,7 @@ export default function AdminChannelMap({
                                                         </option>
                                                     );
                                                 })}
-                                            </select>
+                                            </SelectBox>
                                         </td>
                                     )}
                                 </tr>
@@ -341,7 +342,7 @@ export default function AdminChannelMap({
                         );
                     }}
                 >
-                    <select
+                    <SelectBox
                         aria-label="Fallback rate plan"
                         className="min-w-60 rounded-md border bg-background px-3 py-2 text-sm"
                         value={unmappedForm.data.rate_plan_id}
@@ -356,7 +357,7 @@ export default function AdminChannelMap({
                                 {rp.label}
                             </option>
                         ))}
-                    </select>
+                    </SelectBox>
                     <Button
                         type="submit"
                         variant="secondary"

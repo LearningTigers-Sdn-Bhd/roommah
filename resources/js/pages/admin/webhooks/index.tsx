@@ -1,3 +1,4 @@
+import { SelectBox } from '@/components/app/select-box';
 import { Form, Head, Link } from '@inertiajs/react';
 import { DateText } from '@/components/app/date-text';
 import { EmptyState } from '@/components/app/empty-state';
@@ -119,7 +120,7 @@ export default function Webhooks({
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <h2 className="text-lg font-semibold">Deliveries</h2>
                     <Form action={index()} className="flex items-center gap-2">
-                        <select
+                        <SelectBox
                             className="rounded-md border bg-background p-2 text-sm"
                             name="status"
                             aria-label="Delivery status"
@@ -131,7 +132,7 @@ export default function Webhooks({
                                     {s.label}
                                 </option>
                             ))}
-                        </select>
+                        </SelectBox>
                         <Button variant="outline">Filter</Button>
                     </Form>
                 </div>

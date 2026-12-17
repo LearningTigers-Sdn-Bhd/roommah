@@ -1,3 +1,4 @@
+import { SelectBox } from '@/components/app/select-box';
 import { Link } from '@inertiajs/react';
 import { format, parseISO } from 'date-fns';
 import { ArrowUpRight, CalendarDays } from 'lucide-react';
@@ -146,7 +147,7 @@ export function DashboardFinance({
                     Platform commissions
                 </h2>
                 {currencies.length > 1 ? (
-                    <select
+                    <SelectBox
                         aria-label="Commission and payout currency"
                         className="rounded-lg border bg-background px-2 py-1 text-sm font-medium"
                         value={currency}
@@ -155,7 +156,7 @@ export function DashboardFinance({
                         {currencies.map((c) => (
                             <option key={c.currency}>{c.currency}</option>
                         ))}
-                    </select>
+                    </SelectBox>
                 ) : (
                     <span className="text-xs text-muted-foreground">
                         {currency}

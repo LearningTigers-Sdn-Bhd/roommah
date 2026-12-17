@@ -1,3 +1,4 @@
+import { SelectBox } from '@/components/app/select-box';
 import { Form, Head, Link, usePage } from '@inertiajs/react';
 import { PageHeader } from '@/components/app/page-header';
 import InputError from '@/components/app/input-error';
@@ -34,7 +35,7 @@ export default function Settings({
                     <>
                         <label className="grid gap-2">
                             Go-live review
-                            <select
+                            <SelectBox
                                 disabled={locked}
                                 className="rounded-md border bg-background p-2"
                                 name="require_go_live_approval"
@@ -48,14 +49,14 @@ export default function Settings({
                                 <option value="0">
                                     Allow ready properties to go live
                                 </option>
-                            </select>
+                            </SelectBox>
                             <InputError
                                 message={errors.require_go_live_approval}
                             />
                         </label>
                         <label className="grid gap-2">
                             Media storage
-                            <select
+                            <SelectBox
                                 disabled={locked}
                                 className="rounded-md border bg-background p-2"
                                 name="media_disk"
@@ -70,7 +71,7 @@ export default function Settings({
                                     {!settings.r2Configured &&
                                         ' (not configured)'}
                                 </option>
-                            </select>
+                            </SelectBox>
                             <InputError message={errors.media_disk} />
                         </label>
                         <ConfirmButton
