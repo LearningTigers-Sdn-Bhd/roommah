@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace App\Data\Platform;
+namespace App\Data\Onboarding;
 
 use App\Enums\Accounts\SignInSessionStatus;
 use App\Models\Accounts\SignInEvent;
 use App\Models\Staff\PropertyMembership;
 use App\Services\Accounts\NetworkNames;
-use App\Services\Platform\SignInLogDirectory;
+use App\Services\Onboarding\SignInLogDirectory;
 use Spatie\LaravelData\Data;
 
 /**

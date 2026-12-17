@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Requests\Platform;
+namespace App\Http\Requests\Onboarding;
 
 use App\Enums\Accounts\SignInResult;
 use App\Support\PageSize;

@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Platform;
+namespace App\Http\Controllers\Onboarding;
 
-use App\Data\Platform\AdminSignInEventData;
+use App\Data\Onboarding\AdminSignInEventData;
 use App\Enums\Accounts\SignInResult;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Platform\AdminSignInLogRequest;
+use App\Http\Requests\Onboarding\AdminSignInLogRequest;
 use App\Models\Accounts\SignInEvent;
 use App\Services\Accounts\NetworkNames;
-use App\Services\Platform\SignInLogDirectory;
+use App\Services\Onboarding\SignInLogDirectory;
 use Inertia\Inertia;
 use Inertia\Response;
 

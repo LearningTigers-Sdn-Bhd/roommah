@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Services\Platform;
+namespace App\Services\Onboarding;
 
-use App\Data\Platform\AdminSignInEventData;
+use App\Data\Onboarding\AdminSignInEventData;
 use App\Enums\Accounts\SignInResult;
 use App\Models\Accounts\SignInEvent;
 use App\Models\Property\Property;

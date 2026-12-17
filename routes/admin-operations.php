@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\BookingEngine\AdminNearbyPlaceController;
-use App\Http\Controllers\Platform\AdminSignInLogController;
+use App\Http\Controllers\Onboarding\AdminSignInLogController;
 use App\Http\Controllers\Webhooks\AdminWebhookController;
 use App\Http\Controllers\Webhooks\AdminWebhookEndpointController;
 use Illuminate\Support\Facades\Route;
