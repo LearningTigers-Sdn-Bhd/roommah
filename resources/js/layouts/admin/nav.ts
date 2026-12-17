@@ -77,6 +77,7 @@ export const adminNav: NavItem[] = [
         title: 'Webhooks',
         href: webhooks(),
         icon: Webhook,
+        matchChildren: true,
         group: 'Integrations',
     },
     { title: 'Mail log', href: mail(), icon: Mail, group: 'System' },

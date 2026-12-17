@@ -8,7 +8,7 @@ use App\Enums\Webhooks\WebhookEvent;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-final class WebhookEndpointRequest extends FormRequest
+class WebhookEndpointRequest extends FormRequest
 {
     /** @return array<string, list<mixed>> */
     public function rules(): array

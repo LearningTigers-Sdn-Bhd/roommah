@@ -17,10 +17,10 @@ use Illuminate\Support\Facades\DB;
  */
 final class RetryWebhookDelivery
 {
-    public function __invoke(User $actor, Property $property, int $deliveryId): WebhookDelivery
+    public function __invoke(User $actor, ?Property $property, int $deliveryId): WebhookDelivery
     {
         $delivery = DB::transaction(function () use ($property, $deliveryId): WebhookDelivery {
-            $delivery = WebhookDelivery::query()->where('property_id', $property->id)->whereKey($deliveryId)->lockForUpdate()->firstOrFail();
+            $delivery = WebhookDelivery::query()->where('property_id', $property?->id)->whereKey($deliveryId)->lockForUpdate()->firstOrFail();
             if (! in_array($delivery->status, [WebhookDeliveryStatus::Refused, WebhookDeliveryStatus::Failed], true)) {
                 throw ActionRefused::because(__('Only refused or failed deliveries can be sent again.'), 'not_retryable');
             }
