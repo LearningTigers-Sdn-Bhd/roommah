@@ -47,14 +47,16 @@ final class BookingFormController extends Controller
         $user = $request->user();
         $todayDate = $businessDate->date($property) ?? $today->date($property);
         $canManageGuests = $user->can(PermissionEnum::GuestsManage->value);
-        $companies = $options->activeCompanies($property);
+        $walkIn = $request->boolean('walk_in');
+        abort_if($walkIn && ! $user->can(PermissionEnum::FrontDeskCheckIn->value), 403);
+        $companies = $walkIn ? [] : $options->activeCompanies($property);
 
         return Inertia::render('reservations/create', BookingFormData::from([
             'today' => $todayDate->toDateString(),
             'checkInTime' => substr((string) ($property->settings->check_in_time ?? '15:00'), 0, 5),
             'checkOutTime' => substr((string) ($property->settings->check_out_time ?? '11:00'), 0, 5),
             'currency' => (string) ($property->settings->currency ?? 'MYR'),
-            'sources' => $sourceOptions->forBooking($property, walkIn: false, canUseCompany: $companies !== []),
+            'sources' => $sourceOptions->forBooking($property, walkIn: $walkIn, canUseCompany: $companies !== []),
             'addUnitOptions' => $options->addUnit($property),
             'chargeItems' => $options->chargeItems($property),
             'discounts' => $options->roomDiscounts($property),

@@ -36,14 +36,14 @@ final class DashboardTiles
     /**
      * @return array<string, mixed>
      */
-    public function forDate(Property $property, CarbonImmutable $businessDate, bool $canViewUnits, bool $canViewReports): array
+    public function forDate(Property $property, CarbonImmutable $businessDate, bool $canViewUnits, bool $canViewReports, bool $canViewGuests = false): array
     {
         return [
             'date' => $businessDate->toDateString(),
             ...($canViewUnits ? $this->stays($property, $businessDate) : ['arrivals' => null, 'departures' => null, 'in_house' => null]),
             'tonight' => $canViewUnits ? $this->tonight($property, $businessDate) : null,
             'room_readiness' => $canViewUnits ? $this->roomReadiness($property, $businessDate) : null,
-            'new_bookings' => $canViewUnits ? $this->todayBookings->forDate($property, $businessDate) : null,
+            'new_bookings' => $canViewUnits ? $this->todayBookings->forDate($property, $businessDate, $canViewGuests) : null,
             'month' => $canViewReports ? $this->month($property, $businessDate) : null,
         ];
     }

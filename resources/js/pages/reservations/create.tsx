@@ -2,6 +2,7 @@ import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { addDays, format, parseISO } from 'date-fns';
 import { ArrowLeft, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { storeWalkIn } from '@/routes/reservations';
 import { store } from '@/actions/App/Http/Controllers/Reservations/BookingFormController';
 import { index } from '@/actions/App/Http/Controllers/Reservations/ReservationListController';
 import type { PickedGuest } from '@/components/app/guest-picker';
@@ -42,7 +43,21 @@ export default function Create(props: BookingFormProps) {
     const { currentProperty, businessDate, currencyDecimals } = usePage().props;
     const { can } = usePermissions();
     const today = businessDate ?? props.today;
-    const tomorrow = format(addDays(parseISO(today), 1), 'yyyy-MM-dd');
+    const query = new URLSearchParams(usePage().url.split('?')[1]);
+    const walkIn =
+        query.get('walk_in') === '1' || props.sources[0]?.is_walk_in === true;
+    const title = walkIn ? 'Walk-in check-in' : 'New reservation';
+    const requested = query.get('arrival') ?? '';
+    const arrival =
+        /^\d{4}-\d{2}-\d{2}$/.test(requested) &&
+        requested >= today &&
+        !Number.isNaN(parseISO(requested).getTime())
+            ? requested
+            : today;
+    const roomType = props.addUnitOptions.roomTypes.find(
+        (r) => String(r.id) === query.get('room_type'),
+    );
+    const tomorrow = format(addDays(parseISO(arrival), 1), 'yyyy-MM-dd');
 
     const [pickedGuest, setPickedGuest] = useState<PickedGuest | null>(null);
     const [nextLineKey, setNextLineKey] = useState(2);
@@ -50,14 +65,19 @@ export default function Create(props: BookingFormProps) {
     const form = useForm({
         booking_source_id: props.sources[0] ? String(props.sources[0].id) : '',
         external_reference: '',
-        arrival_date: today,
+        arrival_date: arrival,
         departure_date: tomorrow,
         company_id: '',
         credit_override_reason: '',
         group_name: '',
         billing_mode: props.billingModes[0]?.value ?? 'master_pays',
         notes: '',
-        lines: [blankLine(1)],
+        lines: [
+            {
+                ...blankLine(1),
+                room_type_id: roomType ? String(roomType.id) : '',
+            },
+        ],
         guest: {
             guest_id: null,
             full_name: '',
@@ -123,10 +143,14 @@ export default function Create(props: BookingFormProps) {
 
     return (
         <div className="mx-auto grid w-full max-w-5xl min-w-0 gap-6 px-4 py-6 sm:p-8">
-            <Head title="New reservation" />
+            <Head title={title} />
             <PageHeader
-                title="New reservation"
-                description="Dates, rooms, live server pricing, and guest details."
+                title={title}
+                description={
+                    walkIn
+                        ? 'Create a reservation and check in now. Record payments separately in the folio.'
+                        : 'Dates, rooms, live server pricing, and guest details.'
+                }
                 actions={
                     <Button asChild size="sm" variant="outline">
                         <Link href={index(property)}>
@@ -143,7 +167,9 @@ export default function Create(props: BookingFormProps) {
                 onSubmit={(e) => {
                     e.preventDefault();
                     if (!writable || form.processing) return;
-                    form.submit(store(property));
+                    form.submit(
+                        walkIn ? storeWalkIn(property) : store(property),
+                    );
                 }}
             >
                 <CreateStaySection
@@ -296,10 +322,36 @@ export default function Create(props: BookingFormProps) {
                     </Field>
                 </Card>
 
+                {walkIn &&
+                    (!props.sources.length ||
+                        form.data.arrival_date !== today) && (
+                        <p role="alert">
+                            {!props.sources.length
+                                ? 'No active walk-in source. Contact the property manager.'
+                                : 'Select the current business date as the arrival date.'}
+                        </p>
+                    )}
+                {walkIn &&
+                    Object.values(form.errors).map((err, i) => (
+                        <p
+                            key={i}
+                            role="alert"
+                            className="text-sm text-destructive"
+                        >
+                            {err}
+                        </p>
+                    ))}
                 <SaveBar
                     processing={form.processing}
-                    disabled={!writable}
-                    label="Create reservation"
+                    disabled={
+                        !writable ||
+                        (walkIn &&
+                            (!props.sources.length ||
+                                form.data.arrival_date !== today))
+                    }
+                    label={
+                        walkIn ? 'Create and check in' : 'Create reservation'
+                    }
                     onCancel={() => window.history.back()}
                 />
             </form>
