@@ -11,15 +11,15 @@ return new class extends Migration
 {
     public function up(): void
     {
-        DB::statement('ALTER TABLE support_access_sessions DROP CONSTRAINT support_access_sessions_identity_check');
-        Schema::table('support_access_sessions', fn (Blueprint $table) => $table->dropColumn('expires_at'));
-        DB::statement('ALTER TABLE support_access_sessions ADD CONSTRAINT support_access_sessions_identity_check CHECK (actor_id <> staff_user_id)');
+        // Retain the historical expiry and identity check. PostgreSQL allows a null expiry for new sessions.
+        DB::statement('ALTER TABLE support_access_sessions ALTER COLUMN expires_at DROP NOT NULL');
         Schema::table('property_settings', fn (Blueprint $table) => $table->boolean('allow_support_money_corrections')->default(true));
     }
 
     public function down(): void
     {
         Schema::table('property_settings', fn (Blueprint $table) => $table->dropColumn('allow_support_money_corrections'));
-        Schema::table('support_access_sessions', fn (Blueprint $table) => $table->timestampTz('expires_at')->nullable());
+        DB::statement("UPDATE support_access_sessions SET expires_at = started_at + INTERVAL '30 minutes' WHERE expires_at IS NULL");
+        DB::statement('ALTER TABLE support_access_sessions ALTER COLUMN expires_at SET NOT NULL');
     }
 };
