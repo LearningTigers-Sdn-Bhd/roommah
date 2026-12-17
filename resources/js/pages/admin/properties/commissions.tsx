@@ -19,7 +19,7 @@ import { PageHeader } from '@/components/app/page-header';
 import { StatusBadge } from '@/components/app/status-badge';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/app/date-picker';
-import { formatDate, payoutToday } from '@/lib/format-date';
+import { formatDate, malaysiaToday } from '@/lib/format-date';
 
 import { cancel, start, stop } from '@/routes/admin/properties/commissions';
 
@@ -61,7 +61,7 @@ function PeriodDialog({
 }) {
     const starting = change.kind === 'start';
     const cancelling = change.kind === 'cancel';
-    const minimum = starting ? change.minimum : payoutToday();
+    const minimum = starting ? change.minimum : malaysiaToday();
     const field = starting ? 'starts_on' : 'ends_on';
     const form = useRefusableForm<Record<string, string>>(
         starting
@@ -88,7 +88,7 @@ function PeriodDialog({
             ? Globe
             : Network;
     const date = form.data[field];
-    const today = payoutToday();
+    const today = malaysiaToday();
     const first = parseISO(minimum);
     const shortcuts = [
         [minimum === today ? 'Today' : 'Earliest', minimum],
@@ -257,7 +257,7 @@ export default function AdminPropertyCommissions({
     commissionHistory,
 }: Props) {
     const [change, setChange] = useState<Change | null>(null);
-    const today = payoutToday();
+    const today = malaysiaToday();
     return (
         <PropertyShell tab="commissions">
             <PageHeader

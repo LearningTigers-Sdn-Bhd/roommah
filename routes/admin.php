@@ -28,7 +28,8 @@ Route::prefix('admin')
         Route::get('/search', [AdminDashboardController::class, 'search'])
             ->middleware(['verified', 'admin.2fa', 'throttle:60,1'])->name('search');
 
-        Route::get('/admins', [PlatformAdminController::class, 'index'])->name('admins.index');
+        Route::get('/admins', static fn () => to_route('admin.admins.index'));
+        Route::get('/settings/administrators', [PlatformAdminController::class, 'index'])->name('admins.index');
         Route::post('/admins', [PlatformAdminController::class, 'store'])
             ->middleware('admin.2fa')
             ->name('admins.store');

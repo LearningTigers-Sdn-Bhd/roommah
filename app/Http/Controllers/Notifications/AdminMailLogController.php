@@ -22,30 +22,35 @@ final class AdminMailLogController extends Controller
         $propertyId = $request->propertyId();
         $from = $request->fromDate();
         $to = $request->toDate();
+        $type = $request->notificationType();
 
-        $events = $directory->paginate(
+        $log = $directory->paginate(
+            perPage: $request->perPage(),
             search: $search,
             status: $status,
             propertyId: $propertyId,
             from: $from,
             to: $to,
-        )->through(static fn (MailEvent $event): AdminMailEventData => AdminMailEventData::fromMailEvent($event));
+            type: $type,
+        );
 
         return Inertia::render('admin/mail-log/index', [
-            'events' => $events,
-            'counts' => $directory->statusCounts(),
+            'events' => $log['events']->through(static fn (MailEvent $event): AdminMailEventData => AdminMailEventData::fromMailEvent($event)),
+            'counts' => $log['counts'],
             'filters' => [
                 'search' => $search,
                 'status' => $status?->value,
                 'property' => $propertyId,
                 'from' => $from,
                 'to' => $to,
+                'type' => $type,
             ],
             'statuses' => array_map(
                 static fn (MailStatus $item): array => ['value' => $item->value, 'label' => $item->label()],
                 MailStatus::cases(),
             ),
-            'properties' => $directory->propertyOptions(),
+            'notificationTypes' => fn (): array => $directory->notificationTypes(),
+            'properties' => fn (): array => $directory->propertyOptions(),
         ]);
     }
 

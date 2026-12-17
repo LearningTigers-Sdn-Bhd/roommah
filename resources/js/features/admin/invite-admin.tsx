@@ -1,57 +1,138 @@
-import { useForm } from '@inertiajs/react';
-import { ConfirmButton } from '@/components/app/confirm-button';
+import { Mail, Send, UserPlus, UserRound } from 'lucide-react';
+import { useState } from 'react';
 import InputError from '@/components/app/input-error';
-import { Input } from '@/components/ui/input';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
+import { PartnerField } from '@/features/admin/partner-field';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { store } from '@/routes/admin/admins';
-import type { FlashToast } from '@/types/ui';
+
 export function InviteAdmin() {
-    const form = useForm({ name: '', email: '' });
+    const [open, setOpen] = useState(false);
     return (
-        <form
-            className="grid items-start gap-3 rounded-xl border p-4 text-sm sm:grid-cols-[1fr_1fr_auto]"
-            onSubmit={(e) => e.preventDefault()}
-        >
-            {(['name', 'email'] as const).map((field) => (
-                <label key={field} className="grid gap-2">
-                    {field === 'name' ? 'Full name' : 'Email address'}
-                    <Input
-                        type={field === 'email' ? 'email' : 'text'}
-                        maxLength={255}
-                        required
-                        value={form.data[field]}
-                        onChange={(e) => form.setData(field, e.target.value)}
-                    />
-                    <InputError message={form.errors[field]} />
-                </label>
-            ))}
-            <ConfirmButton
-                className="sm:mt-7"
-                disabled={
-                    form.processing ||
-                    !form.data.name.trim() ||
-                    !form.data.email.trim()
-                }
-                title="Grant platform access?"
-                description={
-                    'Send a password setup link to ' +
-                    form.data.email +
-                    ' with access to every property.'
-                }
-                confirmLabel="Send invitation"
-                onConfirm={() =>
-                    form.submit(store(), {
-                        onSuccess: (page) => {
-                            if (
-                                (page.flash.toast as FlashToast | undefined)
-                                    ?.type === 'success'
-                            )
-                                form.reset();
-                        },
-                    })
-                }
+        <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+                <Button>
+                    <UserPlus /> Invite administrator
+                </Button>
+            </DialogTrigger>
+            <DialogContent>
+                <DialogHeader icon={<UserPlus />}>
+                    <DialogTitle>Invite administrator</DialogTitle>
+                    <DialogDescription>
+                        Administrators can manage every property and change
+                        platform settings. Use an email not already registered
+                        with Roommah.
+                    </DialogDescription>
+                </DialogHeader>
+                <InviteForm close={() => setOpen(false)} />
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+function InviteForm({ close }: { close: () => void }) {
+    const [review, setReview] = useState(false);
+    const form = useRefusableForm({ name: '', email: '' });
+    return (
+        <>
+            <form
+                className="grid gap-4"
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    setReview(true);
+                }}
             >
-                Invite administrator
-            </ConfirmButton>
-        </form>
+                <PartnerField
+                    id="admin-name"
+                    label="Full name"
+                    icon={UserRound}
+                    maxLength={255}
+                    value={form.data.name}
+                    onChange={(event) =>
+                        form.setData('name', event.target.value)
+                    }
+                    disabled={form.processing}
+                    error={form.errors.name}
+                />
+                <PartnerField
+                    id="admin-email"
+                    label="Email address"
+                    icon={Mail}
+                    type="email"
+                    maxLength={255}
+                    value={form.data.email}
+                    onChange={(event) =>
+                        form.setData('email', event.target.value)
+                    }
+                    disabled={form.processing}
+                    error={form.errors.email}
+                />
+                <InputError role="alert" message={form.refusal} />
+                <DialogFooter>
+                    <DialogClose asChild>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            disabled={form.processing}
+                        >
+                            Cancel
+                        </Button>
+                    </DialogClose>
+                    <Button
+                        type="submit"
+                        disabled={
+                            form.processing ||
+                            !form.data.name.trim() ||
+                            !form.data.email.trim()
+                        }
+                    >
+                        {form.processing ? 'Sending…' : 'Review invitation'}
+                    </Button>
+                </DialogFooter>
+            </form>
+            <AlertDialog open={review} onOpenChange={setReview}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>
+                            Grant platform access to {form.data.name}?
+                        </AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Roommah will send a password setup link to{' '}
+                            {form.data.email}. This grants administrator access
+                            to every property.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Back</AlertDialogCancel>
+                        <AlertDialogAction
+                            disabled={form.processing}
+                            onClick={() => form.send(store(), close)}
+                        >
+                            <Send /> Send invitation
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+        </>
     );
 }

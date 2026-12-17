@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\Platform;
 
+use App\Data\Platform\AdminSignInEventData;
 use App\Enums\Accounts\SignInResult;
 use App\Models\Accounts\SignInEvent;
+use App\Models\Property\Property;
 use App\Support\SearchPattern;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -17,33 +19,58 @@ use Illuminate\Support\Str;
  */
 final class SignInLogDirectory
 {
-    public const int PER_PAGE = 25;
-
     public const string TIME_ZONE = 'Asia/Kuala_Lumpur';
 
+    /** The relations {@see AdminSignInEventData::fromModel()} reads. */
+    public const array RELATIONS = [
+        'user:id,name,email,is_admin',
+        'user.partner:id,user_id,name',
+        'user.memberships:id,user_id,property_id,deactivated_at',
+        'user.memberships.property:id,name',
+    ];
+
     /**
-     * @return LengthAwarePaginator<int, SignInEvent>
+     * The properties the property filter offers, by name.
+     *
+     * @return list<array{value: int, label: string}>
      */
-    public function paginate(?string $search, ?SignInResult $result, ?string $from, ?string $to): LengthAwarePaginator
+    public function propertyOptions(): array
     {
-        return SignInEvent::query()
-            ->when($search !== null, fn (Builder $query) => $this->search($query, $search))
-            ->when($result !== null, static fn (Builder $query) => $query->where('result', $result->value))
-            ->when($from !== null, static fn (Builder $query) => $query->where('occurred_at', '>=', CarbonImmutable::parse($from, self::TIME_ZONE)->startOfDay()->utc()))
-            ->when($to !== null, static fn (Builder $query) => $query->where('occurred_at', '<=', CarbonImmutable::parse($to, self::TIME_ZONE)->endOfDay()->utc()))
-            ->with('user:id,name,email,is_admin')
-            ->orderByDesc('occurred_at')
-            ->orderByDesc('id')
-            ->paginate(self::PER_PAGE)
-            ->withQueryString();
+        return array_values(Property::query()->orderBy('name')->get(['id', 'name'])
+            ->map(static fn (Property $property): array => ['value' => $property->id, 'label' => $property->name])
+            ->all());
     }
 
     /**
+     * @return array{events: LengthAwarePaginator<int, SignInEvent>, counts: array<string, int>}
+     */
+    public function paginate(?string $search, ?SignInResult $result, ?int $propertyId, ?string $from, ?string $to, bool $oldestFirst, int $perPage): array
+    {
+        $query = SignInEvent::query()
+            ->when($search !== null, fn (Builder $query) => $this->search($query, $search))
+            ->when($propertyId !== null, static fn (Builder $query) => $query->whereHas('user.memberships', static fn (Builder $membership) => $membership->where('property_id', $propertyId)))
+            ->when($from !== null, static fn (Builder $query) => $query->where('occurred_at', '>=', CarbonImmutable::parse($from, self::TIME_ZONE)->startOfDay()->utc()))
+            ->when($to !== null, static fn (Builder $query) => $query->where('occurred_at', '<', CarbonImmutable::parse($to, self::TIME_ZONE)->addDay()->startOfDay()->utc()));
+
+        $counts = $this->resultCounts(clone $query);
+        $events = $query
+            ->when($result !== null, static fn (Builder $query) => $query->where('result', $result->value))
+            ->with(self::RELATIONS)
+            ->orderBy('occurred_at', $oldestFirst ? 'asc' : 'desc')
+            ->orderBy('id', $oldestFirst ? 'asc' : 'desc')
+            ->paginate($perPage, total: $result ? $counts[$result->value] : array_sum($counts))
+            ->withQueryString();
+
+        return ['events' => $events, 'counts' => $counts];
+    }
+
+    /**
+     * @param  Builder<SignInEvent>  $query
      * @return array<string, int> Every result is present, with zero when it has no rows.
      */
-    public function resultCounts(): array
+    private function resultCounts(Builder $query): array
     {
-        $rows = SignInEvent::query()->selectRaw('result, count(*) as total')->groupBy('result')->pluck('total', 'result');
+        $rows = $query->selectRaw('result, count(*) as total')->groupBy('result')->pluck('total', 'result');
 
         $counts = [];
         foreach (SignInResult::cases() as $result) {

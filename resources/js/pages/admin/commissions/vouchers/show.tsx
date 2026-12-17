@@ -22,7 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Stat, StatStrip } from '@/components/app/stat-strip';
-import { payoutToday } from '@/lib/format-date';
+import { malaysiaToday } from '@/lib/format-date';
 import {
     approve,
     index as vouchersIndex,
@@ -112,7 +112,7 @@ export default function AdminVoucherShow({
 }: Props) {
     const [approving, setApproving] = useState(false);
     const paidForm = useForm({
-        paid_on: payoutToday(),
+        paid_on: malaysiaToday(),
         paid_reference: '',
     });
     const adjForm = useForm({

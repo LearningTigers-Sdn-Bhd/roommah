@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import { PartnerField as IconField } from '@/features/admin/partner-field';
 import { useRefusableForm } from '@/hooks/use-refusable-form';
-import { payoutToday } from '@/lib/format-date';
+import { malaysiaToday } from '@/lib/format-date';
 import { store } from '@/routes/admin/commissions/rates';
 
 type Service = { value: string; label: string };
@@ -54,7 +54,7 @@ function RateForm({
     const form = useRefusableForm({
         service: services[0]?.value ?? '',
         rate: '',
-        effective_from: payoutToday(),
+        effective_from: malaysiaToday(),
     });
 
     return (

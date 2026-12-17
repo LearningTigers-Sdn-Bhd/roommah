@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Enums\Accounts\SignInResult;
 use App\Models\Accounts\SignInEvent;
+use App\Models\Platform\Partner;
+use App\Models\Staff\PropertyMembership;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -34,14 +36,72 @@ test('the log filters by result, exact IP address, exact email and name', functi
         $this->actingAs($admin)->get(route('admin.sign-in-log.index', [$key => $value]))
             ->assertInertia(fn (Assert $page) => $page->has('events.data', 1)->where('events.data.0.id', $wanted->id));
     }
+    $this->actingAs($admin)->get(route('admin.sign-in-log.index', ['search' => 'minah', 'result' => 'succeeded']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('events.total', 0)
+            ->where('counts.succeeded', 0)
+            ->where('counts.failed', 1));
+
     foreach (['AMINAH@example.test', 'minah'] as $search) {
         $this->actingAs($admin)->get(route('admin.sign-in-log.index', ['search' => $search]))
             ->assertInertia(fn (Assert $page) => $page->has('events.data', 1)->where('events.data.0.id', $wanted->id));
     }
 });
 
+test('sign-in day filters include Malaysia midnight and stop before the next midnight', function (): void {
+    $admin = User::factory()->admin()->create();
+    SignInEvent::factory()->create(['occurred_at' => '2026-07-01 15:59:59']);
+    $start = SignInEvent::factory()->create(['occurred_at' => '2026-07-01 16:00:00']);
+    $end = SignInEvent::factory()->create(['occurred_at' => '2026-07-02 15:59:59']);
+    SignInEvent::factory()->create(['occurred_at' => '2026-07-02 16:00:00']);
+
+    $this->actingAs($admin)->get(route('admin.sign-in-log.index', ['from' => '2026-07-02', 'to' => '2026-07-02', 'per_page' => 50]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('events.per_page', 50)
+            ->where('events.total', 2)
+            ->where('events.data.0.id', $end->id)
+            ->where('events.data.1.id', $start->id));
+});
+
 test('the log refuses a bad result or date', function (): void {
     $this->actingAs(User::factory()->admin()->create())
         ->get(route('admin.sign-in-log.index', ['result' => 'nope', 'from' => 'yesterday']))
         ->assertSessionHasErrors(['result', 'from']);
+});
+
+test('a row shows session status, network and where the account works', function (): void {
+    config(['session.lifetime' => 120]);
+    $partner = Partner::factory()->active()->create(['name' => 'Acme Partners']);
+    $event = SignInEvent::factory()->create([
+        'user_id' => $partner->user_id,
+        'asn' => 9534,
+        'last_active_at' => now()->subMinutes(30),
+    ]);
+    $out = SignInEvent::factory()->create(['signed_out_at' => now()]);
+    $failed = SignInEvent::factory()->create(['result' => SignInResult::Failed, 'last_active_at' => null]);
+
+    $this->actingAs(User::factory()->admin()->create())->get(route('admin.sign-in-log.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('events.data', fn ($rows): bool => collect($rows)->keyBy('id')->map(fn ($row): array => [
+                $row['session'], $row['sessionTone'], $row['network'], $row['userWhere'],
+            ])->only([$event->id, $out->id, $failed->id])->all() == [
+                $event->id => ['Idle', 'warning', 'Maxis', 'Acme Partners'],
+                $out->id => ['Signed out', 'neutral', 'TM / Unifi', null],
+                $failed->id => [null, null, 'TM / Unifi', null],
+            ]));
+});
+
+test('the log filters by property membership and sorts oldest first', function (): void {
+    $admin = User::factory()->admin()->create();
+    $membership = PropertyMembership::factory()->create();
+    $mine = SignInEvent::factory()->create(['user_id' => $membership->user_id, 'occurred_at' => now()->subDay()]);
+    SignInEvent::factory()->create();
+    $newer = SignInEvent::factory()->create(['user_id' => $membership->user_id, 'occurred_at' => now()]);
+
+    $this->actingAs($admin)->get(route('admin.sign-in-log.index', ['property' => $membership->property_id, 'sort' => 'occurred_at']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('events.total', 2)
+            ->where('events.data.0.id', $mine->id)
+            ->where('events.data.1.id', $newer->id)
+            ->where('filters.sort', 'occurred_at'));
 });

@@ -9,6 +9,7 @@ import {
     Fingerprint,
     type LucideIcon,
 } from 'lucide-react';
+import { formatDate, malaysiaTimeZone } from '@/lib/format-date';
 import { ActivityTimeline } from './activity-timeline';
 import type { OverviewProps } from './property-overview';
 function Field({
@@ -65,10 +66,7 @@ export function PropertyDetails({
                             <Field
                                 icon={CalendarDays}
                                 label="Business date"
-                                value={new Intl.DateTimeFormat('en-GB', {
-                                    dateStyle: 'medium',
-                                    timeZone: 'UTC',
-                                }).format(new Date(data.businessDate))}
+                                value={formatDate(data.businessDate)}
                             />
                         </dl>
                     </div>
@@ -155,7 +153,7 @@ export function PropertyDetails({
             )}
             <ActivityTimeline
                 activity={data.activity}
-                timeZone={settings?.time_zone ?? 'UTC'}
+                timeZone={settings?.time_zone ?? malaysiaTimeZone}
             />
         </div>
     );

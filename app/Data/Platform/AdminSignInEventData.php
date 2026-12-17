@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace App\Data\Platform;
 
+use App\Enums\Accounts\SignInSessionStatus;
 use App\Models\Accounts\SignInEvent;
+use App\Models\Staff\PropertyMembership;
+use App\Services\Accounts\NetworkNames;
+use App\Services\Platform\SignInLogDirectory;
 use Spatie\LaravelData\Data;
 
 /**
- * One sign-in row for platform admins. An attempt on an email with no account has no user.
+ * One sign-in row for platform admins. An attempt on an email with no account has no user. Needs the
+ * {@see SignInLogDirectory::RELATIONS} loaded.
  */
 final class AdminSignInEventData extends Data
 {
@@ -17,37 +22,53 @@ final class AdminSignInEventData extends Data
         public string $occurredAt,
         public ?string $userName,
         public ?string $userEmail,
-        public bool $isAdmin,
+        public ?string $userWhere,
         public string $result,
         public string $resultLabel,
         public string $ipAddress,
-        public ?string $location,
-        public ?string $device,
+        public ?string $city,
+        public ?string $region,
+        public ?string $countryCode,
+        public ?string $network,
+        public ?string $os,
+        public ?string $browser,
+        public ?string $session,
+        public ?string $sessionTone,
+        public ?string $lastActiveAt,
     ) {}
 
-    public static function fromModel(SignInEvent $event): self
+    public static function fromModel(SignInEvent $event, NetworkNames $networks): self
     {
+        $user = $event->user;
+        $status = SignInSessionStatus::at($event->last_active_at, $event->signed_out_at, now());
+
         return new self(
             id: $event->id,
             occurredAt: $event->occurred_at->toIso8601String(),
-            userName: $event->user?->name,
-            userEmail: $event->user?->email,
-            isAdmin: (bool) $event->user?->is_admin,
+            userName: $user?->name,
+            userEmail: $user?->email,
+            userWhere: match (true) {
+                $user === null => null,
+                $user->is_admin => (string) __('Platform admin'),
+                $user->partner !== null => $user->partner->name,
+                default => implode(', ', $user->memberships
+                    ->filter(static fn (PropertyMembership $membership): bool => $membership->deactivated_at === null)
+                    ->map(static fn (PropertyMembership $membership): string => $membership->property->name)
+                    ->unique()
+                    ->all()) ?: null,
+            },
             result: $event->result->value,
             resultLabel: $event->result->label(),
             ipAddress: $event->ip_address,
-            location: self::join([$event->city, $event->region, $event->country_code]),
-            device: self::join([$event->browser, $event->os]),
+            city: $event->city,
+            region: $event->region,
+            countryCode: $event->country_code,
+            network: $networks->name($event->asn),
+            os: $event->os,
+            browser: $event->browser,
+            session: $status?->label(),
+            sessionTone: $status?->tone(),
+            lastActiveAt: $event->last_active_at?->toIso8601String(),
         );
-    }
-
-    /**
-     * @param  list<string|null>  $parts
-     */
-    private static function join(array $parts): ?string
-    {
-        $text = implode(', ', array_filter($parts, static fn (?string $part): bool => filled($part)));
-
-        return $text === '' ? null : $text;
     }
 }

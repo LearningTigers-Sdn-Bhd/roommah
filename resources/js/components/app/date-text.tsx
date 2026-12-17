@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import { formatDate } from '@/lib/format-date';
+import { formatDate, malaysiaTimeZone } from '@/lib/format-date';
 
 export function DateText({
     value,
@@ -8,7 +8,10 @@ export function DateText({
     value: string;
     timeZone?: string;
 }) {
-    const { propertyTimeZone } = usePage().props;
+    const {
+        component,
+        props: { propertyTimeZone },
+    } = usePage();
 
     return (
         <time dateTime={value} suppressHydrationWarning>
@@ -16,8 +19,9 @@ export function DateText({
                 value,
                 timeZone ??
                     propertyTimeZone ??
-                    // Account pages have no property, so they use the reader's own time zone.
-                    Intl.DateTimeFormat().resolvedOptions().timeZone,
+                    (component.startsWith('admin/')
+                        ? malaysiaTimeZone
+                        : Intl.DateTimeFormat().resolvedOptions().timeZone),
             )}
         </time>
     );

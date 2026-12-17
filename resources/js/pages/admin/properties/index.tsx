@@ -8,9 +8,6 @@ import {
     Rocket,
     CirclePause,
     Handshake,
-    LoaderCircle,
-    RotateCcw,
-    Search,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { DataTable } from '@/components/app/data-table';
@@ -19,14 +16,14 @@ import { EmptyState } from '@/components/app/empty-state';
 import { FilterSelect } from '@/components/app/filter-select';
 import { OfficeTabs } from '@/components/app/office-tabs';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import {
     Tooltip,
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { CreatePropertyDialog } from '@/features/admin/create-property-dialog';
-import { formatDate } from '@/lib/format-date';
+import { DirectoryToolbar } from '@/features/admin/directory-toolbar';
+import { formatDate, malaysiaTimeZone } from '@/lib/format-date';
 import { index, show } from '@/routes/admin/properties';
 
 type Row = App.Data.Property.AdminPropertyRowData;
@@ -67,7 +64,10 @@ const dots = {
     onboarding: 'bg-primary',
     suspended: 'bg-rose-500',
 };
-const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' });
+const date = new Intl.DateTimeFormat('en-GB', {
+    dateStyle: 'medium',
+    timeZone: malaysiaTimeZone,
+});
 const columns: ColumnDef<Row>[] = [
     {
         accessorKey: 'code',
@@ -164,10 +164,7 @@ const columns: ColumnDef<Row>[] = [
                         </time>
                     </TooltipTrigger>
                     <TooltipContent>
-                        {formatDate(
-                            created_at,
-                            date.resolvedOptions().timeZone,
-                        )}
+                        {formatDate(created_at, malaysiaTimeZone)}
                     </TooltipContent>
                 </Tooltip>
             ) : (
@@ -281,38 +278,20 @@ export default function PropertiesIndex({
                     };
                 })}
             />
-            <form
-                role="search"
-                className="grid grid-cols-2 items-center gap-2 @2xl:grid-cols-[minmax(0,1fr)_22%_22%] @2xl:gap-3 @4xl:auto-cols-max @4xl:grid-flow-col @4xl:grid-cols-[minmax(0,1fr)_19%_19%]"
-                onSubmit={(event) => {
-                    event.preventDefault();
-                    apply(draft);
-                }}
+            <DirectoryToolbar
+                label="Search properties"
+                placeholder="Search by code, name or city"
+                maxLength={150}
+                search={draft.search ?? ''}
+                busy={busy}
+                filtered={filtered}
+                total={properties.total}
+                onSearch={(value) =>
+                    apply({ ...draft, search: value || null }, true)
+                }
+                onSubmit={() => apply(draft)}
+                onReset={clear}
             >
-                <div className="relative col-span-2 min-w-0 @2xl:col-span-1">
-                    {busy ? (
-                        <LoaderCircle className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 animate-spin text-primary" />
-                    ) : (
-                        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                    )}
-                    <Input
-                        type="search"
-                        aria-label="Search properties"
-                        placeholder="Search by code, name or city"
-                        maxLength={150}
-                        className="h-9 rounded-lg pl-9 shadow-none"
-                        value={draft.search ?? ''}
-                        onChange={(event) =>
-                            apply(
-                                {
-                                    ...draft,
-                                    search: event.target.value || null,
-                                },
-                                true,
-                            )
-                        }
-                    />
-                </div>
                 {(
                     [
                         {
@@ -354,26 +333,7 @@ export default function PropertiesIndex({
                         ))}
                     </FilterSelect>
                 ))}
-                <div
-                    inert={!filtered}
-                    className={`col-span-full overflow-hidden transition-[max-width,max-height,opacity,margin] duration-250 ease-in-out motion-reduce:transition-none @4xl:col-span-1 ${filtered ? 'max-h-5 opacity-100 @4xl:max-h-10 @4xl:max-w-52' : '-mt-2 max-h-0 opacity-0 @2xl:-mt-3 @4xl:mt-0 @4xl:-ml-3 @4xl:max-h-10 @4xl:max-w-0'}`}
-                >
-                    <div className="flex items-center justify-between gap-3 text-[13px] whitespace-nowrap @4xl:w-52 @4xl:justify-end @4xl:pl-1">
-                        <span role="status" className="text-muted-foreground">
-                            {properties.total}{' '}
-                            {properties.total === 1 ? 'match' : 'matches'}
-                        </span>
-                        <button
-                            type="button"
-                            onClick={clear}
-                            className="inline-flex cursor-pointer items-center gap-1.5 pl-3 font-medium text-primary hover:underline focus-visible:-outline-offset-2 @4xl:border-l"
-                        >
-                            <RotateCcw className="size-3.5" />
-                            Reset filters
-                        </button>
-                    </div>
-                </div>
-            </form>
+            </DirectoryToolbar>
             <DataTable
                 label="Properties"
                 columns={columns}
