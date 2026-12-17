@@ -357,6 +357,9 @@ test('the money reports keep a fixed query count as the lines grow', function ()
     }
 
     $user = PropertyTestHelper::addStaff($context['property']);
+    // A returning user: the one-off write that remembers a newly opened property is not part of the page.
+    $user->forceFill(['last_property_id' => $context['property']->id])->save();
+
     DB::flushQueryLog();
     DB::enableQueryLog();
     $this->actingAs($user)->get(route('reports.show', ['property' => $context['property']->code, 'report' => 'folio-ledger']).'?from=2026-06-10&to=2026-06-10')->assertOk();

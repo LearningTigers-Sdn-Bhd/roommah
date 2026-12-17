@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Actions\Staff\RememberWorkspace;
 use App\Models\Property\PropertyGroup;
 use App\Models\User;
 use App\Services\Group\GroupAccess;
@@ -15,7 +16,10 @@ final class EnsureGroupAccess
 {
     public const string SCOPE = 'groupScope';
 
-    public function __construct(private readonly GroupAccess $access) {}
+    public function __construct(
+        private readonly GroupAccess $access,
+        private readonly RememberWorkspace $rememberWorkspace,
+    ) {}
 
     /** @param Closure(Request): Response $next */
     public function handle(Request $request, Closure $next): Response
@@ -26,6 +30,7 @@ final class EnsureGroupAccess
         $scope = $this->access->forGroup($actor, $group);
         abort_if($scope === null, 404);
         $request->attributes->set(self::SCOPE, $scope);
+        ($this->rememberWorkspace)($request, $actor, ['last_property_group_id' => $group->id]);
 
         $team = getPermissionsTeamId();
         setPermissionsTeamId(null);

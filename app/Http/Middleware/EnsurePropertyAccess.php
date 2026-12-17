@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Actions\Staff\RememberWorkspace;
 use App\Enums\Property\PropertyStatus;
 use App\Models\Platform\SupportAccessSession;
 use App\Models\Property\Property;
@@ -32,6 +33,7 @@ final class EnsurePropertyAccess
         private readonly StaffProperties $staffProperties,
         private readonly PropertyOwners $owners,
         private readonly RunSupportView $runSupportView,
+        private readonly RememberWorkspace $rememberWorkspace,
     ) {}
 
     /**
@@ -58,6 +60,8 @@ final class EnsurePropertyAccess
         $request->attributes->set(self::ACTIVE_PROPERTY_IDS, $propertyIds);
 
         abort_unless(in_array($property->id, $propertyIds, true), 404);
+
+        ($this->rememberWorkspace)($request, $user, ['last_property_id' => $property->id, 'last_property_group_id' => null]);
 
         setPermissionsTeamId($property->id);
         $user->unsetRelation('roles')->unsetRelation('permissions');
