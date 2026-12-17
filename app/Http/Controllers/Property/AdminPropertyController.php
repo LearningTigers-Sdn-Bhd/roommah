@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Services\Platform\PartnerDirectory;
 use App\Services\Property\PropertyDirectory;
 use App\Support\IsoCodes;
+use App\Support\PageSize;
 use App\Support\Toast;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,12 +29,12 @@ final class AdminPropertyController extends Controller
     {
         $filters = $request->validated() + ['search' => null, 'status' => null, 'type' => null, 'sort' => null, 'partner' => null];
         $filters['partner'] = $request->filled('partner') ? $request->string('partner')->toString() : null;
-        $page = $directory->paginate(...$filters);
+        $page = $directory->paginate(...$filters, perPage: PageSize::from($request->integer('per_page'), PropertyDirectory::PER_PAGE));
 
         return Inertia::render('admin/properties/index', [
             'properties' => $page['properties']->through(AdminPropertyRowData::fromProperty(...)),
             'filters' => $filters,
-            'partners' => $partners->propertyFilters(),
+            'partners' => fn () => $partners->propertyFilters(),
             'matchingTotal' => array_sum($page['counts']),
             'statuses' => array_map(
                 static fn (PropertyStatus $item): array => [

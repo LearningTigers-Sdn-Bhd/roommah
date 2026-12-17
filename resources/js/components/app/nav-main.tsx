@@ -14,6 +14,8 @@ import type { NavItem } from '@/types/navigation';
 export function NavMain({ items }: { items: NavItem[] }) {
     const { isCurrentUrl } = useCurrentUrl();
     const { setOpenMobile } = useSidebar();
+    const isCurrent = (item: NavItem) =>
+        isCurrentUrl(item.href, undefined, item.matchChildren);
 
     return (
         <>
@@ -35,7 +37,7 @@ export function NavMain({ items }: { items: NavItem[] }) {
                                 <SidebarMenuButton
                                     asChild
                                     className="max-md:h-11 md:[@media(max-height:800px)]:h-7.5"
-                                    isActive={isCurrentUrl(item.href)}
+                                    isActive={isCurrent(item)}
                                     tooltip={{ children: item.title }}
                                 >
                                     {item.external ? (
@@ -51,7 +53,7 @@ export function NavMain({ items }: { items: NavItem[] }) {
                                         <Link
                                             href={item.href}
                                             aria-current={
-                                                isCurrentUrl(item.href)
+                                                isCurrent(item)
                                                     ? 'page'
                                                     : undefined
                                             }

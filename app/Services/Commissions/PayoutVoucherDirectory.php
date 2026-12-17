@@ -14,13 +14,13 @@ use stdClass;
 final class PayoutVoucherDirectory
 {
     /** @return LengthAwarePaginator<int, stdClass> */
-    public function page(?Property $property): LengthAwarePaginator
+    public function page(?Property $property, int $perPage = 25): LengthAwarePaginator
     {
         return $this->query($property)->select([
             'voucher.id', 'voucher.property_id', 'voucher.number', 'voucher.period_start', 'voucher.period_end',
             'voucher.due_on', 'voucher.status', 'voucher.paid_on', 'settings.currency',
         ])->selectRaw('voucher.amount::text as amount')
-            ->orderBy('settings.currency')->orderByDesc('voucher.period_end')->orderByDesc('voucher.id')->paginate(25);
+            ->orderBy('settings.currency')->orderByDesc('voucher.period_end')->orderByDesc('voucher.id')->paginate($perPage);
     }
 
     /** @return list<array{currency: string, status: string, amount: string}> */

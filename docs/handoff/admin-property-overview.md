@@ -2,7 +2,7 @@
 
 ## Built
 
-The shared property header keeps a single scrollable row of navigation links and a Manage menu across property views. Each section has its own GET destination and loads its own data. The directory keeps its segmented status filter.
+The shared property header keeps a single scrollable row of navigation links and a Manage menu across property views. Each section has its own GET destination and loads its own data. The directory keeps its segmented status filter. It defaults to 25 rows and accepts 10, 25, 50 or 100 via `per_page`. Page changes reuse the filter options. One grouped query supplies status counts and the page total, and one query loads the visible rows with owner and partner names.
 
 ## Ported from estatell
 

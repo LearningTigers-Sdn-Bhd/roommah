@@ -275,6 +275,25 @@ test('overview activity is scoped and excludes private event metadata', function
             ->missing('overview.activity.0.properties')->missing('overview.activity.0.causer_id'));
 });
 
+test('directory pages preserve filters and sort and omit static options on partial visits', function (): void {
+    $this->actingAs(adminWithTwoFactor());
+    Property::factory()->live()->count(22)->create();
+    Property::factory()->create(['status' => PropertyStatus::Suspended]);
+    $url = route('admin.properties.index', ['status' => 'live', 'per_page' => 10, 'sort' => 'code']);
+    $codes = Property::query()->where('status', 'live')->orderBy('code')->pluck('code');
+    $this->get($url.'&page=2', [
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => $this->get($url)->viewData('page')['version'],
+        'X-Inertia-Partial-Component' => 'admin/properties/index',
+        'X-Inertia-Partial-Data' => 'properties,filters,matchingTotal,statuses',
+    ])->assertOk()->assertJsonPath('props.properties.total', 22)
+        ->assertJsonPath('props.properties.data.0.code', $codes[10])
+        ->assertJsonCount(10, 'props.properties.data')
+        ->assertJsonMissingPath('props.partners')->assertJsonMissingPath('props.countryCodes');
+    $this->get($url.'&page=999')->assertInertia(fn (Assert $page) => $page
+        ->where('properties.current_page', 3)->has('properties.data', 2));
+});
+
 test('property directory query count is independent of the number of rows', function (): void {
     $this->actingAs(adminWithTwoFactor());
     PropertyTestHelper::addStaff(PropertyTestHelper::createProperty());
@@ -284,9 +303,9 @@ test('property directory query count is independent of the number of rows', func
     DB::flushQueryLog();
     $this->get($url)->assertOk();
     $baseline = count(DB::getQueryLog());
-    Property::factory()->count(24)->create(['partner_id' => Partner::factory()->active()->create()->id]);
+    Property::factory()->count(49)->create(['partner_id' => Partner::factory()->active()->create()->id]);
     DB::flushQueryLog();
-    $this->get($url)->assertOk();
+    $this->get($url.'?page=2')->assertOk();
     expect(count(DB::getQueryLog()))->toBeLessThanOrEqual($baseline);
     DB::disableQueryLog();
 });

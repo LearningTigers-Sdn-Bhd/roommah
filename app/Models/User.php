@@ -57,6 +57,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         'is_company_user' => false,
         'is_admin' => false,
         'email_device_check' => true,
+        'initial_password_expires_at' => null,
     ];
 
     /**

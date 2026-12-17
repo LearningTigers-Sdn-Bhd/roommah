@@ -19,7 +19,7 @@ use stdClass;
 final class CommissionBookings
 {
     /** @return LengthAwarePaginator<int, CommissionBookingRowData> */
-    public function paginate(CommissionBookingFilters $filters): LengthAwarePaginator
+    public function paginate(CommissionBookingFilters $filters, int $perPage = 25): LengthAwarePaginator
     {
         $stays = DB::table('reservation_units')
             ->whereColumn('reservation_id', 'booking.reservation_id')
@@ -36,7 +36,7 @@ final class CommissionBookings
             ->selectSub((clone $stays)->selectRaw('min(arrival_date)'), 'check_in')
             ->selectSub($stays->selectRaw('max(departure_date)'), 'check_out')
             ->orderBy('booking.currency')->orderByDesc('booking.last_due')->orderByDesc('booking.reservation_id')
-            ->paginate(25)->withQueryString()->through(CommissionBookingRowData::fromRow(...));
+            ->paginate($perPage)->withQueryString()->through(CommissionBookingRowData::fromRow(...));
     }
 
     /** @return list<CommissionBookingAmountsData> */

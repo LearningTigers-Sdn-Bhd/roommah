@@ -5,7 +5,12 @@ import { cn } from '@/lib/utils';
 
 type Destination = Pick<
     ComponentProps<typeof Link>,
-    'title' | 'onStart' | 'onBefore' | 'preserveScroll' | 'preserveState'
+    | 'only'
+    | 'title'
+    | 'onStart'
+    | 'onBefore'
+    | 'preserveScroll'
+    | 'preserveState'
 > & {
     href: NonNullable<ComponentProps<typeof Link>['href']>;
 };

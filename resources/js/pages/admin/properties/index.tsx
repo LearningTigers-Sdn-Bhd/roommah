@@ -7,7 +7,6 @@ import {
     List,
     Rocket,
     CirclePause,
-    ChevronDown,
     Handshake,
     LoaderCircle,
     RotateCcw,
@@ -15,7 +14,9 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { DataTable } from '@/components/app/data-table';
+import { RowsSummary, sizeQuery } from '@/components/app/rows-summary';
 import { EmptyState } from '@/components/app/empty-state';
+import { FilterSelect } from '@/components/app/filter-select';
 import { OfficeTabs } from '@/components/app/office-tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -37,6 +38,9 @@ type Filters = Record<
 type Props = {
     properties: {
         data: Row[];
+        per_page: number;
+        from: number | null;
+        to: number | null;
         current_page: number;
         last_page: number;
         total: number;
@@ -48,6 +52,8 @@ type Props = {
     countryCodes: string[];
     partners: { id: number; name: string }[];
 };
+
+const directoryProps = ['properties', 'filters', 'matchingTotal', 'statuses'];
 
 const statusIcons: Record<string, typeof List> = {
     live: CircleCheck,
@@ -188,16 +194,18 @@ export default function PropertiesIndex({
     );
     useEffect(() => () => window.clearTimeout(timer.current), []);
 
-    function apply(next: Filters, delay = false) {
+    const size = sizeQuery(properties.per_page);
+    function apply(next: Filters, delay = false, rows = size) {
         window.clearTimeout(timer.current);
         setDraft(next);
         const visit = () => {
             router.get(
-                index.url({ query: { ...next, sort: filters.sort } }),
+                index.url({ query: { ...rows, ...next, sort: filters.sort } }),
                 {},
                 {
                     preserveState: true,
                     preserveScroll: true,
+                    only: directoryProps,
                     replace: delay,
                     onStart: () => setBusy(true),
                     onFinish: () => setBusy(false),
@@ -250,9 +258,16 @@ export default function PropertiesIndex({
                         icon: statusIcons[value] ?? List,
                         attention: value === 'pending_approval',
                         active: (filters.status ?? '') === value,
-                        href: index({ query: { ...next, sort: filters.sort } }),
+                        href: index({
+                            query: {
+                                ...size,
+                                ...next,
+                                sort: filters.sort,
+                            },
+                        }),
                         preserveScroll: true,
                         preserveState: true,
+                        only: directoryProps,
                         onBefore: () => {
                             window.clearTimeout(timer.current);
                         },
@@ -321,29 +336,23 @@ export default function PropertiesIndex({
                             ],
                         },
                     ] as const
-                ).map(({ field, label, icon: Icon, initial, options }) => (
-                    <div key={field} className="relative min-w-0">
-                        <Icon className="pointer-events-none absolute top-1/2 left-3 hidden size-4 -translate-y-1/2 text-muted-foreground @md:block" />
-                        <select
-                            aria-label={label}
-                            className="h-9 w-full cursor-pointer appearance-none truncate rounded-lg border border-input bg-background pr-8 pl-3 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none @md:pl-9"
-                            value={draft[field] ?? ''}
-                            onChange={(event) =>
-                                apply({
-                                    ...draft,
-                                    [field]: event.target.value || null,
-                                })
-                            }
-                        >
-                            <option value="">{initial}</option>
-                            {options.map(({ value, label }) => (
-                                <option key={value} value={value}>
-                                    {label}
-                                </option>
-                            ))}
-                        </select>
-                        <ChevronDown className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                    </div>
+                ).map(({ field, label, icon, initial, options }) => (
+                    <FilterSelect
+                        key={field}
+                        label={label}
+                        icon={icon}
+                        value={draft[field] ?? ''}
+                        onChange={(value) =>
+                            apply({ ...draft, [field]: value || null })
+                        }
+                    >
+                        <option value="">{initial}</option>
+                        {options.map(({ value, label }) => (
+                            <option key={value} value={value}>
+                                {label}
+                            </option>
+                        ))}
+                    </FilterSelect>
                 ))}
                 <div
                     inert={!filtered}
@@ -377,12 +386,26 @@ export default function PropertiesIndex({
                             query: {
                                 ...draft,
                                 sort: filters.sort,
+                                ...size,
                                 ...mergeQuery,
+                                ...(draft.search !== filters.search
+                                    ? { page: 1 }
+                                    : {}),
                             },
                         });
                     },
                     sort: filters.sort ?? '-created_at',
+                    only: directoryProps,
                     pagination: properties,
+                    paginationSummary: properties.total > 0 && (
+                        <RowsSummary
+                            pagination={properties}
+                            noun={['property', 'properties']}
+                            onSizeChange={(per_page) =>
+                                apply(draft, false, { per_page })
+                            }
+                        />
+                    ),
                 }}
                 empty={
                     <EmptyState

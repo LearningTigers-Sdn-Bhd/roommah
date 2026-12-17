@@ -8,7 +8,6 @@ import {
     Mail,
     Settings,
     Wallet,
-    FileCheck,
     Percent,
     Building2,
     Handshake,
@@ -30,7 +29,6 @@ import { index as groups } from '@/routes/admin/property-groups';
 import { index as mail } from '@/routes/admin/mail-log';
 import { edit, commissions as rates } from '@/routes/admin/settings';
 import { index as commissions } from '@/routes/admin/commissions';
-import { index as vouchers } from '@/routes/admin/commissions/vouchers';
 export const adminNav: NavItem[] = [
     {
         title: 'Dashboard',
@@ -61,8 +59,8 @@ export const adminNav: NavItem[] = [
         href: commissions(),
         icon: Wallet,
         group: 'Finance',
+        matchChildren: true,
     },
-    { title: 'Vouchers', href: vouchers(), icon: FileCheck, group: 'Finance' },
     {
         title: 'Commission rates',
         href: rates(),

@@ -34,6 +34,7 @@ final class PropertyDirectory
         ?string $type = null,
         ?string $sort = null,
         ?string $partner = null,
+        int $perPage = self::PER_PAGE,
     ): array {
         $query = Property::query();
 
@@ -60,12 +61,14 @@ final class PropertyDirectory
         }
 
         $this->applySort($query, $sort);
-        $query->addSelect([
+        $query->select(['properties.id', 'code', 'name', 'type', 'status', 'city', 'country_code', 'created_at'])->addSelect([
             'owner_name' => $this->owners->firstNameForDirectory(),
             'partner_name' => Partner::query()->select('name')->whereColumn('partners.id', 'properties.partner_id'),
         ]);
 
-        return ['properties' => $query->paginate(self::PER_PAGE, total: $total)->withQueryString(), 'counts' => $counts];
+        $page = min(LengthAwarePaginator::resolveCurrentPage(), max(1, (int) ceil($total / $perPage)));
+
+        return ['properties' => $query->paginate($perPage, page: $page, total: $total)->withQueryString(), 'counts' => $counts];
     }
 
     /** @return Collection<int, Property> */
