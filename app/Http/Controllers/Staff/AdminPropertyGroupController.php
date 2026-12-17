@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Staff;
 
 use App\Actions\Property\AddPropertyToGroup;
 use App\Actions\Property\CreatePropertyGroup;
+use App\Actions\Property\DeletePropertyGroup;
 use App\Actions\Property\RenamePropertyGroup;
 use App\Actions\Staff\RemovePropertyFromGroup;
 use App\Data\Property\PropertyGroupData;
@@ -67,6 +68,18 @@ final class AdminPropertyGroupController extends Controller
         $renameGroup($actor, $propertyGroup, (string) $validated['name']);
 
         Toast::success(__('Property group renamed.'));
+
+        return to_route('admin.property-groups.index');
+    }
+
+    public function destroy(Request $request, PropertyGroup $propertyGroup, DeletePropertyGroup $deleteGroup): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+
+        $deleteGroup($actor, $propertyGroup);
+
+        Toast::success(__('Property group ":name" deleted.', ['name' => $propertyGroup->name]));
 
         return to_route('admin.property-groups.index');
     }

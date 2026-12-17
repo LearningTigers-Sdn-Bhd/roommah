@@ -89,6 +89,9 @@ Route::prefix('admin')
         Route::put('/property-groups/{propertyGroup}', [AdminPropertyGroupController::class, 'update'])
             ->middleware('admin.2fa')
             ->name('property-groups.update');
+        Route::delete('/property-groups/{propertyGroup}', [AdminPropertyGroupController::class, 'destroy'])
+            ->middleware('admin.2fa')
+            ->name('property-groups.destroy');
         Route::post('/property-groups/{propertyGroup}/properties/{property}', [AdminPropertyGroupController::class, 'addProperty'])
             ->middleware('admin.2fa')
             ->name('property-groups.properties.store');

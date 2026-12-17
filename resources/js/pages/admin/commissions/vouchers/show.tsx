@@ -1,6 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ReceiptText } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmButton } from '@/components/app/confirm-button';
 import { DataTable } from '@/components/app/data-table';
@@ -326,7 +326,10 @@ export default function AdminVoucherShow({
                     ),
                 }}
                 empty={
-                    <EmptyState title="No entries attached to this voucher" />
+                    <EmptyState
+                        icon={ReceiptText}
+                        title="No entries attached to this voucher"
+                    />
                 }
             />
         </div>

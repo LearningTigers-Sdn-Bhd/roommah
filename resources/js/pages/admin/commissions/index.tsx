@@ -5,8 +5,10 @@ import {
     CalendarRange,
     Layers,
     LoaderCircle,
+    ReceiptText,
     RotateCcw,
     Search,
+    SearchX,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { DataTable } from '@/components/app/data-table';
@@ -360,6 +362,7 @@ export default function AdminCommissionsIndex({
                 }}
                 empty={
                     <EmptyState
+                        icon={filtered ? SearchX : ReceiptText}
                         title="No commission bookings in this period"
                         description="Adjust the date range or filters to inspect other bookings."
                     >

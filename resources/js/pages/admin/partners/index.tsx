@@ -3,11 +3,13 @@ import type { ColumnDef } from '@tanstack/react-table';
 import {
     CircleCheck,
     CirclePause,
+    Handshake,
     List,
     LoaderCircle,
     MailOpen,
     RotateCcw,
     Search,
+    SearchX,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { DataTable } from '@/components/app/data-table';
@@ -263,6 +265,7 @@ export default function PartnersIndex({ partners, filters, counts }: Props) {
                 }}
                 empty={
                     <EmptyState
+                        icon={filtered ? SearchX : Handshake}
                         title={
                             filtered
                                 ? 'No matching partners'
@@ -270,7 +273,7 @@ export default function PartnersIndex({ partners, filters, counts }: Props) {
                         }
                         description={
                             filtered
-                                ? 'Try a different search or clear your filters.'
+                                ? 'Try a different search or reset your filters.'
                                 : locked
                                   ? 'Enable two-factor authentication before adding a partner.'
                                   : 'Add a partner, then assign properties to them.'
@@ -278,7 +281,7 @@ export default function PartnersIndex({ partners, filters, counts }: Props) {
                     >
                         {filtered ? (
                             <Button variant="outline" onClick={clear}>
-                                Clear filters
+                                Reset filters
                             </Button>
                         ) : (
                             !locked && <AddPartnerMenu onAdded={setSignIn} />

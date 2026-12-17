@@ -1,4 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
+import { FileCheck } from 'lucide-react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { DataTable } from '@/components/app/data-table';
 import { RowsSummary, sizeQuery } from '@/components/app/rows-summary';
@@ -156,6 +157,7 @@ export default function AdminVouchersIndex({ vouchers, totals }: Props) {
                 }}
                 empty={
                     <EmptyState
+                        icon={FileCheck}
                         title="No payout vouchers yet"
                         description="Payout vouchers are generated at the end of each commission cycle."
                     />

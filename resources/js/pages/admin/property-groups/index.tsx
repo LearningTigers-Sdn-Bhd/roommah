@@ -1,22 +1,16 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
+import { Layers, Plus, RotateCcw, Search, SearchX } from 'lucide-react';
 import { useState } from 'react';
-import { ConfirmButton } from '@/components/app/confirm-button';
 import { EmptyState } from '@/components/app/empty-state';
-import InputError from '@/components/app/input-error';
-import { PageHeader } from '@/components/app/page-header';
-import { StatusBadge } from '@/components/app/status-badge';
+import { FilterSelect } from '@/components/app/filter-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useRefusableForm } from '@/hooks/use-refusable-form';
-import { show as propertyShow } from '@/routes/admin/properties';
-import { store, update } from '@/routes/admin/property-groups';
-import {
-    destroy as removeProperty,
-    store as addProperty,
-} from '@/routes/admin/property-groups/properties';
+import { GroupNameDialog } from '@/features/admin/group-name-dialog';
+import { PropertyGroupCard } from '@/features/admin/property-group-card';
 
+type Group = App.Data.Property.PropertyGroupData;
 type Props = {
-    groups: App.Data.Property.PropertyGroupData[];
+    groups: Group[];
     availableProperties: App.Data.Property.PropertySummaryData[];
 };
 
@@ -25,259 +19,127 @@ export default function PropertyGroupsIndex({
     availableProperties,
 }: Props) {
     const locked = Boolean(usePage().props.adminRequiresTwoFactor);
-    const createForm = useRefusableForm({ name: '' });
-    const renameForm = useRefusableForm({ name: '' });
-    const [editingId, setEditingId] = useState<number | null>(null);
-    const [selectedByGroup, setSelectedByGroup] = useState<
-        Record<number, string>
-    >({});
-    const [busy, setBusy] = useState(false);
+    const [search, setSearch] = useState('');
+    const [size, setSize] = useState('');
+    // null is closed, 'new' creates, a group renames it.
+    const [editing, setEditing] = useState<Group | 'new' | null>(null);
+    const term = search.trim().toLowerCase();
+    const shown = groups.filter(
+        (group) =>
+            (!size || (size === 'empty') === (group.properties.length === 0)) &&
+            (!term ||
+                [
+                    group.name,
+                    ...group.properties.flatMap((p) => [p.name, p.code]),
+                ].some((text) => text.toLowerCase().includes(term))),
+    );
+    const clear = () => {
+        setSearch('');
+        setSize('');
+    };
 
-    function createGroup(e: React.FormEvent) {
-        e.preventDefault();
-        createForm.send(store(), () => createForm.reset());
-    }
-
-    function saveRename(groupId: number) {
-        renameForm.send(update(groupId), () => setEditingId(null));
-    }
-
-    function attachProperty(groupId: number) {
-        const propertyCode = selectedByGroup[groupId];
-        if (!propertyCode) return;
-        setBusy(true);
-        router.post(
-            addProperty.url({ propertyGroup: groupId, property: propertyCode }),
-            {},
-            {
-                preserveScroll: true,
-                onSuccess: () =>
-                    setSelectedByGroup((prev) => ({ ...prev, [groupId]: '' })),
-                onFinish: () => setBusy(false),
-            },
-        );
-    }
-
-    function detachProperty(groupId: number, propertyCode: string) {
-        setBusy(true);
-        router.delete(
-            removeProperty.url({
-                propertyGroup: groupId,
-                property: propertyCode,
-            }),
-            {
-                preserveScroll: true,
-                onFinish: () => setBusy(false),
-            },
-        );
-    }
+    const create = !locked && (
+        <Button className="h-9 rounded-lg" onClick={() => setEditing('new')}>
+            <Plus />
+            Create group
+        </Button>
+    );
 
     return (
-        <div className="mx-auto grid w-full max-w-5xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="@container grid min-w-0 grid-cols-1 gap-3 py-4">
             <Head title="Property groups" />
-            <PageHeader
-                title="Property groups"
-                description="Group properties that share reporting and eligible cross-property staff grants."
-            />
+            <header className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h1 className="text-[22px] font-semibold tracking-tight">
+                        Property groups
+                    </h1>
+                    <p className="text-[13px] text-muted-foreground">
+                        Properties in a group share reporting and can share
+                        staff.
+                    </p>
+                </div>
+                {create}
+            </header>
 
-            {!locked && (
-                <form
-                    onSubmit={createGroup}
-                    className="flex flex-wrap items-start gap-3 rounded-xl border p-4"
+            {groups.length > 0 && (
+                <div
+                    role="search"
+                    className="grid gap-2 @xl:grid-cols-[minmax(0,1fr)_13rem]"
                 >
-                    <div className="grid flex-1 gap-1.5">
+                    <div className="relative min-w-0">
+                        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
-                            aria-label="New property group name"
-                            placeholder="New group name"
-                            value={createForm.data.name}
-                            onChange={(e) =>
-                                createForm.setData('name', e.target.value)
-                            }
-                            disabled={createForm.processing}
-                            required
-                        />
-                        <InputError
-                            role="alert"
-                            message={
-                                createForm.errors.name ?? createForm.refusal
-                            }
+                            type="search"
+                            aria-label="Search groups"
+                            placeholder="Search by group, property or code"
+                            className="h-9 rounded-lg pl-9 shadow-none"
+                            value={search}
+                            onChange={(event) => setSearch(event.target.value)}
                         />
                     </div>
-                    <Button type="submit" disabled={createForm.processing}>
-                        {createForm.processing ? 'Creating…' : 'Create group'}
-                    </Button>
-                </form>
-            )}
-
-            {!groups.length ? (
-                <EmptyState
-                    title="No property groups yet"
-                    description="Create a group to organize multi-property portfolios."
-                />
-            ) : (
-                <div className="grid gap-4">
-                    {groups.map((group) => (
-                        <section
-                            key={group.id}
-                            className="grid gap-4 rounded-xl border p-5"
-                        >
-                            <div className="flex flex-wrap items-center justify-between gap-3">
-                                {editingId === group.id ? (
-                                    <form
-                                        className="flex flex-wrap items-center gap-2"
-                                        onSubmit={(e) => {
-                                            e.preventDefault();
-                                            saveRename(group.id);
-                                        }}
-                                    >
-                                        <Input
-                                            aria-label="Rename property group"
-                                            value={renameForm.data.name}
-                                            onChange={(e) =>
-                                                renameForm.setData(
-                                                    'name',
-                                                    e.target.value,
-                                                )
-                                            }
-                                            disabled={renameForm.processing}
-                                            required
-                                        />
-                                        <Button
-                                            size="sm"
-                                            type="submit"
-                                            disabled={renameForm.processing}
-                                        >
-                                            Save
-                                        </Button>
-                                        <Button
-                                            size="sm"
-                                            variant="ghost"
-                                            type="button"
-                                            onClick={() => setEditingId(null)}
-                                        >
-                                            Cancel
-                                        </Button>
-                                        <InputError
-                                            role="alert"
-                                            className="w-full"
-                                            message={
-                                                renameForm.errors.name ??
-                                                renameForm.refusal
-                                            }
-                                        />
-                                    </form>
-                                ) : (
-                                    <div className="flex items-center gap-2">
-                                        <h2 className="text-base font-semibold">
-                                            {group.name}
-                                        </h2>
-                                        <StatusBadge tone="neutral">
-                                            {group.properties.length} properties
-                                        </StatusBadge>
-                                    </div>
-                                )}
-                                {!locked && editingId !== group.id && (
-                                    <Button
-                                        size="sm"
-                                        variant="outline"
-                                        onClick={() => {
-                                            setEditingId(group.id);
-                                            renameForm.clearErrors();
-                                            renameForm.setData(
-                                                'name',
-                                                group.name,
-                                            );
-                                        }}
-                                    >
-                                        Rename
-                                    </Button>
-                                )}
-                            </div>
-
-                            {group.properties.length > 0 ? (
-                                <ul className="divide-y rounded-lg border">
-                                    {group.properties.map((p) => (
-                                        <li
-                                            key={p.code}
-                                            className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm"
-                                        >
-                                            <div>
-                                                <Link
-                                                    href={propertyShow(p.code)}
-                                                    className="font-medium hover:underline"
-                                                >
-                                                    {p.name}
-                                                </Link>{' '}
-                                                <span className="font-mono text-xs text-muted-foreground">
-                                                    {p.code}
-                                                </span>
-                                            </div>
-                                            {!locked && (
-                                                <ConfirmButton
-                                                    size="sm"
-                                                    variant="outline"
-                                                    disabled={busy}
-                                                    title={`Remove ${p.name} from ${group.name}?`}
-                                                    description="Refused if active staff currently hold cross-property group access."
-                                                    confirmLabel="Remove"
-                                                    onConfirm={() =>
-                                                        detachProperty(
-                                                            group.id,
-                                                            p.code,
-                                                        )
-                                                    }
-                                                >
-                                                    Remove
-                                                </ConfirmButton>
-                                            )}
-                                        </li>
-                                    ))}
-                                </ul>
-                            ) : (
-                                <p className="text-sm text-muted-foreground">
-                                    No properties in this group yet.
-                                </p>
-                            )}
-
-                            {!locked && availableProperties.length > 0 && (
-                                <div className="flex flex-wrap items-center gap-2 pt-1">
-                                    <select
-                                        aria-label={`Add property to ${group.name}`}
-                                        className="rounded-md border bg-background px-3 py-2 text-sm"
-                                        value={selectedByGroup[group.id] ?? ''}
-                                        onChange={(e) =>
-                                            setSelectedByGroup((prev) => ({
-                                                ...prev,
-                                                [group.id]: e.target.value,
-                                            }))
-                                        }
-                                        disabled={busy}
-                                    >
-                                        <option value="">
-                                            Select unassigned property…
-                                        </option>
-                                        {availableProperties.map((p) => (
-                                            <option key={p.code} value={p.code}>
-                                                {p.name} ({p.code})
-                                            </option>
-                                        ))}
-                                    </select>
-                                    <Button
-                                        size="sm"
-                                        variant="secondary"
-                                        disabled={
-                                            busy || !selectedByGroup[group.id]
-                                        }
-                                        onClick={() => attachProperty(group.id)}
-                                    >
-                                        Add property
-                                    </Button>
-                                </div>
-                            )}
-                        </section>
-                    ))}
+                    <FilterSelect
+                        label="Filter groups"
+                        icon={Layers}
+                        value={size}
+                        onChange={setSize}
+                    >
+                        <option value="">All groups</option>
+                        <option value="filled">With properties</option>
+                        <option value="empty">Empty groups</option>
+                    </FilterSelect>
                 </div>
             )}
+
+            {shown.length > 0 ? (
+                <div className="grid items-stretch gap-3 @3xl:grid-cols-2 @7xl:grid-cols-3">
+                    {shown.map((group) => (
+                        <PropertyGroupCard
+                            key={group.id}
+                            group={group}
+                            available={availableProperties}
+                            locked={locked}
+                            onRename={() => setEditing(group)}
+                        />
+                    ))}
+                </div>
+            ) : groups.length > 0 ? (
+                <EmptyState
+                    icon={term ? SearchX : Layers}
+                    title={
+                        term
+                            ? 'No matching groups'
+                            : size === 'empty'
+                              ? 'No empty groups'
+                              : 'No groups with properties'
+                    }
+                    description={
+                        term
+                            ? `Nothing matches “${search.trim()}”. check the spelling or reset the filters.`
+                            : size === 'empty'
+                              ? 'Every group has at least one property.'
+                              : 'Add a property to a group and it shows here.'
+                    }
+                >
+                    <Button variant="outline" onClick={clear}>
+                        <RotateCcw />
+                        Reset filters
+                    </Button>
+                </EmptyState>
+            ) : (
+                <EmptyState
+                    icon={Layers}
+                    title="No property groups yet"
+                    description="Group properties to report on them together and share staff between them."
+                >
+                    {create}
+                </EmptyState>
+            )}
+
+            <GroupNameDialog
+                open={editing !== null}
+                group={editing === 'new' ? undefined : (editing ?? undefined)}
+                onClose={() => setEditing(null)}
+            />
         </div>
     );
 }

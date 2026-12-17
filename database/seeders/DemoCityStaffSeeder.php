@@ -8,7 +8,6 @@ use App\Enums\Staff\DefaultRoleEnum;
 use App\Models\Property\Property;
 use App\Models\Staff\Role;
 use App\Models\User;
-use App\Services\Staff\PropertyOwners;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -17,7 +16,7 @@ use LogicException;
 
 final class DemoCityStaffSeeder extends Seeder
 {
-    public function run(PropertyOwners $owners): void
+    public function run(): void
     {
         if (app()->isProduction()) {
             throw new LogicException('Demo data is not allowed in production.');
@@ -25,10 +24,6 @@ final class DemoCityStaffSeeder extends Seeder
         $password = config('platform.demo_staff_password');
         Validator::make(['password' => $password], ['password' => ['required', 'string', Password::default()]], ['password.required' => 'Set DEMO_STAFF_PASSWORD first.'])->validate();
         $hotel = Property::query()->where('name', 'Demo City Hotel')->sole();
-        $admin = User::query()->where('email', strtolower((string) config('platform.demo_admin.email')))->sole();
-        if (! $admin->isPlatformAdmin() || ! $owners->isOwner($hotel, $admin)) {
-            throw new LogicException('Expected the demo admin to own Demo City Hotel.');
-        }
         $previous = getPermissionsTeamId();
         setPermissionsTeamId($hotel->id);
         try {

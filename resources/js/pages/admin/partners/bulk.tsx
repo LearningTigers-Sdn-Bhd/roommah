@@ -16,10 +16,12 @@ type Row = { partner_name: string; name: string; email: string };
 
 const empty = (): Row => ({ partner_name: '', name: '', email: '' });
 const fields = [
-    ['partner_name', 'Partner name', 'text'],
-    ['name', 'User name', 'text'],
-    ['email', 'Email', 'email'],
+    ['partner_name', 'Partner name', 'text', 'e.g. Andaman Stays'],
+    ['name', 'User name', 'text', 'e.g. Aina Rahman'],
+    ['email', 'Email', 'email', 'e.g. aina@andaman.com'],
 ] as const;
+const columns =
+    'grid gap-2 @2xl:grid-cols-[2rem_1fr_1fr_1fr_2.25rem] @2xl:items-start';
 
 export default function PartnersBulk({ maxRows }: { maxRows: number }) {
     const form = useJsonForm<{ rows: Row[] }>({ rows: [empty()] });
@@ -100,7 +102,7 @@ export default function PartnersBulk({ maxRows }: { maxRows: number }) {
             </header>
             <InputError role="alert" message={fileError} />
             <form
-                className="grid gap-3"
+                className="overflow-hidden rounded-xl border bg-card shadow-xs"
                 onSubmit={(event) => {
                     event.preventDefault();
                     form.send(store(), (body) => {
@@ -109,63 +111,78 @@ export default function PartnersBulk({ maxRows }: { maxRows: number }) {
                     });
                 }}
             >
-                {rows.map((row, i) => (
-                    <div
-                        key={i}
-                        className="grid items-start gap-2 @2xl:grid-cols-[1fr_1fr_1fr_auto]"
-                    >
-                        {fields.map(([field, label, type]) => (
-                            <div key={field} className="grid gap-1">
-                                <Input
-                                    type={type}
-                                    aria-label={`${label}, row ${i + 1}`}
-                                    placeholder={label}
-                                    autoComplete="off"
-                                    className="h-9"
-                                    value={row[field]}
-                                    disabled={form.processing}
-                                    required
-                                    onChange={(event) =>
-                                        form.setData(
-                                            'rows',
-                                            rows.map((item, at) =>
-                                                at === i
-                                                    ? {
-                                                          ...item,
-                                                          [field]:
-                                                              event.target
-                                                                  .value,
-                                                      }
-                                                    : item,
-                                            ),
-                                        )
-                                    }
-                                />
-                                <InputError
-                                    message={errors[`rows.${i}.${field}`]}
-                                />
-                            </div>
-                        ))}
-                        <Button
-                            type="button"
-                            size="icon"
-                            variant="outline"
-                            aria-label={`Remove row ${i + 1}`}
-                            disabled={rows.length === 1 || form.processing}
-                            onClick={() => {
-                                form.clearErrors();
-                                form.setData(
-                                    'rows',
-                                    rows.filter((_, at) => at !== i),
-                                );
-                            }}
-                        >
-                            <Trash2 />
-                        </Button>
-                    </div>
-                ))}
-                <InputError role="alert" message={form.refusal} />
-                <div className="flex flex-wrap justify-between gap-2">
+                <div
+                    aria-hidden="true"
+                    className={`${columns} hidden border-b bg-muted/50 px-4 py-2.5 text-sm font-medium @2xl:grid`}
+                >
+                    <span>#</span>
+                    {fields.map(([field, label]) => (
+                        <span key={field}>{label}</span>
+                    ))}
+                </div>
+                <div className="divide-y">
+                    {rows.map((row, i) => (
+                        <div key={i} className={`${columns} px-4 py-3`}>
+                            <span className="text-sm leading-9 text-muted-foreground tabular-nums">
+                                {i + 1}
+                            </span>
+                            {fields.map(([field, label, type, placeholder]) => (
+                                <div key={field} className="grid gap-1">
+                                    <Input
+                                        type={type}
+                                        aria-label={`${label}, row ${i + 1}`}
+                                        placeholder={placeholder}
+                                        autoComplete="off"
+                                        className="h-9 rounded-lg"
+                                        value={row[field]}
+                                        disabled={form.processing}
+                                        required
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'rows',
+                                                rows.map((item, at) =>
+                                                    at === i
+                                                        ? {
+                                                              ...item,
+                                                              [field]:
+                                                                  event.target
+                                                                      .value,
+                                                          }
+                                                        : item,
+                                                ),
+                                            )
+                                        }
+                                    />
+                                    <InputError
+                                        message={errors[`rows.${i}.${field}`]}
+                                    />
+                                </div>
+                            ))}
+                            <Button
+                                type="button"
+                                size="icon"
+                                variant="ghost"
+                                aria-label={`Remove row ${i + 1}`}
+                                disabled={rows.length === 1 || form.processing}
+                                onClick={() => {
+                                    form.clearErrors();
+                                    form.setData(
+                                        'rows',
+                                        rows.filter((_, at) => at !== i),
+                                    );
+                                }}
+                            >
+                                <Trash2 />
+                            </Button>
+                        </div>
+                    ))}
+                </div>
+                <InputError
+                    role="alert"
+                    className="px-4 pb-3"
+                    message={form.refusal}
+                />
+                <div className="flex flex-wrap justify-between gap-2 border-t bg-muted/30 px-4 py-3">
                     <Button
                         type="button"
                         variant="outline"

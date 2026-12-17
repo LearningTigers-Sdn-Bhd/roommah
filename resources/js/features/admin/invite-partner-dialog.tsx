@@ -1,4 +1,5 @@
-import { Handshake } from 'lucide-react';
+import { Building2, Handshake, Mail, Send } from 'lucide-react';
+import { PartnerField } from '@/features/admin/partner-field';
 import InputError from '@/components/app/input-error';
 import { Button } from '@/components/ui/button';
 import {
@@ -9,8 +10,6 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { invite } from '@/routes/admin/partners';
 
@@ -48,33 +47,34 @@ function InviteForm({ close }: { close: () => void }) {
                 form.send(invite(), close);
             }}
         >
-            {(
-                [
-                    { field: 'name', label: 'Partner name', type: 'text' },
-                    { field: 'email', label: 'Email', type: 'email' },
-                ] as const
-            ).map(({ field, label, type }) => (
-                <div key={field} className="grid gap-1.5">
-                    <Label htmlFor={`partner-${field}`}>{label}</Label>
-                    <Input
-                        id={`partner-${field}`}
-                        type={type}
-                        value={form.data[field]}
-                        onChange={(event) =>
-                            form.setData(field, event.target.value)
-                        }
-                        disabled={form.processing}
-                        required
-                    />
-                    <InputError message={form.errors[field]} />
-                </div>
-            ))}
+            <PartnerField
+                id="partner-name"
+                label="Partner name"
+                icon={Building2}
+                placeholder="e.g. Andaman Stays"
+                value={form.data.name}
+                onChange={(event) => form.setData('name', event.target.value)}
+                disabled={form.processing}
+                error={form.errors.name}
+            />
+            <PartnerField
+                id="partner-email"
+                label="Email"
+                icon={Mail}
+                type="email"
+                placeholder="e.g. ops@andamanstays.com"
+                value={form.data.email}
+                onChange={(event) => form.setData('email', event.target.value)}
+                disabled={form.processing}
+                error={form.errors.email}
+            />
             <InputError role="alert" message={form.refusal} />
             <DialogFooter>
                 <Button type="button" variant="outline" onClick={close}>
                     Cancel
                 </Button>
                 <Button type="submit" disabled={form.processing}>
+                    <Send />
                     {form.processing ? 'Inviting…' : 'Send invite'}
                 </Button>
             </DialogFooter>
