@@ -1,4 +1,5 @@
 import { PropertyDetails } from './property-details';
+import { Stat, StatStrip } from '@/components/app/stat-strip';
 import { useState } from 'react';
 import { PropertyManagement } from './property-management';
 import type { Navigation } from './property-header';
@@ -239,27 +240,13 @@ export function PropertyOverview({
                     close={() => setAction(null)}
                 />
             )}
-            <div className="grid grid-cols-2 overflow-hidden rounded-xl border bg-card @3xl:grid-cols-4">
-                {facts.map(({ label, note, value, icon: Icon }) => (
-                    <div
-                        key={label}
-                        className="relative grid gap-3 border-b p-4 last:border-b-0 odd:border-r nth-3:border-b-0 @3xl:border-r @3xl:border-b-0 @3xl:last:border-r-0 @5xl:gap-4 @5xl:p-5 @5xl:pr-16"
-                    >
-                        <div>
-                            <h2 className="text-sm font-medium">{label}</h2>
-                            <p className="mt-0.5 text-xs text-muted-foreground">
-                                {note}
-                            </p>
-                        </div>
-                        <span className="absolute right-4 bottom-4 rounded-full bg-primary/10 p-2 text-primary @5xl:top-4 @5xl:bottom-auto @5xl:p-2.5">
-                            <Icon className="size-4" />
-                        </span>
-                        <p className="text-3xl font-semibold tracking-tight tabular-nums">
-                            {value}
-                        </p>
-                    </div>
+            <StatStrip>
+                {facts.map(({ label, note, value, icon }) => (
+                    <Stat key={label} label={label} note={note} icon={icon}>
+                        {value}
+                    </Stat>
                 ))}
-            </div>
+            </StatStrip>
             <div className="grid items-start gap-5 text-sm @3xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
                 <PropertyDetails
                     property={p}

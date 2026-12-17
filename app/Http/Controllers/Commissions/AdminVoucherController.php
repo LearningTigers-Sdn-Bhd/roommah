@@ -9,6 +9,7 @@ use App\Actions\Commissions\ApprovePayoutVoucher;
 use App\Actions\Commissions\MarkPayoutVoucherPaid;
 use App\Http\Requests\Commissions\MarkVoucherPaidRequest;
 use App\Http\Requests\Commissions\VoucherAdjustmentRequest;
+use App\Http\Requests\Commissions\VoucherIndexRequest;
 use App\Models\Property\Property;
 use App\Models\User;
 use App\Services\Commissions\AdminVoucherDetail;
@@ -24,9 +25,15 @@ use Inertia\Response;
 
 final class AdminVoucherController
 {
-    public function index(Request $request, PayoutVoucherDirectory $directory): Response
+    public function index(VoucherIndexRequest $request, PayoutVoucherDirectory $directory): Response
     {
-        return Inertia::render('admin/commissions/vouchers/index', ['vouchers' => $directory->page(null, PageSize::from($request->integer('per_page'))), 'totals' => $directory->totals(null)]);
+        $filters = $request->validated() + ['search' => null, 'status' => null];
+
+        return Inertia::render('admin/commissions/vouchers/index', [
+            'vouchers' => $directory->page(null, PageSize::from($request->integer('per_page')), $filters['search'], $filters['status']),
+            'totals' => $directory->totals(null),
+            'filters' => $filters,
+        ]);
     }
 
     public function show(Request $request, string $voucher, AdminVoucherDetail $detail): Response

@@ -1,6 +1,13 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { ArrowLeft, ReceiptText } from 'lucide-react';
+import {
+    ArrowLeft,
+    CalendarClock,
+    CircleCheck,
+    Hash,
+    ReceiptText,
+    Wallet,
+} from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmButton } from '@/components/app/confirm-button';
 import { DataTable } from '@/components/app/data-table';
@@ -14,7 +21,7 @@ import { StatusBadge } from '@/components/app/status-badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Figure } from '@/features/admin/figure';
+import { Stat, StatStrip } from '@/components/app/stat-strip';
 import { payoutToday } from '@/lib/format-date';
 import {
     approve,
@@ -185,30 +192,30 @@ export default function AdminVoucherShow({
                 )}
             </header>
 
-            <dl className="grid grid-cols-2 gap-3 rounded-xl border px-4 py-3 @3xl:grid-cols-4">
-                <Figure label="Voucher amount">
+            <StatStrip>
+                <Stat label="Voucher amount" icon={Wallet}>
                     <MoneyText
                         amount={voucher.amount}
                         currency={voucher.currency}
                         decimals={2}
                     />
-                </Figure>
-                <Figure label="Due on">
+                </Stat>
+                <Stat label="Due on" icon={CalendarClock}>
                     <DateText value={voucher.due_on} />
-                </Figure>
-                <Figure label="Paid on">
+                </Stat>
+                <Stat label="Paid on" icon={CircleCheck}>
                     {voucher.paid_on ? (
                         <DateText value={voucher.paid_on} />
                     ) : (
                         'Unpaid'
                     )}
-                </Figure>
-                <Figure label="Payment reference">
+                </Stat>
+                <Stat label="Payment reference" icon={Hash}>
                     <span className="wrap-anywhere">
                         {voucher.paid_reference ?? '—'}
                     </span>
-                </Figure>
-            </dl>
+                </Stat>
+            </StatStrip>
 
             {voucher.status === 'draft' && (
                 <form

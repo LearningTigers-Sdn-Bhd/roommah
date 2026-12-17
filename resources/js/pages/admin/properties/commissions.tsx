@@ -12,7 +12,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { useRefusableForm } from '@/hooks/use-refusable-form';
-import { commissions } from '@/routes/admin/settings';
+import { rates as commissions } from '@/routes/admin/commissions';
 import { DateText } from '@/components/app/date-text';
 import InputError from '@/components/app/input-error';
 import { PageHeader } from '@/components/app/page-header';

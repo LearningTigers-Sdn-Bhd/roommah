@@ -19,7 +19,7 @@ final class CommissionRateController extends Controller
 {
     public function index(CommissionSettings $settings): Response
     {
-        return Inertia::render('admin/settings/commissions', $settings->rates());
+        return Inertia::render('admin/commissions/rates', $settings->rates());
     }
 
     public function store(StoreCommissionRateRequest $request, ChangeCommissionRate $changeRate): RedirectResponse
@@ -29,6 +29,6 @@ final class CommissionRateController extends Controller
         $changeRate($admin, CommissionService::from($request->validated('service')), (string) $request->validated('rate'), $request->validated('effective_from'));
         Toast::success(__('Commission rate saved.'));
 
-        return to_route('admin.settings.commissions');
+        return to_route('admin.commissions.rates');
     }
 }

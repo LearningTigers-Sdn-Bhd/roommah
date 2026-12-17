@@ -27,7 +27,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { show as owner } from '@/routes/admin/properties/owner';
 import { review } from '@/routes/admin/properties/go-live';
-import { OfficeTabs } from '@/components/app/office-tabs';
+import { SectionTabs } from '@/components/app/section-tabs';
 
 import { StatusBadge } from '@/components/app/status-badge';
 import { Button } from '@/components/ui/button';
@@ -286,23 +286,17 @@ export function PropertyHeader({
                     )}
                 </div>
             </header>
-            <div
+            <SectionTabs
                 ref={strip}
-                className="mb-1 min-w-0 overflow-x-auto border-b @3xl:mb-2"
-            >
-                <OfficeTabs
-                    label="Property sections"
-                    className="min-w-max flex-nowrap gap-1 border-0 pb-0"
-                    itemClassName="gap-2 rounded-none border-b-2 border-transparent bg-transparent px-3.5 py-3 font-medium whitespace-nowrap transition-colors focus-visible:ring-inset text-muted-foreground hover:bg-transparent hover:text-foreground aria-[current=page]:border-primary aria-[current=page]:text-primary"
-                    items={tabs.map((item) => ({
-                        label: item.label,
-                        icon: item.icon,
-                        count: 'count' in item ? item.count : undefined,
-                        active: tab === item.id,
-                        href: item.href,
-                    }))}
-                />
-            </div>
+                label="Property sections"
+                items={tabs.map((item) => ({
+                    label: item.label,
+                    icon: item.icon,
+                    count: 'count' in item ? item.count : undefined,
+                    active: tab === item.id,
+                    href: item.href,
+                }))}
+            />
         </>
     );
 }

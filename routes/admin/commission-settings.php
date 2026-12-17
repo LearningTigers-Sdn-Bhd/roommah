@@ -7,8 +7,8 @@ use App\Http\Controllers\Commissions\PropertyCommissionController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('admin.2fa')->group(function (): void {
-    Route::get('settings/commissions', [CommissionRateController::class, 'index'])->name('settings.commissions');
-    Route::post('settings/commissions/rates', [CommissionRateController::class, 'store'])->name('settings.commissions.rates.store');
+    Route::get('commissions/rates', [CommissionRateController::class, 'index'])->name('commissions.rates');
+    Route::post('commissions/rates', [CommissionRateController::class, 'store'])->name('commissions.rates.store');
 
     Route::prefix('properties/{property:code}/commissions')->name('properties.commissions')->group(function (): void {
         Route::get('/', [PropertyCommissionController::class, 'index']);

@@ -1,7 +1,14 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import {
+    Banknote,
     Building2,
+    Clock,
+    Globe,
+    Network,
+    CalendarClock,
+    HandCoins,
+    Wallet,
     CalendarRange,
     Layers,
     LoaderCircle,
@@ -22,7 +29,7 @@ import type { RowsPagination } from '@/components/app/rows-summary';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CommissionsHeader } from '@/features/admin/commissions-header';
-import { Figure } from '@/features/admin/figure';
+import { Stat, StatStrip } from '@/components/app/stat-strip';
 import { index } from '@/routes/admin/commissions';
 
 type Amounts = {
@@ -196,31 +203,31 @@ export default function AdminCommissionsIndex({
             <Head title="Commissions" />
             <CommissionsHeader active="bookings" />
             {cards.map((card) => (
-                <dl
+                <StatStrip
                     key={card.currency}
-                    aria-label={`${card.currency} balances`}
-                    className="grid grid-cols-2 gap-3 rounded-xl border px-4 py-3 @3xl:grid-cols-4"
+                    label={`${card.currency} balances`}
                 >
-                    <Figure label={`Cash liability (${card.currency})`}>
+                    <Stat label="Cash liability" icon={Wallet}>
                         {money(card.cashLiability, card.currency)}
-                    </Figure>
-                    <Figure
-                        label={
+                    </Stat>
+                    <Stat
+                        label="Next payout"
+                        icon={CalendarClock}
+                        note={
                             <>
-                                Next payout (
-                                <DateText value={card.payableOn} />)
+                                Due <DateText value={card.payableOn} />
                             </>
                         }
                     >
                         {money(card.immediatePayable, card.currency)}
-                    </Figure>
-                    <Figure label="Owed to Roommah">
+                    </Stat>
+                    <Stat label="Owed to Roommah" icon={HandCoins}>
                         {money(card.owedToRoommah, card.currency)}
-                    </Figure>
-                    <Figure label="Properties owing">
+                    </Stat>
+                    <Stat label="Properties owing" icon={Building2}>
                         {card.propertiesOwing}
-                    </Figure>
-                </dl>
+                    </Stat>
+                </StatStrip>
             ))}
             <form
                 role="search"
@@ -308,30 +315,37 @@ export default function AdminCommissionsIndex({
                 </button>
             )}
             {bookingTotals.map((total) => (
-                <dl
+                <StatStrip
                     key={total.currency}
-                    aria-label={`${total.currency} totals for these bookings`}
-                    className="flex flex-wrap gap-x-10 gap-y-3 rounded-xl bg-muted/50 px-4 py-3"
+                    label={`${total.currency} totals for these bookings`}
                 >
-                    <Figure label={`Booking value (${total.currency})`}>
+                    <Stat
+                        label="Booking value"
+                        note="These bookings"
+                        icon={Banknote}
+                    >
                         {money(total.value, total.currency)}
-                    </Figure>
-                    <Figure label="Booking engine">
+                    </Stat>
+                    <Stat label="Booking engine" note="Commission" icon={Globe}>
                         {money(
                             total.commissions.booking_engine,
                             total.currency,
                         )}
-                    </Figure>
-                    <Figure label="Channel manager">
+                    </Stat>
+                    <Stat
+                        label="Channel manager"
+                        note="Commission"
+                        icon={Network}
+                    >
                         {money(
                             total.commissions.channel_manager,
                             total.currency,
                         )}
-                    </Figure>
-                    <Figure label="Outstanding">
+                    </Stat>
+                    <Stat label="Outstanding" note="Still to pay" icon={Clock}>
                         {money(total.outstanding, total.currency)}
-                    </Figure>
-                </dl>
+                    </Stat>
+                </StatStrip>
             ))}
             <DataTable
                 label="Commission bookings"
