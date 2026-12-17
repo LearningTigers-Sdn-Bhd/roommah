@@ -32,10 +32,10 @@ final class DeviceVerificationController extends Controller
             return to_route('login');
         }
 
-        return Inertia::render('auth/verify-device', new DeviceVerificationData(
+        return Inertia::render('auth/verify-device', [...(new DeviceVerificationData(
             email: $this->maskedEmail($user->email),
             resendInSeconds: $codes->secondsUntilResend($user),
-        ));
+        ))->toArray(), 'initialPassword' => $user->initial_password_expires_at !== null]);
     }
 
     public function store(
@@ -59,6 +59,7 @@ final class DeviceVerificationController extends Controller
         }
 
         $request->session()->forget([
+            RedirectIfTwoFactorOrNewDevice::SESSION_INITIAL_KEY,
             RedirectIfTwoFactorOrNewDevice::SESSION_USER_KEY,
             RedirectIfTwoFactorOrNewDevice::SESSION_REMEMBER_KEY,
         ]);
@@ -89,7 +90,16 @@ final class DeviceVerificationController extends Controller
     {
         $id = $request->session()->get(RedirectIfTwoFactorOrNewDevice::SESSION_USER_KEY);
 
-        return is_int($id) ? User::query()->find($id) : null;
+        $user = is_int($id) ? User::query()->find($id) : null;
+
+        if ($user === null || $user->initial_password_expires_at?->isPast()) {
+            return null;
+        }
+
+        // Completing setup or resetting the password invalidates any other pending setup challenge.
+        $initial = $request->session()->get(RedirectIfTwoFactorOrNewDevice::SESSION_INITIAL_KEY, false);
+
+        return $initial === ($user->initial_password_expires_at !== null) ? $user : null;
     }
 
     private function maskedEmail(string $email): string

@@ -17,6 +17,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 final class RedirectIfTwoFactorOrNewDevice extends RedirectIfTwoFactorAuthenticatable
 {
+    public const string SESSION_INITIAL_KEY = 'login.device.initial';
+
     public const string SESSION_USER_KEY = 'login.device.id';
 
     public const string SESSION_REMEMBER_KEY = 'login.device.remember';
@@ -44,11 +46,13 @@ final class RedirectIfTwoFactorOrNewDevice extends RedirectIfTwoFactorAuthentica
             return $this->twoFactorChallengeResponse($request, $user);
         }
 
-        if (! $this->trustedDevices->requiresCheck($user)) {
+        // Initial credentials always require proof of mailbox access.
+        $initial = $user->initial_password_expires_at !== null;
+        if (! $initial && ! $this->trustedDevices->requiresCheck($user)) {
             return $next($request);
         }
 
-        $trusted = $this->trustedDevices->find($user, $request);
+        $trusted = $initial ? null : $this->trustedDevices->find($user, $request);
 
         if ($trusted !== null) {
             ($this->trustDevice)($user, $request, $trusted);
@@ -59,6 +63,7 @@ final class RedirectIfTwoFactorOrNewDevice extends RedirectIfTwoFactorAuthentica
         ($this->sendNewDeviceCode)($user, $request);
 
         $request->session()->put([
+            self::SESSION_INITIAL_KEY => $initial,
             self::SESSION_USER_KEY => $user->id,
             self::SESSION_REMEMBER_KEY => $request->boolean('remember'),
         ]);

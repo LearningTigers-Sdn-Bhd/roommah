@@ -11,6 +11,20 @@ use DateTimeZone;
 
 final class IsoCodes
 {
+    /** @return list<string> */
+    public static function propertyCountries(): array
+    {
+        $codes = [];
+        foreach (DateTimeZone::listIdentifiers() as $zone) {
+            $country = (new DateTimeZone($zone))->getLocation()['country_code'] ?? '';
+            if (preg_match('/^[A-Z]{2}$/', $country)) {
+                $codes[$country] = true;
+            }
+        }
+
+        return array_keys($codes);
+    }
+
     public static function isCountry(string $code): bool
     {
         return DateTimeZone::listIdentifiers(DateTimeZone::PER_COUNTRY, strtoupper($code)) !== [];

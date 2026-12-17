@@ -66,6 +66,10 @@ Admin page assembly moved to Onboarding alongside the dashboard. Navigation and 
 
 Verified 1,097 tests across 16 modules (9,808 assertions), nine architecture tests, TypeScript, build, Pint and PHPStan. Local RH1101 screenshots were read-only. The n8n setup guide opens by default and can still be collapsed. The existing 34 Composer advisories on seven packages remain open.
 
+## Creating properties
+
+The directory form asks for property type and country, defaults to Malaysia and can activate Unit owners at creation. Choose the setup method before entering account details. The default invitation asks only for email. The recipient chooses their name and password through a 72-hour link. Switching methods keeps the email and clears the name and passwords. Set initial password requires the name, creates a new unverified owner and sends no invitation. At first sign-in the owner must enter an email code and replace the initial password. After 72 hours use Forgot password. Apply the initial_password_expiry migration before deploying. Non-Malaysian properties still start with MYR and Kuala Lumpur time.
+
 ## Demo staff and Manage actions
 
 Demo City Hotel has one non-admin account per built-in role. Set DEMO_STAFF_PASSWORD locally before DemoSeeder or run `php artisan db:seed --class=DemoCityStaffSeeder` against the existing demo. Use owner, manager, front-desk, housekeeping or finance at @demo.roommah.test. Existing accounts retain their passwords.

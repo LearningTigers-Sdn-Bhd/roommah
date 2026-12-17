@@ -1,3 +1,4 @@
+import PasswordInput from '@/components/password-input';
 import { Form } from '@inertiajs/react';
 import { REGEXP_ONLY_DIGITS } from 'input-otp';
 import { AlertCircle } from 'lucide-react';
@@ -24,9 +25,13 @@ const CODE_LENGTH = 6;
 
 type Props = {
     resendInSeconds: number;
+    initialPassword?: boolean;
 };
 
-export default function DeviceVerificationForm({ resendInSeconds }: Props) {
+export default function DeviceVerificationForm({
+    resendInSeconds,
+    initialPassword,
+}: Props) {
     const [code, setCode] = useState('');
     const [secondsLeft, setSecondsLeft] = useState(() =>
         Math.max(0, resendInSeconds),
@@ -62,7 +67,9 @@ export default function DeviceVerificationForm({ resendInSeconds }: Props) {
                 {...store.form()}
                 className="space-y-4"
                 onStart={() => setRateLimitError(null)}
-                onError={() => setCode('')}
+                onError={(errors) => {
+                    if (errors.code) setCode('');
+                }}
                 onHttpException={(response) => {
                     if (response.status === 429) {
                         setRateLimitError(
@@ -123,6 +130,35 @@ export default function DeviceVerificationForm({ resendInSeconds }: Props) {
                             />
                         </div>
 
+                        {initialPassword && (
+                            <>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="password">
+                                        New password
+                                    </Label>
+                                    <PasswordInput
+                                        id="password"
+                                        name="password"
+                                        autoComplete="new-password"
+                                        toggleTabIndex={0}
+                                        required
+                                    />
+                                    <InputError message={errors.password} />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="password_confirmation">
+                                        Confirm new password
+                                    </Label>
+                                    <PasswordInput
+                                        id="password_confirmation"
+                                        name="password_confirmation"
+                                        autoComplete="new-password"
+                                        toggleTabIndex={0}
+                                        required
+                                    />
+                                </div>
+                            </>
+                        )}
                         <Button
                             type="submit"
                             className="w-full"
@@ -130,7 +166,9 @@ export default function DeviceVerificationForm({ resendInSeconds }: Props) {
                             data-test="verify-device-button"
                         >
                             {processing && <Spinner />}
-                            Verify and continue
+                            {initialPassword
+                                ? 'Save password and sign in'
+                                : 'Verify and continue'}
                         </Button>
                     </>
                 )}

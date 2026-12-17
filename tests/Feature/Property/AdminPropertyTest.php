@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Actions\Platform\UpdatePlatformSettings;
 use App\Enums\Property\PropertyStatus;
 use App\Enums\Property\PropertyType;
+use App\Features\UnitOwners;
 use App\Models\Platform\Activity;
 use App\Models\Platform\Partner;
 use App\Models\Property\Property;
@@ -16,6 +17,7 @@ use App\Services\BusinessDates\PropertyBusinessDate;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
+use Laravel\Pennant\Feature;
 use Tests\Support\PropertyTestHelper;
 
 function adminWithTwoFactor(): User
@@ -72,6 +74,8 @@ test('admin creates properties with sequential RH codes from 1101, seeds default
             'name' => 'Sandbay Resort',
             'type' => PropertyType::Resort->value,
             'owner_email' => 'Owner@Sandbay.Test',
+            'owner_name' => 'Aina Rahman',
+            'unit_owners' => true,
         ])
         ->assertRedirect(route('admin.properties.show', ['property' => 'RH1101']));
 
@@ -96,6 +100,10 @@ test('admin creates properties with sequential RH codes from 1101, seeds default
         ->and($invitation?->email)->toBe('owner@sandbay.test');
 
     Notification::assertSentOnDemand(StaffInvitationNotification::class);
+
+    Notification::assertSentOnDemand(StaffInvitationNotification::class, fn (StaffInvitationNotification $mail) => $mail->toMail($admin)->greeting === 'Hello Aina Rahman,');
+    expect(Feature::for($first)->active(UnitOwners::class))->toBeTrue()
+        ->and(Feature::for(Property::query()->where('code', 'RH1102')->sole())->active(UnitOwners::class))->toBeFalse();
 
     $activity = Activity::query()->where('event', 'property.created')->where('property_id', $first->id)->first();
 

@@ -45,6 +45,7 @@ type Props = {
     matchingTotal: number;
     statuses: (Option & { count: number })[];
     types: Option[];
+    countryCodes: string[];
     partners: { id: number; name: string }[];
 };
 
@@ -175,6 +176,7 @@ export default function PropertiesIndex({
     matchingTotal,
     statuses,
     types,
+    countryCodes,
     partners,
 }: Props) {
     const locked = Boolean(usePage().props.adminRequiresTwoFactor);
@@ -224,7 +226,10 @@ export default function PropertiesIndex({
                 </h1>
                 {!locked && (filtered || matchingTotal > 0) && (
                     <div className="col-start-2 row-start-1 @xl:row-span-2">
-                        <CreatePropertyDialog types={types} />
+                        <CreatePropertyDialog
+                            types={types}
+                            countryCodes={countryCodes}
+                        />
                     </div>
                 )}
                 <p className="col-span-full row-start-2 text-[13px] text-muted-foreground @xl:col-span-1">
@@ -397,7 +402,10 @@ export default function PropertiesIndex({
                         }
                     >
                         {!filtered && !locked && (
-                            <CreatePropertyDialog types={types} />
+                            <CreatePropertyDialog
+                                types={types}
+                                countryCodes={countryCodes}
+                            />
                         )}
                         {filtered && (
                             <Button variant="outline" onClick={clear}>

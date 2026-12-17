@@ -28,6 +28,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property string $email
  * @property CarbonImmutable|null $email_verified_at
  * @property string $password
+ * @property CarbonImmutable|null $initial_password_expires_at
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
  * @property CarbonImmutable|null $two_factor_confirmed_at
@@ -41,7 +42,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property CarbonImmutable|null $updated_at
  */
 #[Fillable(['name', 'email', 'password', 'is_company_user'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
+#[Hidden(['password', 'initial_password_expires_at', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
@@ -102,6 +103,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return [
             'email_verified_at' => 'immutable_datetime',
             'password' => 'hashed',
+            'initial_password_expires_at' => 'immutable_datetime',
             'two_factor_confirmed_at' => 'immutable_datetime',
             'deactivated_at' => 'immutable_datetime',
             'email_device_check' => 'boolean',

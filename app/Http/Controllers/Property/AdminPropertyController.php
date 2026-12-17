@@ -15,6 +15,7 @@ use App\Models\Property\Property;
 use App\Models\User;
 use App\Services\Platform\PartnerDirectory;
 use App\Services\Property\PropertyDirectory;
+use App\Support\IsoCodes;
 use App\Support\Toast;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -40,6 +41,7 @@ final class AdminPropertyController extends Controller
                 ],
                 [PropertyStatus::Live, PropertyStatus::PendingApproval, PropertyStatus::Onboarding, PropertyStatus::Suspended],
             ),
+            'countryCodes' => fn () => IsoCodes::propertyCountries(),
             'types' => array_map(
                 static fn (PropertyType $item): array => ['value' => $item->value, 'label' => $item->label()],
                 PropertyType::cases(),

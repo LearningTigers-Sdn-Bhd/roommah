@@ -25,6 +25,7 @@ final class StaffInvitationNotification extends Notification implements ShouldBe
     public function __construct(
         public readonly StaffInvitation $invitation,
         public readonly string $token,
+        private readonly ?string $recipientName = null,
     ) {
         $this->afterCommit();
     }
@@ -43,7 +44,12 @@ final class StaffInvitationNotification extends Notification implements ShouldBe
         $roleName = $this->invitation->role->name;
         $url = route('invitations.show', ['token' => $this->token]);
 
-        return (new MailMessage)
+        $message = new MailMessage;
+        if (isset($this->recipientName)) {
+            $message->greeting(__('Hello :name,', ['name' => $this->recipientName]));
+        }
+
+        return $message
             ->subject(__('You are invited to join :property', ['property' => $propertyName]))
             ->line(__('You have been invited to join :property as :role.', [
                 'property' => $propertyName,
