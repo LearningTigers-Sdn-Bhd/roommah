@@ -53,10 +53,10 @@ Route::prefix('admin')
         Route::post('/properties/{property}/e-invoicing/feature', AdminPropertyFeatureController::class)
             ->middleware('admin.2fa')->name('properties.e-invoicing.feature');
         Route::post('/properties/{property}/ota-accounts', [OtaAccountController::class, 'store'])->middleware(['admin.2fa', 'throttle:30,1'])->name('properties.ota-accounts.store');
-        Route::put('/properties/{property}/ota-accounts/{account}', [OtaAccountController::class, 'update'])->whereNumber('account')->middleware(['admin.2fa', 'throttle:30,1'])->name('properties.ota-accounts.update');
-        Route::delete('/properties/{property}/ota-accounts/{account}', [OtaAccountController::class, 'destroy'])->whereNumber('account')->middleware(['admin.2fa', 'throttle:30,1'])->name('properties.ota-accounts.destroy');
-        Route::put('/properties/{property}/ota-accounts/{account}/process', [OtaAccountController::class, 'process'])->whereNumber('account')->middleware(['admin.2fa', 'throttle:30,1'])->name('properties.ota-accounts.process');
-        Route::post('/properties/{property}/ota-accounts/{account}/reveal', [OtaAccountController::class, 'reveal'])->whereNumber('account')->middleware(['admin.2fa', 'throttle:30,1'])->name('properties.ota-accounts.reveal');
+        Route::put('/properties/{property}/ota-accounts/{account}', [OtaAccountController::class, 'update'])->where('account', '[1-9][0-9]{0,17}')->middleware(['admin.2fa', 'throttle:30,1'])->name('properties.ota-accounts.update');
+        Route::delete('/properties/{property}/ota-accounts/{account}', [OtaAccountController::class, 'destroy'])->where('account', '[1-9][0-9]{0,17}')->middleware(['admin.2fa', 'throttle:30,1'])->name('properties.ota-accounts.destroy');
+        Route::put('/properties/{property}/ota-accounts/{account}/process', [OtaAccountController::class, 'process'])->where('account', '[1-9][0-9]{0,17}')->middleware(['admin.2fa', 'throttle:30,1'])->name('properties.ota-accounts.process');
+        Route::post('/properties/{property}/ota-accounts/{account}/reveal', [OtaAccountController::class, 'reveal'])->where('account', '[1-9][0-9]{0,17}')->middleware(['admin.2fa', 'throttle:30,1'])->name('properties.ota-accounts.reveal');
         Route::get('/properties/{property}/ota-checklist', [AdminPropertySectionController::class, 'otaChecklist'])->name('properties.ota-checklist');
         Route::get('/properties/{property}/chat-api', [AdminPropertySectionController::class, 'chatApi'])->middleware('admin.2fa')->name('properties.chat-api');
         Route::get('/properties/{property}/partner-options', [AdminPropertySectionController::class, 'partnerOptions'])->middleware('admin.2fa')->name('properties.partner.options');

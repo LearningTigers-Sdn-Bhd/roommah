@@ -51,6 +51,6 @@ Route::prefix('admin/properties/{property}/ai-assistant')->name('ai-assistant.ad
         Route::get('/', 'show')->middleware('cache.headers:private;no_store')->name('show');
         Route::put('/', 'admin')->name('settings');
         Route::post('connection', 'connection')->name('connection');
-        Route::put('connections/{connectionId}', 'connection')->whereNumber('connectionId')->name('rotate');
-        Route::delete('connections/{connectionId}', 'connection')->whereNumber('connectionId')->name('revoke');
+        Route::put('connections/{connectionId}', 'connection')->where('connectionId', '[1-9][0-9]{0,17}')->name('rotate');
+        Route::delete('connections/{connectionId}', 'connection')->where('connectionId', '[1-9][0-9]{0,17}')->name('revoke');
     });
