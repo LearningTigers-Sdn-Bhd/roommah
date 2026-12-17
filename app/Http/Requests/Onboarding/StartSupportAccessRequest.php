@@ -15,6 +15,7 @@ final class StartSupportAccessRequest extends FormRequest
     {
         return [
             'staff_id' => ['required', 'integer', 'min:1'],
+            'note' => ['nullable', 'string', 'max:200'],
             'reason' => ['required', Rule::enum(SupportReason::class)],
         ];
     }

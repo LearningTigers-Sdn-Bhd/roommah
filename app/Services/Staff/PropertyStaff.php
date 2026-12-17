@@ -77,7 +77,7 @@ final class PropertyStaff
      * @param  list<int>  $userIds
      * @return array<int, Role>
      */
-    private function rolesByUserId(Property $property, array $userIds): array
+    public function rolesByUserId(Property $property, array $userIds): array
     {
         if ($userIds === []) {
             return [];
@@ -90,7 +90,7 @@ final class PropertyStaff
             ->get(['model_id', 'role_id']);
 
         $roleIds = $assignments->pluck('role_id')->unique()->all();
-        $roles = Role::query()->whereIn('id', $roleIds)->get()->keyBy('id');
+        $roles = Role::query()->where('property_id', $property->id)->whereIn('id', $roleIds)->get()->keyBy('id');
 
         /** @var array<int, Role> $map */
         $map = [];

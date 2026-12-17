@@ -9,10 +9,12 @@ use App\Actions\Commissions\ApprovePayoutVoucher;
 use App\Actions\Commissions\MarkPayoutVoucherPaid;
 use App\Http\Requests\Commissions\MarkVoucherPaidRequest;
 use App\Http\Requests\Commissions\VoucherAdjustmentRequest;
+use App\Http\Requests\Commissions\VoucherIndexRequest;
 use App\Models\Property\Property;
 use App\Models\User;
 use App\Services\Commissions\AdminVoucherDetail;
 use App\Services\Commissions\PayoutVoucherDirectory;
+use App\Support\PageSize;
 use Brick\Money\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -23,15 +25,21 @@ use Inertia\Response;
 
 final class AdminVoucherController
 {
-    public function index(PayoutVoucherDirectory $directory): Response
+    public function index(VoucherIndexRequest $request, PayoutVoucherDirectory $directory): Response
     {
-        return Inertia::render('admin/commissions/vouchers/index', ['vouchers' => $directory->page(null), 'totals' => $directory->totals(null)]);
+        $filters = $request->validated() + ['search' => null, 'status' => null];
+
+        return Inertia::render('admin/commissions/vouchers/index', [
+            'vouchers' => $directory->page(null, PageSize::from($request->integer('per_page')), $filters['search'], $filters['status']),
+            'totals' => $directory->totals(null),
+            'filters' => $filters,
+        ]);
     }
 
-    public function show(string $voucher, AdminVoucherDetail $detail): Response
+    public function show(Request $request, string $voucher, AdminVoucherDetail $detail): Response
     {
         return Inertia::render('admin/commissions/vouchers/show', [
-            ...$detail->props($voucher),
+            ...$detail->props($voucher, PageSize::from($request->integer('per_page'), 50)),
             'adjustmentKey' => (string) Str::uuid(),
         ]);
     }

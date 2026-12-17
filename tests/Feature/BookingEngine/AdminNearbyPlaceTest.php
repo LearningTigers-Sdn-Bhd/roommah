@@ -31,7 +31,7 @@ test('the list shows pending places first', function (): void {
     $pending = NearbyPlace::factory()->create(['status' => NearbyPlaceStatus::Pending]);
 
     $this->actingAs(User::factory()->admin()->withTwoFactor()->create())->get(route('admin.nearby-places.index'))
-        ->assertInertia(fn (Assert $page) => $page->where('places.0.id', $pending->id)->where('places.1.id', $approved->id));
+        ->assertInertia(fn (Assert $page) => $page->where('places.data.0.id', $pending->id)->where('places.data.1.id', $approved->id));
 });
 
 test('an admin adds a place once, and a pending twin becomes approved', function (): void {
@@ -79,4 +79,29 @@ test('an admin renames a place without changing its fingerprint', function (): v
         ->put(route('admin.nearby-places.update', $place), ['name' => 'Better name'])->assertRedirect();
 
     expect($place->refresh()->name)->toBe('Better name')->and($place->fingerprint)->toBe($fingerprint);
+});
+
+test('the list searches literally, filters by status and counts before the filter', function (): void {
+    NearbyPlace::factory()->create(['name' => 'Jetty 100% View']);
+    NearbyPlace::factory()->create(['name' => 'Jetty Market', 'status' => NearbyPlaceStatus::Pending]);
+    $this->actingAs(User::factory()->admin()->withTwoFactor()->create());
+
+    $this->get(route('admin.nearby-places.index', ['status' => 'pending']))->assertInertia(fn (Assert $page) => $page
+        ->has('places.data', 1)->where('counts.approved', 1)->where('counts.pending', 1));
+    $this->get(route('admin.nearby-places.index', ['search' => '100%']))->assertInertia(fn (Assert $page) => $page
+        ->has('places.data', 1)->where('places.per_page', 25)->missing('counts.pending'));
+    $this->getJson(route('admin.nearby-places.index', ['status' => 'nope']))->assertUnprocessable();
+});
+
+test('an admin moves a place, which gets a new fingerprint unless another place holds that spot', function (): void {
+    $this->actingAs(User::factory()->admin()->withTwoFactor()->create());
+    $this->post(route('admin.nearby-places.store'), placeInput())->assertRedirect();
+    $this->post(route('admin.nearby-places.store'), placeInput(['latitude' => '1.0000']))->assertRedirect();
+    [$first, $second] = NearbyPlace::query()->orderBy('id')->get()->all();
+
+    $this->put(route('admin.nearby-places.update', $first), placeInput(['latitude' => '6.1000', 'google_maps_url' => 'https://maps.app.goo.gl/new']))->assertRedirect();
+    expect($first->refresh()->google_maps_url)->toBe('https://maps.app.goo.gl/new')->and($first->fingerprint)->toContain('|6.1000|');
+
+    $this->putJson(route('admin.nearby-places.update', $second), placeInput(['latitude' => '6.1000']))->assertStatus(422);
+    $this->putJson(route('admin.nearby-places.update', $second), ['name' => 'X', 'latitude' => '99'])->assertUnprocessable();
 });

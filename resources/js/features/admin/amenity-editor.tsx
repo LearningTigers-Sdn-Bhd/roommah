@@ -1,10 +1,15 @@
 import { Form } from '@inertiajs/react';
+import { Hotel, Layers } from 'lucide-react';
+import { useState } from 'react';
+import { ChoiceSelect } from '@/components/app/choice-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
     Dialog,
     DialogContent,
     DialogDescription,
+    DialogFooter,
+    DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
 import InputError from '@/components/app/input-error';
@@ -38,13 +43,25 @@ export function AmenityEditor({
     editor,
     categories,
     typeOptions,
+    defaultType,
+    defaultCategoryId,
     close,
 }: Pick<Catalogue, 'categories' | 'typeOptions'> & {
     editor: Editor;
+    defaultType: string;
+    defaultCategoryId?: number;
     close: () => void;
 }) {
     const { kind, item } = editor;
     const routes = kind === 'category' ? category : amenity;
+    const [type, setType] = useState(defaultType);
+    const [categoryId, setCategoryId] = useState(
+        String(
+            (item && 'category_id' in item ? item.category_id : undefined) ??
+                defaultCategoryId ??
+                '',
+        ),
+    );
     return (
         <Dialog
             open
@@ -53,12 +70,16 @@ export function AmenityEditor({
             }}
         >
             <DialogContent>
-                <DialogTitle>
-                    {item ? 'Edit' : 'Add'} {kind}
-                </DialogTitle>
-                <DialogDescription>
-                    Changes apply to the shared platform catalogue.
-                </DialogDescription>
+                <DialogHeader
+                    icon={kind === 'category' ? <Layers /> : <Hotel />}
+                >
+                    <DialogTitle>
+                        {item ? 'Edit' : 'Add'} {kind}
+                    </DialogTitle>
+                    <DialogDescription>
+                        Changes apply to the shared platform catalogue.
+                    </DialogDescription>
+                </DialogHeader>
                 <Form
                     action={item ? routes.update(item.id) : routes.store()}
                     options={{ preserveScroll: true }}
@@ -69,13 +90,19 @@ export function AmenityEditor({
                         )
                             close();
                     }}
-                    className="grid gap-4 text-sm"
+                    className="grid gap-4 text-sm font-medium"
                 >
                     {({ errors, processing }) => (
                         <>
-                            <label className="grid gap-1">
+                            <label className="grid gap-1.5">
                                 Name
                                 <Input
+                                    className="h-9 rounded-lg"
+                                    placeholder={
+                                        kind === 'category'
+                                            ? 'e.g. Bathroom'
+                                            : 'e.g. Rain shower'
+                                    }
                                     name="name"
                                     required
                                     maxLength={kind === 'category' ? 60 : 100}
@@ -84,54 +111,53 @@ export function AmenityEditor({
                                 <InputError message={errors.name} />
                             </label>
                             {kind === 'category' && !item && (
-                                <label className="grid gap-1">
-                                    Applies to
-                                    <select
+                                <div className="font-normal">
+                                    <ChoiceSelect
                                         name="type"
-                                        className="rounded-md border bg-background p-2"
-                                    >
-                                        {typeOptions.map((o) => (
-                                            <option
-                                                key={o.value}
-                                                value={o.value}
-                                            >
-                                                {o.label}
-                                            </option>
-                                        ))}
-                                    </select>
+                                        label="Applies to"
+                                        options={typeOptions}
+                                        value={type}
+                                        onChange={setType}
+                                    />
                                     <InputError message={errors.type} />
-                                </label>
+                                </div>
                             )}
                             {kind === 'amenity' && (
-                                <label className="grid gap-1">
-                                    Category
-                                    <select
+                                <div className="font-normal">
+                                    <ChoiceSelect
                                         name="amenity_category_id"
-                                        className="rounded-md border bg-background p-2"
-                                        required
-                                        defaultValue={item?.category_id ?? ''}
-                                    >
-                                        <option value="">
-                                            Choose a category
-                                        </option>
-                                        {categories
+                                        label="Category"
+                                        placeholder="Choose a category"
+                                        options={categories
                                             .filter(
                                                 (c) =>
                                                     !item ||
                                                     c.type === item.type,
                                             )
-                                            .map((c) => (
-                                                <option key={c.id} value={c.id}>
-                                                    {c.name} · {c.type}
-                                                </option>
-                                            ))}
-                                    </select>
+                                            .map((c) => ({
+                                                value: String(c.id),
+                                                label: c.name,
+                                            }))}
+                                        value={categoryId}
+                                        onChange={setCategoryId}
+                                    />
                                     <InputError
                                         message={errors.amenity_category_id}
                                     />
-                                </label>
+                                </div>
                             )}
-                            <Button disabled={processing}>Save {kind}</Button>
+                            <DialogFooter>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={close}
+                                >
+                                    Cancel
+                                </Button>
+                                <Button disabled={processing}>
+                                    Save {kind}
+                                </Button>
+                            </DialogFooter>
                         </>
                     )}
                 </Form>

@@ -25,6 +25,8 @@ final class AdminDashboardTasks
         $idleSince = now()->subDays(14);
         $date = now()->startOfDay()->subDays(6);
         $tasks = [
+            ...$this->overdueAudits(),
+            ...$this->channelErrors(),
             new AdminDashboardTask('approval', __('Waiting for approval'),
                 Property::query()->where('status', PropertyStatus::PendingApproval)->count(), $this->propertiesUrl(PropertyStatus::PendingApproval)),
             new AdminDashboardTask('onboarding-idle', __('Stuck in onboarding'),
@@ -40,10 +42,12 @@ final class AdminDashboardTasks
             );
         }
 
+        $from = now()->subDay()->startOfDay();
         $tasks[] = new AdminDashboardTask('signin-lockouts', __('Sign-in lockouts'),
-            SignInEvent::query()->where('result', SignInResult::LockedOut)->where('occurred_at', '>=', now()->subDay()->startOfDay())->count(), null);
+            SignInEvent::query()->where('result', SignInResult::LockedOut)->where('occurred_at', '>=', $from)->count(),
+            route('admin.sign-in-log.index', ['result' => SignInResult::LockedOut, 'from' => $from->toDateString()], absolute: false));
 
-        array_push($tasks, ...$this->overdueAudits(), ...$this->channelErrors(), ...$this->quietProperties());
+        array_push($tasks, ...$this->quietProperties());
 
         return array_values(array_filter($tasks, static fn (AdminDashboardTask $task): bool => $task->count > 0));
     }
@@ -55,10 +59,13 @@ final class AdminDashboardTasks
             ->join('business_dates as d', 'd.property_id', '=', 'p.id')
             ->where('p.status', PropertyStatus::Live)
             ->whereIn('d.status', [BusinessDateStatus::Open, BusinessDateStatus::Auditing])
-            ->whereRaw('d.date < ((?::timestamptz AT TIME ZONE s.time_zone)::date - 1)', [now()->toIso8601String()])
-            ->orderBy('p.name')->orderBy('p.id')->get(['p.code', 'p.name']);
+            ->select('p.id', 'p.code', 'p.name')
+            ->selectRaw('(?::timestamptz AT TIME ZONE s.time_zone)::date - d.date as days_behind', [now()->toIso8601String()]);
 
-        return array_values($rows->map(fn (object $row): AdminDashboardTask => $this->propertyTask('audit-overdue', __('Night audit behind'), (string) $row->code))->all());
+        return array_values(DB::query()->fromSub($rows, 'audits')->where('days_behind', '>', 1)
+            ->orderByDesc('days_behind')->orderBy('name')->orderBy('id')->get()
+            ->map(fn (object $row): AdminDashboardTask => $this->propertyTask('audit-overdue', __('Night audit'), $row->code, $row->name, (int) $row->days_behind))
+            ->all());
     }
 
     /** @return list<AdminDashboardTask> */
@@ -67,13 +74,13 @@ final class AdminDashboardTasks
         $rows = DB::table('channel_properties as setting')->join('properties as p', 'p.id', '=', 'setting.property_id')
             ->leftJoin('channel_connections as channel', static fn (JoinClause $join) => $join
                 ->on('channel.channel_property_id', '=', 'setting.id')->where('channel.status', ChannelConnectionStatus::Error))
-            ->selectRaw('p.code, greatest(1, count(channel.id)) as error_count')->groupBy('p.id', 'setting.status')
+            ->selectRaw('p.code, p.name, greatest(1, count(channel.id)) as error_count')->groupBy('p.id', 'setting.status')
             ->havingRaw('count(channel.id) > 0 OR setting.status = ?', [ChannelPropertyStatus::Error->value])
             ->orderBy('p.name')->orderBy('p.id')->get();
 
         return array_values($rows->map(static fn (object $row): AdminDashboardTask => new AdminDashboardTask(
             'channel-errors', __('Channel errors'), (int) $row->error_count,
-            route('admin.properties.channels.show', ['property' => (string) $row->code], absolute: false), (string) $row->code,
+            route('admin.properties.channels.show', ['property' => (string) $row->code], absolute: false), (string) $row->code, $row->name,
         ))->all());
     }
 
@@ -84,14 +91,14 @@ final class AdminDashboardTasks
         $rows = DB::table('properties as p')->where('p.status', PropertyStatus::Live)->where('p.went_live_at', '<=', $since)
             ->whereNotExists(static fn ($query) => $query->selectRaw('1')->from('reservations as r')
                 ->whereColumn('r.property_id', 'p.id')->where('r.created_at', '>=', $since))
-            ->orderBy('p.name')->orderBy('p.id')->pluck('p.code');
+            ->orderBy('p.name')->orderBy('p.id')->get(['p.code', 'p.name']);
 
-        return array_values($rows->map(fn (mixed $code): AdminDashboardTask => $this->propertyTask('bookings-quiet', __('No new bookings'), (string) $code))->all());
+        return array_values($rows->map(fn (object $row): AdminDashboardTask => $this->propertyTask('bookings-quiet', __('No new bookings'), $row->code, $row->name))->all());
     }
 
-    private function propertyTask(string $key, string $label, string $code): AdminDashboardTask
+    private function propertyTask(string $key, string $label, string $code, string $name, ?int $daysBehind = null): AdminDashboardTask
     {
-        return new AdminDashboardTask($key, $label, 1, route('admin.properties.show', ['property' => $code], absolute: false), $code);
+        return new AdminDashboardTask($key, $label, 1, route('admin.properties.show', ['property' => $code], absolute: false), $code, $name, $daysBehind);
     }
 
     private function propertiesUrl(PropertyStatus $status): string

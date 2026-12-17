@@ -20,6 +20,6 @@ final class AdminDoorLocksFeatureController extends Controller
 
         Toast::success($enabled ? __('Door locks feature enabled.') : __('Door locks feature disabled.'));
 
-        return to_route('admin.properties.show', $property);
+        return to_route('admin.properties.features', $property);
     }
 }

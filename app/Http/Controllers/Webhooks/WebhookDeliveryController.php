@@ -10,6 +10,7 @@ use App\Models\Property\Property;
 use App\Models\User;
 use App\Models\Webhooks\WebhookDelivery;
 use App\Support\Toast;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
@@ -18,7 +19,7 @@ final class WebhookDeliveryController extends Controller
 {
     public function index(Property $property): InertiaResponse
     {
-        $deliveries = WebhookDelivery::query()->where('property_id', $property->id)
+        $deliveries = $this->own($property)
             ->select(['id', 'webhook_endpoint_id', 'event', 'event_id', 'is_test', 'status', 'attempts', 'response_status', 'error', 'delivered_at', 'created_at'])
             ->orderByDesc('id')->paginate(25);
 
@@ -40,15 +41,26 @@ final class WebhookDeliveryController extends Controller
     {
         /** @var User $actor */
         $actor = request()->user();
-        $retry($actor, $property, (int) $delivery);
+        $retry($actor, $property, $this->find($property, $delivery)->id);
         Toast::success(__('Delivery sent again.'));
 
         return to_route('settings.webhooks.deliveries.show', [$property, $delivery]);
     }
 
-    private function find(Property $property, string $delivery): WebhookDelivery
+    /**
+     * Deliveries of this property's own endpoints. An all-properties endpoint belongs to the platform.
+     *
+     * @return Builder<WebhookDelivery>
+     */
+    private function own(Property $property): Builder
     {
         return WebhookDelivery::query()->where('property_id', $property->id)
+            ->whereHas('endpoint', fn (Builder $endpoint) => $endpoint->where('property_id', $property->id));
+    }
+
+    private function find(Property $property, string $delivery): WebhookDelivery
+    {
+        return $this->own($property)
             ->whereKey(filter_var($delivery, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0)->firstOrFail();
     }
 }

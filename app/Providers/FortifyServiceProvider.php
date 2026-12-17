@@ -52,6 +52,12 @@ final class FortifyServiceProvider extends ServiceProvider
                 return null;
             }
 
+            if ($user->initial_password_expires_at?->isPast()) {
+                throw ValidationException::withMessages([
+                    Fortify::username() => __('Your initial password has expired. Use Forgot password to set a new one.'),
+                ]);
+            }
+
             if ($user->isDeactivated()) {
                 throw ValidationException::withMessages([
                     Fortify::username() => __('Your account is deactivated. Ask an administrator to reactivate it.'),

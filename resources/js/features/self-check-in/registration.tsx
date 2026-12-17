@@ -1,3 +1,4 @@
+import { SelectBox } from '@/components/app/select-box';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -161,7 +162,7 @@ export function Registration({ property }: { property: string }) {
                                 </legend>
                                 <label className="grid gap-2">
                                     Document type
-                                    <select
+                                    <SelectBox
                                         name="type"
                                         className="rounded-md border bg-background px-3"
                                         onChange={(e) =>
@@ -173,7 +174,7 @@ export function Registration({ property }: { property: string }) {
                                         </option>
                                         <option value="mykad">MyKad</option>
                                         <option value="other">Other</option>
-                                    </select>
+                                    </SelectBox>
                                 </label>
                                 <GuestField
                                     label="Document number"

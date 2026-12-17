@@ -37,8 +37,9 @@ final class DemoHotel
 
     /**
      * @param  Hotel  $data
+     * @return array{Property, User}
      */
-    public function open(User $admin, array $data): Property
+    public function open(User $admin, array $data): array
     {
         $property = ($this->createProperty)($admin, $data['name'], $data['type']);
         ($this->updateProfile)($admin, $property, [
@@ -46,29 +47,44 @@ final class DemoHotel
             'city' => $data['city'],
             'state_code' => $data['state_code'],
         ]);
-        $this->makeOwner($admin, $property);
+        $owner = $this->assignOwner($admin, $property, $data['owner']);
 
         foreach ($data['rooms'] as $type) {
-            $this->addRooms($admin, $property, $type);
+            $this->addRooms($owner, $property, $type);
         }
 
-        return ($this->makeLive)($admin, $property);
+        return [($this->makeLive)($admin, $property), $owner];
     }
 
-    private function makeOwner(User $admin, Property $property): void
+    /** The admin only manages the platform, so it holds no place at the hotel. */
+    public function assignOwner(User $admin, Property $property, string $email): User
     {
-        $admin->memberships()->create(['property_id' => $property->id]);
+        $owner = User::query()->firstOrNew(['email' => $email]);
+        if (! $owner->exists) {
+            // The address is made up, so no emailed device code could ever arrive.
+            $owner->forceFill([
+                'name' => $property->name.' Owner',
+                'password' => config('platform.demo_staff_password') ?: config('platform.demo_admin.password'),
+                'email_verified_at' => now(),
+                'email_device_check' => false,
+            ])->save();
+        }
+        $owner->memberships()->firstOrCreate(['property_id' => $property->id]);
         $role = Role::query()->where('property_id', $property->id)->where('default_role', DefaultRoleEnum::Owner)->firstOrFail();
         $previous = getPermissionsTeamId();
         setPermissionsTeamId($property->id);
 
         try {
-            $admin->unsetRelation('roles')->unsetRelation('permissions');
-            $admin->assignRole($role);
+            $owner->unsetRelation('roles')->unsetRelation('permissions')->assignRole($role);
+            $admin->unsetRelation('roles')->unsetRelation('permissions')->syncRoles([]);
+            $admin->memberships()->where('property_id', $property->id)->delete();
         } finally {
             setPermissionsTeamId($previous);
+            $owner->unsetRelation('roles')->unsetRelation('permissions');
             $admin->unsetRelation('roles')->unsetRelation('permissions');
         }
+
+        return $owner;
     }
 
     /**

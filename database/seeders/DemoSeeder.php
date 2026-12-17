@@ -18,10 +18,11 @@ use Illuminate\Validation\Rules\Password;
 use LogicException;
 
 /**
- * Three demo hotels and one platform admin who is also the Owner of each hotel.
+ * Three demo hotels, each with its own Owner, and one platform admin who belongs to none of them.
+ * Running it again moves older demo hotels off the admin.
  * Run it with `php artisan db:seed --class=DemoSeeder`.
  *
- * @phpstan-type Hotel array{name: string, type: PropertyType, city: string, state_code: string, rooms: list<array{name: string, adults: int, price: string, numbers: list<string>}>}
+ * @phpstan-type Hotel array{name: string, owner: string, type: PropertyType, city: string, state_code: string, rooms: list<array{name: string, adults: int, price: string, numbers: list<string>}>}
  */
 final class DemoSeeder extends Seeder
 {
@@ -43,16 +44,22 @@ final class DemoSeeder extends Seeder
 
         try {
             foreach ($this->hotels() as $data) {
-                if (Property::query()->where('name', $data['name'])->exists()) {
-                    $this->command?->warn("{$data['name']} already exists. Skipped.");
+                $existing = Property::query()->where('name', $data['name'])->first();
+                if ($existing !== null) {
+                    $hotel->assignOwner($admin, $existing, $data['owner']);
+                    $this->command?->warn("{$data['name']} already exists. Only its Owner was checked.");
 
                     continue;
                 }
 
                 Carbon::setTestNow($now->subDays(self::HISTORY_DAYS));
-                $property = $hotel->open($admin, $data);
-                $stays->run($admin, $property, $now);
+                [$property, $owner] = $hotel->open($admin, $data);
+                $stays->run($owner, $property, $now);
                 $this->command?->info("{$data['name']} is ready: /p/{$property->code}");
+            }
+            Carbon::setTestNow($clock);
+            if (filled(config('platform.demo_staff_password'))) {
+                $this->call(DemoCityStaffSeeder::class);
             }
         } finally {
             Carbon::setTestNow($clock);
@@ -89,7 +96,7 @@ final class DemoSeeder extends Seeder
     {
         return [
             [
-                'name' => 'Demo City Hotel', 'type' => PropertyType::Hotel, 'city' => 'Kota Kinabalu', 'state_code' => 'SBH',
+                'name' => 'Demo City Hotel', 'owner' => 'owner@demo.roommah.test', 'type' => PropertyType::Hotel, 'city' => 'Kota Kinabalu', 'state_code' => 'SBH',
                 'rooms' => [
                     ['name' => 'Standard Queen', 'adults' => 2, 'price' => '160.00', 'numbers' => ['101', '102', '103', '104', '105']],
                     ['name' => 'Deluxe Twin', 'adults' => 2, 'price' => '220.00', 'numbers' => ['201', '202', '203', '204']],
@@ -97,7 +104,7 @@ final class DemoSeeder extends Seeder
                 ],
             ],
             [
-                'name' => 'Demo Beach Resort', 'type' => PropertyType::Resort, 'city' => 'Semporna', 'state_code' => 'SBH',
+                'name' => 'Demo Beach Resort', 'owner' => 'resort-owner@demo.roommah.test', 'type' => PropertyType::Resort, 'city' => 'Semporna', 'state_code' => 'SBH',
                 'rooms' => [
                     ['name' => 'Garden Chalet', 'adults' => 2, 'price' => '320.00', 'numbers' => ['G1', 'G2', 'G3', 'G4']],
                     ['name' => 'Sea View Chalet', 'adults' => 3, 'price' => '450.00', 'numbers' => ['S1', 'S2', 'S3']],
@@ -105,7 +112,7 @@ final class DemoSeeder extends Seeder
                 ],
             ],
             [
-                'name' => 'Demo Hillside Homestay', 'type' => PropertyType::Homestay, 'city' => 'Kundasang', 'state_code' => 'SBH',
+                'name' => 'Demo Hillside Homestay', 'owner' => 'homestay-owner@demo.roommah.test', 'type' => PropertyType::Homestay, 'city' => 'Kundasang', 'state_code' => 'SBH',
                 'rooms' => [
                     ['name' => 'Cosy Double', 'adults' => 2, 'price' => '120.00', 'numbers' => ['A1', 'A2', 'A3']],
                     ['name' => 'Family Cottage', 'adults' => 6, 'price' => '350.00', 'numbers' => ['B1', 'B2']],

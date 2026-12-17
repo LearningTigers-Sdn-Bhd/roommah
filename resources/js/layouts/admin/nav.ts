@@ -8,16 +8,12 @@ import {
     Mail,
     Settings,
     Wallet,
-    FileCheck,
-    Percent,
     Building2,
     Handshake,
     LayoutDashboard,
     Network,
-    ShieldCheck,
 } from 'lucide-react';
 import { dashboard } from '@/routes/admin';
-import { index as admins } from '@/routes/admin/admins';
 import { index as channels } from '@/routes/admin/channels';
 import { index as partners } from '@/routes/admin/partners';
 import { index as properties } from '@/routes/admin/properties';
@@ -28,9 +24,8 @@ import { index as signInLog } from '@/routes/admin/sign-in-log';
 import { index as webhooks } from '@/routes/admin/webhooks';
 import { index as groups } from '@/routes/admin/property-groups';
 import { index as mail } from '@/routes/admin/mail-log';
-import { edit, commissions as rates } from '@/routes/admin/settings';
+import { edit } from '@/routes/admin/settings';
 import { index as commissions } from '@/routes/admin/commissions';
-import { index as vouchers } from '@/routes/admin/commissions/vouchers';
 export const adminNav: NavItem[] = [
     {
         title: 'Dashboard',
@@ -61,13 +56,7 @@ export const adminNav: NavItem[] = [
         href: commissions(),
         icon: Wallet,
         group: 'Finance',
-    },
-    { title: 'Vouchers', href: vouchers(), icon: FileCheck, group: 'Finance' },
-    {
-        title: 'Commission rates',
-        href: rates(),
-        icon: Percent,
-        group: 'Finance',
+        matchChildren: true,
     },
     { title: 'Amenities', href: amenities(), icon: Hotel, group: 'Content' },
     {
@@ -86,6 +75,7 @@ export const adminNav: NavItem[] = [
         title: 'Webhooks',
         href: webhooks(),
         icon: Webhook,
+        matchChildren: true,
         group: 'Integrations',
     },
     { title: 'Mail log', href: mail(), icon: Mail, group: 'System' },
@@ -93,12 +83,6 @@ export const adminNav: NavItem[] = [
         title: 'Sign-in log',
         href: signInLog(),
         icon: History,
-        group: 'System',
-    },
-    {
-        title: 'Administrators',
-        href: admins(),
-        icon: ShieldCheck,
         group: 'System',
     },
     {

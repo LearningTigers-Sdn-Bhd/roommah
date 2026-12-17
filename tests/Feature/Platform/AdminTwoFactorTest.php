@@ -7,27 +7,36 @@ use App\Models\User;
 use App\Notifications\Accounts\NewDeviceCodeNotification;
 use App\Services\Platform\AdminTwoFactor;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Passkeys\Actions\VerifyPasskey;
 use Laravel\Passkeys\Passkey;
 
-test('admin two-factor is required by default and can only be disabled in local (SEC-09)', function () {
+test('the two-factor switch is off unless the environment turns it on (D-052)', function () {
+    $admin = User::factory()->admin()->create();
+
+    expect(app(AdminTwoFactor::class)->isMissingFor($admin))->toBeTrue();
+
     config(['platform.require_admin_two_factor' => false]);
+    expect(app(AdminTwoFactor::class)->isMissingFor($admin))->toBeFalse();
+});
 
-    // In testing and production, the flag cannot be turned off.
-    expect(app(AdminTwoFactor::class)->isRequired())->toBeTrue();
+test('with the switch off an admin without two-factor can write, open Horizon and is only reminded', function () {
+    config(['platform.require_admin_two_factor' => false]);
+    $admin = User::factory()->admin()->create();
 
-    $this->app->detectEnvironment(fn (): string => 'production');
-    expect(app(AdminTwoFactor::class)->isRequired())->toBeTrue();
+    $this->actingAs($admin)
+        ->put(route('admin.settings.update'), ['require_go_live_approval' => true])
+        ->assertSessionHasNoErrors()
+        ->assertSessionMissing('inertia.flash_data.toast.type', 'error');
 
-    // Only local may disable it.
-    $this->app->detectEnvironment(fn (): string => 'local');
-    expect(app(AdminTwoFactor::class)->isRequired())->toBeFalse();
+    expect(Gate::forUser($admin)->allows('viewHorizon'))->toBeTrue();
 
-    config(['platform.require_admin_two_factor' => true]);
-    expect(app(AdminTwoFactor::class)->isRequired())->toBeTrue();
+    $this->get(route('admin.dashboard'))->assertInertia(fn (Assert $page) => $page
+        ->where('adminRequiresTwoFactor', false)
+        ->where('adminTwoFactorReminder', true));
 });
 
 test('admin two-factor is enforced across password login, remember-me, and password reset', function () {
@@ -94,7 +103,7 @@ test('admin two-factor is enforced across password login, remember-me, and passw
     $this->assertGuest();
 });
 
-test('an admin without two-factor needs the emailed code on a new device', function () {
+test('an admin is never asked for the emailed new-device code (D-052)', function () {
     Notification::fake();
 
     $admin = app(InvitePlatformAdmin::class)('New Admin', 'new-admin@example.com');
@@ -103,10 +112,10 @@ test('an admin without two-factor needs the emailed code on a new device', funct
     $this->post(route('login.store'), [
         'email' => $admin->email,
         'password' => 'password',
-    ])->assertRedirect(route('login.otp.show'));
+    ])->assertRedirect(route('dashboard'));
 
-    $this->assertGuest();
-    Notification::assertSentTo($admin, NewDeviceCodeNotification::class);
+    $this->assertAuthenticatedAs($admin);
+    Notification::assertNotSentTo($admin, NewDeviceCodeNotification::class);
 });
 
 test('a passkey sign-in still blocks admin writes without two-factor', function () {

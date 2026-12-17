@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property int $id
- * @property int $property_id
+ * @property int|null $property_id
  * @property int $webhook_endpoint_id
  * @property WebhookEvent $event
  * @property string $event_id
@@ -26,6 +26,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $response_status
  * @property CarbonImmutable|null $next_attempt_at
  * @property CarbonImmutable|null $delivered_at
+ * @property-read Property|null $property
  */
 #[Fillable(['property_id', 'webhook_endpoint_id', 'event', 'event_id', 'payload', 'is_test', 'status', 'attempts', 'response_status', 'error', 'next_attempt_at', 'delivered_at'])]
 final class WebhookDelivery extends Model
@@ -33,7 +34,7 @@ final class WebhookDelivery extends Model
     /** @return BelongsTo<WebhookEndpoint, $this> */
     public function endpoint(): BelongsTo
     {
-        return $this->belongsTo(WebhookEndpoint::class, 'webhook_endpoint_id');
+        return $this->belongsTo(WebhookEndpoint::class, 'webhook_endpoint_id')->withTrashed();
     }
 
     /** @return BelongsTo<Property, $this> */

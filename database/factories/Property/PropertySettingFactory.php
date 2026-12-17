@@ -39,6 +39,7 @@ final class PropertySettingFactory extends Factory
             'overdue_departure_policy' => OverdueDeparturePolicy::Block,
             'weekend_nights' => WeekendNights::FriSat,
             'allow_support_access' => true,
+            'allow_support_money_corrections' => true,
         ];
     }
 }

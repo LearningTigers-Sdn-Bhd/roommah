@@ -1,12 +1,23 @@
 import { useForm, usePage } from '@inertiajs/react';
-import { ArrowUp, ArrowDown } from 'lucide-react';
+import {
+    ArrowUpDown,
+    BedDouble,
+    Building2,
+    Check,
+    Hotel,
+    Plus,
+    Search,
+    SearchX,
+} from 'lucide-react';
 import { useState } from 'react';
+import { EmptyState } from '@/components/app/empty-state';
+import InputError from '@/components/app/input-error';
+import { OfficeTabs } from '@/components/app/office-tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ConfirmButton } from '@/components/app/confirm-button';
-import { EmptyState } from '@/components/app/empty-state';
-import { StatusBadge } from '@/components/app/status-badge';
-import InputError from '@/components/app/input-error';
+import { CategoryActions } from '@/features/admin/amenity-actions';
+import { AmenityCard } from '@/features/admin/amenity-card';
+import { AmenityCategories } from '@/features/admin/amenity-categories';
 import {
     AmenityEditor,
     type Catalogue,
@@ -14,229 +25,291 @@ import {
 } from '@/features/admin/amenity-editor';
 import { reorder } from '@/routes/admin/amenities';
 import { update } from '@/routes/admin/amenities/active';
-import {
-    destroy,
-    reorder as orderCategories,
-} from '@/routes/admin/amenities/categories';
+import { reorder as orderCategories } from '@/routes/admin/amenities/categories';
+
+/** Swaps the item with its neighbour in `list`, returning every id in `all`: the server needs the whole order. */
+function swapped<T extends { id: number }>(
+    list: T[],
+    all: T[],
+    item: T,
+    by: number,
+) {
+    const next = list[list.findIndex((other) => other.id === item.id) + by];
+    return (
+        next &&
+        all.map(({ id }) =>
+            id === item.id ? next.id : id === next.id ? item.id : id,
+        )
+    );
+}
+
 export function AmenityDirectory({
     categories,
     amenities,
     typeOptions,
 }: Catalogue) {
     const [editor, setEditor] = useState<Editor>();
-    const [showCategories, setCategories] = useState(false);
+    const [type, setType] = useState(typeOptions[0]?.value ?? 'property');
+    const [picked, setPicked] = useState<number>();
     const [query, setQuery] = useState('');
-    const rows = showCategories ? categories : amenities;
+    const [reordering, setReordering] = useState(false);
     const search = query.trim().toLowerCase();
-    const { adminRequiresTwoFactor: locked } = usePage().props;
+    const locked = Boolean(usePage().props.adminRequiresTwoFactor);
     const action = useForm({});
-    const move = (i: number, by: number) => {
-        const order = rows.map((r) => r.id);
-        [order[i], order[i + by]] = [order[i + by], order[i]];
-        action.transform(() => ({ order }));
-        action.submit(showCategories ? orderCategories() : reorder(), {
-            preserveScroll: true,
-        });
-    };
-    const filtered = search
-        ? rows.filter((r) =>
-              [r.name, r.type, 'category' in r ? r.category : '']
-                  .join(' ')
+    const ofType = categories.filter((category) => category.type === type);
+    const current =
+        ofType.find((category) => category.id === picked) ?? ofType[0];
+    const shown = amenities.filter((amenity) =>
+        search
+            ? amenity.type === type &&
+              `${amenity.name} ${amenity.category}`
                   .toLowerCase()
-                  .includes(search),
-          )
-        : rows;
+                  .includes(search)
+            : amenity.category_id === current?.id,
+    );
+
+    const send = (order: number[] | undefined, route = reorder()) =>
+        order &&
+        (() => {
+            action.transform(() => ({ order }));
+            action.submit(route, { preserveScroll: true });
+        });
+
+    const addCategory = locked
+        ? undefined
+        : () => setEditor({ kind: 'category' });
+    const add = !locked && (
+        <Button
+            className="h-9 rounded-lg"
+            onClick={() =>
+                setEditor({ kind: current ? 'amenity' : 'category' })
+            }
+        >
+            <Plus />
+            Add {current ? 'amenity' : 'category'}
+        </Button>
+    );
+
     return (
         <>
-            <div className="flex flex-wrap items-center gap-2">
-                {['Amenities', 'Categories'].map((label, i) => (
-                    <Button
-                        key={label}
-                        variant={
-                            showCategories === Boolean(i)
-                                ? 'secondary'
-                                : 'ghost'
-                        }
-                        aria-pressed={showCategories === Boolean(i)}
-                        onClick={() => {
-                            setCategories(Boolean(i));
-                            setQuery('');
-                        }}
-                    >
-                        {label}
-                    </Button>
-                ))}
+            <header className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h1 className="text-[22px] font-semibold tracking-tight">
+                        Amenities
+                    </h1>
+                    <p className="text-[13px] text-muted-foreground">
+                        The shared list owners pick from. Turn one off to retire
+                        it: it stays where already ticked.
+                    </p>
+                </div>
+            </header>
+            <OfficeTabs
+                variant="segmented"
+                label="Amenity type"
+                items={typeOptions.map((option) => ({
+                    label: option.label,
+                    icon: option.value === 'room' ? BedDouble : Building2,
+                    count: amenities.filter(
+                        (amenity) => amenity.type === option.value,
+                    ).length,
+                    active: type === option.value,
+                    onSelect: () => {
+                        setType(option.value);
+                        setPicked(undefined);
+                        setQuery('');
+                    },
+                }))}
+            />
+            <div role="search" className="relative">
+                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
-                    className="sm:ml-auto sm:max-w-xs"
                     type="search"
-                    aria-label="Filter catalogue"
-                    placeholder="Filter by name, type or category"
+                    aria-label="Search amenities"
+                    placeholder="Search all categories"
+                    className="h-9 rounded-lg pl-9 shadow-none"
                     value={query}
-                    onChange={(e) => setQuery(e.target.value)}
+                    onChange={(event) => setQuery(event.target.value)}
                 />
-                {!locked && (
-                    <Button
-                        onClick={() =>
-                            setEditor({
-                                kind:
-                                    showCategories || !categories.length
-                                        ? 'category'
-                                        : 'amenity',
-                            })
-                        }
-                    >
-                        Add{' '}
-                        {showCategories || !categories.length
-                            ? 'category'
-                            : 'amenity'}
-                    </Button>
-                )}
             </div>
             {Object.entries(action.errors).map(([key, message]) => (
                 <InputError key={key} message={String(message)} />
             ))}
-            {!filtered.length ? (
-                <EmptyState
-                    title={search ? 'No matching items' : 'No items yet'}
-                    description={
-                        search
-                            ? 'Clear the filter to see the full list.'
-                            : 'Create a category before adding amenities.'
-                    }
+            <div className="grid items-start gap-3 @3xl:grid-cols-[15rem_minmax(0,1fr)]">
+                <AmenityCategories
+                    categories={ofType}
+                    selected={search ? undefined : current?.id}
+                    onSelect={(id) => {
+                        setPicked(id);
+                        setQuery('');
+                    }}
+                    onAdd={addCategory}
                 />
-            ) : (
-                <ul className="min-w-0 divide-y rounded-xl border">
-                    {filtered.map((r, i) => (
-                        <li
-                            className="flex flex-wrap items-center gap-2 p-3 text-sm"
-                            key={r.id}
-                        >
-                            <div className="mr-auto min-w-0 wrap-anywhere">
-                                <strong>{r.name}</strong>
-                                <p className="text-muted-foreground capitalize">
-                                    {r.type} ·{' '}
-                                    {'category' in r
-                                        ? r.category
-                                        : r.amenities_count + ' amenities'}
-                                </p>
-                            </div>
-                            {'active' in r && (
-                                <StatusBadge
-                                    tone={r.active ? 'success' : 'neutral'}
-                                >
-                                    {r.active ? 'Active' : 'Inactive'}
-                                </StatusBadge>
+                <section className="@container min-w-0 overflow-hidden rounded-xl border bg-card shadow-xs">
+                    <div className="flex min-h-16 flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-4 py-2">
+                        <div className="min-w-0" aria-live="polite">
+                            <h2 className="font-semibold wrap-anywhere">
+                                {search
+                                    ? `Results for “${query.trim()}”`
+                                    : (current?.name ?? 'Amenities')}
+                            </h2>
+                            <p className="text-xs text-muted-foreground tabular-nums">
+                                {shown.length}{' '}
+                                {shown.length === 1 ? 'amenity' : 'amenities'}
+                            </p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                            {!locked && !search && current && (
+                                <CategoryActions
+                                    category={current}
+                                    action={action}
+                                    move={{
+                                        up: send(
+                                            swapped(
+                                                ofType,
+                                                categories,
+                                                current,
+                                                -1,
+                                            ),
+                                            orderCategories(),
+                                        ),
+                                        down: send(
+                                            swapped(
+                                                ofType,
+                                                categories,
+                                                current,
+                                                1,
+                                            ),
+                                            orderCategories(),
+                                        ),
+                                    }}
+                                    onEdit={() =>
+                                        setEditor({
+                                            kind: 'category',
+                                            item: current,
+                                        })
+                                    }
+                                />
                             )}
-                            {!locked && (
-                                <>
-                                    {!search &&
-                                        [-1, 1].map((n) => (
-                                            <Button
-                                                key={n}
-                                                size="icon"
-                                                variant="ghost"
-                                                aria-label={
-                                                    'Move ' +
-                                                    r.name +
-                                                    (n < 0 ? ' up' : ' down')
-                                                }
-                                                disabled={
-                                                    action.processing ||
-                                                    !rows[i + n]
-                                                }
-                                                onClick={() => move(i, n)}
-                                            >
-                                                {n < 0 ? (
-                                                    <ArrowUp />
-                                                ) : (
-                                                    <ArrowDown />
-                                                )}
-                                            </Button>
-                                        ))}
+                            {!locked &&
+                                !search &&
+                                (shown.length > 1 || reordering) && (
                                     <Button
-                                        size="sm"
-                                        variant="outline"
+                                        variant={
+                                            reordering ? 'default' : 'outline'
+                                        }
+                                        className="h-9 rounded-lg"
+                                        aria-pressed={reordering}
                                         onClick={() =>
-                                            setEditor(
-                                                'active' in r
-                                                    ? {
-                                                          kind: 'amenity',
-                                                          item: r,
-                                                      }
-                                                    : {
-                                                          kind: 'category',
-                                                          item: r,
-                                                      },
-                                            )
+                                            setReordering(!reordering)
                                         }
                                     >
-                                        Edit
+                                        {reordering ? (
+                                            <Check />
+                                        ) : (
+                                            <ArrowUpDown />
+                                        )}
+                                        {reordering
+                                            ? 'Done reordering'
+                                            : 'Reorder'}
                                     </Button>
-                                    {'active' in r ? (
-                                        <ConfirmButton
-                                            size="sm"
-                                            variant="outline"
-                                            title={
-                                                'Change visibility of ' +
-                                                r.name +
-                                                '?'
-                                            }
-                                            description="This affects amenity selection across properties."
-                                            confirmLabel={
-                                                r.active
-                                                    ? 'Deactivate'
-                                                    : 'Activate'
-                                            }
-                                            disabled={action.processing}
-                                            onConfirm={() => {
-                                                action.transform(() => ({
-                                                    active: !r.active,
-                                                }));
-                                                action.submit(update(r.id), {
-                                                    preserveScroll: true,
-                                                });
-                                            }}
-                                        >
-                                            {r.active
-                                                ? 'Deactivate'
-                                                : 'Activate'}
-                                        </ConfirmButton>
-                                    ) : (
-                                        r.amenities_count === 0 && (
-                                            <ConfirmButton
-                                                size="sm"
-                                                variant="outline"
-                                                title={'Delete ' + r.name + '?'}
-                                                description="This permanently removes the empty category."
-                                                confirmLabel="Delete"
-                                                disabled={action.processing}
-                                                onConfirm={() => {
-                                                    action.transform(
-                                                        () => ({}),
-                                                    );
-                                                    action.submit(
-                                                        destroy(r.id),
-                                                        {
-                                                            preserveScroll: true,
-                                                        },
-                                                    );
-                                                }}
-                                            >
-                                                Delete
-                                            </ConfirmButton>
-                                        )
-                                    )}
-                                </>
+                                )}
+                            {!reordering && add}
+                        </div>
+                    </div>
+                    {shown.length ? (
+                        <ul className="grid gap-3 p-3 @md:grid-cols-2 @3xl:grid-cols-3 @6xl:grid-cols-4">
+                            {shown.map((amenity) => (
+                                <AmenityCard
+                                    key={amenity.id}
+                                    amenity={amenity}
+                                    showCategory={Boolean(search)}
+                                    busy={action.processing}
+                                    move={
+                                        search || !reordering
+                                            ? undefined
+                                            : {
+                                                  up: send(
+                                                      swapped(
+                                                          shown,
+                                                          amenities,
+                                                          amenity,
+                                                          -1,
+                                                      ),
+                                                  ),
+                                                  down: send(
+                                                      swapped(
+                                                          shown,
+                                                          amenities,
+                                                          amenity,
+                                                          1,
+                                                      ),
+                                                  ),
+                                              }
+                                    }
+                                    onActive={
+                                        locked
+                                            ? undefined
+                                            : (active) => {
+                                                  action.transform(() => ({
+                                                      active,
+                                                  }));
+                                                  action.submit(
+                                                      update(amenity.id),
+                                                      { preserveScroll: true },
+                                                  );
+                                              }
+                                    }
+                                    onEdit={
+                                        locked
+                                            ? undefined
+                                            : () =>
+                                                  setEditor({
+                                                      kind: 'amenity',
+                                                      item: amenity,
+                                                  })
+                                    }
+                                />
+                            ))}
+                        </ul>
+                    ) : (
+                        <EmptyState
+                            icon={search ? SearchX : Hotel}
+                            title={
+                                search
+                                    ? 'No matching amenities'
+                                    : current
+                                      ? 'No amenities here yet'
+                                      : 'No categories yet'
+                            }
+                            description={
+                                search
+                                    ? 'Try another name or category.'
+                                    : current
+                                      ? 'Add the first amenity to this category.'
+                                      : 'Create a category, then add amenities to it.'
+                            }
+                        >
+                            {search ? (
+                                <Button
+                                    variant="outline"
+                                    onClick={() => setQuery('')}
+                                >
+                                    Clear search
+                                </Button>
+                            ) : (
+                                add
                             )}
-                        </li>
-                    ))}
-                </ul>
-            )}
+                        </EmptyState>
+                    )}
+                </section>
+            </div>
             {editor && (
                 <AmenityEditor
                     editor={editor}
-                    categories={categories}
+                    categories={ofType}
                     typeOptions={typeOptions}
+                    defaultType={type}
+                    defaultCategoryId={current?.id}
                     close={() => setEditor(undefined)}
                 />
             )}

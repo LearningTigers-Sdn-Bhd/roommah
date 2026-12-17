@@ -1,4 +1,4 @@
-import { Link, router, usePage } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import { ConfirmButton } from '@/components/app/confirm-button';
 import { DateText } from '@/components/app/date-text';
@@ -140,8 +140,7 @@ export function OnboardingStepPanel({
     review: WizardReview | null;
     readyForGoLive: boolean;
 }) {
-    const supportAccess = Boolean(usePage().props.supportAccess);
-    const readOnly = submitted || supportAccess;
+    const readOnly = submitted;
     const [busy, setBusy] = useState(false);
     const roomTypeForm = useRefusableForm({
         name: '',
@@ -213,8 +212,7 @@ export function OnboardingStepPanel({
                 )}
 
                 <div className="flex flex-wrap gap-3">
-                    {supportAccess ? null : property.status ===
-                      'pending_approval' ? (
+                    {property.status === 'pending_approval' ? (
                         <ConfirmButton
                             variant="outline"
                             disabled={busy}

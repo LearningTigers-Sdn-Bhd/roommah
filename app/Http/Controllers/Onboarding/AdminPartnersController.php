@@ -8,9 +8,11 @@ use App\Actions\Platform\IssuePartnerInvitation;
 use App\Actions\Platform\SetPartnerStatus;
 use App\Enums\Platform\PartnerStatus;
 use App\Http\Requests\Onboarding\InvitePartnerRequest;
+use App\Http\Requests\Onboarding\PartnerIndexRequest;
 use App\Models\Platform\Partner;
 use App\Models\User;
 use App\Services\Platform\PartnerDirectory;
+use App\Support\PageSize;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -18,9 +20,15 @@ use Inertia\Response;
 
 final class AdminPartnersController
 {
-    public function index(PartnerDirectory $directory): Response
+    public function index(PartnerIndexRequest $request, PartnerDirectory $directory): Response
     {
-        return Inertia::render('admin/partners/index', ['partners' => $directory()]);
+        $filters = $request->validated() + ['search' => null, 'status' => null];
+
+        return Inertia::render('admin/partners/index', [
+            'partners' => $directory($filters['search'], $filters['status'], PageSize::from($request->integer('per_page'))),
+            'filters' => $filters,
+            'counts' => (object) $directory->statusCounts($filters['search']),
+        ]);
     }
 
     public function invite(InvitePartnerRequest $request, IssuePartnerInvitation $invite): RedirectResponse

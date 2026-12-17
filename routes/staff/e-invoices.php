@@ -10,11 +10,12 @@ use App\Http\Controllers\EInvoice\EInvoiceFolioController;
 use App\Http\Controllers\EInvoice\EInvoiceMonthlyController;
 use App\Http\Controllers\EInvoice\EInvoiceSettingsController;
 use App\Http\Controllers\EInvoice\EInvoiceSubmissionController;
+use App\Http\Middleware\EnsureEInvoicingIsActive;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('p/{property:code}/finance/e-invoices')
     ->name('finance.e-invoices.')
-    ->middleware(['auth', 'property.access'])
+    ->middleware(['auth', 'property.access', EnsureEInvoicingIsActive::class])
     ->group(function (): void {
         Route::middleware('can:'.PermissionEnum::EInvoiceView->value)->group(function (): void {
             Route::get('/', [EInvoiceSubmissionController::class, 'index'])->name('index');

@@ -1,3 +1,4 @@
+import { SelectBox } from '@/components/app/select-box';
 import { Link } from '@inertiajs/react';
 import { useState } from 'react';
 import { Records } from '@/components/app/records';
@@ -21,7 +22,7 @@ export function OwnerDirectory({
         <>
             <label className="text-sm">
                 Status{' '}
-                <select
+                <SelectBox
                     className="rounded border bg-background p-2"
                     value={status}
                     onChange={(e) => setStatus(e.target.value)}
@@ -32,7 +33,7 @@ export function OwnerDirectory({
                             {s.label}
                         </option>
                     ))}
-                </select>
+                </SelectBox>
             </label>
             <Records
                 title="Owner statements"

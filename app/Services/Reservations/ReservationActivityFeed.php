@@ -7,6 +7,8 @@ namespace App\Services\Reservations;
 use App\Data\Reservations\ReservationActivityData;
 use App\Models\Platform\Activity;
 use App\Models\Reservations\Reservation;
+use App\Models\User;
+use App\Support\SupportViewer;
 
 /**
  * Loads property-scoped activity log entries for a reservation in one query.
@@ -22,7 +24,7 @@ final class ReservationActivityFeed
             ->where('property_id', $reservation->property_id)
             ->where('subject_type', 'reservation')
             ->where('subject_id', $reservation->id)
-            ->with('causer:id,name')
+            ->with('causer:id,name,is_admin')
             ->latest('id')
             ->limit($limit)
             ->get()
@@ -30,9 +32,21 @@ final class ReservationActivityFeed
                 id: (int) $activity->id,
                 event: (string) ($activity->event ?? ''),
                 description: (string) $activity->description,
-                causerName: $activity->causer !== null && isset($activity->causer->name) ? (string) $activity->causer->name : null,
+                causerName: self::hotelName($activity),
                 createdAt: $activity->created_at?->toIso8601String() ?? '',
             ))
             ->all());
+    }
+
+    private static function hotelName(Activity $activity): ?string
+    {
+        $causer = $activity->causer;
+        if (! $causer instanceof User) {
+            return null;
+        }
+
+        $supportName = $activity->properties?->get('hotel_name');
+
+        return is_string($supportName) ? $supportName : ($causer->is_admin ? SupportViewer::HOTEL_NAME : $causer->name);
     }
 }

@@ -1,5 +1,7 @@
+import { SelectBox } from '@/components/app/select-box';
 import { HttpResponseError } from '@inertiajs/core';
-import { Head, http, Link, useForm, usePage } from '@inertiajs/react';
+import { PropertyShell } from '@/features/admin/property-shell';
+import { http, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import InputError from '@/components/app/input-error';
 import { PageHeader } from '@/components/app/page-header';
@@ -7,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { show as channelsShow } from '@/routes/admin/properties/channels';
+
 import { store, test } from '@/routes/admin/properties/channels/connect';
 
 type Field = {
@@ -92,14 +94,9 @@ export default function AdminChannelConnect({
     );
 
     return (
-        <div className="mx-auto grid w-full max-w-3xl min-w-0 gap-6 p-4 sm:p-8">
-            <Head title={`Connect ${ota.name}`} />
-            <div className="text-sm">
-                <Link href={channelsShow(propertyCode)} className="underline">
-                    Back to channels ({propertyCode})
-                </Link>
-            </div>
+        <PropertyShell tab="channels">
             <PageHeader
+                level={2}
                 title={`Connect ${ota.name}`}
                 description="Enter the Channex adapter settings for this property. OTA login passwords are never stored."
             />
@@ -130,7 +127,7 @@ export default function AdminChannelConnect({
                                     {field.required ? ' *' : ''}
                                 </Label>
                                 {field.type === 'select' ? (
-                                    <select
+                                    <SelectBox
                                         id={`field-${field.name}`}
                                         className="rounded-md border bg-background px-3 py-2 text-sm"
                                         value={String(
@@ -155,7 +152,7 @@ export default function AdminChannelConnect({
                                                 </option>
                                             );
                                         })}
-                                    </select>
+                                    </SelectBox>
                                 ) : (
                                     <Input
                                         id={`field-${field.name}`}
@@ -217,6 +214,6 @@ export default function AdminChannelConnect({
                     </Button>
                 </div>
             </form>
-        </div>
+        </PropertyShell>
     );
 }

@@ -30,6 +30,6 @@ final class AdminChannelFeatureController extends Controller
             ? __('Channels are on for :property.', ['property' => $property->name])
             : __('Channels are off for :property.', ['property' => $property->name]));
 
-        return to_route('admin.properties.show', ['property' => $property->code]);
+        return to_route('admin.properties.features', $property);
     }
 }

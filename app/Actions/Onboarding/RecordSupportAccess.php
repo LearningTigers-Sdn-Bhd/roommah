@@ -10,7 +10,7 @@ use App\Models\User;
 
 final class RecordSupportAccess
 {
-    public function __invoke(User $actor, SupportAccessSession $session, string $event, ?string $route = null): void
+    public function __invoke(User $actor, SupportAccessSession $session, string $event, ?string $route = null, ?string $note = null): void
     {
         activity()->causedBy($actor)->event('support.'.$event)
             ->withProperties([
@@ -19,6 +19,7 @@ final class RecordSupportAccess
                 'staff_user_id' => $session->staff_user_id,
                 'reason' => $session->reason->value,
                 'route' => $route,
+                ...($note === null ? [] : ['note' => $note]),
             ])
             ->tap(static function (Activity $activity) use ($session): void {
                 $activity->property_id = $session->property_id;

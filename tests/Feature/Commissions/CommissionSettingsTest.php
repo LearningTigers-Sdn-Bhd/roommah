@@ -24,8 +24,8 @@ it('requires platform admin and confirmed two-factor on every settings endpoint'
         'property_id' => $property->id, 'service' => 'booking_engine', 'starts_on' => '2026-12-17',
     ]);
     $endpoints = [
-        ['GET', route('admin.settings.commissions')],
-        ['POST', route('admin.settings.commissions.rates.store')],
+        ['GET', route('admin.commissions.rates')],
+        ['POST', route('admin.commissions.rates.store')],
         ['GET', route('admin.properties.commissions', $property)],
         ['POST', route('admin.properties.commissions.start', $property)],
         ['PUT', route('admin.properties.commissions.stop', [$property, $period->id])],
@@ -47,16 +47,16 @@ it('requires platform admin and confirmed two-factor on every settings endpoint'
 it('adds rates without overwriting history and shows the applicable status in Malaysia time', function (): void {
     $admin = User::factory()->admin()->withTwoFactor()->create();
     $property = Property::factory()->create();
-    $url = route('admin.settings.commissions.rates.store');
+    $url = route('admin.commissions.rates.store');
     $rate = ['service' => 'booking_engine', 'rate' => '12.50', 'effective_from' => '2026-12-15'];
 
     $this->actingAs($admin)->postJson($url, [...$rate, 'effective_from' => '2026-12-14'])->assertUnprocessable();
-    $this->postJson($url, $rate)->assertRedirect(route('admin.settings.commissions'));
+    $this->postJson($url, $rate)->assertRedirect(route('admin.commissions.rates'));
     $this->postJson($url, [...$rate, 'rate' => '99'])->assertUnprocessable();
     $this->postJson($url, [...$rate, 'rate' => '0', 'effective_from' => '2026-12-16'])->assertRedirect();
 
-    $this->get(route('admin.settings.commissions'))->assertInertia(fn (Assert $page) => $page
-        ->component('admin/settings/commissions')
+    $this->get(route('admin.commissions.rates'))->assertInertia(fn (Assert $page) => $page
+        ->component('admin/commissions/rates')
         ->where('commissionRates.0.status.label', 'Scheduled')
         ->where('commissionRates.1.rate', '12.50')
         ->where('commissionRates.1.status.label', 'Current')
@@ -70,7 +70,7 @@ it('adds rates without overwriting history and shows the applicable status in Ma
 
 it('validates malformed rate, service and date input before querying', function (string $field, mixed $bad): void {
     $this->actingAs(User::factory()->admin()->withTwoFactor()->create())
-        ->postJson(route('admin.settings.commissions.rates.store'), array_replace([
+        ->postJson(route('admin.commissions.rates.store'), array_replace([
             'service' => 'booking_engine', 'rate' => '12.50', 'effective_from' => '2026-12-15',
         ], [$field => $bad]))->assertUnprocessable()->assertJsonValidationErrors($field);
 })->with([

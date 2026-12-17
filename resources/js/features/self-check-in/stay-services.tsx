@@ -1,3 +1,4 @@
+import { SelectBox } from '@/components/app/select-box';
 import { useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -90,7 +91,7 @@ export function StayServices({ property }: { property: string }) {
                 <fieldset className="grid min-w-0 gap-3" disabled={pending}>
                     <label className="grid gap-2">
                         How can we help?
-                        <select
+                        <SelectBox
                             className="rounded-md border bg-background px-3"
                             name="type"
                         >
@@ -101,7 +102,7 @@ export function StayServices({ property }: { property: string }) {
                                 Request a refund review
                             </option>
                             <option value="other">Other</option>
-                        </select>
+                        </SelectBox>
                     </label>
                     <label className="grid gap-2">
                         Details (no card numbers or PINs)

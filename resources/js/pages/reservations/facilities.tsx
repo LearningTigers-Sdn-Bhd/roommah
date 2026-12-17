@@ -27,12 +27,8 @@ export default function Facilities({
     bookings: Booking[];
     reference: string;
 }) {
-    const {
-        currentProperty,
-        supportAccess,
-        propertyCurrency,
-        currencyDecimals,
-    } = usePage().props;
+    const { currentProperty, propertyCurrency, currencyDecimals } =
+        usePage().props;
     const { can } = usePermissions();
     const [dialog, setDialog] = useState<Dialog | null>(null);
     const close = () => setDialog(null);
@@ -40,9 +36,7 @@ export default function Facilities({
         return null;
     const money = { currency: propertyCurrency, decimals: currencyDecimals };
     const editable =
-        !supportAccess &&
-        currentProperty.status !== 'pending_approval' &&
-        can('facilities.book');
+        currentProperty.status !== 'pending_approval' && can('facilities.book');
     const canPost = editable && can('folio.post-charge');
     const available = options.units.length > 0 && options.facilities.length > 0;
     const folioNumbers = new Map(

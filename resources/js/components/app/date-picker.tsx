@@ -16,12 +16,16 @@ export function DatePicker({
     businessDate,
     label,
     disabled,
+    minimum,
+    className,
 }: {
     value: string | null;
     onValueChange: (value: string | null) => void;
     businessDate: string;
     label: string;
     disabled?: boolean;
+    minimum?: string;
+    className?: string;
 }) {
     const [open, setOpen] = useState(false);
     const selected = value ? parseISO(value) : undefined;
@@ -29,7 +33,12 @@ export function DatePicker({
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-                <Button type="button" variant="outline" disabled={disabled}>
+                <Button
+                    className={className}
+                    type="button"
+                    variant="outline"
+                    disabled={disabled}
+                >
                     <CalendarDays />
                     {value ? (
                         <>
@@ -49,6 +58,9 @@ export function DatePicker({
                 <Calendar
                     autoFocus
                     mode="single"
+                    disabled={
+                        minimum ? { before: parseISO(minimum) } : undefined
+                    }
                     today={today}
                     defaultMonth={selected ?? today}
                     selected={selected}

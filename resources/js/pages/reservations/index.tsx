@@ -25,12 +25,8 @@ export default function Reservations({
     canManageReservations,
     canViewGuests,
 }: App.Data.Reservations.ReservationListPageData) {
-    const {
-        currentProperty,
-        supportAccess,
-        currencyDecimals,
-        propertyFeatures,
-    } = usePage().props;
+    const { currentProperty, currencyDecimals, propertyFeatures } =
+        usePage().props;
     const { can } = usePermissions();
     if (
         !currentProperty ||
@@ -54,7 +50,6 @@ export default function Reservations({
                 }
                 actions={
                     canManageReservations &&
-                    !supportAccess &&
                     currentProperty.status !== 'pending_approval' && (
                         <Can permission="reservations.manage">
                             <div className="flex flex-wrap gap-2">
@@ -78,7 +73,6 @@ export default function Reservations({
             {propertyFeatures?.packages &&
                 canManageReservations &&
                 canViewGuests &&
-                !supportAccess &&
                 currentProperty.status !== 'pending_approval' && (
                     <PackageSale code={property} />
                 )}

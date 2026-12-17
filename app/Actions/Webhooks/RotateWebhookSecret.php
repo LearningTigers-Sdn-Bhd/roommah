@@ -15,10 +15,10 @@ use Illuminate\Support\Str;
  */
 final class RotateWebhookSecret
 {
-    public function __invoke(User $actor, Property $property, int $endpointId): string
+    public function __invoke(User $actor, ?Property $property, int $endpointId): string
     {
         return DB::transaction(function () use ($property, $endpointId): string {
-            $endpoint = WebhookEndpoint::query()->where('property_id', $property->id)->whereKey($endpointId)->lockForUpdate()->firstOrFail();
+            $endpoint = WebhookEndpoint::query()->where('property_id', $property?->id)->whereKey($endpointId)->lockForUpdate()->firstOrFail();
             $secret = 'whsec_'.Str::random(40);
             $endpoint->update(['secret' => $secret]);
 

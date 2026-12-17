@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Locks platform admin write actions until two-factor authentication is confirmed
- * (required by default outside local; SEC-09).
+ * (only when the switch is on; D-052).
  */
 final class RequireAdminTwoFactor
 {

@@ -21,7 +21,7 @@ final class AdminVoucherDetail
     }
 
     /** @return array<string, mixed> */
-    public function props(string $id): array
+    public function props(string $id, int $perPage = 50): array
     {
         $voucher = $this->find($id);
 
@@ -43,7 +43,7 @@ final class AdminVoucherDetail
                 ->join('commission_entries as entry', 'entry.id', '=', 'membership.commission_entry_id')
                 ->where('membership.property_id', $voucher->property_id)->where('membership.payout_voucher_id', $voucher->id)
                 ->select(['entry.id', 'entry.reservation_id', 'entry.type', 'entry.service', 'entry.due_date', 'entry.reason'])
-                ->selectRaw('entry.amount::text as amount')->orderBy('entry.id')->paginate(50),
+                ->selectRaw('entry.amount::text as amount')->orderBy('entry.id')->paginate($perPage),
         ];
     }
 }

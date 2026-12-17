@@ -143,7 +143,7 @@ test('user account notification page shows only types the user can receive at ac
             ->where('rows', fn ($rows): bool => $rows->contains('type', NotificationType::AiChatEscalated->value)
                 && $rows->contains('type', NotificationType::GoLiveRejected->value)
                 && $rows->contains('type', NotificationType::OnboardingReminder->value)
-                && $rows->contains('type', NotificationType::SupportAccessStarted->value))
+                && $rows->contains('type', NotificationType::SupportMoneyCorrection->value))
         );
 
     $this->actingAs($manager)

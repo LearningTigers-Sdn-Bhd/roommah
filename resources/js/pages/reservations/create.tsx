@@ -39,8 +39,7 @@ function blankLine(id: number): BookingLineDraft {
 }
 
 export default function Create(props: BookingFormProps) {
-    const { currentProperty, supportAccess, businessDate, currencyDecimals } =
-        usePage().props;
+    const { currentProperty, businessDate, currencyDecimals } = usePage().props;
     const { can } = usePermissions();
     const today = businessDate ?? props.today;
     const tomorrow = format(addDays(parseISO(today), 1), 'yyyy-MM-dd');
@@ -76,8 +75,7 @@ export default function Create(props: BookingFormProps) {
         return null;
     }
 
-    const writable =
-        !supportAccess && currentProperty.status !== 'pending_approval';
+    const writable = currentProperty.status !== 'pending_approval';
     const property = currentProperty.code;
 
     form.transform((values) => ({

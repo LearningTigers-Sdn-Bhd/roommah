@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { ActionDialog } from '@/components/app/action-dialog';
 import { useSetupAccess } from '@/hooks/use-setup-access';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -15,7 +16,9 @@ export function SubmitEInvoice({
     const { propertyCode: property, editable } =
         useSetupAccess('einvoice.manage');
     const { can } = usePermissions();
-    if (!editable || !can('einvoice.view')) return null;
+    const { propertyFeatures } = usePage().props;
+    if (!propertyFeatures?.eInvoicing || !editable || !can('einvoice.view'))
+        return null;
     return (
         <ActionDialog
             title={retry ? 'Retry invalid submission' : 'Submit e-invoice'}

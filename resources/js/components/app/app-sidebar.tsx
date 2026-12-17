@@ -35,13 +35,13 @@ export function AppSidebar({
                     </SidebarMenuItem>
                 </SidebarMenu>
             </SidebarHeader>
-            <SidebarContent>
+            <SidebarContent className="group-data-[collapsible=icon]:overflow-x-hidden group-data-[collapsible=icon]:overflow-y-auto">
                 <nav aria-label={portal}>
                     <NavMain items={items} />
                 </nav>
             </SidebarContent>
             {!guest && (
-                <SidebarFooter>
+                <SidebarFooter className="before:border-t before:border-sidebar-border">
                     <NavUser />
                 </SidebarFooter>
             )}

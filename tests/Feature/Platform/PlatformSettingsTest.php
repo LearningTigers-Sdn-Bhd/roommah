@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\Platform\MediaDisk;
 use App\Models\User;
 use App\Services\Platform\PlatformSettings;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Testing\AssertableInertia;
 
 test('platform admin with two-factor can view and update platform settings', function () {
@@ -32,6 +33,13 @@ test('platform admin with two-factor can view and update platform settings', fun
 
     expect(app(PlatformSettings::class)->current()->require_go_live_approval)->toBeTrue()
         ->and(app(PlatformSettings::class)->current()->media_disk)->toBe(MediaDisk::Local);
+});
+
+test('administrators move under settings and legacy links still work', function (): void {
+    $this->actingAs(User::factory()->admin()->withTwoFactor()->create())
+        ->get('/admin/admins')->assertRedirect(route('admin.admins.index'));
+    $this->get('/admin/settings/administrators')->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->has('admins'));
 });
 
 test('unconfigured r2 disk is rejected and configured r2 disk is accepted', function () {

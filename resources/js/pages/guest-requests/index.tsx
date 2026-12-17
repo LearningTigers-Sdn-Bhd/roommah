@@ -46,14 +46,12 @@ export default function GuestRequests({
     roomFilters,
     assigneeFilters,
 }: Props) {
-    const { currentProperty, propertyTimeZone, supportAccess } =
-        usePage().props;
+    const { currentProperty, propertyTimeZone } = usePage().props;
     const { can } = usePermissions();
     const [dialog, setDialog] = useState<Dialog | null>(null);
     if (!currentProperty || !propertyTimeZone) return null;
     const property = currentProperty.code;
-    const writable =
-        !supportAccess && currentProperty.status !== 'pending_approval';
+    const writable = currentProperty.status !== 'pending_approval';
     const manage = writable && canManage && can('guest-requests.manage');
     const resolve = writable && canResolve && can('guest-requests.resolve');
     const allowed = (action: RequestAction) =>

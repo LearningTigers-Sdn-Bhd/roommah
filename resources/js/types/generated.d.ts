@@ -136,6 +136,8 @@ declare namespace App {
                 status: App.Enums.Property.PropertyStatus;
                 city: string | null;
                 country_code: string | null;
+                owner_name: string | null;
+                partner_name: string | null;
                 created_at: string;
             };
             export type CurrentPropertyData = {
@@ -179,6 +181,7 @@ declare namespace App {
                 auto_assign_rooms: boolean;
                 weekend_nights: App.Enums.Property.WeekendNights;
                 allow_support_access: boolean;
+                allow_support_money_corrections: boolean;
             };
             export type PropertySummaryData = {
                 code: string;

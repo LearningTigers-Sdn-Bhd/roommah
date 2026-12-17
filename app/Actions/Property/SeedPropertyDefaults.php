@@ -35,6 +35,7 @@ final class SeedPropertyDefaults
                     'auto_assign_rooms' => true,
                     'weekend_nights' => WeekendNights::FriSat,
                     'allow_support_access' => true,
+                    'allow_support_money_corrections' => true,
                 ],
             );
 

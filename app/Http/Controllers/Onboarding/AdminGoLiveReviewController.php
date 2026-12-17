@@ -15,19 +15,21 @@ use App\Models\User;
 use App\Services\BusinessDates\PropertyToday;
 use App\Services\Onboarding\GoLiveReviews;
 use App\Services\Onboarding\OnboardingProgress;
+use App\Services\Property\PropertyNavigation;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
 final class AdminGoLiveReviewController
 {
-    public function show(Property $property, GoLiveReviews $reviews, OnboardingProgress $progress, PropertyToday $today): Response|RedirectResponse
+    public function show(Property $property, GoLiveReviews $reviews, OnboardingProgress $progress, PropertyToday $today, PropertyNavigation $navigation): Response|RedirectResponse
     {
         if ($property->status !== PropertyStatus::PendingApproval) {
             return to_route('admin.properties.show', $property);
         }
 
         return Inertia::render('admin/properties/go-live-review', [
+            'propertyNav' => $navigation->for($property),
             'property' => CurrentPropertyData::fromProperty($property),
             'progress' => $progress($property),
             'review' => $reviews->latest($property),

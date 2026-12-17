@@ -1,3 +1,4 @@
+import { SelectBox } from '@/components/app/select-box';
 import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { useState } from 'react';
 import { store } from '@/actions/App/Http/Controllers/Rates/RatePlanController';
@@ -124,7 +125,7 @@ export function CreateRatePlanDialog({
                             <InputError message={form.errors.fixed_nights} />
                             <label>
                                 Package price per
-                                <select
+                                <SelectBox
                                     className="block w-full rounded border bg-background p-2"
                                     value={form.data.package_unit}
                                     onChange={(e) =>
@@ -136,7 +137,7 @@ export function CreateRatePlanDialog({
                                 >
                                     <option value="per_guest">Guest</option>
                                     <option value="per_room">Room</option>
-                                </select>
+                                </SelectBox>
                             </label>
                             <InputError message={form.errors.package_unit} />
                         </>

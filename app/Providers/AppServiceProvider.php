@@ -70,7 +70,11 @@ use App\Models\User;
 use App\Notifications\Notifications\PropertyDatabaseChannel;
 use App\Services\Notifications\MailActorResolver;
 use App\Services\Notifications\MailSendTracker;
+use App\Services\Onboarding\AdminPropertyNavigation;
 use App\Services\Platform\ProductionSettings;
+use App\Services\Property\DirectoryOwnerNames;
+use App\Services\Property\PropertyNavigation;
+use App\Services\Staff\PropertyOwners;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -158,6 +162,8 @@ final class AppServiceProvider extends ServiceProvider
 
     public function register(): void
     {
+        $this->app->bind(PropertyNavigation::class, AdminPropertyNavigation::class);
+        $this->app->bind(DirectoryOwnerNames::class, PropertyOwners::class);
         $this->app->bind(DatabaseChannel::class, PropertyDatabaseChannel::class);
         $this->app->singleton(MailSendTracker::class);
         $this->app->bind(HostResolver::class, SystemHostResolver::class);

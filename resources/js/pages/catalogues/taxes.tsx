@@ -25,13 +25,12 @@ export default function Taxes({
     currency,
     currencyDecimals,
 }: TaxPageProps) {
-    const { currentProperty, supportAccess } = usePage().props;
+    const { currentProperty } = usePage().props;
     const { can } = usePermissions();
     const [dialog, setDialog] = useState<Dialog | null>(null);
     const close = () => setDialog(null);
     const locked = currentProperty?.status === 'pending_approval';
-    const editable =
-        !!currentProperty && !locked && !supportAccess && can(permission);
+    const editable = !!currentProperty && !locked && can(permission);
     return (
         <div className="mx-auto grid w-full max-w-7xl min-w-0 gap-6 px-4 py-6 sm:p-8">
             <Head title="Taxes" />
@@ -40,7 +39,6 @@ export default function Taxes({
                 description="Manage tax rates and collection rules for this property."
                 actions={
                     currentProperty &&
-                    !supportAccess &&
                     !locked && (
                         <Can permission={permission}>
                             <Button onClick={() => setDialog({ mode: 'edit' })}>

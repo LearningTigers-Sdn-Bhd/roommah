@@ -21,10 +21,10 @@ final class UpdateWebhookEndpoint
     public function __construct(private readonly WebhookUrlGuard $guard) {}
 
     /** @param  array{name: string, url: string, events: list<string>, is_active: bool}  $input */
-    public function __invoke(User $actor, Property $property, int $endpointId, array $input): WebhookEndpoint
+    public function __invoke(User $actor, ?Property $property, int $endpointId, array $input): WebhookEndpoint
     {
         return DB::transaction(function () use ($property, $endpointId, $input): WebhookEndpoint {
-            $endpoint = WebhookEndpoint::query()->where('property_id', $property->id)->whereKey($endpointId)->lockForUpdate()->firstOrFail();
+            $endpoint = WebhookEndpoint::query()->where('property_id', $property?->id)->whereKey($endpointId)->lockForUpdate()->firstOrFail();
 
             if ($input['url'] !== $endpoint->url) {
                 try {
@@ -47,7 +47,7 @@ final class UpdateWebhookEndpoint
             DB::table('webhook_endpoint_events')->where('webhook_endpoint_id', $endpoint->id)->delete();
             foreach (array_unique($input['events']) as $event) {
                 DB::table('webhook_endpoint_events')->insert([
-                    'webhook_endpoint_id' => $endpoint->id, 'property_id' => $property->id, 'event' => WebhookEvent::from($event)->value,
+                    'webhook_endpoint_id' => $endpoint->id, 'property_id' => $property?->id, 'event' => WebhookEvent::from($event)->value,
                 ]);
             }
 

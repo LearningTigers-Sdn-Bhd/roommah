@@ -22,6 +22,8 @@ The user's words win over this file. This file wins over generic Laravel Boost, 
 
 ## Read first
 
+For every UI design, implementation or review, read [DESIGN.md](DESIGN.md) first. Apply its first-time user, component reuse and layout guidance alongside the task-specific rules below.
+
 | Task                                | Read                                                                                                                                 |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | Any task                            | This file                                                                                                                            |

@@ -7,6 +7,7 @@ namespace App\Services\Property;
 use App\Data\Property\PropertySummaryData;
 use App\Enums\Property\PropertyStatus;
 use App\Enums\Property\PropertyType;
+use App\Models\Platform\Partner;
 use App\Models\Property\Property;
 use App\Support\SearchPattern;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,32 +25,50 @@ final class PropertyDirectory
     /** @var list<string> */
     private const array ALLOWED_SORTS = ['code', 'name', 'created_at'];
 
-    /**
-     * @return LengthAwarePaginator<int, Property>
-     */
+    public function __construct(private readonly DirectoryOwnerNames $owners) {}
+
+    /** @return array{properties: LengthAwarePaginator<int, Property>, counts: array<string, int>} */
     public function paginate(
         ?string $search = null,
         ?string $status = null,
         ?string $type = null,
         ?string $sort = null,
-    ): LengthAwarePaginator {
+        ?string $partner = null,
+        int $perPage = self::PER_PAGE,
+    ): array {
         $query = Property::query();
 
         if ($search !== null && trim($search) !== '') {
             $this->applySearch($query, trim($search));
         }
 
-        if ($status !== null && PropertyStatus::tryFrom($status) !== null) {
-            $query->where('status', $status);
-        }
-
         if ($type !== null && PropertyType::tryFrom($type) !== null) {
             $query->where('type', $type);
         }
+        if ($partner === 'direct') {
+            $query->whereNull('partner_id');
+        } elseif ($partner !== null) {
+            $query->where('partner_id', $partner);
+        }
+
+        // Count before filtering by status so every tab reflects the same search.
+        $counts = (clone $query)->toBase()->selectRaw('status, count(*) as total')
+            ->groupBy('status')->pluck('total', 'status')->all();
+        $total = array_sum($counts);
+        if ($status !== null && PropertyStatus::tryFrom($status) !== null) {
+            $query->where('status', $status);
+            $total = $counts[$status] ?? 0;
+        }
 
         $this->applySort($query, $sort);
+        $query->select(['properties.id', 'code', 'name', 'type', 'status', 'city', 'country_code', 'created_at'])->addSelect([
+            'owner_name' => $this->owners->firstNameForDirectory(),
+            'partner_name' => Partner::query()->select('name')->whereColumn('partners.id', 'properties.partner_id'),
+        ]);
 
-        return $query->paginate(self::PER_PAGE)->withQueryString();
+        $page = min(LengthAwarePaginator::resolveCurrentPage(), max(1, (int) ceil($total / $perPage)));
+
+        return ['properties' => $query->paginate($perPage, page: $page, total: $total)->withQueryString(), 'counts' => $counts];
     }
 
     /** @return Collection<int, Property> */

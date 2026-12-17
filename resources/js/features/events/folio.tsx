@@ -128,8 +128,7 @@ export function EventFolio({
     currency: string;
     confirmed: boolean;
 }) {
-    const { currentProperty, supportAccess, businessDate, currencyDecimals } =
-        usePage().props;
+    const { currentProperty, businessDate, currencyDecimals } = usePage().props;
     const property = currentProperty!.code;
     const { can } = usePermissions();
     const [dialog, setDialog] = useState<{ mode: string; row?: Row }>();
@@ -217,8 +216,7 @@ export function EventFolio({
                                 Receipt
                             </a>
                         )}
-                        {!supportAccess &&
-                            open &&
+                        {open &&
                             r.actions.map((a) => {
                                 if (a === 'reverse' && r.lineId)
                                     return (
@@ -274,7 +272,7 @@ export function EventFolio({
                     Invoice {f.invoiceNumber}
                 </a>
             )}
-            {!supportAccess && (
+            {
                 <>
                     {open && !!f.chargeItems.length && (
                         <Charge items={f.chargeItems} params={params} />
@@ -337,7 +335,7 @@ export function EventFolio({
                         )}
                     </div>
                 </>
-            )}
+            }
             <p role="alert">
                 {action.refusal || Object.values(action.errors).join(' ')}
             </p>

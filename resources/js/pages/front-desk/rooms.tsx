@@ -44,7 +44,7 @@ export default function FrontDeskRooms({
     statusOptions,
     permissions,
 }: Props) {
-    const { currentProperty, supportAccess, businessDate } = usePage().props;
+    const { currentProperty, businessDate } = usePage().props;
     const { can } = usePermissions();
     const [statusFilter, setStatusFilter] = useState('all');
     const [actionTarget, setActionTarget] = useState<ActionTarget | null>(null);
@@ -52,8 +52,7 @@ export default function FrontDeskRooms({
     if (!currentProperty || !can('front-desk.view')) return null;
 
     const property = currentProperty.code;
-    const writable =
-        !supportAccess && currentProperty.status !== 'pending_approval';
+    const writable = currentProperty.status !== 'pending_approval';
     const canCheckIn = writable && can('front-desk.check-in');
     const canCheckOut = writable && can('front-desk.check-out');
 

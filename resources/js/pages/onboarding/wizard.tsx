@@ -1,3 +1,4 @@
+import { OtaAccounts, type OtaData } from '@/features/admin/ota-accounts';
 import { Head, Link } from '@inertiajs/react';
 import { PageHeader } from '@/components/app/page-header';
 import { StatusBadge } from '@/components/app/status-badge';
@@ -12,6 +13,7 @@ import { show } from '@/routes/property/onboarding';
 type Props = {
     property: App.Data.Property.CurrentPropertyData;
     selectedStep: string;
+    ota: OtaData | null;
     readOnly: boolean;
     requireApproval: boolean;
     review: WizardReview | null;
@@ -26,6 +28,7 @@ type Props = {
 export default function OnboardingWizard({
     property,
     selectedStep,
+    ota,
     readOnly,
     requireApproval,
     review,
@@ -118,16 +121,26 @@ export default function OnboardingWizard({
                     })}
                 </nav>
 
-                {active && (
-                    <OnboardingStepPanel
-                        property={property}
-                        step={active}
-                        readOnly={readOnly}
-                        requireApproval={requireApproval}
-                        review={review}
-                        readyForGoLive={readyForGoLive}
-                    />
-                )}
+                <div className="grid min-w-0 content-start gap-6">
+                    {ota && (
+                        <OtaAccounts
+                            key={property.code}
+                            code={property.code}
+                            ota={ota}
+                            readOnly={readOnly}
+                        />
+                    )}
+                    {active && (
+                        <OnboardingStepPanel
+                            property={property}
+                            step={active}
+                            readOnly={readOnly}
+                            requireApproval={requireApproval}
+                            review={review}
+                            readyForGoLive={readyForGoLive}
+                        />
+                    )}
+                </div>
             </div>
         </div>
     );

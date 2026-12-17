@@ -9,7 +9,6 @@ use App\Models\Owners\UnitOwnerUser;
 use App\Models\Staff\StaffInvitation;
 use App\Models\User;
 use App\Providers\AppServiceProvider;
-use App\Services\Platform\AdminTwoFactor;
 use App\Services\Webhooks\WebhookUrlGuard;
 use App\Support\SearchPattern;
 use Illuminate\Database\Eloquent\Model;
@@ -30,11 +29,6 @@ test('invites replace recoverable passwords', function () {
         ->and(StaffInvitation::VALID_HOURS)->toBe(72)
         ->and(CompanyUser::INVITATION_HOURS)->toBe(72)
         ->and(UnitOwnerUser::VALID_HOURS)->toBe(72);
-});
-
-test('admin two factor cannot be disabled outside local', function () {
-    config(['platform.require_admin_two_factor' => false]);
-    expect(app(AdminTwoFactor::class)->isRequired())->toBeTrue();
 });
 
 test('strict models require mapped relations', function () {

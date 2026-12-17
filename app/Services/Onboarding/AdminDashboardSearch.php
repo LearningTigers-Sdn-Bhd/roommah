@@ -34,7 +34,7 @@ final class AdminDashboardSearch
         foreach ($bookings as $booking) {
             $property = $booking->property;
             $hits[] = new AdminSearchHit('reservation', $booking->reference, $property->code, $property->name,
-                route('support.access.show', $property, absolute: false));
+                route('admin.properties.show', ['property' => $property->code, 'manage' => 'support'], absolute: false));
         }
 
         return array_values($hits);

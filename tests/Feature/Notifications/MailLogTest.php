@@ -226,7 +226,7 @@ test('admin mail log enforces admin access, supports filters and hmac search, an
         'subject' => '100% Confirmed _ Special',
         'status' => MailStatus::Delivered,
         'provider_message_id' => 'msg_a',
-        'sent_at' => now()->subDays(2),
+        'sent_at' => '2026-07-01 16:00:00',
     ]);
 
     MailEvent::query()->create([
@@ -238,7 +238,7 @@ test('admin mail log enforces admin access, supports filters and hmac search, an
         'subject' => 'Other Welcome Email',
         'status' => MailStatus::Bounced,
         'provider_message_id' => 'msg_b',
-        'sent_at' => now(),
+        'sent_at' => '2026-07-02 16:00:00',
     ]);
 
     // Guests redirect, non-admin staff get 404
@@ -266,6 +266,25 @@ test('admin mail log enforces admin access, supports filters and hmac search, an
             ->where('event.recipient', 'Alice@Example.Test')
         );
 
+    $this->get(route('admin.mail-log.index', ['type' => 'PropertyWentLiveNotification']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('notificationTypes', ['PropertyWentLiveNotification', null])
+            ->where('filters.type', 'PropertyWentLiveNotification')
+            ->where('counts.bounced', 0)
+            ->has('events.data', 1)
+            ->where('events.data.0.actorName', $admin->name)
+            ->where('events.data.0.notificationType', 'PropertyWentLiveNotification')
+        );
+
+    $this->get(route('admin.mail-log.index', ['type' => 'unspecified']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('events.data', 1)
+            ->where('events.data.0.actorTypeLabel', 'System')
+            ->where('counts.delivered', 0)
+        );
+
+    $this->get(route('admin.mail-log.index', ['type' => '%']))->assertSessionHasErrors('type');
+
     // Search by full email uses HMAC (case-insensitive)
     $this->actingAs($admin)
         ->get(route('admin.mail-log.index', ['search' => 'alice@example.test']))
@@ -289,13 +308,31 @@ test('admin mail log enforces admin access, supports filters and hmac search, an
         ->get(route('admin.mail-log.index', [
             'status' => MailStatus::Delivered->value,
             'property' => $propertyA->id,
-            'from' => now()->subDays(3)->toDateString(),
-            'to' => now()->subDay()->toDateString(),
+            'from' => '2026-07-02',
+            'to' => '2026-07-02',
         ]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->has('events.data', 1)
             ->where('events.data.0.id', $eventA->id)
+        );
+
+    $this->actingAs($admin)
+        ->get(route('admin.mail-log.index', ['property' => $propertyA->id, 'status' => 'bounced']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('events.total', 0)
+            ->where('counts.bounced', 0)
+            ->where('counts.delivered', 1)
+        );
+
+    $this->actingAs($admin)
+        ->get(route('admin.mail-log.index', ['from' => '2026-07-02', 'to' => '2026-07-02', 'per_page' => 10]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('events.per_page', 10)
+            ->where('events.total', 1)
+            ->where('events.data.0.id', $eventA->id)
+            ->where('counts.delivered', 1)
+            ->where('counts.bounced', 0)
         );
 
     // Bad ID answers 404, never 500

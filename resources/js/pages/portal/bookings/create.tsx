@@ -1,3 +1,4 @@
+import { SelectBox } from '@/components/app/select-box';
 import { HttpResponseError } from '@inertiajs/core';
 import { Head, http, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
@@ -237,7 +238,7 @@ export default function PortalBookingsCreate({
                                 <Label htmlFor="portal-rate-plan">
                                     Contracted rate plan
                                 </Label>
-                                <select
+                                <SelectBox
                                     id="portal-rate-plan"
                                     className="rounded-md border bg-background px-3 py-2 text-sm"
                                     value={ratePlanId}
@@ -263,13 +264,13 @@ export default function PortalBookingsCreate({
                                             {plan.name}
                                         </option>
                                     ))}
-                                </select>
+                                </SelectBox>
                             </div>
                             <div className="grid gap-1.5">
                                 <Label htmlFor="portal-room-type">
                                     Room type
                                 </Label>
-                                <select
+                                <SelectBox
                                     id="portal-room-type"
                                     className="rounded-md border bg-background px-3 py-2 text-sm"
                                     value={roomTypeId}
@@ -285,7 +286,7 @@ export default function PortalBookingsCreate({
                                             </option>
                                         ),
                                     )}
-                                </select>
+                                </SelectBox>
                             </div>
                             <div className="grid gap-1.5">
                                 <Label htmlFor="portal-adults">Adults</Label>

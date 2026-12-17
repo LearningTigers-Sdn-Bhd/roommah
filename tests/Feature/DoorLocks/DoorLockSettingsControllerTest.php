@@ -287,7 +287,7 @@ test('only platform admins can turn the feature on or off; feature off disables 
     $unit = ReservationUnit::factory()->checkedIn()->create(['property_id' => $property->id]);
     doorLockStaffActivePin($lock, $unit);
     $url = route('admin.properties.door-locks.feature', $property);
-    $show = route('admin.properties.show', $property);
+    $show = route('admin.properties.features', $property);
 
     $this->actingAs($owner)->post($url, ['enabled' => true])->assertNotFound();
     $this->actingAs($admin)->post($url, ['enabled' => true])->assertRedirect($show);

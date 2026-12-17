@@ -15,7 +15,7 @@ final class AssistantSettingsRequest extends GuestRegistrationRequest
     {
         return $this->routeIs('ai-assistant.admin.settings')
             ? ['active' => ['required', 'boolean'], 'scope' => ['required', Rule::enum(AiScope::class)], 'allowed' => ['required', 'boolean']]
-            : ['scope' => ['required', Rule::enum(AiScope::class)->except(AiScope::Api)], 'enabled' => ['required', 'boolean'],
+            : ['scope' => ['required_with:enabled', Rule::enum(AiScope::class)->except(AiScope::Api)], 'enabled' => ['required_with:scope', 'boolean'],
                 'monthly_cap_micros' => ['required', 'integer', 'min:0', 'max:1000000000'], 'openai_key' => ['sometimes', 'required', 'string', 'min:10', 'max:512']];
     }
 

@@ -244,8 +244,8 @@ final class ChannelOverview
     private function note(OtaChannel $channel): ?string
     {
         return match (true) {
-            $channel->code === 'airbnb' => (string) __('Connect in Channex by hand (coming later)'),
-            $channel->channex_code === null && ! $channel->is_other => (string) __('No Channex adapter. Connect in Channex by hand.'),
+            $channel->code === 'airbnb' => (string) __('Set up Airbnb directly in Channex.'),
+            $channel->channex_code === null && ! $channel->is_other => (string) __('Set up this site directly in Channex.'),
             default => null,
         };
     }

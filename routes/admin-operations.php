@@ -3,8 +3,9 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\BookingEngine\AdminNearbyPlaceController;
-use App\Http\Controllers\Platform\AdminSignInLogController;
+use App\Http\Controllers\Onboarding\AdminSignInLogController;
 use App\Http\Controllers\Webhooks\AdminWebhookController;
+use App\Http\Controllers\Webhooks\AdminWebhookEndpointController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')
@@ -22,7 +23,13 @@ Route::prefix('admin')
         });
 
         Route::get('/webhooks', [AdminWebhookController::class, 'index'])->name('webhooks.index');
+        Route::get('/webhooks/deliveries', [AdminWebhookController::class, 'deliveries'])->name('webhooks.deliveries');
+        Route::get('/webhooks/{webhookEndpoint}', [AdminWebhookEndpointController::class, 'show'])->where('webhookEndpoint', '[1-9][0-9]{0,17}')->name('webhooks.show');
         Route::middleware('admin.2fa')->prefix('webhooks')->name('webhooks.')->group(function (): void {
+            Route::post('endpoints', [AdminWebhookEndpointController::class, 'store'])->name('store');
+            Route::put('endpoints/{webhookEndpoint}', [AdminWebhookEndpointController::class, 'update'])->where('webhookEndpoint', '[1-9][0-9]{0,17}')->name('update');
+            Route::delete('endpoints/{webhookEndpoint}', [AdminWebhookEndpointController::class, 'destroy'])->where('webhookEndpoint', '[1-9][0-9]{0,17}')->name('destroy');
+            Route::post('endpoints/{webhookEndpoint}/rotate-secret', [AdminWebhookEndpointController::class, 'rotate'])->where('webhookEndpoint', '[1-9][0-9]{0,17}')->name('rotate-secret');
             Route::put('endpoints/{webhookEndpoint}/active', [AdminWebhookController::class, 'active'])->where('webhookEndpoint', '[1-9][0-9]{0,17}')->name('active.update');
             Route::post('endpoints/{webhookEndpoint}/test', [AdminWebhookController::class, 'test'])->where('webhookEndpoint', '[1-9][0-9]{0,17}')->name('test');
             Route::post('deliveries/{webhookDelivery}/retry', [AdminWebhookController::class, 'retry'])->where('webhookDelivery', '[1-9][0-9]{0,17}')->name('deliveries.retry');

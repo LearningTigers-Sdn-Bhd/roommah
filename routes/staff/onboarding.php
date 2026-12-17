@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Channels\OtaAccountController;
 use App\Http\Controllers\Onboarding\CompanySetupController;
 use App\Http\Controllers\Onboarding\FinanceSetupController;
 use App\Http\Controllers\Onboarding\InventorySetupController;
@@ -20,6 +21,9 @@ Route::prefix('p/{property:code}/onboarding')
     ->middleware(['auth', 'property.access', 'can:access-property,property', 'verified', EnsureOnboardingOwner::class])
     ->scopeBindings()
     ->group(function (): void {
+        Route::post('/ota-accounts', [OtaAccountController::class, 'store'])->middleware(['throttle:30,1'])->name('ota-accounts.store');
+        Route::put('/ota-accounts/{account}', [OtaAccountController::class, 'update'])->where('account', '[1-9][0-9]{0,17}')->middleware(['throttle:30,1'])->name('ota-accounts.update');
+        Route::delete('/ota-accounts/{account}', [OtaAccountController::class, 'destroy'])->where('account', '[1-9][0-9]{0,17}')->middleware(['throttle:30,1'])->name('ota-accounts.destroy');
         Route::post('/go-live', [OwnerGoLiveController::class, 'submit'])->name('go-live.submit');
         Route::delete('/go-live', [OwnerGoLiveController::class, 'withdraw'])->name('go-live.withdraw');
         Route::get('/{step?}', [WizardController::class, 'show'])->name('show');

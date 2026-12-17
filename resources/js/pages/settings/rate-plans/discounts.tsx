@@ -36,8 +36,7 @@ export default function RatePlanDiscounts({
     discountTypes,
     currency,
 }: Props) {
-    const { currentProperty, supportAccess, currencyDecimals } =
-        usePage().props;
+    const { currentProperty, currencyDecimals } = usePage().props;
     const { can } = usePermissions();
 
     const form = useForm<{ discounts: DiscountTierDraft[] }>({
@@ -59,8 +58,7 @@ export default function RatePlanDiscounts({
     }
 
     const property = currentProperty.code;
-    const editable =
-        !supportAccess && currentProperty.status !== 'pending_approval';
+    const editable = currentProperty.status !== 'pending_approval';
     const errors = form.errors as Record<string, string | undefined>;
 
     return (

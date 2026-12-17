@@ -1,4 +1,6 @@
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { SelectBox } from '@/components/app/select-box';
+import { PropertyShell } from '@/features/admin/property-shell';
+import { router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { ConfirmButton } from '@/components/app/confirm-button';
 import { PageHeader } from '@/components/app/page-header';
@@ -18,7 +20,6 @@ import {
     activate,
     disconnect,
     pause,
-    show as channelsShow,
     unmappedRatePlan,
 } from '@/routes/admin/properties/channels';
 import { save } from '@/routes/admin/properties/channels/mapping';
@@ -91,14 +92,9 @@ export default function AdminChannelMap({
     }
 
     return (
-        <div className="mx-auto grid w-full max-w-7xl min-w-0 gap-6 p-4 sm:p-8">
-            <Head title={`Map ${connection.otaName}`} />
-            <div className="text-sm">
-                <Link href={channelsShow(propertyCode)} className="underline">
-                    Back to channels ({propertyCode})
-                </Link>
-            </div>
+        <PropertyShell tab="channels">
             <PageHeader
+                level={2}
                 title={`Map ${connection.otaName}`}
                 description={
                     connection.hotelId
@@ -229,7 +225,7 @@ export default function AdminChannelMap({
                                         {row.occupancy ?? 'Any'}
                                     </td>
                                     <td className="px-3 py-2.5">
-                                        <select
+                                        <SelectBox
                                             aria-label={`Map ${row.roomTitle} ${row.rateTitle}, ${row.occupancy ?? 'any'} guests`}
                                             className="w-full min-w-52 rounded-md border bg-background px-2.5 py-1.5 text-sm"
                                             value={row.ratePlanMappingId ?? ''}
@@ -253,7 +249,7 @@ export default function AdminChannelMap({
                                                     </option>
                                                 ),
                                             )}
-                                        </select>
+                                        </SelectBox>
                                     </td>
                                     {usesPrimary && (
                                         <td className="px-3 py-2.5">
@@ -275,7 +271,7 @@ export default function AdminChannelMap({
                                     )}
                                     {rateTypes.length > 0 && (
                                         <td className="px-3 py-2.5">
-                                            <select
+                                            <SelectBox
                                                 aria-label={`Rate type: ${row.roomTitle} ${row.rateTitle}, ${row.occupancy ?? 'any'} guests`}
                                                 className="rounded-md border bg-background px-2 py-1.5 text-sm"
                                                 value={row.rateType ?? ''}
@@ -310,7 +306,7 @@ export default function AdminChannelMap({
                                                         </option>
                                                     );
                                                 })}
-                                            </select>
+                                            </SelectBox>
                                         </td>
                                     )}
                                 </tr>
@@ -346,7 +342,7 @@ export default function AdminChannelMap({
                         );
                     }}
                 >
-                    <select
+                    <SelectBox
                         aria-label="Fallback rate plan"
                         className="min-w-60 rounded-md border bg-background px-3 py-2 text-sm"
                         value={unmappedForm.data.rate_plan_id}
@@ -361,7 +357,7 @@ export default function AdminChannelMap({
                                 {rp.label}
                             </option>
                         ))}
-                    </select>
+                    </SelectBox>
                     <Button
                         type="submit"
                         variant="secondary"
@@ -371,6 +367,6 @@ export default function AdminChannelMap({
                     </Button>
                 </form>
             </section>
-        </div>
+        </PropertyShell>
     );
 }

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\Reservations\UnitStatus;
+use App\Enums\Staff\DefaultRoleEnum;
 use App\Models\Folio\FolioLine;
 use App\Models\Property\Property;
 use App\Models\Reservations\ReservationUnit;
@@ -12,8 +13,9 @@ use Database\Seeders\DemoSeeder;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
-test('it creates three live hotels with stays in every state and one admin from the config', function () {
+test('it creates three live hotels with stays in every state and an owner each, apart from the admin', function () {
     config(['platform.demo_admin' => ['email' => 'Demo@Example.com', 'password' => 'demo-password-1']]);
+    config(['platform.demo_staff_password' => 'demo-staff-password-1']);
     $now = now()->toIso8601String();
 
     $this->seed(DemoSeeder::class);
@@ -32,15 +34,32 @@ test('it creates three live hotels with stays in every state and one admin from 
         $today = now()->setTimezone('Asia/Kuala_Lumpur')->toDateString();
         $units = ReservationUnit::query()->where('property_id', $hotel->id)->get();
 
-        expect(app(PropertyOwners::class)->isOwner($hotel, $admin))->toBeTrue()
+        $owner = $hotel->memberships()->with('user')->orderBy('id')->firstOrFail()->user;
+
+        expect(app(PropertyOwners::class)->isOwner($hotel, $owner))->toBeTrue()
+            ->and($admin->memberships()->count())->toBe(0)
             ->and($hotel->businessDates()->orderByDesc('date')->firstOrFail()->date->toDateString())->toBe($today)
             ->and($units->pluck('status')->unique()->count())->toBe(count(UnitStatus::cases()))
             ->and($units->where('status', UnitStatus::Confirmed)->contains(fn ($unit): bool => $unit->arrival_date->toDateString() === $today))->toBeTrue()
             ->and($units->where('status', UnitStatus::CheckedIn)->contains(fn ($unit): bool => $unit->departure_date->toDateString() === $today))->toBeTrue();
 
-        $this->actingAs($admin)->get(route('property.dashboard', $hotel))->assertOk();
+        $this->actingAs($owner)->get(route('property.dashboard', $hotel))->assertOk();
     }
 
+    $city = $hotels->firstWhere('name', 'Demo City Hotel');
+    $previous = getPermissionsTeamId();
+    setPermissionsTeamId($city->id);
+    try {
+        foreach (DefaultRoleEnum::cases() as $role) {
+            $staff = User::query()->where('email', str_replace('_', '-', $role->value).'@demo.roommah.test')->sole();
+            expect($staff->isPlatformAdmin())->toBeFalse()
+                ->and($staff->memberships()->sole()->property_id)->toBe($city->id)
+                ->and($staff->roles()->sole()->default_role)->toBe($role)
+                ->and(Hash::check('demo-staff-password-1', $staff->password))->toBeTrue();
+        }
+    } finally {
+        setPermissionsTeamId($previous);
+    }
     $lines = FolioLine::query()->count();
     config(['platform.demo_admin.password' => 'demo-password-2']);
     $this->seed(DemoSeeder::class);

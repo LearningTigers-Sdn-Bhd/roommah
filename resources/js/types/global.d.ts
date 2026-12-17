@@ -17,6 +17,7 @@ declare module '@inertiajs/core' {
                 partnerName: string | null;
             } | null;
             adminRequiresTwoFactor?: boolean | null;
+            adminTwoFactorReminder?: boolean;
             currentProperty: App.Data.Property.CurrentPropertyData | null;
             accessibleProperties: App.Data.Property.PropertySummaryData[];
             propertyPermissions: App.Data.Staff.PropertyPermissionsData | null;
@@ -30,6 +31,7 @@ declare module '@inertiajs/core' {
                 transportation: boolean;
                 boat: boolean;
                 road: boolean;
+                eInvoicing: boolean;
                 meals: boolean;
                 packages: boolean;
                 aiAssistant: boolean;
@@ -42,7 +44,7 @@ declare module '@inertiajs/core' {
             } | null;
             supportAccess?: {
                 reason?: string;
-                expiresAt?: string;
+                startedAt?: string;
             } | null;
             [key: string]: unknown;
         };

@@ -29,6 +29,6 @@ final class AdminSelfCheckInFeatureController extends Controller
 
         Toast::success($enabled ? __('Self check-in enabled.') : __('Self check-in disabled.'));
 
-        return to_route('admin.properties.show', $property);
+        return to_route('admin.properties.features', $property);
     }
 }

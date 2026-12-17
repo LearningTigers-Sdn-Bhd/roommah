@@ -28,10 +28,11 @@ final class ConfigureAssistant
         });
     }
 
-    public function hotel(Property $property, AiScope $scope, bool $enabled, int $cap, #[SensitiveParameter] ?string $key): void
+    public function hotel(Property $property, ?AiScope $scope, bool $enabled, int $cap, #[SensitiveParameter] ?string $key): void
     {
         DB::transaction(static function () use ($property, $scope, $enabled, $cap, $key): void {
             Property::query()->whereKey($property->id)->lockForUpdate()->firstOrFail();
+            abort_unless(Feature::for($property)->active(AiAssistant::class), 404);
             $query = PropertyAiCredential::query()->where('property_id', $property->id);
             if ($key !== null) {
                 $credential = $query->first() ?? new PropertyAiCredential;
@@ -39,6 +40,13 @@ final class ConfigureAssistant
                 $credential->fill(['openai_key' => $key, 'monthly_cap_micros' => $cap])->save();
             } else {
                 $query->update(['monthly_cap_micros' => $cap]);
+            }
+            if ($scope === null) {
+                if ($key === null && ! $query->exists()) {
+                    throw ActionRefused::because(__('Enter an OpenAI API key first.'), 'ai_key_missing', 422);
+                }
+
+                return;
             }
             $updated = PropertyAiScope::query()->where('property_id', $property->id)
                 ->where('scope', $scope)->where('allowed', true)->update(['enabled' => $enabled]);

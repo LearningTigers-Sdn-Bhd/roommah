@@ -1,275 +1,298 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
-import { ConfirmButton } from '@/components/app/confirm-button';
+import { Head, router, usePage, Link } from '@inertiajs/react';
+import type { ColumnDef } from '@tanstack/react-table';
+import {
+    CircleCheck,
+    CirclePause,
+    Handshake,
+    List,
+    LoaderCircle,
+    MailOpen,
+    RotateCcw,
+    Search,
+    SearchX,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { DataTable } from '@/components/app/data-table';
+import { RowsSummary, sizeQuery } from '@/components/app/rows-summary';
+import type { RowsPagination } from '@/components/app/rows-summary';
 import { DateText } from '@/components/app/date-text';
 import { EmptyState } from '@/components/app/empty-state';
-import InputError from '@/components/app/input-error';
-import { PageHeader } from '@/components/app/page-header';
+import { OfficeTabs } from '@/components/app/office-tabs';
 import { StatusBadge } from '@/components/app/status-badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { useRefusableForm } from '@/hooks/use-refusable-form';
-import { invite, resend, status as setStatus } from '@/routes/admin/partners';
+import { AddPartnerMenu } from '@/features/admin/add-partner-menu';
+import { SignInMessageDialog } from '@/features/admin/sign-in-message-dialog';
+import { PartnerActions } from '@/features/admin/partner-actions';
+import type { PartnerRow as Row } from '@/features/admin/partner-actions';
+import { index } from '@/routes/admin/partners';
+import { index as propertiesIndex } from '@/routes/admin/properties';
 
-type PartnerRow = {
-    id: number;
-    name: string;
-    status: string;
-    email: string | null;
-    propertyCount: number;
-    invitationExpiresAt: string | null;
-};
-
+type Filters = { search: string | null; status: string | null };
 type Props = {
-    partners: {
-        data: PartnerRow[];
-        current_page: number;
-        last_page: number;
-        total: number;
-        prev_page_url: string | null;
-        next_page_url: string | null;
-    };
+    partners: RowsPagination & { data: Row[] };
+    filters: Filters;
+    counts: Partial<Record<Row['status'], number>>;
 };
 
-export default function PartnersIndex({ partners }: Props) {
+const tabs = [
+    { value: 'active', label: 'Active', icon: CircleCheck },
+    { value: 'invited', label: 'Invited', icon: MailOpen },
+    { value: 'suspended', label: 'Suspended', icon: CirclePause },
+] as const;
+const tones = {
+    active: 'success',
+    invited: 'warning',
+    suspended: 'danger',
+    revoked: 'neutral',
+} as const;
+
+const columns = (
+    onShowSignIn?: (message: string) => void,
+): ColumnDef<Row>[] => [
+    {
+        accessorKey: 'name',
+        header: 'Partner',
+        cell: ({ row }) => (
+            <span className="block max-w-72 min-w-36 font-medium wrap-anywhere whitespace-normal">
+                {row.original.name}
+            </span>
+        ),
+    },
+    {
+        accessorKey: 'email',
+        header: 'Email',
+        cell: ({ row }) => row.original.email ?? '—',
+    },
+    {
+        accessorKey: 'status',
+        header: 'Status',
+        cell: ({ row: { original: partner } }) => (
+            <>
+                <StatusBadge tone={tones[partner.status]}>
+                    <span className="capitalize">{partner.status}</span>
+                </StatusBadge>
+                {partner.invitationExpiresAt && (
+                    <div className="mt-1 text-xs text-muted-foreground">
+                        Expires <DateText value={partner.invitationExpiresAt} />
+                    </div>
+                )}
+            </>
+        ),
+    },
+    {
+        accessorKey: 'propertyCount',
+        header: 'Properties',
+        cell: ({ row: { original: partner } }) =>
+            partner.propertyCount > 0 ? (
+                <Link
+                    href={propertiesIndex({
+                        query: { partner: partner.id },
+                    })}
+                    aria-label={`View ${partner.propertyCount} properties of ${partner.name}`}
+                    className="text-primary tabular-nums hover:underline"
+                >
+                    {partner.propertyCount}
+                </Link>
+            ) : (
+                <span className="text-muted-foreground tabular-nums">0</span>
+            ),
+    },
+    {
+        id: 'actions',
+        header: () => <span className="block text-right">Actions</span>,
+        cell: ({ row }) =>
+            onShowSignIn ? (
+                <PartnerActions
+                    partner={row.original}
+                    onShowSignIn={onShowSignIn}
+                />
+            ) : null,
+    },
+];
+
+export default function PartnersIndex({ partners, filters, counts }: Props) {
     const locked = Boolean(usePage().props.adminRequiresTwoFactor);
-    const inviteForm = useRefusableForm({ name: '', email: '' });
-    const [busyId, setBusyId] = useState<number | null>(null);
+    const [search, setSearch] = useState(filters.search ?? '');
+    const [busy, setBusy] = useState(false);
+    const [signIn, setSignIn] = useState<string | null>(null);
+    const timer = useRef<number | undefined>(undefined);
+    const filtered = Boolean(filters.search || filters.status);
+    const matching = Object.values(counts).reduce<number>(
+        (sum, n) => sum + (n ?? 0),
+        0,
+    );
+    useEffect(() => () => window.clearTimeout(timer.current), []);
+    const size = sizeQuery(partners.per_page);
 
-    function submitInvite(e: React.FormEvent) {
-        e.preventDefault();
-        inviteForm.send(invite(), () => inviteForm.reset());
+    function find(value: string) {
+        window.clearTimeout(timer.current);
+        setSearch(value);
+        timer.current = window.setTimeout(() => {
+            router.get(
+                index.url({
+                    query: {
+                        ...size,
+                        search: value || null,
+                        status: filters.status,
+                    },
+                }),
+                {},
+                {
+                    preserveState: true,
+                    preserveScroll: true,
+                    replace: true,
+                    onStart: () => setBusy(true),
+                    onFinish: () => setBusy(false),
+                },
+            );
+        }, 300);
     }
-
-    function resendInvite(partnerId: number) {
-        setBusyId(partnerId);
-        router.post(
-            resend.url(partnerId),
-            {},
-            {
-                preserveScroll: true,
-                onFinish: () => setBusyId(null),
-            },
-        );
-    }
-
-    function updatePartnerStatus(partnerId: number, nextStatus: string) {
-        setBusyId(partnerId);
-        router.put(
-            setStatus.url({ partner: partnerId, status: nextStatus }),
-            {},
-            {
-                preserveScroll: true,
-                onFinish: () => setBusyId(null),
-            },
-        );
+    function clear() {
+        window.clearTimeout(timer.current);
+        setSearch('');
+        router.get(index.url({ query: size }), {}, { preserveState: true });
     }
 
     return (
-        <div className="mx-auto grid w-full max-w-6xl min-w-0 gap-6 p-4 sm:p-8">
+        <div className="@container grid min-w-0 grid-cols-1 gap-3 py-4">
             <Head title="Partners" />
-            <PageHeader
-                title="Partners"
-                description="Invite distribution and support partners, manage activation status and resend pending invitations."
+            <header className="grid grid-cols-[1fr_auto] items-center gap-x-2 [&_button]:h-9">
+                <h1 className="text-[22px] font-semibold tracking-tight">
+                    Partners
+                </h1>
+                {!locked && (
+                    <div className="col-start-2 row-start-1 @xl:row-span-2">
+                        <AddPartnerMenu onAdded={setSignIn} />
+                    </div>
+                )}
+                <p className="col-span-full row-start-2 text-[13px] text-muted-foreground @xl:col-span-1">
+                    Distribution and support partners and the properties they
+                    manage.
+                </p>
+            </header>
+            <OfficeTabs
+                label="Filter by status"
+                variant="segmented"
+                items={[{ value: '', label: 'All', icon: List }, ...tabs].map(
+                    ({ value, label, icon }) => ({
+                        label,
+                        icon,
+                        count: value
+                            ? (counts[value as Row['status']] ?? 0)
+                            : matching,
+                        active: (filters.status ?? '') === value,
+                        href: index({
+                            query: {
+                                ...size,
+                                search: search || null,
+                                status: value || null,
+                            },
+                        }),
+                        preserveScroll: true,
+                        preserveState: true,
+                        onBefore: () => {
+                            window.clearTimeout(timer.current);
+                        },
+                    }),
+                )}
             />
-
-            {!locked && (
-                <form
-                    onSubmit={submitInvite}
-                    className="grid gap-3 rounded-xl border p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
-                >
-                    <div className="grid gap-1.5">
-                        <Label htmlFor="partner-name">Partner name</Label>
-                        <Input
-                            id="partner-name"
-                            value={inviteForm.data.name}
-                            onChange={(e) =>
-                                inviteForm.setData('name', e.target.value)
-                            }
-                            disabled={inviteForm.processing}
-                            required
-                        />
-                        <InputError message={inviteForm.errors.name} />
-                    </div>
-                    <div className="grid gap-1.5">
-                        <Label htmlFor="partner-email">Email</Label>
-                        <Input
-                            id="partner-email"
-                            type="email"
-                            value={inviteForm.data.email}
-                            onChange={(e) =>
-                                inviteForm.setData('email', e.target.value)
-                            }
-                            disabled={inviteForm.processing}
-                            required
-                        />
-                        <InputError message={inviteForm.errors.email} />
-                    </div>
-                    <Button type="submit" disabled={inviteForm.processing}>
-                        {inviteForm.processing ? 'Inviting…' : 'Invite partner'}
-                    </Button>
-                    <InputError
-                        role="alert"
-                        className="sm:col-span-3"
-                        message={inviteForm.refusal}
+            <div className="flex flex-wrap items-center gap-3">
+                <div role="search" className="relative min-w-0 flex-1">
+                    {busy ? (
+                        <LoaderCircle className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 animate-spin text-primary" />
+                    ) : (
+                        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                    )}
+                    <Input
+                        type="search"
+                        aria-label="Search partners"
+                        placeholder="Search by name or email"
+                        maxLength={150}
+                        className="h-9 rounded-lg pl-9 shadow-none"
+                        value={search}
+                        onChange={(event) => find(event.target.value)}
                     />
-                </form>
-            )}
-
-            {!partners.data.length ? (
-                <EmptyState
-                    title="No partners yet"
-                    description="Invite a partner above to assign properties."
-                />
-            ) : (
-                <div className="overflow-x-auto rounded-xl border">
-                    <table className="w-full text-left text-sm">
-                        <thead className="border-b bg-muted/40 text-xs text-muted-foreground uppercase">
-                            <tr>
-                                <th className="px-4 py-3">Partner</th>
-                                <th className="px-4 py-3">Email</th>
-                                <th className="px-4 py-3">Properties</th>
-                                <th className="px-4 py-3">Status</th>
-                                <th className="px-4 py-3 text-right">
-                                    Actions
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y">
-                            {partners.data.map((partner) => (
-                                <tr key={partner.id}>
-                                    <td className="px-4 py-3 font-medium">
-                                        {partner.name}
-                                    </td>
-                                    <td className="px-4 py-3 text-muted-foreground">
-                                        {partner.email ?? '—'}
-                                        {partner.invitationExpiresAt && (
-                                            <div className="text-xs">
-                                                Expires{' '}
-                                                <DateText
-                                                    value={
-                                                        partner.invitationExpiresAt
-                                                    }
-                                                />
-                                            </div>
-                                        )}
-                                    </td>
-                                    <td className="px-4 py-3 tabular-nums">
-                                        {partner.propertyCount}
-                                    </td>
-                                    <td className="px-4 py-3">
-                                        <StatusBadge
-                                            tone={
-                                                partner.status === 'active'
-                                                    ? 'success'
-                                                    : partner.status ===
-                                                        'suspended'
-                                                      ? 'danger'
-                                                      : 'warning'
-                                            }
-                                        >
-                                            {partner.status}
-                                        </StatusBadge>
-                                    </td>
-                                    <td className="px-4 py-3">
-                                        {!locked && (
-                                            <div className="flex flex-wrap justify-end gap-2">
-                                                {partner.status ===
-                                                    'invited' && (
-                                                    <Button
-                                                        size="sm"
-                                                        variant="outline"
-                                                        disabled={
-                                                            busyId ===
-                                                            partner.id
-                                                        }
-                                                        onClick={() =>
-                                                            resendInvite(
-                                                                partner.id,
-                                                            )
-                                                        }
-                                                    >
-                                                        Resend invite
-                                                    </Button>
-                                                )}
-                                                {partner.status ===
-                                                    'active' && (
-                                                    <ConfirmButton
-                                                        size="sm"
-                                                        variant="destructive"
-                                                        disabled={
-                                                            busyId ===
-                                                            partner.id
-                                                        }
-                                                        title={`Suspend ${partner.name}?`}
-                                                        description="Suspends partner portal access and blocks support access until reactivated."
-                                                        confirmLabel="Suspend"
-                                                        onConfirm={() =>
-                                                            updatePartnerStatus(
-                                                                partner.id,
-                                                                'suspended',
-                                                            )
-                                                        }
-                                                    >
-                                                        Suspend
-                                                    </ConfirmButton>
-                                                )}
-                                                {partner.status ===
-                                                    'suspended' && (
-                                                    <ConfirmButton
-                                                        size="sm"
-                                                        variant="outline"
-                                                        disabled={
-                                                            busyId ===
-                                                            partner.id
-                                                        }
-                                                        title={`Reactivate ${partner.name}?`}
-                                                        description="Restores partner portal access."
-                                                        confirmLabel="Activate"
-                                                        onConfirm={() =>
-                                                            updatePartnerStatus(
-                                                                partner.id,
-                                                                'active',
-                                                            )
-                                                        }
-                                                    >
-                                                        Activate
-                                                    </ConfirmButton>
-                                                )}
-                                            </div>
-                                        )}
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
                 </div>
-            )}
-
-            <nav
-                aria-label="Partners pagination"
-                className="flex flex-wrap items-center justify-between gap-3 text-sm"
-            >
-                {partners.prev_page_url ? (
-                    <Link className="underline" href={partners.prev_page_url}>
-                        Previous
-                    </Link>
-                ) : (
-                    <span />
+                {filtered && (
+                    <div className="flex items-center gap-3 text-[13px]">
+                        <span role="status" className="text-muted-foreground">
+                            {partners.total}{' '}
+                            {partners.total === 1 ? 'match' : 'matches'}
+                        </span>
+                        <button
+                            type="button"
+                            onClick={clear}
+                            className="inline-flex cursor-pointer items-center gap-1.5 border-l pl-3 font-medium text-primary hover:underline"
+                        >
+                            <RotateCcw className="size-3.5" />
+                            Reset filters
+                        </button>
+                    </div>
                 )}
-                <span className="text-muted-foreground">
-                    Page {partners.current_page} of {partners.last_page} ·{' '}
-                    {partners.total} partners
-                </span>
-                {partners.next_page_url ? (
-                    <Link className="underline" href={partners.next_page_url}>
-                        Next
-                    </Link>
-                ) : (
-                    <span />
-                )}
-            </nav>
+            </div>
+            <DataTable
+                label="Partners"
+                columns={columns(locked ? undefined : setSignIn)}
+                data={partners.data}
+                getRowId={(row) => String(row.id)}
+                server={{
+                    route: ({ mergeQuery }) => {
+                        window.clearTimeout(timer.current);
+                        return index({
+                            query: { ...filters, ...size, ...mergeQuery },
+                        });
+                    },
+                    pagination: partners,
+                    paginationSummary: partners.total > 0 && (
+                        <RowsSummary
+                            pagination={partners}
+                            noun={['partner', 'partners']}
+                            onSizeChange={(per_page) =>
+                                router.get(
+                                    index.url({
+                                        query: { ...filters, per_page },
+                                    }),
+                                    {},
+                                    {
+                                        preserveState: true,
+                                        preserveScroll: true,
+                                    },
+                                )
+                            }
+                        />
+                    ),
+                }}
+                empty={
+                    <EmptyState
+                        icon={filtered ? SearchX : Handshake}
+                        title={
+                            filtered
+                                ? 'No matching partners'
+                                : 'No partners yet'
+                        }
+                        description={
+                            filtered
+                                ? 'Try a different search or reset your filters.'
+                                : locked
+                                  ? 'Enable two-factor authentication before adding a partner.'
+                                  : 'Add a partner, then assign properties to them.'
+                        }
+                    >
+                        {filtered ? (
+                            <Button variant="outline" onClick={clear}>
+                                Reset filters
+                            </Button>
+                        ) : (
+                            !locked && <AddPartnerMenu onAdded={setSignIn} />
+                        )}
+                    </EmptyState>
+                }
+            />
+            <SignInMessageDialog
+                message={signIn}
+                onClose={() => setSignIn(null)}
+            />
         </div>
     );
 }

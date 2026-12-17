@@ -99,6 +99,10 @@ it('withholds PINs through an outage and after a move, unpaid deposit, or depart
     }
     $pin = route('self-check-in.pin', $property);
     $retry = $pin.'/retry';
+    Feature::for($property)->deactivate(DoorLocks::class);
+    $this->getJson($pin)->assertNotFound();
+    $this->postJson($retry)->assertNotFound();
+    Feature::for($property)->activate(DoorLocks::class);
     $this->postJson($retry)->assertConflict();
     $this->getJson($pin)->assertOk()->assertJsonPath('status', 'unavailable')->assertJsonPath('code', null);
     $this->postJson(route('self-check-in.check-in', $property))->assertOk();

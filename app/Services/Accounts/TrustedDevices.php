@@ -31,7 +31,8 @@ final class TrustedDevices
 
     public function requiresCheck(User $user): bool
     {
-        if (! $this->isEnabled()) {
+        // Admins are never asked for the emailed code (D-052).
+        if (! $this->isEnabled() || $user->isPlatformAdmin()) {
             return false;
         }
 

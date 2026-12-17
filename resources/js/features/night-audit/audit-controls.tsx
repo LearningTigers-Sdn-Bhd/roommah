@@ -7,7 +7,7 @@ import { AuditAction } from '@/features/night-audit/audit-action';
 import type { AuditPanel } from '@/features/night-audit/types';
 import { run } from '@/routes/night-audit';
 export function AuditControls({ panel }: { panel: AuditPanel }) {
-    const { currentProperty, supportAccess } = usePage().props;
+    const { currentProperty } = usePage().props;
     const [queued, setQueued] = useState(false);
     const { business_date: day, audit, status } = panel;
     const waiting = queued || status === 'running';
@@ -47,7 +47,6 @@ export function AuditControls({ panel }: { panel: AuditPanel }) {
                         Refresh
                     </Button>
                     {day &&
-                        !supportAccess &&
                         !waiting &&
                         (panel.can_run ||
                             panel.can_force ||

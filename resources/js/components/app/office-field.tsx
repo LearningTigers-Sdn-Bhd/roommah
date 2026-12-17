@@ -1,3 +1,4 @@
+import { SelectBox } from '@/components/app/select-box';
 import { usePage } from '@inertiajs/react';
 import InputError from '@/components/app/input-error';
 import { MoneyInput } from '@/components/app/money-input';
@@ -56,7 +57,7 @@ export function OfficeField({
                 {required ? ' *' : ''}
             </span>
             {options ? (
-                <select
+                <SelectBox
                     {...props}
                     className="h-9 min-w-0 rounded-md border bg-background px-2"
                     value={text}
@@ -67,7 +68,7 @@ export function OfficeField({
                             {name}
                         </option>
                     ))}
-                </select>
+                </SelectBox>
             ) : type === 'textarea' ? (
                 <Textarea
                     {...props}

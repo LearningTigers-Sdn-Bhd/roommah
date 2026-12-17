@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 use App\Http\Controllers\BookingEngine\AdminBookingSiteController;
 use App\Http\Controllers\BusinessDates\AdminPropertyGoLiveController;
+use App\Http\Controllers\Channels\OtaAccountController;
 use App\Http\Controllers\Notifications\AdminMailLogController;
 use App\Http\Controllers\Onboarding\AdminDashboardController;
+use App\Http\Controllers\Onboarding\AdminPropertySectionController;
 use App\Http\Controllers\Platform\AdminAmenityCategoryController;
 use App\Http\Controllers\Platform\AdminAmenityController;
 use App\Http\Controllers\Platform\PlatformAdminController;
 use App\Http\Controllers\Platform\PlatformSettingsController;
 use App\Http\Controllers\Property\AdminPropertyController;
+use App\Http\Controllers\Property\AdminPropertyFeatureController;
 use App\Http\Controllers\Property\AdminPropertyMediaController;
 use App\Http\Controllers\Staff\AdminPropertyGroupController;
 use App\Http\Controllers\Staff\AdminPropertyOwnerController;
@@ -25,7 +28,8 @@ Route::prefix('admin')
         Route::get('/search', [AdminDashboardController::class, 'search'])
             ->middleware(['verified', 'admin.2fa', 'throttle:60,1'])->name('search');
 
-        Route::get('/admins', [PlatformAdminController::class, 'index'])->name('admins.index');
+        Route::get('/admins', static fn () => to_route('admin.admins.index'));
+        Route::get('/settings/administrators', [PlatformAdminController::class, 'index'])->name('admins.index');
         Route::post('/admins', [PlatformAdminController::class, 'store'])
             ->middleware('admin.2fa')
             ->name('admins.store');
@@ -42,7 +46,21 @@ Route::prefix('admin')
         Route::post('/properties', AdminPropertyStoreController::class)
             ->middleware('admin.2fa')
             ->name('properties.store');
-        Route::get('/properties/{property}', [AdminPropertyController::class, 'show'])->name('properties.show');
+        Route::get('/properties/{property}', [AdminPropertySectionController::class, 'show'])->name('properties.show');
+        Route::get('/properties/{property}/staff', [AdminPropertySectionController::class, 'staff'])->name('properties.staff');
+        Route::get('/properties/{property}/features', [AdminPropertySectionController::class, 'features'])->name('properties.features');
+        Route::post('/properties/{property}/dorm-beds/feature', AdminPropertyFeatureController::class)
+            ->middleware('admin.2fa')->name('properties.dorm-beds.feature');
+        Route::post('/properties/{property}/e-invoicing/feature', AdminPropertyFeatureController::class)
+            ->middleware('admin.2fa')->name('properties.e-invoicing.feature');
+        Route::post('/properties/{property}/ota-accounts', [OtaAccountController::class, 'store'])->middleware(['admin.2fa', 'throttle:30,1'])->name('properties.ota-accounts.store');
+        Route::put('/properties/{property}/ota-accounts/{account}', [OtaAccountController::class, 'update'])->where('account', '[1-9][0-9]{0,17}')->middleware(['admin.2fa', 'throttle:30,1'])->name('properties.ota-accounts.update');
+        Route::delete('/properties/{property}/ota-accounts/{account}', [OtaAccountController::class, 'destroy'])->where('account', '[1-9][0-9]{0,17}')->middleware(['admin.2fa', 'throttle:30,1'])->name('properties.ota-accounts.destroy');
+        Route::put('/properties/{property}/ota-accounts/{account}/process', [OtaAccountController::class, 'process'])->where('account', '[1-9][0-9]{0,17}')->middleware(['admin.2fa', 'throttle:30,1'])->name('properties.ota-accounts.process');
+        Route::post('/properties/{property}/ota-accounts/{account}/reveal', [OtaAccountController::class, 'reveal'])->where('account', '[1-9][0-9]{0,17}')->middleware(['admin.2fa', 'throttle:30,1'])->name('properties.ota-accounts.reveal');
+        Route::get('/properties/{property}/ota-checklist', [AdminPropertySectionController::class, 'otaChecklist'])->name('properties.ota-checklist');
+        Route::get('/properties/{property}/chat-api', [AdminPropertySectionController::class, 'chatApi'])->middleware('admin.2fa')->name('properties.chat-api');
+        Route::get('/properties/{property}/partner-options', [AdminPropertySectionController::class, 'partnerOptions'])->middleware('admin.2fa')->name('properties.partner.options');
         Route::post('/properties/{property}/suspend', [AdminPropertyController::class, 'suspend'])
             ->middleware('admin.2fa')
             ->name('properties.suspend');
@@ -72,6 +90,9 @@ Route::prefix('admin')
         Route::put('/property-groups/{propertyGroup}', [AdminPropertyGroupController::class, 'update'])
             ->middleware('admin.2fa')
             ->name('property-groups.update');
+        Route::delete('/property-groups/{propertyGroup}', [AdminPropertyGroupController::class, 'destroy'])
+            ->middleware('admin.2fa')
+            ->name('property-groups.destroy');
         Route::post('/property-groups/{propertyGroup}/properties/{property}', [AdminPropertyGroupController::class, 'addProperty'])
             ->middleware('admin.2fa')
             ->name('property-groups.properties.store');

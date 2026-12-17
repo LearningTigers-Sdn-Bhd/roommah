@@ -7,7 +7,7 @@ namespace App\Http\Requests\BookingEngine;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Adds a place (name, spot, map link) or renames one (name only, when the route has a place).
+ * Adds a place (name, spot, map link) or edits one, when the route has a place.
  */
 final class AdminNearbyPlaceRequest extends FormRequest
 {
@@ -21,16 +21,28 @@ final class AdminNearbyPlaceRequest extends FormRequest
      */
     public function rules(): array
     {
-        $rules = ['name' => ['required', 'string', 'max:255']];
+        // An edit may send only the name. What it does send follows the same rules.
+        $spot = $this->route('nearbyPlace') !== null ? ['sometimes', 'required'] : ['required'];
 
-        if ($this->route('nearbyPlace') !== null) {
-            return $rules;
+        return [
+            'name' => ['required', 'string', 'max:255'],
+            'latitude' => [...$spot, 'numeric', 'between:-90,90'],
+            'longitude' => [...$spot, 'numeric', 'between:-180,180'],
+            'google_maps_url' => [...$spot, 'url:https', 'max:2048'],
+        ];
+    }
+
+    /** @return array{name: string, latitude?: string, longitude?: string, google_maps_url?: string} */
+    public function changes(): array
+    {
+        $changes = ['name' => (string) $this->validated('name')];
+
+        foreach (['latitude', 'longitude', 'google_maps_url'] as $field) {
+            if ($this->validated($field) !== null) {
+                $changes[$field] = (string) $this->validated($field);
+            }
         }
 
-        return $rules + [
-            'latitude' => ['required', 'numeric', 'between:-90,90'],
-            'longitude' => ['required', 'numeric', 'between:-180,180'],
-            'google_maps_url' => ['required', 'url:https', 'max:2048'],
-        ];
+        return $changes;
     }
 }

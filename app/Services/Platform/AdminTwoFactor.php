@@ -5,22 +5,13 @@ declare(strict_types=1);
 namespace App\Services\Platform;
 
 use App\Models\User;
-use Illuminate\Contracts\Foundation\Application;
 
 final class AdminTwoFactor
 {
-    public function __construct(
-        private readonly Application $app,
-    ) {}
-
+    /** The switch (D-052). Off by default: admins are only reminded. */
     public function isRequired(): bool
     {
-        if ($this->app->isLocal()) {
-            return (bool) config('platform.require_admin_two_factor', true);
-        }
-
-        // Outside local, platform admin two-factor is always required (SEC-09).
-        return true;
+        return (bool) config('platform.require_admin_two_factor', false);
     }
 
     public function isMissingFor(?User $user): bool

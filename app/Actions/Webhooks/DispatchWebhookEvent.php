@@ -11,6 +11,7 @@ use App\Models\Property\Property;
 use App\Models\Webhooks\WebhookDelivery;
 use App\Models\Webhooks\WebhookEndpoint;
 use App\Services\Webhooks\WebhookPayloadBuilder;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -26,7 +27,8 @@ final class DispatchWebhookEvent
     {
         $eventId = 'evt_'.substr(hash('sha256', $event->value.'|'.$subject), 0, 32);
 
-        $endpoints = WebhookEndpoint::query()->where('property_id', $property->id)->where('is_active', true)
+        $endpoints = WebhookEndpoint::query()->where('is_active', true)
+            ->where(fn (Builder $query) => $query->where('property_id', $property->id)->orWhereNull('property_id'))
             ->whereIn('id', DB::table('webhook_endpoint_events')->where('event', $event->value)->select('webhook_endpoint_id'))
             ->get();
 

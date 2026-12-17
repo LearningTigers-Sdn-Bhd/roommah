@@ -23,6 +23,7 @@
     <php>
         <ini name="memory_limit" value="512M"/>
         <env name="APP_ENV" value="testing"/>
+        <env name="PLATFORM_REQUIRE_ADMIN_2FA" value="true"/>
         <env name="GUEST_INDEX_KEY" value="testing-guest-index-key-not-a-secret"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>

@@ -6,94 +6,47 @@ namespace App\Http\Controllers\Property;
 
 use App\Actions\Property\ReactivateProperty;
 use App\Actions\Property\SuspendProperty;
-use App\Data\Property\AdminPropertyDetailData;
 use App\Data\Property\AdminPropertyRowData;
-use App\Data\Property\PropertyAgeGroupData;
-use App\Data\Property\PropertyLicenceData;
-use App\Data\Property\PropertyMediaData;
-use App\Data\Property\PropertySettingData;
 use App\Enums\Property\PropertyStatus;
 use App\Enums\Property\PropertyType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Property\AdminPropertyIndexRequest;
 use App\Models\Property\Property;
-use App\Models\Property\PropertyAgeGroup;
-use App\Models\Property\PropertyLicence;
 use App\Models\User;
 use App\Services\Platform\PartnerDirectory;
-use App\Services\Property\AdminPropertyFeatures;
 use App\Services\Property\PropertyDirectory;
+use App\Support\IsoCodes;
+use App\Support\PageSize;
 use App\Support\Toast;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
-use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 final class AdminPropertyController extends Controller
 {
-    public function index(AdminPropertyIndexRequest $request, PropertyDirectory $directory): Response
+    public function index(AdminPropertyIndexRequest $request, PropertyDirectory $directory, PartnerDirectory $partners): Response
     {
-        $search = $request->string('search')->toString();
-        $status = $request->string('status')->toString();
-        $type = $request->string('type')->toString();
-        $sort = $request->string('sort')->toString();
-
-        $properties = $directory->paginate(
-            search: $search !== '' ? $search : null,
-            status: $status !== '' ? $status : null,
-            type: $type !== '' ? $type : null,
-            sort: $sort !== '' ? $sort : null,
-        )->through(static fn (Property $property): AdminPropertyRowData => AdminPropertyRowData::fromProperty($property));
+        $filters = $request->validated() + ['search' => null, 'status' => null, 'type' => null, 'sort' => null, 'partner' => null];
+        $filters['partner'] = $request->filled('partner') ? $request->string('partner')->toString() : null;
+        $page = $directory->paginate(...$filters, perPage: PageSize::from($request->integer('per_page'), PropertyDirectory::PER_PAGE));
 
         return Inertia::render('admin/properties/index', [
-            'properties' => $properties,
-            'filters' => [
-                'search' => $search !== '' ? $search : null,
-                'status' => $status !== '' ? $status : null,
-                'type' => $type !== '' ? $type : null,
-                'sort' => $sort !== '' ? $sort : null,
-            ],
+            'properties' => $page['properties']->through(AdminPropertyRowData::fromProperty(...)),
+            'filters' => $filters,
+            'partners' => fn () => $partners->propertyFilters(),
+            'matchingTotal' => array_sum($page['counts']),
             'statuses' => array_map(
-                static fn (PropertyStatus $item): array => ['value' => $item->value, 'label' => $item->label()],
-                PropertyStatus::cases(),
+                static fn (PropertyStatus $item): array => [
+                    'value' => $item->value, 'label' => $item->label(), 'count' => $page['counts'][$item->value] ?? 0,
+                ],
+                [PropertyStatus::Live, PropertyStatus::PendingApproval, PropertyStatus::Onboarding, PropertyStatus::Suspended],
             ),
+            'countryCodes' => fn () => IsoCodes::propertyCountries(),
             'types' => array_map(
                 static fn (PropertyType $item): array => ['value' => $item->value, 'label' => $item->label()],
                 PropertyType::cases(),
             ),
-        ]);
-    }
-
-    public function show(Property $property, AdminPropertyFeatures $propertyFeatures, PartnerDirectory $partners): Response
-    {
-        $property->load(['settings', 'ageGroups', 'licences', 'media']);
-        $logo = $property->getFirstMedia(Property::LOGO);
-
-        return Inertia::render('admin/properties/show', [
-            'property' => AdminPropertyDetailData::fromProperty($property),
-            'settings' => $property->settings !== null ? PropertySettingData::fromSetting($property->settings) : null,
-            'ageGroups' => $property->ageGroups
-                ->map(static fn (PropertyAgeGroup $group): PropertyAgeGroupData => PropertyAgeGroupData::fromAgeGroup($group))
-                ->values()
-                ->all(),
-            'licences' => $property->licences
-                ->map(static fn (PropertyLicence $licence): PropertyLicenceData => PropertyLicenceData::fromLicence($licence))
-                ->values()
-                ->all(),
-            'logo' => $logo instanceof Media
-                ? PropertyMediaData::fromMedia($logo, route('admin.properties.logo', ['property' => $property->code]))
-                : null,
-            'photos' => $property->getMedia(Property::PHOTOS)
-                ->map(static fn (Media $media): PropertyMediaData => PropertyMediaData::fromMedia(
-                    $media,
-                    route('admin.properties.photos.show', ['property' => $property->code, 'media' => $media->id]),
-                ))
-                ->values()
-                ->all(),
-            'features' => $propertyFeatures->for($property),
-            'partnerId' => $property->partner_id,
-            'partners' => $partners->activeOptions(),
         ]);
     }
 
@@ -106,7 +59,9 @@ final class AdminPropertyController extends Controller
 
         Toast::success(__('Property :code suspended.', ['code' => $property->code]));
 
-        return to_route('admin.properties.show', ['property' => $property->code]);
+        return $request->header('X-Inertia')
+            ? back(fallback: route('admin.properties.show', $property))
+            : to_route('admin.properties.show', $property);
     }
 
     public function reactivate(Request $request, Property $property, ReactivateProperty $reactivateProperty): RedirectResponse
@@ -118,6 +73,8 @@ final class AdminPropertyController extends Controller
 
         Toast::success(__('Property :code reactivated.', ['code' => $property->code]));
 
-        return to_route('admin.properties.show', ['property' => $property->code]);
+        return $request->header('X-Inertia')
+            ? back(fallback: route('admin.properties.show', $property))
+            : to_route('admin.properties.show', $property);
     }
 }

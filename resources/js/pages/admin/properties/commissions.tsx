@@ -1,16 +1,26 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { PropertyShell } from '@/features/admin/property-shell';
+import { Link } from '@inertiajs/react';
 import { useState } from 'react';
-import { ConfirmButton } from '@/components/app/confirm-button';
+import { Globe, Network, Settings2 } from 'lucide-react';
+import { addDays, format, parseISO, startOfMonth, addMonths } from 'date-fns';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogFooter,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { useRefusableForm } from '@/hooks/use-refusable-form';
+import { rates as commissions } from '@/routes/admin/commissions';
 import { DateText } from '@/components/app/date-text';
-import { EmptyState } from '@/components/app/empty-state';
 import InputError from '@/components/app/input-error';
 import { PageHeader } from '@/components/app/page-header';
 import { StatusBadge } from '@/components/app/status-badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { payoutToday } from '@/lib/format-date';
-import { show as propertyShow } from '@/routes/admin/properties';
+import { DatePicker } from '@/components/app/date-picker';
+import { formatDate, malaysiaToday } from '@/lib/format-date';
+
 import { cancel, start, stop } from '@/routes/admin/properties/commissions';
 
 type Period = {
@@ -36,245 +46,407 @@ type Props = {
     commissionHistory: Period[];
 };
 
+type Change =
+    | { kind: 'start'; service: ServiceSummary; minimum: string }
+    | { kind: 'stop' | 'cancel'; period: Period };
+
+function PeriodDialog({
+    code,
+    change,
+    close,
+}: {
+    code: string;
+    change: Change;
+    close: () => void;
+}) {
+    const starting = change.kind === 'start';
+    const cancelling = change.kind === 'cancel';
+    const minimum = starting ? change.minimum : malaysiaToday();
+    const field = starting ? 'starts_on' : 'ends_on';
+    const form = useRefusableForm<Record<string, string>>(
+        starting
+            ? { service: change.service.service, starts_on: minimum }
+            : cancelling
+              ? {}
+              : { ends_on: minimum },
+    );
+    const route = starting
+        ? start(code)
+        : (cancelling ? cancel : stop)({
+              property: code,
+              commissionPeriod: change.period.id,
+          });
+    const label = starting ? change.service.label : change.period.serviceLabel;
+    const action = starting
+        ? 'Start commission'
+        : cancelling
+          ? 'Cancel period'
+          : 'Stop commission';
+    const Icon =
+        (starting ? change.service.service : change.period.service) ===
+        'booking_engine'
+            ? Globe
+            : Network;
+    const date = form.data[field];
+    const today = malaysiaToday();
+    const first = parseISO(minimum);
+    const shortcuts = [
+        [minimum === today ? 'Today' : 'Earliest', minimum],
+        [
+            minimum === today ? 'Tomorrow' : 'Next day',
+            format(addDays(first, 1), 'yyyy-MM-dd'),
+        ],
+        [
+            minimum === today
+                ? 'Next month'
+                : format(startOfMonth(addMonths(first, 1)), 'd MMM'),
+            format(startOfMonth(addMonths(first, 1)), 'yyyy-MM-dd'),
+        ],
+    ];
+    return (
+        <Dialog
+            open
+            onOpenChange={(open) => {
+                if (!open && !form.processing) close();
+            }}
+        >
+            <DialogContent className="sm:max-w-[460px]">
+                <DialogHeader icon={<Icon />}>
+                    <DialogTitle>{action}</DialogTitle>
+                    <DialogDescription>
+                        {label}
+                        {starting && (
+                            <>
+                                {' '}
+                                ·{' '}
+                                {change.service.rate === null
+                                    ? 'No rate set'
+                                    : Number(change.service.rate) +
+                                      '% current rate'}
+                            </>
+                        )}
+                    </DialogDescription>
+                </DialogHeader>
+                <form
+                    className="grid gap-4"
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        form.send(route, close);
+                    }}
+                >
+                    <div className="grid gap-4">
+                        {cancelling ? (
+                            <p className="text-sm">
+                                Remove the period starting{' '}
+                                <strong>
+                                    {formatDate(change.period.startsOn)}
+                                </strong>
+                                ? All other periods will stay unchanged.
+                            </p>
+                        ) : (
+                            <>
+                                <div className="grid gap-2">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="text-sm font-medium">
+                                            {starting
+                                                ? 'First day charged'
+                                                : 'Last day charged'}
+                                        </span>
+                                        <span className="text-xs text-muted-foreground">
+                                            Malaysia time
+                                        </span>
+                                    </div>
+                                    <DatePicker
+                                        label={
+                                            starting
+                                                ? 'First day charged'
+                                                : 'Last day charged'
+                                        }
+                                        className="h-11 w-full justify-start gap-2.5 rounded-lg px-3 text-base [&_svg]:text-primary"
+                                        businessDate={today}
+                                        minimum={minimum}
+                                        value={date}
+                                        disabled={form.processing}
+                                        onValueChange={(value) => {
+                                            if (value)
+                                                form.setData(field, value);
+                                        }}
+                                    />
+                                    <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1">
+                                        {shortcuts.map(([title, value]) => (
+                                            <button
+                                                key={value}
+                                                type="button"
+                                                disabled={form.processing}
+                                                aria-pressed={date === value}
+                                                onClick={() =>
+                                                    form.setData(field, value)
+                                                }
+                                                className="rounded-md py-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground aria-pressed:bg-background aria-pressed:text-primary aria-pressed:shadow-sm"
+                                            >
+                                                {title}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                                <p
+                                    className="text-sm leading-relaxed text-muted-foreground"
+                                    aria-live="polite"
+                                >
+                                    {starting
+                                        ? 'Commission applies to eligible checkouts '
+                                        : 'Commission applies through '}
+                                    <strong className="font-medium text-foreground">
+                                        {starting ? 'from ' : ''}
+                                        {formatDate(date)}
+                                    </strong>
+                                    .{' '}
+                                    {starting
+                                        ? 'Service settings stay the same.'
+                                        : 'Later checkouts are excluded from this period.'}
+                                </p>
+                            </>
+                        )}
+                        <InputError
+                            message={
+                                form.refusal ?? Object.values(form.errors)[0]
+                            }
+                        />
+                    </div>
+                    <DialogFooter>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            disabled={form.processing}
+                            onClick={close}
+                        >
+                            {cancelling ? 'Keep period' : 'Cancel'}
+                        </Button>
+                        <Button
+                            type="submit"
+                            variant={cancelling ? 'destructive' : 'default'}
+                            disabled={form.processing}
+                        >
+                            {form.processing ? 'Saving…' : action}
+                        </Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+function PeriodStatus({
+    period,
+    today,
+}: {
+    period: Period | null;
+    today: string;
+}) {
+    if (!period) return <StatusBadge>Off</StatusBadge>;
+    if (!period.hasStarted)
+        return <StatusBadge tone="warning">Scheduled</StatusBadge>;
+    if (period.endsOn && period.endsOn < today)
+        return <StatusBadge>Ended</StatusBadge>;
+    return <StatusBadge tone="success">Active</StatusBadge>;
+}
+
 export default function AdminPropertyCommissions({
     property,
     commissionServices,
     commissionHistory,
 }: Props) {
-    const startForm = useForm({
-        service: commissionServices[0]?.service ?? 'booking_engine',
-        starts_on: payoutToday(),
-    });
-    const [stopDates, setStopDates] = useState<Record<number, string>>({});
-    const [busyId, setBusyId] = useState<number | null>(null);
-
-    function submitStart(e: React.FormEvent) {
-        e.preventDefault();
-        startForm.submit(start(property.code), { preserveScroll: true });
-    }
-
-    function stopPeriod(periodId: number) {
-        const endsOn = stopDates[periodId];
-        if (!endsOn) return;
-        setBusyId(periodId);
-        router.put(
-            stop.url({ property: property.code, commissionPeriod: periodId }),
-            { ends_on: endsOn },
-            { preserveScroll: true, onFinish: () => setBusyId(null) },
-        );
-    }
-
-    function cancelPeriod(periodId: number) {
-        setBusyId(periodId);
-        router.delete(
-            cancel.url({ property: property.code, commissionPeriod: periodId }),
-            { preserveScroll: true, onFinish: () => setBusyId(null) },
-        );
-    }
-
+    const [change, setChange] = useState<Change | null>(null);
+    const today = malaysiaToday();
     return (
-        <div className="mx-auto grid w-full max-w-5xl min-w-0 gap-6 p-4 sm:p-8">
-            <Head title={`Commissions · ${property.name}`} />
-            <div className="text-sm">
-                <Link href={propertyShow(property.code)} className="underline">
-                    {property.name} ({property.code})
-                </Link>
-            </div>
+        <PropertyShell tab="commissions">
             <PageHeader
-                title="Property commission arrangements"
-                description="Start, stop or cancel commission billing periods for this property."
+                level={2}
+                title="Service commissions"
+                description="The checkout date determines whether commission applies. The booking date determines the rate."
+                actions={
+                    <Button
+                        asChild
+                        size="sm"
+                        variant="outline"
+                        className="ml-auto"
+                    >
+                        <Link href={commissions()}>
+                            <Settings2 />
+                            Platform rates
+                        </Link>
+                    </Button>
+                }
             />
-
-            <div className="grid gap-4 sm:grid-cols-2">
-                {commissionServices.map((svc) => (
-                    <section
-                        key={svc.service}
-                        className="grid gap-2 rounded-xl border p-5 text-sm"
-                    >
-                        <div className="flex items-center justify-between gap-2">
-                            <h2 className="font-semibold">{svc.label}</h2>
-                            <StatusBadge
-                                tone={svc.period ? 'success' : 'neutral'}
-                            >
-                                {svc.period ? 'Active / scheduled' : 'Off'}
-                            </StatusBadge>
-                        </div>
-                        <p className="text-muted-foreground">
-                            Current platform rate:{' '}
-                            <strong>
-                                {svc.rate ? `${svc.rate}%` : 'Not set'}
-                            </strong>
-                        </p>
-                        {svc.period && (
-                            <p className="text-xs text-muted-foreground">
-                                Starts <DateText value={svc.period.startsOn} />
-                                {svc.period.endsOn && (
-                                    <>
-                                        {' '}
-                                        · Ends{' '}
-                                        <DateText value={svc.period.endsOn} />
-                                    </>
-                                )}
-                            </p>
-                        )}
-                    </section>
-                ))}
+            <div className="grid gap-3 @3xl:grid-cols-2">
+                {commissionServices.map((service) => {
+                    const direct = service.service === 'booking_engine';
+                    const Icon = direct ? Globe : Network;
+                    const period = service.period;
+                    // History is newest first. A follow-up can already be scheduled while the current period runs.
+                    const latest = commissionHistory.find(
+                        (row) => row.service === service.service,
+                    );
+                    const next: Change =
+                        latest && !latest.hasStarted
+                            ? { kind: 'cancel', period: latest }
+                            : period && !period.endsOn
+                              ? { kind: 'stop', period }
+                              : {
+                                    kind: 'start',
+                                    service,
+                                    minimum:
+                                        latest?.endsOn && latest.endsOn >= today
+                                            ? format(
+                                                  addDays(
+                                                      parseISO(latest.endsOn),
+                                                      1,
+                                                  ),
+                                                  'yyyy-MM-dd',
+                                              )
+                                            : today,
+                                };
+                    return (
+                        <section
+                            key={service.service}
+                            className="flex flex-col rounded-xl border bg-card text-sm"
+                        >
+                            <div className="flex flex-1 items-start gap-3 p-4">
+                                <span className="hidden size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary @sm:grid">
+                                    <Icon className="size-5" />
+                                </span>
+                                <div className="flex-1">
+                                    <h3 className="font-semibold">
+                                        {service.label}
+                                    </h3>
+                                    <p className="text-muted-foreground">
+                                        {direct
+                                            ? 'Direct online bookings'
+                                            : 'Bookings from connected travel sites'}
+                                    </p>
+                                </div>
+                                <div className="text-right">
+                                    <div className="text-lg font-semibold tabular-nums">
+                                        {service.rate === null
+                                            ? 'Not set'
+                                            : Number(service.rate) + '%'}
+                                    </div>
+                                    <div className="text-xs text-muted-foreground">
+                                        Current rate
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3">
+                                <div className="grid gap-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <PeriodStatus
+                                            period={period}
+                                            today={today}
+                                        />
+                                        {period && (
+                                            <span>
+                                                {period.endsOn
+                                                    ? 'Through'
+                                                    : period.hasStarted
+                                                      ? 'Since'
+                                                      : 'From'}{' '}
+                                                <DateText
+                                                    value={
+                                                        period.endsOn ??
+                                                        period.startsOn
+                                                    }
+                                                />
+                                            </span>
+                                        )}
+                                    </div>
+                                    {next.kind === 'cancel' &&
+                                        next.period.id !== period?.id && (
+                                            <span>
+                                                Next period starts{' '}
+                                                <DateText
+                                                    value={next.period.startsOn}
+                                                />
+                                            </span>
+                                        )}
+                                </div>
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="ml-auto"
+                                    onClick={() => setChange(next)}
+                                >
+                                    {next.kind === 'cancel'
+                                        ? 'Cancel scheduled period'
+                                        : next.kind === 'stop'
+                                          ? 'Stop commission'
+                                          : period
+                                            ? 'Schedule next period'
+                                            : 'Start commission'}
+                                </Button>
+                            </div>
+                        </section>
+                    );
+                })}
             </div>
-
-            <form
-                onSubmit={submitStart}
-                className="grid gap-3 rounded-xl border p-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
-            >
-                <div className="grid gap-1.5">
-                    <Label htmlFor="commission-service">Service</Label>
-                    <select
-                        id="commission-service"
-                        className="rounded-md border bg-background px-3 py-2 text-sm"
-                        value={startForm.data.service}
-                        onChange={(e) =>
-                            startForm.setData('service', e.target.value)
-                        }
-                        disabled={startForm.processing}
-                    >
-                        {commissionServices.map((s) => (
-                            <option key={s.service} value={s.service}>
-                                {s.label}
-                            </option>
-                        ))}
-                    </select>
-                    <InputError message={startForm.errors.service} />
-                </div>
-                <div className="grid gap-1.5">
-                    <Label htmlFor="commission-starts-on">Starts on</Label>
-                    <Input
-                        id="commission-starts-on"
-                        type="date"
-                        value={startForm.data.starts_on}
-                        onChange={(e) =>
-                            startForm.setData('starts_on', e.target.value)
-                        }
-                        disabled={startForm.processing}
-                        required
-                    />
-                    <InputError message={startForm.errors.starts_on} />
-                </div>
-                <Button type="submit" disabled={startForm.processing}>
-                    {startForm.processing ? 'Starting…' : 'Start period'}
-                </Button>
-            </form>
-
-            <section className="grid gap-3 rounded-xl border p-5">
+            <section className="grid gap-2">
                 <h2 className="font-semibold">Period history</h2>
                 {!commissionHistory.length ? (
-                    <EmptyState title="No commission periods recorded" />
+                    <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
+                        No periods yet. Start a commission above to record the
+                        dates and who set them.
+                    </p>
                 ) : (
-                    <div className="overflow-x-auto rounded-lg border">
-                        <table className="w-full text-left text-sm">
-                            <thead className="border-b bg-muted/40 text-xs text-muted-foreground uppercase">
+                    <div className="overflow-x-auto rounded-xl border">
+                        <table className="w-full text-left text-sm @2xl:[&_td]:px-4 @2xl:[&_td]:py-3 [&_th]:px-4 [&_th]:py-2.5 [&_th]:font-medium">
+                            <thead className="border-b bg-muted/50 text-muted-foreground @max-2xl:sr-only">
                                 <tr>
-                                    <th className="px-4 py-2.5">Service</th>
-                                    <th className="px-4 py-2.5">Starts</th>
-                                    <th className="px-4 py-2.5">Ends</th>
-                                    <th className="px-4 py-2.5">Created by</th>
-                                    <th className="px-4 py-2.5 text-right">
-                                        Actions
-                                    </th>
+                                    <th>Service</th>
+                                    <th>Status</th>
+                                    <th>First day</th>
+                                    <th>Last day</th>
+                                    <th>Created by</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y">
-                                {commissionHistory.map((period) => (
-                                    <tr key={period.id}>
-                                        <td className="px-4 py-2.5 font-medium">
-                                            {period.serviceLabel}
+                                {commissionHistory.map((row) => (
+                                    <tr
+                                        key={row.id}
+                                        className="@max-2xl:grid @max-2xl:grid-cols-[1fr_auto] @max-2xl:gap-1 @max-2xl:px-4 @max-2xl:py-3"
+                                    >
+                                        <td className="font-medium">
+                                            {row.serviceLabel}
                                         </td>
-                                        <td className="px-4 py-2.5">
-                                            <DateText value={period.startsOn} />
+                                        <td>
+                                            <PeriodStatus
+                                                period={row}
+                                                today={today}
+                                            />
                                         </td>
-                                        <td className="px-4 py-2.5">
-                                            {period.endsOn ? (
-                                                <DateText
-                                                    value={period.endsOn}
-                                                />
+                                        <td className="whitespace-nowrap">
+                                            <span className="text-xs text-muted-foreground @2xl:hidden">
+                                                From{' '}
+                                            </span>
+                                            <DateText value={row.startsOn} />
+                                        </td>
+                                        <td className="whitespace-nowrap">
+                                            {row.endsOn ? (
+                                                <>
+                                                    <span className="text-xs text-muted-foreground @2xl:hidden">
+                                                        To{' '}
+                                                    </span>
+                                                    <DateText
+                                                        value={row.endsOn}
+                                                    />
+                                                </>
                                             ) : (
-                                                'Ongoing'
+                                                'No end date'
                                             )}
                                         </td>
-                                        <td className="px-4 py-2.5 text-muted-foreground">
-                                            {period.createdBy ?? '—'}
-                                        </td>
-                                        <td className="px-4 py-2.5">
-                                            <div className="flex flex-wrap items-center justify-end gap-2">
-                                                {period.hasStarted &&
-                                                    !period.endsOn && (
-                                                        <>
-                                                            <Input
-                                                                type="date"
-                                                                aria-label="End date"
-                                                                className="w-36"
-                                                                value={
-                                                                    stopDates[
-                                                                        period
-                                                                            .id
-                                                                    ] ?? ''
-                                                                }
-                                                                onChange={(e) =>
-                                                                    setStopDates(
-                                                                        (
-                                                                            prev,
-                                                                        ) => ({
-                                                                            ...prev,
-                                                                            [period.id]:
-                                                                                e
-                                                                                    .target
-                                                                                    .value,
-                                                                        }),
-                                                                    )
-                                                                }
-                                                            />
-                                                            <ConfirmButton
-                                                                size="sm"
-                                                                variant="outline"
-                                                                disabled={
-                                                                    busyId ===
-                                                                        period.id ||
-                                                                    !stopDates[
-                                                                        period
-                                                                            .id
-                                                                    ]
-                                                                }
-                                                                title="Stop commission period?"
-                                                                description="Sets the end date for this commission arrangement."
-                                                                confirmLabel="Stop period"
-                                                                onConfirm={() =>
-                                                                    stopPeriod(
-                                                                        period.id,
-                                                                    )
-                                                                }
-                                                            >
-                                                                Stop
-                                                            </ConfirmButton>
-                                                        </>
-                                                    )}
-                                                {!period.hasStarted && (
-                                                    <ConfirmButton
-                                                        size="sm"
-                                                        variant="destructive"
-                                                        disabled={
-                                                            busyId === period.id
-                                                        }
-                                                        title="Cancel scheduled period?"
-                                                        description="Removes this unstarted commission period."
-                                                        confirmLabel="Cancel period"
-                                                        onConfirm={() =>
-                                                            cancelPeriod(
-                                                                period.id,
-                                                            )
-                                                        }
-                                                    >
-                                                        Cancel
-                                                    </ConfirmButton>
-                                                )}
-                                            </div>
+                                        <td className="col-span-2 break-words text-muted-foreground @max-2xl:text-xs">
+                                            <span className="@2xl:hidden">
+                                                Created by{' '}
+                                            </span>
+                                            {row.createdBy ?? '—'}
                                         </td>
                                     </tr>
                                 ))}
@@ -283,6 +455,13 @@ export default function AdminPropertyCommissions({
                     </div>
                 )}
             </section>
-        </div>
+            {change && (
+                <PeriodDialog
+                    code={property.code}
+                    change={change}
+                    close={() => setChange(null)}
+                />
+            )}
+        </PropertyShell>
     );
 }

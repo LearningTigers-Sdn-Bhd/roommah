@@ -146,3 +146,24 @@ test('a malformed partner id answers 404 instead of a server error', function (s
     $this->actingAs($admin)->postJson('/admin/partners/'.$id.'/resend')->assertNotFound();
     $this->putJson('/admin/partners/'.$id.'/status/active')->assertNotFound();
 })->with(['abc', '99999999999999999999', '1e99999999']);
+
+test('the partner directory searches literally, filters by status and counts before the filter', function (): void {
+    $admin = User::factory()->admin()->withTwoFactor()->create();
+    Partner::factory()->active()->create(['name' => 'Alpha 100% Travel']);
+    Partner::factory()->active()->create(['name' => 'Alpha Stays']);
+    Partner::factory()->active()->create(['name' => 'Beta Tours', 'status' => PartnerStatus::Suspended]);
+
+    $this->actingAs($admin)->get(route('admin.partners.index', ['status' => 'suspended']))->assertInertia(fn (Assert $page) => $page
+        ->has('partners.data', 1)->where('partners.data.0.name', 'Beta Tours')
+        ->where('counts.active', 2)->where('counts.suspended', 1));
+    $this->get(route('admin.partners.index', ['search' => '100%']))->assertInertia(fn (Assert $page) => $page
+        ->has('partners.data', 1)->where('counts.active', 1)->missing('counts.suspended'));
+    $this->getJson(route('admin.partners.index', ['status' => 'nope']))->assertUnprocessable();
+});
+
+test('the partner directory accepts only the offered page sizes', function (): void {
+    $this->actingAs(User::factory()->admin()->withTwoFactor()->create());
+
+    $this->get(route('admin.partners.index', ['per_page' => 10]))->assertInertia(fn (Assert $page) => $page->where('partners.per_page', 10));
+    $this->get(route('admin.partners.index', ['per_page' => 5000]))->assertInertia(fn (Assert $page) => $page->where('partners.per_page', 25));
+});

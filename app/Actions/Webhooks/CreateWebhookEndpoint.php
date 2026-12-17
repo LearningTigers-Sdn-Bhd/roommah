@@ -25,7 +25,7 @@ final class CreateWebhookEndpoint
      * @param  list<string>  $events
      * @return array{0: WebhookEndpoint, 1: string} The endpoint and its plain secret, shown once.
      */
-    public function __invoke(User $actor, Property $property, string $name, string $url, array $events): array
+    public function __invoke(User $actor, ?Property $property, string $name, string $url, array $events, bool $active = true): array
     {
         try {
             $this->guard->pinnedAddress($url);
@@ -35,13 +35,13 @@ final class CreateWebhookEndpoint
 
         $secret = 'whsec_'.Str::random(40);
 
-        $endpoint = DB::transaction(function () use ($property, $name, $url, $events, $secret): WebhookEndpoint {
+        $endpoint = DB::transaction(function () use ($property, $name, $url, $events, $secret, $active): WebhookEndpoint {
             $endpoint = WebhookEndpoint::query()->create([
-                'property_id' => $property->id, 'name' => $name, 'url' => $url, 'secret' => $secret, 'is_active' => true,
+                'property_id' => $property?->id, 'name' => $name, 'url' => $url, 'secret' => $secret, 'is_active' => $active,
             ]);
             foreach (array_unique($events) as $event) {
                 DB::table('webhook_endpoint_events')->insert([
-                    'webhook_endpoint_id' => $endpoint->id, 'property_id' => $property->id, 'event' => WebhookEvent::from($event)->value,
+                    'webhook_endpoint_id' => $endpoint->id, 'property_id' => $property?->id, 'event' => WebhookEvent::from($event)->value,
                 ]);
             }
 

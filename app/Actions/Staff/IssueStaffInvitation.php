@@ -28,8 +28,9 @@ final class IssueStaffInvitation
         string $email,
         Role $role,
         array $logProperties = [],
+        ?string $recipientName = null,
     ): StaffInvitation {
-        return DB::transaction(function () use ($property, $inviter, $email, $role, $logProperties): StaffInvitation {
+        return DB::transaction(function () use ($property, $inviter, $email, $role, $logProperties, $recipientName): StaffInvitation {
             $token = Str::random(48);
 
             $invitation = $property->staffInvitations()->create([
@@ -53,7 +54,7 @@ final class IssueStaffInvitation
 
             // The notification waits for the outer commit before it is queued.
             Notification::route('mail', $invitation->email)
-                ->notify(new StaffInvitationNotification($invitation->load(['property', 'role']), $token));
+                ->notify(new StaffInvitationNotification($invitation->load(['property', 'role']), $token, $recipientName));
 
             return $invitation;
         });

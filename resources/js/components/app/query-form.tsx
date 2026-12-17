@@ -1,3 +1,4 @@
+import { SelectBox } from '@/components/app/select-box';
 import { useForm } from '@inertiajs/react';
 import InputError from '@/components/app/input-error';
 import { Button } from '@/components/ui/button';
@@ -40,7 +41,7 @@ export function QueryForm({
                 >
                     {label}
                     {options ? (
-                        <select
+                        <SelectBox
                             className="h-9 max-w-full rounded-md border bg-background px-2"
                             value={form.data[name] ?? ''}
                             required={required}
@@ -52,7 +53,7 @@ export function QueryForm({
                                     {text}
                                 </option>
                             ))}
-                        </select>
+                        </SelectBox>
                     ) : (
                         <Input
                             type={type ?? 'search'}

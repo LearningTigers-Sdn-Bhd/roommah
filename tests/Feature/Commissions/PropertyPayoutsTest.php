@@ -149,3 +149,19 @@ it('keeps the payouts list at a fixed number of queries as vouchers grow', funct
 
     expect($large)->toBe($small);
 });
+
+it('filters the admin voucher list by status and by number or property', function (): void {
+    $property = PropertyTestHelper::createProperty(live: true);
+    $property->update(['name' => 'Seaview 100% Lodge']);
+    $paid = payoutVoucher($property, PayoutVoucherStatus::Paid, '2026-09-15');
+    payoutVoucher($property, PayoutVoucherStatus::Draft, '2026-11-15');
+    $this->actingAs(User::factory()->admin()->withTwoFactor()->create());
+
+    $list = fn (array $query) => $this->get(route('admin.commissions.vouchers.index', $query));
+
+    $list(['status' => 'paid'])->assertInertia(fn (Assert $page) => $page
+        ->has('vouchers.data', 1)->where('vouchers.data.0.number', $paid->number));
+    $list(['search' => '100%'])->assertInertia(fn (Assert $page) => $page->has('vouchers.data', 2));
+    $list(['search' => 'nothing'])->assertInertia(fn (Assert $page) => $page->has('vouchers.data', 0));
+    $this->getJson(route('admin.commissions.vouchers.index', ['status' => 'nope']))->assertUnprocessable();
+});

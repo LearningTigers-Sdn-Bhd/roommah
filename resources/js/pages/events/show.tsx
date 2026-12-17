@@ -38,8 +38,7 @@ export default function Show({
     facilities: App.Data.Facilities.FacilityData[];
     currency: string;
 }) {
-    const { currentProperty, supportAccess, currencyDecimals } =
-        usePage().props;
+    const { currentProperty, currencyDecimals } = usePage().props;
     const code = currentProperty!.code;
     const { can } = usePermissions();
     const [rows, setRows] = useState<Booking[]>([]);
@@ -56,7 +55,7 @@ export default function Show({
     useEffect(() => {
         void load();
     }, [load, r.status]);
-    const edit = r.canEdit && !supportAccess;
+    const edit = r.canEdit;
     const book = edit && can('facilities.book') && folio?.status === 'open';
     return (
         <div className="mx-auto grid w-full max-w-5xl min-w-0 gap-5 p-4 sm:p-8">
@@ -91,7 +90,7 @@ export default function Show({
                         Edit details
                     </Button>
                 )}
-                {r.canConfirm && !supportAccess && (
+                {r.canConfirm && (
                     <Button
                         onClick={() => {
                             if (window.confirm('Confirm this event?'))
@@ -101,7 +100,7 @@ export default function Show({
                         Confirm event
                     </Button>
                 )}
-                {r.canCancel && !supportAccess && (
+                {r.canCancel && (
                     <Button
                         variant="destructive"
                         onClick={() => {

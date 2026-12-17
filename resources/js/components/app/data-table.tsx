@@ -33,6 +33,8 @@ import type { QueryParams, RouteDefinition } from '@/wayfinder';
 
 type Server = {
     route: (options: { mergeQuery: QueryParams }) => RouteDefinition<'get'>;
+    only?: string[];
+    paginationSummary?: ReactNode;
     sort?: string;
     search?: string;
     searchKey?: string;
@@ -50,6 +52,14 @@ type Props<T> = {
     empty?: ReactNode;
     server?: Server;
 };
+
+function pageNumbers(current: number, last: number) {
+    if (last <= 7) return Array.from({ length: last }, (_, i) => i + 1);
+    if (current <= 4) return [1, 2, 3, 4, 5, 'end', last];
+    if (current >= last - 3)
+        return [1, 'start', last - 4, last - 3, last - 2, last - 1, last];
+    return [1, 'start', current - 1, current, current + 1, 'end', last];
+}
 
 export function DataTable<T>({
     columns,
@@ -74,6 +84,7 @@ export function DataTable<T>({
     function visit(params: QueryParams) {
         if (!server) return;
         router.visit(server.route({ mergeQuery: { page: 1, ...params } }), {
+            only: server.only ?? [],
             preserveState: true,
             preserveScroll: true,
         });
@@ -117,7 +128,7 @@ export function DataTable<T>({
                                         <TableHead
                                             key={header.id}
                                             colSpan={header.colSpan}
-                                            className="px-4 text-xs font-semibold text-muted-foreground"
+                                            className="px-4 text-sm font-medium text-foreground"
                                             aria-sort={
                                                 sortable
                                                     ? asc
@@ -180,54 +191,112 @@ export function DataTable<T>({
                         )}
                     </TableBody>
                 </Table>
-                {pagination && pagination.last_page > 1 && (
-                    <Pagination className="justify-end border-t p-3">
-                        <PaginationContent>
-                            <PaginationItem>
-                                <Button
-                                    type="button"
-                                    size="icon"
-                                    variant="outline"
-                                    aria-label="Previous page"
-                                    disabled={pagination.current_page <= 1}
-                                    onClick={() =>
-                                        visit({
-                                            page: pagination.current_page - 1,
-                                        })
-                                    }
+                {pagination &&
+                    (pagination.last_page > 1 || server?.paginationSummary) && (
+                        <Pagination className="@container flex-wrap items-center justify-end gap-x-4 gap-y-2 border-t px-3 py-2 text-sm">
+                            {server?.paginationSummary}
+                            <PaginationContent className="w-full justify-end @2xl:w-auto">
+                                <PaginationItem>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        className="@2xl:size-8 @2xl:p-0"
+                                        aria-label="Previous page"
+                                        disabled={pagination.current_page <= 1}
+                                        onClick={() =>
+                                            visit({
+                                                page:
+                                                    pagination.current_page - 1,
+                                            })
+                                        }
+                                    >
+                                        <ChevronLeft />
+                                        <span className="@2xl:hidden">
+                                            Previous
+                                        </span>
+                                    </Button>
+                                </PaginationItem>
+                                <PaginationItem
+                                    className="px-2 text-xs tabular-nums @2xl:hidden"
+                                    aria-live="polite"
                                 >
-                                    <ChevronLeft />
-                                </Button>
-                            </PaginationItem>
-                            <PaginationItem
-                                className="px-2 text-sm tabular-nums"
-                                aria-live="polite"
-                            >
-                                Page {pagination.current_page} of{' '}
-                                {pagination.last_page}
-                            </PaginationItem>
-                            <PaginationItem>
-                                <Button
-                                    type="button"
-                                    size="icon"
-                                    variant="outline"
-                                    aria-label="Next page"
-                                    disabled={
-                                        pagination.current_page >=
-                                        pagination.last_page
-                                    }
-                                    onClick={() =>
-                                        visit({
-                                            page: pagination.current_page + 1,
-                                        })
-                                    }
-                                >
-                                    <ChevronRight />
-                                </Button>
-                            </PaginationItem>
-                        </PaginationContent>
-                    </Pagination>
-                )}
+                                    {pagination.current_page} of{' '}
+                                    {pagination.last_page}
+                                </PaginationItem>
+                                {pageNumbers(
+                                    pagination.current_page,
+                                    pagination.last_page,
+                                ).map((page) => (
+                                    <PaginationItem
+                                        key={page}
+                                        className="hidden @2xl:block"
+                                    >
+                                        {typeof page === 'number' ? (
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                className="min-w-8 px-2 tabular-nums"
+                                                variant={
+                                                    page ===
+                                                    pagination.current_page
+                                                        ? 'default'
+                                                        : 'ghost'
+                                                }
+                                                aria-label={`Page ${page}`}
+                                                aria-current={
+                                                    page ===
+                                                    pagination.current_page
+                                                        ? 'page'
+                                                        : undefined
+                                                }
+                                                onClick={() => {
+                                                    if (
+                                                        page !==
+                                                        pagination.current_page
+                                                    )
+                                                        visit({ page });
+                                                }}
+                                            >
+                                                {page}
+                                            </Button>
+                                        ) : (
+                                            <span
+                                                aria-hidden="true"
+                                                className="px-1 text-muted-foreground"
+                                            >
+                                                …
+                                            </span>
+                                        )}
+                                    </PaginationItem>
+                                ))}
+                                <PaginationItem>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        className="@2xl:size-8 @2xl:p-0"
+                                        aria-label="Next page"
+                                        disabled={
+                                            pagination.current_page >=
+                                            pagination.last_page
+                                        }
+                                        onClick={() =>
+                                            visit({
+                                                page:
+                                                    pagination.current_page + 1,
+                                            })
+                                        }
+                                    >
+                                        <span className="@2xl:hidden">
+                                            Next
+                                        </span>
+                                        <ChevronRight />
+                                    </Button>
+                                </PaginationItem>
+                            </PaginationContent>
+                        </Pagination>
+                    )}
             </div>
         </div>
     );

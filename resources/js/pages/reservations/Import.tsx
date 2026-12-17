@@ -39,12 +39,8 @@ export default function Import({
     template_url,
     can_change_price,
 }: Props) {
-    const {
-        currentProperty,
-        supportAccess,
-        propertyCurrency,
-        currencyDecimals,
-    } = usePage().props;
+    const { currentProperty, propertyCurrency, currencyDecimals } =
+        usePage().props;
     const { can } = usePermissions();
 
     const [file, setFile] = useState<File | null>(null);
@@ -63,8 +59,7 @@ export default function Import({
         return null;
     }
 
-    const writable =
-        !supportAccess && currentProperty.status !== 'pending_approval';
+    const writable = currentProperty.status !== 'pending_approval';
     const property = currentProperty.code;
     const eligibility = preview
         ? importEligibility(preview, {

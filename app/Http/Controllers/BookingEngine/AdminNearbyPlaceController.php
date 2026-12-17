@@ -7,11 +7,14 @@ namespace App\Http\Controllers\BookingEngine;
 use App\Actions\BookingEngine\AddNearbyPlace;
 use App\Actions\BookingEngine\ApproveNearbyPlace;
 use App\Actions\BookingEngine\RejectNearbyPlace;
-use App\Actions\BookingEngine\RenameNearbyPlace;
+use App\Actions\BookingEngine\UpdateNearbyPlace;
 use App\Enums\BookingEngine\NearbyPlaceStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\BookingEngine\AdminNearbyPlaceRequest;
+use App\Http\Requests\BookingEngine\NearbyPlaceIndexRequest;
 use App\Models\BookingEngine\NearbyPlace;
+use App\Services\BookingEngine\NearbyPlaceDirectory;
+use App\Support\PageSize;
 use App\Support\Toast;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,28 +26,15 @@ use Inertia\Response;
  */
 final class AdminNearbyPlaceController extends Controller
 {
-    public function index(): Response
+    public function index(NearbyPlaceIndexRequest $request, NearbyPlaceDirectory $directory): Response
     {
-        $places = NearbyPlace::query()
-            ->with('createdByProperty:id,code,name')
-            ->withCount('properties')
-            ->orderByRaw("case status when 'pending' then 0 when 'approved' then 1 else 2 end")
-            ->orderByDesc('id')
-            ->limit(500)
-            ->get()
-            ->map(static fn (NearbyPlace $place): array => [
-                'id' => $place->id,
-                'name' => $place->name,
-                'googleMapsUrl' => $place->google_maps_url,
-                'latitude' => $place->latitude,
-                'longitude' => $place->longitude,
-                'status' => $place->status->value,
-                'statusLabel' => $place->status->label(),
-                'propertyCount' => $place->properties_count,
-                'suggestedBy' => $place->createdByProperty?->name,
-            ]);
+        $filters = $request->validated() + ['search' => null, 'status' => null];
 
-        return Inertia::render('admin/nearby-places/index', ['places' => $places]);
+        return Inertia::render('admin/nearby-places/index', [
+            'places' => $directory->page($filters['search'], $filters['status'], PageSize::from($request->integer('per_page'))),
+            'filters' => $filters,
+            'counts' => (object) $directory->statusCounts($filters['search']),
+        ]);
     }
 
     public function store(AdminNearbyPlaceRequest $request, AddNearbyPlace $add): RedirectResponse
@@ -67,9 +57,9 @@ final class AdminNearbyPlaceController extends Controller
         return back();
     }
 
-    public function update(AdminNearbyPlaceRequest $request, NearbyPlace $nearbyPlace, RenameNearbyPlace $rename): RedirectResponse
+    public function update(AdminNearbyPlaceRequest $request, NearbyPlace $nearbyPlace, UpdateNearbyPlace $change): RedirectResponse
     {
-        $rename($nearbyPlace, (string) $request->validated('name'));
+        $change($nearbyPlace, $request->changes());
         Toast::success(__('Place saved.'));
 
         return back();

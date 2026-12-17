@@ -16,7 +16,7 @@ export function Directory({
     title: string;
     children: ReactNode;
 }) {
-    const { currentProperty, supportAccess } = usePage().props;
+    const { currentProperty } = usePage().props;
     if (!currentProperty) return null;
     return (
         <div className="mx-auto grid w-full max-w-5xl min-w-0 gap-5 p-4 sm:p-8">
@@ -36,12 +36,7 @@ export function Directory({
                     </Button>
                 ))}
             </nav>
-            <fieldset
-                disabled={Boolean(supportAccess)}
-                className="grid min-w-0 gap-4"
-            >
-                {children}
-            </fieldset>
+            <fieldset className="grid min-w-0 gap-4">{children}</fieldset>
         </div>
     );
 }

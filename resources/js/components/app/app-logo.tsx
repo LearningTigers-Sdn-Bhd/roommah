@@ -3,7 +3,7 @@ export default function AppLogo({ portal }: { portal: string }) {
     return (
         <>
             <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                <AppLogoIcon className="size-5" />
+                <AppLogoIcon className="size-6" />
             </span>
             <span className="grid min-w-0 text-left leading-tight">
                 <span className="font-semibold">Roommah</span>

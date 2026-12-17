@@ -4,16 +4,22 @@ import DeviceVerificationForm from '@/features/auth/device-verification-form';
 export default function VerifyDevice({
     email,
     resendInSeconds,
-}: App.Data.Accounts.DeviceVerificationData) {
+    initialPassword = false,
+}: App.Data.Accounts.DeviceVerificationData & { initialPassword?: boolean }) {
     setLayoutProps({
-        title: 'Verify this device',
-        description: `We sent a 6-digit code to ${email}. Enter it below to finish signing in.`,
+        title: initialPassword ? 'Finish account setup' : 'Verify this device',
+        description: initialPassword
+            ? `Enter the code sent to ${email} and replace your initial password.`
+            : `We sent a 6-digit code to ${email}. Enter it below to finish signing in.`,
     });
 
     return (
         <>
             <Head title="Verify device" />
-            <DeviceVerificationForm resendInSeconds={resendInSeconds} />
+            <DeviceVerificationForm
+                initialPassword={initialPassword}
+                resendInSeconds={resendInSeconds}
+            />
         </>
     );
 }

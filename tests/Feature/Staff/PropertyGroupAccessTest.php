@@ -165,3 +165,20 @@ test('granting group access enforces 404, 403, and role escalation guards', func
         ])
         ->assertForbidden();
 });
+
+test('only an empty property group can be deleted', function () {
+    $admin = User::factory()->admin()->withTwoFactor()->create();
+    $group = PropertyGroup::factory()->create();
+    $property = PropertyTestHelper::createProperty();
+    $property->forceFill(['property_group_id' => $group->id])->save();
+
+    $this->actingAs($admin)->deleteJson(route('admin.property-groups.destroy', $group))->assertStatus(422);
+    expect($group->fresh())->not->toBeNull();
+
+    $property->forceFill(['property_group_id' => null])->save();
+    $this->delete(route('admin.property-groups.destroy', $group))->assertRedirect(route('admin.property-groups.index'));
+    expect($group->fresh())->toBeNull();
+
+    $this->actingAs(User::factory()->create())
+        ->delete(route('admin.property-groups.destroy', PropertyGroup::factory()->create()))->assertNotFound();
+});

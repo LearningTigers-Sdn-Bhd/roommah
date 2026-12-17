@@ -52,8 +52,7 @@ export default function RateCalendar({
     weekendDays,
     canManage,
 }: Props) {
-    const { currentProperty, supportAccess, currencyDecimals } =
-        usePage().props;
+    const { currentProperty, currencyDecimals } = usePage().props;
     const { can } = usePermissions();
     const [queued, setQueued] = useState<Record<string, QueuedCellChange>>({});
     const [editing, setEditing] = useState<ActiveEdit | null>(null);
@@ -94,7 +93,6 @@ export default function RateCalendar({
     const editable =
         canManage &&
         can('rates.manage') &&
-        !supportAccess &&
         currentProperty.status !== 'pending_approval';
     const queuedList = Object.values(queued);
 

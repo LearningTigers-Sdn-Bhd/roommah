@@ -100,7 +100,7 @@ export default function Activities({
     boats,
     canAssign,
 }: Props) {
-    const { currentProperty, supportAccess } = usePage().props;
+    const { currentProperty } = usePage().props;
     const f = useForm({ date, view });
     return (
         <div className="mx-auto grid w-full max-w-6xl min-w-0 gap-5 p-4 sm:p-8">
@@ -164,7 +164,7 @@ export default function Activities({
                                             ?.name ??
                                             (s.needsBoat ? 'Boat needed' : '')}
                                     </p>
-                                    {canAssign && !supportAccess && (
+                                    {canAssign && (
                                         <Assignment
                                             s={s}
                                             guides={guides}

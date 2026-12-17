@@ -1,17 +1,19 @@
-import { router, useForm } from '@inertiajs/react';
+import { useGuestRequest } from '@/hooks/use-guest-request';
+import * as assistantApi from '@/routes/ai-assistant/admin';
+import { router } from '@inertiajs/react';
 import { useState } from 'react';
-import { ConfirmButton } from '@/components/app/confirm-button';
-import InputError from '@/components/app/input-error';
+import { OfficeTabs } from '@/components/app/office-tabs';
+import { BookingModeChoices } from './booking-mode-choices';
+import { AssistantPermissions } from './assistant-permissions';
 import { StatusBadge } from '@/components/app/status-badge';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { update as updateBookingEngine } from '@/routes/admin/properties/booking-engine-mode';
 import { feature as channelsFeature } from '@/routes/admin/properties/channels';
 import { feature as doorLocksFeature } from '@/routes/admin/properties/door-locks';
+import { feature as dormBedsFeature } from '@/routes/admin/properties/dorm-beds';
+import { feature as eInvoicingFeature } from '@/routes/admin/properties/e-invoicing';
 import { feature as facilitiesFeature } from '@/routes/admin/properties/facilities';
 import { feature as mealsFeature } from '@/routes/admin/properties/meals';
 import { feature as packagesFeature } from '@/routes/admin/properties/packages';
-import { update as updatePartner } from '@/routes/admin/properties/partner';
 import { feature as selfCheckInFeature } from '@/routes/admin/properties/self-check-in';
 import { feature as transportationFeature } from '@/routes/admin/properties/transportation';
 import { feature as unitOwnersFeature } from '@/routes/admin/properties/unit-owners';
@@ -22,6 +24,8 @@ export type PropertyFeatureFlags = {
     bookingEngineMode: string | null;
     channels: boolean;
     doorLocks: boolean;
+    dormBeds: boolean;
+    eInvoicing: boolean;
     facilities: boolean;
     meals: boolean;
     packages: boolean;
@@ -31,31 +35,115 @@ export type PropertyFeatureFlags = {
     walkInBooking: boolean;
 };
 
-type PartnerOption = { id: number; name: string };
+import { Switch } from '@/components/ui/switch';
+import {
+    BedSingle,
+    ReceiptText,
+    Globe,
+    Bot,
+    Network,
+    KeyRound,
+    DoorOpen,
+    MonitorSmartphone,
+    CalendarCheck,
+    Utensils,
+    Package,
+    Ship,
+    Bus,
+    Users,
+    type LucideIcon,
+} from 'lucide-react';
+export type Assistant = {
+    active: boolean;
+    key_configured: boolean;
+    connections: number;
+    scopes: { scope: string; allowed: boolean }[];
+};
+
+type Feature = {
+    key: string;
+    label: string;
+    description: string;
+    active: boolean;
+    icon: LucideIcon;
+    onToggle: (next: boolean) => void;
+};
+const sections = [
+    {
+        title: 'Sales and channels',
+        note: 'How guests find and book the property',
+        keys: ['bookingEngine', 'channels'],
+    },
+    {
+        title: 'Guest experience',
+        note: 'What guests use during their stay',
+        keys: [
+            'assistant',
+            'doorLocks',
+            'selfCheckIn',
+            'walkInBooking',
+            'meals',
+        ],
+    },
+    {
+        title: 'Operations',
+        note: 'Running the property day to day',
+        keys: ['dormBeds', 'facilities', 'packages', 'boat', 'road'],
+    },
+    {
+        title: 'Finance and ownership',
+        note: 'Tax invoices, statements and revenue sharing',
+        keys: ['eInvoicing', 'unitOwners'],
+    },
+];
 
 export function PropertyFeaturesCard({
     propertyCode,
+    assistant,
+    doorAutomation,
     features,
-    partnerId,
-    partners,
     locked,
 }: {
     propertyCode: string;
+    assistant: Assistant | null;
+    doorAutomation: boolean | null;
     features: PropertyFeatureFlags;
-    partnerId: number | null;
-    partners: PartnerOption[];
     locked: boolean;
 }) {
+    const { send, message } = useGuestRequest();
+    const [ai, setAi] = useState(assistant);
+    const allowed = (scope: string) =>
+        ai?.scopes.some((s) => s.scope === scope && s.allowed) ?? false;
+    async function saveAi(active: boolean, scope: string, allow: boolean) {
+        if (!ai) return;
+        setBusyKey('assistant');
+        setError('');
+        try {
+            if (
+                await send(assistantApi.settings(propertyCode), {
+                    active,
+                    scope,
+                    allowed: allow,
+                })
+            ) {
+                if (scope === 'api' || active !== ai.active)
+                    router.reload({ only: ['propertyNav'] });
+                setAi({
+                    ...ai,
+                    active,
+                    scopes: [
+                        ...ai.scopes.filter((s) => s.scope !== scope),
+                        { scope, allowed: allow },
+                    ],
+                });
+            }
+        } finally {
+            setBusyKey(null);
+        }
+    }
+    const [filter, setFilter] = useState('All');
     const [busyKey, setBusyKey] = useState<string | null>(null);
-    const [transportModes, setTransportModes] = useState<string[]>(
-        features.transportationModes,
-    );
-    const [bookingMode, setBookingMode] = useState(
-        features.bookingEngineMode ?? 'microsite',
-    );
-    const partnerForm = useForm({
-        partner_id: partnerId ? String(partnerId) : '',
-    });
+    const [error, setError] = useState('');
 
     function postToggle(
         key: string,
@@ -63,23 +151,57 @@ export function PropertyFeaturesCard({
         payload: Record<string, boolean | string | string[]>,
     ) {
         setBusyKey(key);
+        setError('');
         router.visit(route.url, {
             method: route.method,
             data: payload,
             preserveScroll: true,
+            preserveState: true,
+            replace: true,
+            onError: (errors) => setError(Object.values(errors).join(' ')),
             onFinish: () => setBusyKey(null),
         });
     }
 
-    const toggleRows: {
-        key: string;
-        label: string;
-        description: string;
-        active: boolean;
-        onToggle: (next: boolean) => void;
-    }[] = [
+    function toggleMode(mode: string, next: boolean) {
+        const modes = features.transportationModes.filter(
+            (value) => value !== mode,
+        );
+        postToggle(mode, transportationFeature(propertyCode), {
+            modes: next ? [...modes, mode] : modes,
+        });
+    }
+    const rows: Feature[] = [
+        {
+            key: 'bookingEngine',
+            label: 'Booking engine',
+            description: 'Accept direct bookings through a public site or API.',
+            active: features.bookingEngine,
+            icon: Globe,
+            onToggle: (enabled) =>
+                postToggle('bookingEngine', updateBookingEngine(propertyCode), {
+                    enabled,
+                }),
+        },
+        {
+            key: 'boat',
+            label: 'Boats',
+            description: 'Schedule boat transfers for guests.',
+            active: features.transportationModes.includes('boat'),
+            icon: Ship,
+            onToggle: (next) => toggleMode('boat', next),
+        },
+        {
+            key: 'road',
+            label: 'Land transfers',
+            description: 'Arrange road transport for guests.',
+            active: features.transportationModes.includes('road'),
+            icon: Bus,
+            onToggle: (next) => toggleMode('road', next),
+        },
         {
             key: 'channels',
+            icon: Network,
             label: 'Channel manager',
             description: 'OTA connections and Channex sync.',
             active: features.channels,
@@ -90,6 +212,7 @@ export function PropertyFeaturesCard({
         },
         {
             key: 'unitOwners',
+            icon: Users,
             label: 'Unit owners',
             description: 'Owner statements, shares and owner portal.',
             active: features.unitOwners,
@@ -100,6 +223,7 @@ export function PropertyFeaturesCard({
         },
         {
             key: 'doorLocks',
+            icon: KeyRound,
             label: 'Door locks',
             description: 'TTLock integration and automatic PINs.',
             active: features.doorLocks,
@@ -110,6 +234,7 @@ export function PropertyFeaturesCard({
         },
         {
             key: 'selfCheckIn',
+            icon: DoorOpen,
             label: 'Self check-in',
             description: 'Guest self check-in links and registration.',
             active: features.selfCheckIn,
@@ -120,6 +245,7 @@ export function PropertyFeaturesCard({
         },
         {
             key: 'walkInBooking',
+            icon: MonitorSmartphone,
             label: 'Walk-in booking',
             description:
                 'Self-service walk-in bookings on kiosk/self check-in.',
@@ -130,7 +256,32 @@ export function PropertyFeaturesCard({
                 }),
         },
         {
+            key: 'dormBeds',
+            icon: BedSingle,
+            label: 'Dorm beds',
+            description:
+                'Sell individual beds in shared rooms. Existing dorm room types stay in place when turned off.',
+            active: features.dormBeds,
+            onToggle: (enabled) =>
+                postToggle('dormBeds', dormBedsFeature(propertyCode), {
+                    enabled,
+                }),
+        },
+        {
+            key: 'eInvoicing',
+            icon: ReceiptText,
+            label: 'E-invoicing',
+            description:
+                'Let the property set up MyInvois in Finance. Turning this off pauses submissions and status checks.',
+            active: features.eInvoicing,
+            onToggle: (enabled) =>
+                postToggle('eInvoicing', eInvoicingFeature(propertyCode), {
+                    enabled,
+                }),
+        },
+        {
             key: 'facilities',
+            icon: CalendarCheck,
             label: 'Facilities',
             description: 'Bookable facilities and sessions.',
             active: features.facilities,
@@ -141,6 +292,7 @@ export function PropertyFeaturesCard({
         },
         {
             key: 'meals',
+            icon: Utensils,
             label: 'Meals',
             description: 'Meal periods and dining extras.',
             active: features.meals,
@@ -151,6 +303,7 @@ export function PropertyFeaturesCard({
         },
         {
             key: 'packages',
+            icon: Package,
             label: 'Packages',
             description: 'Bundled stay packages.',
             active: features.packages,
@@ -161,242 +314,192 @@ export function PropertyFeaturesCard({
         },
     ];
 
-    function toggleTransportMode(mode: string, checked: boolean) {
-        setTransportModes((prev) =>
-            checked
-                ? Array.from(new Set([...prev, mode]))
-                : prev.filter((m) => m !== mode),
-        );
-    }
-
+    if (ai)
+        rows.push({
+            key: 'assistant',
+            label: 'AI assistant',
+            description:
+                'Guest questions, stay details, quotes and API access.',
+            icon: Bot,
+            active: ai.active,
+            onToggle: (next) => saveAi(next, 'concierge', allowed('concierge')),
+        });
+    const matches = (row: Feature, value: string) =>
+        value === 'All' || row.active === (value === 'On');
+    const groups = sections
+        .map((group) => ({
+            ...group,
+            items: group.keys.flatMap((key) =>
+                rows.filter((row) => row.key === key && matches(row, filter)),
+            ),
+        }))
+        .filter((group) => group.items.length);
     return (
-        <div className="grid gap-6">
-            <section className="grid gap-4 rounded-xl border p-5">
-                <div>
-                    <h2 className="font-semibold">Partner assignment</h2>
-                    <p className="text-sm text-muted-foreground">
-                        Assign an active partner for support and portfolio
-                        visibility.
-                    </p>
-                </div>
-                <form
-                    className="flex flex-wrap items-end gap-3"
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        partnerForm.transform((data) => ({
-                            partner_id: data.partner_id
-                                ? Number(data.partner_id)
-                                : null,
-                        }));
-                        partnerForm.submit(updatePartner(propertyCode), {
-                            preserveScroll: true,
-                        });
-                    }}
+        <div className="grid gap-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-muted-foreground">
+                    {locked
+                        ? 'Enable two-factor authentication to change features.'
+                        : 'Switch features on or off for this property. Changes save automatically.'}
+                </p>
+                <OfficeTabs
+                    variant="segmented"
+                    label="Filter features"
+                    items={['All', 'On', 'Off'].map((label) => ({
+                        label,
+                        count: rows.filter((row) => matches(row, label)).length,
+                        active: filter === label,
+                        onSelect: () => setFilter(label),
+                    }))}
+                />
+            </div>
+            {message && (
+                <p role="alert" className="text-sm text-destructive">
+                    {message}
+                </p>
+            )}
+            {error && (
+                <p role="alert" className="text-sm text-destructive">
+                    {error}
+                </p>
+            )}
+            {groups.map((group) => (
+                <section
+                    key={group.title}
+                    aria-label={group.title}
+                    className="grid gap-2"
                 >
-                    <label className="grid min-w-56 gap-1.5 text-sm">
-                        Active partner
-                        <select
-                            disabled={locked || partnerForm.processing}
-                            className="rounded-md border bg-background px-3 py-2 text-sm"
-                            value={partnerForm.data.partner_id}
-                            onChange={(e) =>
-                                partnerForm.setData(
-                                    'partner_id',
-                                    e.target.value,
-                                )
-                            }
-                        >
-                            <option value="">No partner assigned</option>
-                            {partnerId &&
-                                !partners.some((p) => p.id === partnerId) && (
-                                    <option value={String(partnerId)}>
-                                        Current partner (not active)
-                                    </option>
-                                )}
-                            {partners.map((p) => (
-                                <option key={p.id} value={String(p.id)}>
-                                    {p.name}
-                                </option>
-                            ))}
-                        </select>
-                        <InputError message={partnerForm.errors.partner_id} />
-                    </label>
-                    <Button
-                        type="submit"
-                        variant="secondary"
-                        disabled={locked || partnerForm.processing}
-                    >
-                        {partnerForm.processing ? 'Saving…' : 'Save partner'}
-                    </Button>
-                </form>
-            </section>
-
-            <section className="grid gap-4 rounded-xl border p-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                        <h2 className="font-semibold">Booking engine</h2>
+                        <h2 className="font-semibold">{group.title}</h2>
                         <p className="text-sm text-muted-foreground">
-                            Control online booking availability and mode.
+                            {group.note}
                         </p>
                     </div>
-                    <StatusBadge
-                        tone={features.bookingEngine ? 'success' : 'neutral'}
-                    >
-                        {features.bookingEngine ? 'Enabled' : 'Disabled'}
-                    </StatusBadge>
-                </div>
-                <div className="flex flex-wrap items-end gap-3">
-                    <ConfirmButton
-                        variant="outline"
-                        disabled={locked || busyKey !== null}
-                        title={
-                            features.bookingEngine
-                                ? 'Disable booking engine?'
-                                : 'Enable booking engine?'
-                        }
-                        description="This immediately changes whether online bookings are available for this property."
-                        confirmLabel={
-                            features.bookingEngine ? 'Disable' : 'Enable'
-                        }
-                        onConfirm={() =>
-                            postToggle(
-                                'bookingEngine',
-                                updateBookingEngine(propertyCode),
-                                { enabled: !features.bookingEngine },
-                            )
-                        }
-                    >
-                        {features.bookingEngine ? 'Disable' : 'Enable'}
-                    </ConfirmButton>
-                    {features.bookingEngine && (
-                        <div className="flex flex-wrap items-end gap-2">
-                            <label className="grid gap-1 text-sm">
-                                Mode
-                                <select
-                                    disabled={locked || busyKey !== null}
-                                    className="rounded-md border bg-background px-3 py-2 text-sm"
-                                    value={bookingMode}
-                                    onChange={(e) =>
-                                        setBookingMode(e.target.value)
-                                    }
-                                >
-                                    <option value="microsite">Microsite</option>
-                                    <option value="api-only">API only</option>
-                                </select>
-                            </label>
-                            <ConfirmButton
-                                variant="secondary"
-                                disabled={locked || busyKey !== null}
-                                title="Change booking engine mode?"
-                                description="Switching modes unpublishes the current site and revokes API-only tokens when moving back to Microsite."
-                                confirmLabel="Update mode"
-                                onConfirm={() =>
-                                    postToggle(
-                                        'bookingEngineMode',
-                                        updateBookingEngine(propertyCode),
-                                        { mode: bookingMode },
-                                    )
-                                }
-                            >
-                                Save mode
-                            </ConfirmButton>
-                        </div>
-                    )}
-                </div>
-            </section>
-
-            <section className="grid gap-4 rounded-xl border p-5">
-                <div>
-                    <h2 className="font-semibold">Property modules</h2>
-                    <p className="text-sm text-muted-foreground">
-                        Turn modules on or off for this property. Existing data
-                        is preserved when a module is turned off.
-                    </p>
-                </div>
-                <ul className="divide-y rounded-lg border">
-                    {toggleRows.map((row) => (
-                        <li
-                            key={row.key}
-                            className="flex flex-wrap items-center justify-between gap-3 p-3.5 text-sm"
-                        >
-                            <div className="min-w-0">
-                                <p className="font-medium">{row.label}</p>
-                                <p className="text-xs text-muted-foreground">
-                                    {row.description}
-                                </p>
-                            </div>
-                            <div className="flex items-center gap-3">
-                                <StatusBadge
-                                    tone={row.active ? 'success' : 'neutral'}
-                                >
-                                    {row.active ? 'On' : 'Off'}
-                                </StatusBadge>
-                                <ConfirmButton
-                                    size="sm"
-                                    variant="outline"
-                                    disabled={locked || busyKey !== null}
-                                    title={`${row.active ? 'Disable' : 'Enable'} ${row.label}?`}
-                                    description={`This will turn ${row.label.toLowerCase()} ${row.active ? 'off' : 'on'} for ${propertyCode}.`}
-                                    confirmLabel={
-                                        row.active ? 'Turn off' : 'Turn on'
-                                    }
-                                    onConfirm={() => row.onToggle(!row.active)}
-                                >
-                                    {row.active ? 'Turn off' : 'Turn on'}
-                                </ConfirmButton>
-                            </div>
-                        </li>
-                    ))}
-                    <li className="flex flex-wrap items-center justify-between gap-3 p-3.5 text-sm">
-                        <div className="min-w-0">
-                            <p className="font-medium">Transportation</p>
-                            <p className="text-xs text-muted-foreground">
-                                Enable boat or land transfer modes. Uncheck both
-                                to disable.
-                            </p>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-4">
-                            {[
-                                { value: 'boat', label: 'Boats' },
-                                { value: 'road', label: 'Land transfers' },
-                            ].map((mode) => (
-                                <label
-                                    key={mode.value}
-                                    className="flex items-center gap-2 text-sm"
-                                >
-                                    <Checkbox
-                                        disabled={locked || busyKey !== null}
-                                        checked={transportModes.includes(
-                                            mode.value,
+                    <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+                        {group.items.map((row) => {
+                            const Icon = row.icon;
+                            return (
+                                <li key={row.key} className="p-4 sm:px-5">
+                                    <div className="flex items-start gap-3.5">
+                                        <span
+                                            className={`grid size-10 shrink-0 place-items-center rounded-lg ${row.active ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}
+                                        >
+                                            <Icon
+                                                aria-hidden
+                                                className="size-5"
+                                            />
+                                        </span>
+                                        <div className="min-w-0 flex-1">
+                                            <h3 className="flex flex-wrap items-center gap-2 font-medium">
+                                                {row.label}
+                                                <StatusBadge
+                                                    tone={
+                                                        row.active
+                                                            ? 'success'
+                                                            : 'neutral'
+                                                    }
+                                                >
+                                                    {row.active ? 'On' : 'Off'}
+                                                </StatusBadge>
+                                            </h3>
+                                            <p className="text-sm text-muted-foreground">
+                                                {row.description}
+                                            </p>
+                                        </div>
+                                        <Switch
+                                            aria-label={row.label}
+                                            aria-busy={busyKey === row.key}
+                                            disabled={
+                                                locked || busyKey !== null
+                                            }
+                                            checked={row.active}
+                                            onCheckedChange={row.onToggle}
+                                            className="mt-1 scale-110 cursor-pointer"
+                                        />
+                                    </div>
+                                    {row.active &&
+                                        row.key === 'assistant' &&
+                                        ai && (
+                                            <div className="mt-4 ml-5 grid gap-5 border-l pl-6">
+                                                <AssistantPermissions
+                                                    code={propertyCode}
+                                                    assistant={ai}
+                                                    disabled={
+                                                        locked ||
+                                                        busyKey !== null
+                                                    }
+                                                    onChange={(scope, next) =>
+                                                        saveAi(
+                                                            true,
+                                                            scope,
+                                                            next,
+                                                        )
+                                                    }
+                                                />
+                                            </div>
                                         )}
-                                        onCheckedChange={(checked) =>
-                                            toggleTransportMode(
-                                                mode.value,
-                                                Boolean(checked),
-                                            )
-                                        }
-                                    />
-                                    {mode.label}
-                                </label>
-                            ))}
-                            <Button
-                                size="sm"
-                                variant="secondary"
-                                disabled={locked || busyKey !== null}
-                                onClick={() =>
-                                    postToggle(
-                                        'transportation',
-                                        transportationFeature(propertyCode),
-                                        { modes: transportModes },
-                                    )
-                                }
-                            >
-                                Save
-                            </Button>
-                        </div>
-                    </li>
-                </ul>
-            </section>
+                                    {row.active &&
+                                        row.key === 'bookingEngine' && (
+                                            <div className="mt-4 ml-5 border-l pl-6">
+                                                <BookingModeChoices
+                                                    mode={
+                                                        features.bookingEngineMode
+                                                    }
+                                                    disabled={
+                                                        locked ||
+                                                        busyKey !== null
+                                                    }
+                                                    onChange={(mode) =>
+                                                        postToggle(
+                                                            'bookingEngineMode',
+                                                            updateBookingEngine(
+                                                                propertyCode,
+                                                            ),
+                                                            { mode },
+                                                        )
+                                                    }
+                                                />
+                                            </div>
+                                        )}
+                                    {row.active && row.key === 'doorLocks' && (
+                                        <div className="mt-4 ml-5 flex flex-wrap items-center justify-between gap-3 border-l pl-6 text-sm">
+                                            <div>
+                                                <h4 className="font-medium">
+                                                    TTLock
+                                                </h4>
+                                                <p className="text-muted-foreground">
+                                                    {doorAutomation === null
+                                                        ? 'Connect a TTLock account in the property’s door lock settings.'
+                                                        : 'Automatic guest PINs are managed in the property’s door lock settings.'}
+                                                </p>
+                                            </div>
+                                            <StatusBadge
+                                                tone={
+                                                    doorAutomation
+                                                        ? 'success'
+                                                        : 'neutral'
+                                                }
+                                            >
+                                                {doorAutomation === null
+                                                    ? 'Not connected'
+                                                    : doorAutomation
+                                                      ? 'Automation on'
+                                                      : 'Automation off'}
+                                            </StatusBadge>
+                                        </div>
+                                    )}
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </section>
+            ))}
+            {!groups.length && (
+                <p className="p-6 text-center text-muted-foreground">
+                    No features are {filter.toLowerCase()}. Choose All to see
+                    every feature.
+                </p>
+            )}
         </div>
     );
 }

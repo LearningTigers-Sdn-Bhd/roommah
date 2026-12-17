@@ -363,7 +363,8 @@ test('the money reports keep a fixed query count as the lines grow', function ()
     $queries = count(DB::getQueryLog());
     DB::disableQueryLog();
 
-    expect($queries)->toBeLessThan(30);
+    // Includes the one-off lookup that resolves the sidebar's e-invoicing flag for a new property.
+    expect($queries)->toBeLessThan(31);
 });
 
 test('a closed business date refuses no report and reads the same ledger', function (): void {

@@ -37,8 +37,7 @@ export default function RatePlanPricing({
     roomTypes,
     currency,
 }: Props) {
-    const { currentProperty, supportAccess, businessDate, currencyDecimals } =
-        usePage().props;
+    const { currentProperty, businessDate, currencyDecimals } = usePage().props;
     const { can } = usePermissions();
     const today = businessDate ?? format(new Date(), 'yyyy-MM-dd');
     const defaultTo = format(addDays(parseISO(today), 89), 'yyyy-MM-dd');
@@ -63,8 +62,7 @@ export default function RatePlanPricing({
     }
 
     const property = currentProperty.code;
-    const editable =
-        !supportAccess && currentProperty.status !== 'pending_approval';
+    const editable = currentProperty.status !== 'pending_approval';
     const isDayUse = ratePlan.pricingBasis === 'day_use';
 
     form.transform((values) => ({
