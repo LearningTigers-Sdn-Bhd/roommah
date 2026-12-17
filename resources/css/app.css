@@ -143,3 +143,9 @@
         @apply bg-background text-foreground;
     }
 }
+
+/* An inset sidebar tints the page around the content sheet. Tint the root too, so scrolling
+   past either end (macOS bounce) does not flash the content colour. */
+html:root:has([data-variant='inset']) {
+    background-color: var(--sidebar);
+}

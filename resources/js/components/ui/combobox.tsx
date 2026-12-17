@@ -1,5 +1,6 @@
 import { Check, ChevronsUpDown } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
     Command,
@@ -22,6 +23,8 @@ export function Combobox({
     label,
     placeholder,
     disabled,
+    className,
+    children,
 }: {
     options: { value: string; label: string; group?: string }[];
     value?: string;
@@ -29,6 +32,9 @@ export function Combobox({
     label: string;
     placeholder: string;
     disabled?: boolean;
+    className?: string;
+    /** Replaces the trigger's text, for a richer card. */
+    children?: ReactNode;
 }) {
     const [open, setOpen] = useState(false);
     const selected = options.find((item) => item.value === value);
@@ -42,12 +48,14 @@ export function Combobox({
                     aria-haspopup="dialog"
                     aria-expanded={open}
                     disabled={disabled}
-                    className="min-w-0 justify-between"
+                    className={cn('min-w-0 justify-between', className)}
                 >
                     <span className="sr-only">{label}: </span>
-                    <span className="truncate">
-                        {selected?.label ?? placeholder}
-                    </span>
+                    {children ?? (
+                        <span className="truncate">
+                            {selected?.label ?? placeholder}
+                        </span>
+                    )}
                     <ChevronsUpDown className="text-muted-foreground" />
                 </Button>
             </PopoverTrigger>

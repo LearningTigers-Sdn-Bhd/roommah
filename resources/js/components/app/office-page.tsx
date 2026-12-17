@@ -1,7 +1,6 @@
 import { Head, setLayoutProps, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { PageHeader } from '@/components/app/page-header';
-import { dashboard } from '@/routes/property';
 import type { BreadcrumbItem } from '@/types/navigation';
 export function OfficePage({
     title,
@@ -16,16 +15,10 @@ export function OfficePage({
     children: ReactNode;
     parent?: BreadcrumbItem;
 }) {
-    const {
-        url,
-        props: { currentProperty },
-    } = usePage();
+    const { url } = usePage();
+    // Only this page's own steps: the portal layout puts its menu trail in front.
     setLayoutProps({
-        breadcrumbs: [
-            { title: 'Dashboard', href: dashboard(currentProperty!.code) },
-            ...(parent ? [parent] : []),
-            { title, href: url },
-        ],
+        breadcrumbs: [...(parent ? [parent] : []), { title, href: url }],
     });
     return (
         <div className="mx-auto grid w-full max-w-7xl min-w-0 grid-cols-1 gap-6 px-4 py-6 wrap-anywhere sm:p-8 print:p-0">
