@@ -8,9 +8,10 @@ use App\Enums\Staff\DefaultRoleEnum;
 use App\Models\Property\Property;
 use App\Models\Staff\StaffInvitation;
 use App\Models\User;
+use App\Services\Property\DirectoryOwnerNames;
 use Illuminate\Database\Eloquent\Builder;
 
-final class PropertyOwners
+final class PropertyOwners implements DirectoryOwnerNames
 {
     public function isOwner(Property $property, User $user): bool
     {
@@ -26,6 +27,12 @@ final class PropertyOwners
         return $this->activeOwnersQuery()
             ->whereColumn('roles.property_id', 'properties.id')
             ->select('users.name')->orderBy('users.id')->limit(1);
+    }
+
+    /** @return list<int> */
+    public function activeIds(Property $property): array
+    {
+        return array_values($this->activeOwnersQuery()->where('roles.property_id', $property->id)->pluck('users.id')->all());
     }
 
     public function firstFor(Property $property): ?User

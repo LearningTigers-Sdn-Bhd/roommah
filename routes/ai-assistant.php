@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\Staff\PermissionEnum;
+use App\Features\AiAssistant;
 use App\Http\Controllers\AiAssistant\AssistantSettingsController;
 use App\Http\Controllers\AiAssistant\GuestChatController;
 use App\Http\Controllers\AiAssistant\GuestQuoteController;
@@ -10,12 +11,13 @@ use App\Http\Controllers\AiAssistant\StaffChatController;
 use App\Http\Middleware\EnsureSelfCheckInIsActive;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\LogoutDeactivatedUsers;
+use App\Http\Middleware\RequirePropertyFeature;
 use App\Http\Middleware\RequireStayAccess;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('self-check-in/{property:code}')->name('ai-assistant.')
     ->withoutMiddleware([HandleInertiaRequests::class, LogoutDeactivatedUsers::class])
-    ->middleware(EnsureSelfCheckInIsActive::class)->controller(GuestChatController::class)
+    ->middleware([EnsureSelfCheckInIsActive::class, RequirePropertyFeature::class.':'.AiAssistant::class])->controller(GuestChatController::class)
     ->group(function (): void {
         Route::get('ai/messages', 'show')->middleware('throttle:30,1')->name('lobby.show');
         Route::post('ai/messages', 'store')->middleware('throttle:10,1')->block(180, 1)->name('lobby.store');
@@ -28,7 +30,7 @@ Route::prefix('self-check-in/{property:code}')->name('ai-assistant.')
     });
 
 Route::prefix('p/{property:code}/ai-chats')->name('ai-assistant.inbox.')
-    ->middleware(['auth', 'property.access', 'can:'.PermissionEnum::FrontDeskView->value, 'cache.headers:private;no_store'])
+    ->middleware(['auth', 'property.access', RequirePropertyFeature::class.':'.AiAssistant::class, 'can:'.PermissionEnum::FrontDeskView->value, 'cache.headers:private;no_store'])
     ->controller(StaffChatController::class)->group(function (): void {
         Route::get('/', 'index')->name('index');
         Route::get('{thread}', 'show')->whereUuid('thread')->name('show');
@@ -36,7 +38,7 @@ Route::prefix('p/{property:code}/ai-chats')->name('ai-assistant.inbox.')
     });
 
 Route::prefix('p/{property:code}/settings/ai-assistant')->name('ai-assistant.settings.')
-    ->middleware(['auth', 'property.access', 'can:settings.manage', 'cache.headers:private;no_store'])
+    ->middleware(['auth', 'property.access', RequirePropertyFeature::class.':'.AiAssistant::class, 'can:settings.manage', 'cache.headers:private;no_store'])
     ->controller(AssistantSettingsController::class)->group(function (): void {
         Route::get('/', 'show')->name('show');
         Route::get('usage', 'usage')->name('usage');
@@ -48,5 +50,7 @@ Route::prefix('admin/properties/{property}/ai-assistant')->name('ai-assistant.ad
     ->group(function (): void {
         Route::get('/', 'show')->middleware('cache.headers:private;no_store')->name('show');
         Route::put('/', 'admin')->name('settings');
-        Route::match(['post', 'delete'], 'connection', 'connection')->name('connection');
+        Route::post('connection', 'connection')->name('connection');
+        Route::put('connections/{connectionId}', 'connection')->whereNumber('connectionId')->name('rotate');
+        Route::delete('connections/{connectionId}', 'connection')->whereNumber('connectionId')->name('revoke');
     });

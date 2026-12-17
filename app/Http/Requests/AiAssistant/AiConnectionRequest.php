@@ -11,6 +11,6 @@ final class AiConnectionRequest extends GuestRegistrationRequest
     /** @return array<string, list<string>> */
     public function rules(): array
     {
-        return $this->isMethod('DELETE') ? [] : ['name' => ['required', 'string', 'max:80']];
+        return $this->isMethod('DELETE') ? [] : ['name' => ['required', 'string', 'max:80'], 'expiry' => ['required', 'string', 'in:7,30,90,180,year,never']];
     }
 }

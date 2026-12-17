@@ -10,6 +10,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\AiAssistant\AiConnectionRequest;
 use App\Http\Requests\AiAssistant\AssistantSettingsRequest;
 use App\Models\Property\Property;
+use App\Models\User;
 use App\Services\AiAssistant\AiUsage;
 use App\Services\AiAssistant\AssistantSettings;
 use Illuminate\Http\JsonResponse;
@@ -36,15 +37,17 @@ final class AssistantSettingsController extends Controller
 
     public function hotel(AssistantSettingsRequest $request, Property $property, ConfigureAssistant $configure): Response
     {
-        $configure->hotel($property, $request->scope(), (bool) $request->validated('enabled'),
+        $configure->hotel($property, $request->has('scope') ? $request->scope() : null, (bool) $request->validated('enabled'),
             (int) $request->validated('monthly_cap_micros'), $request->validated('openai_key'));
 
         return response()->noContent();
     }
 
-    public function connection(AiConnectionRequest $request, Property $property, RotateAiConnection $rotate): JsonResponse|Response
+    public function connection(AiConnectionRequest $request, Property $property, RotateAiConnection $rotate, ?int $connectionId = null): JsonResponse|Response
     {
-        $token = $rotate($property, $request->validated('name'));
+        /** @var User $actor */
+        $actor = $request->user();
+        $token = $rotate($property, $actor, $connectionId, $request->validated('name'), $request->validated('expiry'));
 
         return $token === null ? response()->noContent() : response()->json(['token' => $token], 201)->header('Cache-Control', 'private, no-store');
     }

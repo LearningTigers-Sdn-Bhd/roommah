@@ -6,33 +6,41 @@ namespace App\Http\Controllers\Onboarding;
 
 use App\Actions\Onboarding\EndSupportAccess;
 use App\Actions\Onboarding\StartSupportAccess;
-use App\Data\Property\PropertySummaryData;
 use App\Enums\Platform\SupportReason;
 use App\Enums\Property\PropertyStatus;
 use App\Http\Requests\Onboarding\StartSupportAccessRequest;
 use App\Models\Property\Property;
 use App\Models\User;
 use App\Services\Onboarding\SupportAccess;
+use App\Services\Staff\PropertyStaff;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Inertia\Response;
 
 final class SupportAccessController
 {
-    public function show(Request $request, Property $property, SupportAccess $access): Response
+    public function options(Request $request, Property $property, SupportAccess $access, PropertyStaff $team): JsonResponse
     {
         /** @var User $actor */
         $actor = $request->user();
         abort_unless($access->mayView($actor, $property), 404);
         $allowed = $access->isAllowed($actor, $property);
 
-        return Inertia::render('support/view-as', [
-            'property' => PropertySummaryData::fromProperty($property),
+        $staff = [];
+        if ($allowed) {
+            $members = $access->availableStaff($property, $actor)->orderBy('name')->orderBy('id')->get(['id', 'name']);
+            $roles = $team->rolesByUserId($property, array_values(array_map('intval', $members->modelKeys())));
+            foreach ($members as $member) {
+                $staff[] = ['id' => $member->id, 'name' => $member->name, 'role' => $roles[$member->id]->name ?? null, 'isOwner' => isset($roles[$member->id]) && $roles[$member->id]->isOwner()];
+            }
+        }
+
+        return response()->json([
             'allowed' => $allowed,
-            'staff' => $allowed ? $access->availableStaff($property, $actor)->orderBy('name')->orderBy('id')->get(['id', 'name'])->map->only(['id', 'name']) : [],
+            'staff' => $staff,
+            'minutes' => StartSupportAccess::MINUTES,
             'reasons' => array_column(SupportReason::cases(), 'value'),
-        ]);
+        ])->header('Cache-Control', 'private, no-store');
     }
 
     public function start(StartSupportAccessRequest $request, Property $property, SupportAccess $access, StartSupportAccess $start): RedirectResponse
@@ -40,7 +48,7 @@ final class SupportAccessController
         /** @var User $actor */
         $actor = $request->user();
         abort_unless($access->mayView($actor, $property), 404);
-        $session = $start($actor, $property, (int) $request->validated('staff_id'), SupportReason::from((string) $request->validated('reason')));
+        $session = $start($actor, $property, (int) $request->validated('staff_id'), SupportReason::from((string) $request->validated('reason')), $request->validated('note'));
         $request->session()->regenerate();
         $request->session()->put(SupportAccess::SESSION_KEY, $session->id);
 

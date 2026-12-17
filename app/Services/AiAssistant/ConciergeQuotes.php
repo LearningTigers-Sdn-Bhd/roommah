@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Services\AiAssistant;
 
 use App\Data\BookingEngine\NewBookingHoldLineData;
+use App\Enums\AiAssistant\AiScope;
 use App\Enums\BookingEngine\BookingEngineMode;
 use App\Enums\Property\PropertyStatus;
 use App\Enums\Rooms\SellUnit;
 use App\Exceptions\ActionRefused;
 use App\Features\BookingEngine;
+use App\Features\SelfCheckIn;
 use App\Models\AiAssistant\ConciergeQuote;
 use App\Models\BookingEngine\PropertyBookingSite;
 use App\Models\Property\Property;
@@ -23,7 +25,7 @@ final class ConciergeQuotes
 {
     public const int MAX_NIGHTS = 30;
 
-    public function __construct(private readonly BookingWindow $window, private readonly BookingBasket $basket) {}
+    public function __construct(private readonly BookingWindow $window, private readonly BookingBasket $basket, private readonly AssistantAccess $access) {}
 
     public function price(Property $property, CarbonImmutable $arrival, CarbonImmutable $departure, NewBookingHoldLineData $line): BookingBasketPrice
     {
@@ -54,6 +56,9 @@ final class ConciergeQuotes
     public function checkout(Property $property, string $token): array
     {
         $this->requireMicrosite($property);
+        abort_unless(Feature::for($property)->active(SelfCheckIn::class)
+            && $this->access->available($property, AiScope::Concierge)
+            && $this->access->scopeEnabled($property, AiScope::RoomQuotes), 404);
         $quote = ConciergeQuote::query()->where('property_id', $property->id)->where('token_hash', hash('sha256', $token))
             ->where('expires_at', '>', now())->firstOrFail();
         $ages = $quote->children()->pluck('age')->map(static fn (mixed $age): int => (int) $age)->all();

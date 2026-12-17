@@ -1,4 +1,5 @@
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { PropertyShell } from '@/features/admin/property-shell';
+import { useForm, usePage } from '@inertiajs/react';
 import { ConfirmButton } from '@/components/app/confirm-button';
 import { DateText } from '@/components/app/date-text';
 import InputError from '@/components/app/input-error';
@@ -8,7 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { show as propertyShow } from '@/routes/admin/properties';
+
 import { approve, reject } from '@/routes/admin/properties/go-live';
 
 type StepItem = {
@@ -64,14 +65,9 @@ export default function GoLiveReview({
     }
 
     return (
-        <div className="mx-auto grid w-full max-w-5xl min-w-0 gap-6 p-4 sm:p-8">
-            <Head title={`Go-live review · ${property.name}`} />
-            <div className="text-sm">
-                <Link href={propertyShow(property.code)} className="underline">
-                    {property.name} ({property.code})
-                </Link>
-            </div>
+        <PropertyShell tab="review">
             <PageHeader
+                level={2}
                 title="Go-live readiness review"
                 description={`${progress.requiredDone} of ${progress.requiredTotal} required steps completed.`}
                 actions={
@@ -248,6 +244,6 @@ export default function GoLiveReview({
                     </section>
                 </div>
             )}
-        </div>
+        </PropertyShell>
     );
 }

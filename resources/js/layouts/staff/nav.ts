@@ -72,6 +72,7 @@ type StaffItem = NavItem & {
         | 'road'
         | 'boat'
         | 'transportation'
+        | 'eInvoicing'
         | 'meals'
         | 'aiAssistant'
         | 'channels'
@@ -256,6 +257,7 @@ export function staffNav(code?: string, support = false): StaffItem[] {
             group: 'Back office',
             icon: FileSpreadsheet,
             href: eInvoices(code),
+            feature: 'eInvoicing',
             permission: 'einvoice.view',
         },
         {

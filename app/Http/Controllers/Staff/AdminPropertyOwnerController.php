@@ -11,6 +11,7 @@ use App\Http\Requests\Staff\InviteFirstOwnerRequest;
 use App\Models\Property\Property;
 use App\Models\Staff\StaffInvitation;
 use App\Models\User;
+use App\Services\Property\PropertyNavigation;
 use App\Services\Staff\PropertyOwners;
 use App\Support\Toast;
 use Illuminate\Http\RedirectResponse;
@@ -19,11 +20,12 @@ use Inertia\Response;
 
 final class AdminPropertyOwnerController extends Controller
 {
-    public function show(Property $property, PropertyOwners $owners): Response
+    public function show(Property $property, PropertyOwners $owners, PropertyNavigation $navigation): Response
     {
         $invitation = $owners->openInvitation($property);
 
         return Inertia::render('admin/properties/owner', [
+            'propertyNav' => $navigation->for($property),
             'property' => ['code' => $property->code, 'name' => $property->name],
             'hasOwner' => $owners->hasActiveOwner($property),
             'invitation' => $invitation instanceof StaffInvitation

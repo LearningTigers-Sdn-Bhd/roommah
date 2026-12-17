@@ -38,6 +38,6 @@ final class AdminTransportationFeatureController extends Controller
             ? __('Transportation is off for :property.', ['property' => $property->name])
             : __('Transportation is on for :property.', ['property' => $property->name]));
 
-        return to_route('admin.properties.show', ['property' => $property->code]);
+        return to_route('admin.properties.features', $property);
     }
 }

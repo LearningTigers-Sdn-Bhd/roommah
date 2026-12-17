@@ -54,6 +54,10 @@ final class DemoSeeder extends Seeder
                 $stays->run($admin, $property, $now);
                 $this->command?->info("{$data['name']} is ready: /p/{$property->code}");
             }
+            Carbon::setTestNow($clock);
+            if (filled(config('platform.demo_staff_password'))) {
+                $this->call(DemoCityStaffSeeder::class);
+            }
         } finally {
             Carbon::setTestNow($clock);
             config($drivers);

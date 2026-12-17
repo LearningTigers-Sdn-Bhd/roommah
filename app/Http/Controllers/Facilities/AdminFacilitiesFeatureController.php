@@ -21,6 +21,6 @@ final class AdminFacilitiesFeatureController
         $active ? $feature->activate(Facilities::class) : $feature->deactivate(Facilities::class);
         Toast::success($active ? __('Facilities are on.') : __('Facilities are off.'));
 
-        return to_route('admin.properties.show', ['property' => $property]);
+        return to_route('admin.properties.features', $property);
     }
 }

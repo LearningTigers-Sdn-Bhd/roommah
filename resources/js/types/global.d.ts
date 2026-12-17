@@ -31,6 +31,7 @@ declare module '@inertiajs/core' {
                 transportation: boolean;
                 boat: boolean;
                 road: boolean;
+                eInvoicing: boolean;
                 meals: boolean;
                 packages: boolean;
                 aiAssistant: boolean;

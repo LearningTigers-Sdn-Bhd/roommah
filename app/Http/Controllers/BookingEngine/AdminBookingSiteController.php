@@ -17,6 +17,6 @@ final class AdminBookingSiteController extends Controller
     {
         $update($property, $request->enum('mode', BookingEngineMode::class), $request->has('enabled') ? (bool) $request->validated('enabled') : null);
 
-        return back(303);
+        return to_route('admin.properties.features', $property, 303);
     }
 }

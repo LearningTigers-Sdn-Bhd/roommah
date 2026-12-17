@@ -14,6 +14,7 @@ use App\Http\Requests\Commissions\StopCommissionPeriodRequest;
 use App\Models\Property\Property;
 use App\Models\User;
 use App\Services\Commissions\CommissionSettings;
+use App\Services\Property\PropertyNavigation;
 use App\Support\Toast;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,9 +23,9 @@ use Inertia\Response;
 
 final class PropertyCommissionController extends Controller
 {
-    public function index(Property $property, CommissionSettings $settings): Response
+    public function index(Property $property, CommissionSettings $settings, PropertyNavigation $navigation): Response
     {
-        return Inertia::render('admin/properties/commissions', $settings->periods($property));
+        return Inertia::render('admin/properties/commissions', ['propertyNav' => $navigation->for($property), ...$settings->periods($property)->toArray()]);
     }
 
     public function start(StartCommissionPeriodRequest $request, Property $property, StartCommissionPeriod $startPeriod): RedirectResponse

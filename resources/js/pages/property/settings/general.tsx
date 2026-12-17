@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, useForm, usePage } from '@inertiajs/react';
 import { update } from '@/actions/App/Http/Controllers/Property/PropertySettingsController';
 import { EnumSelect } from '@/components/app/enum-select';
 import { FormSection } from '@/components/app/form-section';
@@ -57,6 +57,7 @@ export default function PropertySettingsGeneral({
     locales,
     weekendNights,
 }: Props) {
+    const { propertyFeatures } = usePage().props;
     const { propertyCode, locked, editable } =
         useSetupAccess('settings.manage');
     const form = useForm({
@@ -392,7 +393,7 @@ export default function PropertySettingsGeneral({
                 )}
             </form>
             <WifiSettings />
-            {editable && (
+            {editable && propertyFeatures?.aiAssistant && (
                 <AssistantSettings key={propertyCode} code={propertyCode} />
             )}
             <UnsavedChangesDialog

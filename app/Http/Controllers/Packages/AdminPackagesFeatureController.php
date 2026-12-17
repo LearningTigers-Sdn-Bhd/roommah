@@ -21,6 +21,6 @@ final class AdminPackagesFeatureController
         $active ? $feature->activate(Packages::class) : $feature->deactivate(Packages::class);
         Toast::success($active ? __('Packages are on.') : __('Packages are off.'));
 
-        return to_route('admin.properties.show', ['property' => $property]);
+        return to_route('admin.properties.features', $property);
     }
 }

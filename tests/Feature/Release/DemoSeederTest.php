@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\Reservations\UnitStatus;
+use App\Enums\Staff\DefaultRoleEnum;
 use App\Models\Folio\FolioLine;
 use App\Models\Property\Property;
 use App\Models\Reservations\ReservationUnit;
@@ -14,6 +15,7 @@ use Illuminate\Validation\ValidationException;
 
 test('it creates three live hotels with stays in every state and one admin from the config', function () {
     config(['platform.demo_admin' => ['email' => 'Demo@Example.com', 'password' => 'demo-password-1']]);
+    config(['platform.demo_staff_password' => 'demo-staff-password-1']);
     $now = now()->toIso8601String();
 
     $this->seed(DemoSeeder::class);
@@ -41,6 +43,20 @@ test('it creates three live hotels with stays in every state and one admin from 
         $this->actingAs($admin)->get(route('property.dashboard', $hotel))->assertOk();
     }
 
+    $city = $hotels->firstWhere('name', 'Demo City Hotel');
+    $previous = getPermissionsTeamId();
+    setPermissionsTeamId($city->id);
+    try {
+        foreach (DefaultRoleEnum::cases() as $role) {
+            $staff = User::query()->where('email', str_replace('_', '-', $role->value).'@demo.roommah.test')->sole();
+            expect($staff->isPlatformAdmin())->toBeFalse()
+                ->and($staff->memberships()->sole()->property_id)->toBe($city->id)
+                ->and($staff->roles()->sole()->default_role)->toBe($role)
+                ->and(Hash::check('demo-staff-password-1', $staff->password))->toBeTrue();
+        }
+    } finally {
+        setPermissionsTeamId($previous);
+    }
     $lines = FolioLine::query()->count();
     config(['platform.demo_admin.password' => 'demo-password-2']);
     $this->seed(DemoSeeder::class);

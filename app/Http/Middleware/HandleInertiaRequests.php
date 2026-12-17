@@ -14,6 +14,7 @@ use App\Features\AiAssistant;
 use App\Features\BookingEngine;
 use App\Features\ChannelManager;
 use App\Features\DoorLocks;
+use App\Features\EInvoicing;
 use App\Features\Facilities;
 use App\Features\Meals;
 use App\Features\Packages;
@@ -132,7 +133,7 @@ class HandleInertiaRequests extends Middleware
                     // Loads every flag in one query.
                     $features = Feature::for($staffProperty);
                     $features->load([Facilities::class, Transportation::class, BookingEngine::class, ChannelManager::class, UnitOwners::class, DoorLocks::class,
-                        SelfCheckIn::class, Meals::class, Packages::class, AiAssistant::class]);
+                        SelfCheckIn::class, EInvoicing::class, Meals::class, Packages::class, AiAssistant::class]);
                     $modes = Transportation::modes($staffProperty);
 
                     return [
@@ -140,6 +141,7 @@ class HandleInertiaRequests extends Middleware
                         'transportation' => $modes !== [],
                         'boat' => in_array(TransportMode::Boat, $modes, true),
                         'road' => in_array(TransportMode::Road, $modes, true),
+                        'eInvoicing' => $features->active(EInvoicing::class),
                         'meals' => $features->active(Meals::class),
                         'packages' => $features->active(Packages::class),
                         'aiAssistant' => $features->active(AiAssistant::class),

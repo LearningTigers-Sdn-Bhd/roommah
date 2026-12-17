@@ -34,6 +34,6 @@ final class AdminMealsFeatureController extends Controller
             ? __('Meals are on for :property.', ['property' => $property->name])
             : __('Meals are off for :property.', ['property' => $property->name]));
 
-        return to_route('admin.properties.show', ['property' => $property->code]);
+        return to_route('admin.properties.features', $property);
     }
 }

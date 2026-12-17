@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\Staff\PermissionEnum;
+use App\Features\WalkInBooking;
 use App\Http\Controllers\SelfCheckIn\AdminSelfCheckInFeatureController;
 use App\Http\Controllers\SelfCheckIn\GuestArrivalController;
 use App\Http\Controllers\SelfCheckIn\GuestRegistrationController;
@@ -12,10 +13,12 @@ use App\Http\Controllers\SelfCheckIn\GuestStayServicesController;
 use App\Http\Controllers\SelfCheckIn\StaffStayLinkController;
 use App\Http\Controllers\SelfCheckIn\StaffWifiNetworkController;
 use App\Http\Controllers\SelfCheckIn\WalkInController;
+use App\Http\Middleware\EnsureDoorLocksAreActive;
 use App\Http\Middleware\EnsureSelfCheckInIsActive;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\HandleSelfCheckInInertiaRequests;
 use App\Http\Middleware\LogoutDeactivatedUsers;
+use App\Http\Middleware\RequirePropertyFeature;
 use App\Http\Middleware\RequireStayAccess;
 use App\Http\Middleware\ThrottleStayAccess;
 use App\Http\Responses\StayAccessRefusal;
@@ -36,7 +39,7 @@ Route::prefix('self-check-in/{property:code}')
             ->middleware([RequireStayAccess::class, HandleSelfCheckInInertiaRequests::class])
             ->name('stay');
 
-        Route::prefix('walk-in')->name('walk-in.')->middleware('throttle:20,1')->controller(WalkInController::class)->group(function (): void {
+        Route::prefix('walk-in')->name('walk-in.')->middleware([RequirePropertyFeature::class.':'.WalkInBooking::class, 'throttle:20,1'])->controller(WalkInController::class)->group(function (): void {
             Route::post('search', 'search')->name('search');
             Route::post('hold', 'hold')->block(15, 5)->name('hold');
             Route::post('payment', 'payment')->name('payment');
@@ -47,8 +50,8 @@ Route::prefix('self-check-in/{property:code}')
         Route::prefix('stay')->middleware(RequireStayAccess::class)->group(function (): void {
             Route::get('eligibility', [GuestArrivalController::class, 'eligibility'])->name('eligibility');
             Route::post('check-in', [GuestArrivalController::class, 'checkIn'])->name('check-in');
-            Route::get('pin', [GuestArrivalController::class, 'pin'])->name('pin');
-            Route::post('pin/retry', [GuestArrivalController::class, 'retryPin'])->name('pin.retry');
+            Route::get('pin', [GuestArrivalController::class, 'pin'])->middleware(EnsureDoorLocksAreActive::class)->name('pin');
+            Route::post('pin/retry', [GuestArrivalController::class, 'retryPin'])->middleware(EnsureDoorLocksAreActive::class)->name('pin.retry');
             Route::get('bill', [GuestStayServicesController::class, 'bill'])->name('bill');
             Route::get('receipts/{receipt}', [GuestStayServicesController::class, 'receipt'])->where('receipt', '[0-9]{1,18}')->name('receipt');
             Route::get('information', [GuestStayServicesController::class, 'information'])->name('information');

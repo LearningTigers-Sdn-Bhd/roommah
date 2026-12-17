@@ -13,6 +13,9 @@ Before choosing components, name the person, their task and what they need to se
 
 ## Make the next step obvious
 
+- Use the shared Dialog for forms and AlertDialog for confirmations. Use DialogHeader’s optional icon when it identifies the service. Keep the action in the title and explain the consequence in plain language. The shared footer supplies its own divider and padding.
+- Right-align action buttons by default in page and section headers, forms, dialogs, and table rows. Put the primary action furthest right. Override this when the layout or task benefits from another placement, such as a back link, an inline control beside its field, or a full-width mobile action.
+
 1. Give the page a clear title and one visually dominant action when there is a natural next step. Add a short description only if it helps someone decide what to do.
 2. Ask for the minimum needed now. Label fields visibly, show an example for unusual formats and group related choices. Reveal advanced options when relevant.
 3. Before sending invitations, charging money, publishing or removing data, show who or what is affected and the consequence. Prevent duplicate submissions. Keep the selected property and relevant dates visible.

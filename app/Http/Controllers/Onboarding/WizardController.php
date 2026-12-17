@@ -11,6 +11,7 @@ use App\Enums\Property\PropertyStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Property\Property;
 use App\Models\User;
+use App\Services\Channels\OtaAccounts;
 use App\Services\Onboarding\GoLiveReviews;
 use App\Services\Onboarding\OnboardingProgress;
 use App\Services\Platform\PlatformSettings;
@@ -21,7 +22,7 @@ use Inertia\Response;
 
 final class WizardController extends Controller
 {
-    public function show(Property $property, OnboardingProgress $progress, GoLiveReviews $reviews, PlatformSettings $settings, ?Step $step = null): Response
+    public function show(Property $property, OnboardingProgress $progress, GoLiveReviews $reviews, PlatformSettings $settings, OtaAccounts $accounts, ?Step $step = null): Response
     {
         $setup = $progress($property);
 
@@ -32,6 +33,7 @@ final class WizardController extends Controller
             'requireApproval' => $settings->current()->require_go_live_approval,
             'review' => $reviews->latest($property),
             'progress' => $setup,
+            'ota' => ($step ?? $setup->current) === Step::Review || ($step === null && $property->status === PropertyStatus::PendingApproval) ? $accounts->for($property) : null,
         ]);
     }
 

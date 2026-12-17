@@ -33,6 +33,17 @@ use Tests\Support\AuditRace;
 use Tests\Support\BookingEngine\BookingFixture;
 use Tests\Support\Ttlock\FakeTtlockGateway;
 
+it('denies every walk-in route when only self check-in is enabled', function (): void {
+    $property = BookingFixture::make()['property'];
+    Feature::for($property)->activate(SelfCheckIn::class);
+    Feature::for($property)->deactivate(WalkInBooking::class);
+    foreach (['search', 'hold', 'payment'] as $action) {
+        $this->postJson(route('self-check-in.walk-in.'.$action, $property))->assertNotFound();
+    }
+    $this->getJson(route('self-check-in.walk-in.status', $property))->assertNotFound();
+    $this->deleteJson(route('self-check-in.walk-in.release', $property))->assertNotFound();
+});
+
 it('quotes the ready last room, refuses price tampering, and confirms one paid walk-in', function (): void {
     Http::preventStrayRequests();
     Notification::fake();

@@ -29,6 +29,6 @@ final class AdminUnitOwnersFeatureController extends Controller
             ? __('Unit owners are on for :property.', ['property' => $property->name])
             : __('Unit owners are off for :property.', ['property' => $property->name]));
 
-        return to_route('admin.properties.show', ['property' => $property->code]);
+        return to_route('admin.properties.features', $property);
     }
 }

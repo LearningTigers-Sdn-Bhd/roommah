@@ -9,7 +9,6 @@ use App\Enums\Property\PropertyStatus;
 use App\Enums\Property\PropertyType;
 use App\Models\Platform\Partner;
 use App\Models\Property\Property;
-use App\Services\Staff\PropertyOwners;
 use App\Support\SearchPattern;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -26,7 +25,7 @@ final class PropertyDirectory
     /** @var list<string> */
     private const array ALLOWED_SORTS = ['code', 'name', 'created_at'];
 
-    public function __construct(private readonly PropertyOwners $owners) {}
+    public function __construct(private readonly DirectoryOwnerNames $owners) {}
 
     /** @return array{properties: LengthAwarePaginator<int, Property>, counts: array<string, int>} */
     public function paginate(

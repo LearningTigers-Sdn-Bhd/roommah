@@ -1,4 +1,5 @@
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { PropertyShell } from '@/features/admin/property-shell';
+import { router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { ConfirmButton } from '@/components/app/confirm-button';
 import { PageHeader } from '@/components/app/page-header';
@@ -18,7 +19,6 @@ import {
     activate,
     disconnect,
     pause,
-    show as channelsShow,
     unmappedRatePlan,
 } from '@/routes/admin/properties/channels';
 import { save } from '@/routes/admin/properties/channels/mapping';
@@ -91,14 +91,9 @@ export default function AdminChannelMap({
     }
 
     return (
-        <div className="mx-auto grid w-full max-w-7xl min-w-0 gap-6 p-4 sm:p-8">
-            <Head title={`Map ${connection.otaName}`} />
-            <div className="text-sm">
-                <Link href={channelsShow(propertyCode)} className="underline">
-                    Back to channels ({propertyCode})
-                </Link>
-            </div>
+        <PropertyShell tab="channels">
             <PageHeader
+                level={2}
                 title={`Map ${connection.otaName}`}
                 description={
                     connection.hotelId
@@ -371,6 +366,6 @@ export default function AdminChannelMap({
                     </Button>
                 </form>
             </section>
-        </div>
+        </PropertyShell>
     );
 }

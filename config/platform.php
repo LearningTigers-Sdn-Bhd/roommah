@@ -26,6 +26,7 @@ return [
     |
     */
 
+    'demo_staff_password' => env('DEMO_STAFF_PASSWORD'),
     'demo_admin' => [
         'email' => env('DEMO_ADMIN_EMAIL'),
         'password' => env('DEMO_ADMIN_PASSWORD'),

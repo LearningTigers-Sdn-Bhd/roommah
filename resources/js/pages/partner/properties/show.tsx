@@ -3,7 +3,8 @@ import { PageHeader } from '@/components/app/page-header';
 import { StatusBadge } from '@/components/app/status-badge';
 import { Button } from '@/components/ui/button';
 import { index } from '@/routes/partner';
-import { show as supportAccessShow } from '@/routes/support/access';
+import { useState } from 'react';
+import { PropertyManagement } from '@/features/admin/property-management';
 
 type Props = {
     partner: { name: string };
@@ -11,6 +12,7 @@ type Props = {
 };
 
 export default function PartnerPropertyShow({ partner, property }: Props) {
+    const [open, setOpen] = useState(false);
     return (
         <div className="mx-auto grid w-full max-w-4xl min-w-0 gap-6 p-4 sm:p-8">
             <Head title={`${property.name} · ${partner.name}`} />
@@ -35,11 +37,16 @@ export default function PartnerPropertyShow({ partner, property }: Props) {
                         >
                             {property.status.replaceAll('_', ' ')}
                         </StatusBadge>
-                        <Button asChild size="sm">
-                            <Link href={supportAccessShow(property.code)}>
-                                Request support view
-                            </Link>
+                        <Button size="sm" onClick={() => setOpen(true)}>
+                            View as staff
                         </Button>
+                        {open && (
+                            <PropertyManagement
+                                action="support"
+                                property={property}
+                                close={() => setOpen(false)}
+                            />
+                        )}
                     </div>
                 }
             />

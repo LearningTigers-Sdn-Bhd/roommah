@@ -19,6 +19,11 @@ test('support access requires confirmed two-factor, owner consent and a local ac
     $owner = PropertyTestHelper::addStaff($property);
     $foreign = PropertyTestHelper::addStaff($other);
     $admin = User::factory()->admin()->withTwoFactor()->create();
+    $options = route('support.access.options', $property);
+    $this->actingAs($foreign)->getJson($options)->assertNotFound();
+    $this->actingAs($admin)->getJson($options)->assertOk()->assertJsonCount(1, 'staff')->assertJsonPath('staff.0.id', $owner->id)
+        ->assertJsonPath('staff.0.role', 'Owner')->assertJsonPath('minutes', 30)->assertJsonPath('staff.0.isOwner', true);
+    $this->postJson(route('support.access.start', $property), ['staff_id' => $owner->id, 'reason' => 'support', 'note' => str_repeat('a', 201)])->assertJsonValidationErrors('note');
     $url = route('support.access.start', $property);
     $input = ['staff_id' => $owner->id, 'reason' => 'support'];
 
@@ -27,6 +32,7 @@ test('support access requires confirmed two-factor, owner consent and a local ac
     $this->postJson($url, ['staff_id' => $owner->id])->assertJsonValidationErrors('reason');
 
     $property->settings()->update(['allow_support_access' => false]);
+    $this->getJson($options)->assertJsonPath('allowed', false)->assertJsonCount(0, 'staff');
     $this->postJson($url, $input)->assertForbidden();
     expect(SupportAccessSession::query()->count())->toBe(0);
     Notification::assertNothingSent();
@@ -41,7 +47,7 @@ test('read-only support access blocks passwords, roles, security and payouts and
     $profile = route('property.settings.profile', $property);
 
     $this->actingAs($admin)->post(route('support.access.start', $property), [
-        'staff_id' => $owner->id, 'reason' => 'setup_check',
+        'staff_id' => $owner->id, 'reason' => 'setup_check', 'note' => 'Verify room setup',
     ])->assertRedirect(route('property.dashboard', $property));
     Notification::assertSentTo($owner, SupportAccessStarted::class);
     $this->get($profile)->assertOk()->assertInertia(fn (Assert $page) => $page
@@ -61,7 +67,16 @@ test('read-only support access blocks passwords, roles, security and payouts and
     $events = Activity::query()->where('property_id', $property->id)->where('event', 'like', 'support.%')->orderBy('id')->get();
     expect($events->pluck('event')->all())->toBe(['support.started', 'support.view-requested', 'support.ended'])
         ->and($events->pluck('causer_id')->map(intval(...))->unique()->values()->all())->toBe([$admin->id])
+        ->and($events->first()->properties->get('note'))->toBe('Verify room setup')
+        ->and($events->last()->properties->has('note'))->toBeFalse()
         ->and($events->last()->properties->get('actor_name'))->toBe($admin->name);
+    $this->get(route('admin.properties.show', $property))->assertInertia(fn (Assert $page) => $page
+        ->where('overview.activity.0.actor', $admin->name)
+        ->where('overview.activity.0.staff', $owner->name)
+        ->where('overview.activity.0.reason', 'setup_check')
+        ->where('overview.activity.1.page', 'Property profile')
+        ->missing('overview.activity.2.note')->missing('overview.activity.2.properties')
+        ->missing('overview.activity.2.support_session_id'))->assertDontSee('Verify room setup');
     $this->get($profile)->assertNotFound();
 });
 

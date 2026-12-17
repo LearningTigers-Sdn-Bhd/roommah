@@ -2,14 +2,30 @@
 
 declare(strict_types=1);
 
+use App\Features\EInvoicing;
 use App\Models\EInvoice\PropertyEInvoiceSetting;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Http;
+use Laravel\Pennant\Feature;
 use Tests\Support\EInvoiceTestHelper;
 
 beforeEach(function (): void {
     Http::preventStrayRequests();
     $this->travelTo(CarbonImmutable::parse('2026-12-14 16:15:00', 'UTC'));
+});
+
+it('preserves saved settings while the platform blocks e-invoicing', function (): void {
+    [$property, $settings] = EInvoiceTestHelper::property();
+    [$manager] = EInvoiceTestHelper::staff($property);
+    $this->actingAs($manager);
+    $page = route('finance.e-invoices.settings.edit', $property);
+    $this->get($page)->assertOk();
+    Feature::for($property)->deactivate(EInvoicing::class);
+    $this->get($page)->assertNotFound();
+    $this->put(route('finance.e-invoices.settings.update', $property), [])->assertNotFound();
+    Feature::for($property)->activate(EInvoicing::class);
+    $this->get($page)->assertOk();
+    expect($settings->refresh()->enabled)->toBeTrue();
 });
 
 it('shows whether each secret is saved and never the secret itself', function (): void {

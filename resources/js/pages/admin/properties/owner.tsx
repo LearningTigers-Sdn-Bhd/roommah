@@ -1,4 +1,6 @@
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { PropertyShell } from '@/features/admin/property-shell';
+import { staff } from '@/routes/admin/properties';
+import { Link, useForm, usePage } from '@inertiajs/react';
 import { DateText } from '@/components/app/date-text';
 import InputError from '@/components/app/input-error';
 import { PageHeader } from '@/components/app/page-header';
@@ -6,7 +8,7 @@ import { StatusBadge } from '@/components/app/status-badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { show as propertyShow } from '@/routes/admin/properties';
+
 import { invite } from '@/routes/admin/properties/owner';
 
 type Props = {
@@ -36,16 +38,15 @@ export default function PropertyOwner({
     }
 
     return (
-        <div className="mx-auto grid w-full max-w-3xl min-w-0 gap-6 p-4 sm:p-8">
-            <Head title={`Owner · ${property.name}`} />
-            <div className="text-sm">
-                <Link href={propertyShow(property.code)} className="underline">
-                    {property.name} ({property.code})
-                </Link>
-            </div>
+        <PropertyShell tab="owner">
             <PageHeader
-                title="Property owner"
-                description="Invite or reissue the initial owner invitation before the first owner accepts."
+                level={2}
+                title={hasOwner ? 'Property owner' : 'Invite the first owner'}
+                description={
+                    hasOwner
+                        ? undefined
+                        : 'Send the first owner a link to set up their account.'
+                }
                 actions={
                     <StatusBadge tone={hasOwner ? 'success' : 'warning'}>
                         {hasOwner ? 'Active owner' : 'No active owner'}
@@ -53,7 +54,7 @@ export default function PropertyOwner({
                 }
             />
 
-            {invitation && (
+            {!hasOwner && invitation && (
                 <section className="grid gap-2 rounded-xl border p-5 text-sm">
                     <h2 className="font-semibold">Open invitation</h2>
                     <p>
@@ -67,8 +68,14 @@ export default function PropertyOwner({
 
             {hasOwner ? (
                 <section className="rounded-xl border p-5 text-sm text-muted-foreground">
-                    This property already has an active owner. Additional staff
-                    and owners are managed inside the property settings.
+                    The first owner has joined. Manage additional owners and
+                    staff in the property’s settings.{' '}
+                    <Link
+                        className="font-medium text-primary hover:underline"
+                        href={staff(property.code)}
+                    >
+                        View staff
+                    </Link>
                 </section>
             ) : (
                 <form
@@ -114,6 +121,6 @@ export default function PropertyOwner({
                     </div>
                 </form>
             )}
-        </div>
+        </PropertyShell>
     );
 }

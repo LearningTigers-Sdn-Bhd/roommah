@@ -85,7 +85,7 @@ test('admin search returns bounded property hits and exact booking references wi
     $this->getJson($query('%_'))->assertJsonCount(1, 'hits')->assertJsonPath('hits.0.propertyCode', $property->code);
     $this->getJson($query($booking->reference))->assertJsonCount(1, 'hits')
         ->assertJsonPath('hits.0.kind', 'reservation')->assertJsonPath('hits.0.label', $booking->reference)
-        ->assertJsonPath('hits.0.url', route('support.access.show', $property, absolute: false))->assertDontSee('Private Guest');
+        ->assertJsonPath('hits.0.url', route('admin.properties.show', ['property' => $property->code, 'manage' => 'support'], absolute: false))->assertDontSee('Private Guest');
     $this->getJson($query('Private Guest'))->assertJsonCount(0, 'hits');
     $this->getJson($query('X'))->assertJsonValidationErrors('q');
 });

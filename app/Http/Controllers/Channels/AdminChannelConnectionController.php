@@ -21,6 +21,7 @@ use App\Services\Channels\ChannelConnectionChecker;
 use App\Services\Channels\ChannelManagerDriver;
 use App\Services\Channels\ChannelMappingRows;
 use App\Services\Channels\ChannelOtaCatalogueLoader;
+use App\Services\Property\PropertyNavigation;
 use App\Support\Toast;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -40,6 +41,7 @@ final class AdminChannelConnectionController extends Controller
         OtaChannel $ota,
         ChannelManagerDriver $driver,
         ChannelConnectForm $form,
+        PropertyNavigation $navigation,
     ): Response|RedirectResponse {
         if (! $ota->isConnectable()) {
             Toast::error(__(':channel cannot be connected from here.', ['channel' => $ota->name]));
@@ -62,6 +64,7 @@ final class AdminChannelConnectionController extends Controller
         }
 
         return Inertia::render('admin/properties/channels/connect', [
+            'propertyNav' => $navigation->for($property),
             'propertyCode' => $property->code,
             'ota' => ['id' => $ota->id, 'name' => $ota->name],
             'fields' => $form->fields($adapter),
@@ -121,6 +124,7 @@ final class AdminChannelConnectionController extends Controller
         ChannelOtaCatalogueLoader $loader,
         ChannelMappingRows $mappingRows,
         ChannelManagerDriver $driver,
+        PropertyNavigation $navigation,
     ): Response|RedirectResponse {
         $this->access->connection($property, $connection);
         $connection->loadMissing('otaChannel', 'channelProperty.property');
@@ -141,6 +145,7 @@ final class AdminChannelConnectionController extends Controller
         }
 
         return Inertia::render('admin/properties/channels/map', [
+            'propertyNav' => $navigation->for($property),
             'propertyCode' => $property->code,
             'connection' => [
                 'id' => $connection->id,

@@ -16,6 +16,8 @@ use Illuminate\Support\Facades\DB;
 
 final class StartSupportAccess
 {
+    public const int MINUTES = 30;
+
     public function __construct(
         private readonly SupportAccess $access,
         private readonly RecordSupportAccess $audit,
@@ -23,9 +25,9 @@ final class StartSupportAccess
         private readonly NotificationRecipients $recipients,
     ) {}
 
-    public function __invoke(User $actor, Property $property, int $staffId, SupportReason $reason): SupportAccessSession
+    public function __invoke(User $actor, Property $property, int $staffId, SupportReason $reason, ?string $note = null): SupportAccessSession
     {
-        return DB::transaction(function () use ($actor, $property, $staffId, $reason): SupportAccessSession {
+        return DB::transaction(function () use ($actor, $property, $staffId, $reason, $note): SupportAccessSession {
             $actor = User::query()->lockForUpdate()->findOrFail($actor->id);
             $locked = Property::query()->lockForUpdate()->findOrFail($property->id);
             if (! $this->access->isAllowed($actor, $locked)) {
@@ -45,9 +47,9 @@ final class StartSupportAccess
 
             $session = SupportAccessSession::query()->create([
                 'property_id' => $locked->id, 'actor_id' => $actor->id, 'staff_user_id' => $staff->id,
-                'reason' => $reason, 'started_at' => now(), 'expires_at' => now()->addMinutes(30),
+                'reason' => $reason, 'started_at' => now(), 'expires_at' => now()->addMinutes(self::MINUTES),
             ]);
-            ($this->audit)($actor, $session, 'started');
+            ($this->audit)($actor, $session, 'started', note: $note);
             foreach ($owners as $owner) {
                 $owner->notify(new SupportAccessStarted($locked, $actor));
             }

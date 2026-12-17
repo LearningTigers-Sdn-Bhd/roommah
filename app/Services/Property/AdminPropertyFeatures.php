@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\Property;
 
+use App\Features\BedRoomTypes;
 use App\Features\BookingEngine;
 use App\Features\ChannelManager;
 use App\Features\DoorLocks;
+use App\Features\EInvoicing;
 use App\Features\Facilities;
 use App\Features\Meals;
 use App\Features\Packages;
@@ -22,6 +24,8 @@ final class AdminPropertyFeatures
 {
     /**
      * @return array{
+     *     dormBeds: bool,
+     *     eInvoicing: bool,
      *     bookingEngine: bool,
      *     bookingEngineMode: ?string,
      *     channels: bool,
@@ -39,6 +43,8 @@ final class AdminPropertyFeatures
     {
         $scope = Feature::for($property);
         $scope->load([
+            BedRoomTypes::class,
+            EInvoicing::class,
             BookingEngine::class,
             ChannelManager::class,
             DoorLocks::class,
@@ -56,6 +62,8 @@ final class AdminPropertyFeatures
             ->value('mode');
 
         return [
+            'dormBeds' => $scope->active(BedRoomTypes::class),
+            'eInvoicing' => $scope->active(EInvoicing::class),
             'bookingEngine' => $scope->active(BookingEngine::class),
             'bookingEngineMode' => is_string($mode) ? $mode : null,
             'channels' => $scope->active(ChannelManager::class),

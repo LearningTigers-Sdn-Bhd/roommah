@@ -16,6 +16,7 @@ use App\Services\Channels\ChannelCertificationChecklist;
 use App\Services\Channels\ChannelOverview;
 use App\Services\Channels\ChannelStructurePair;
 use App\Services\Channels\ChannelStructurePreview;
+use App\Services\Property\PropertyNavigation;
 use App\Support\Toast;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -33,10 +34,12 @@ final class AdminChannelController extends Controller
         ChannelOverview $overview,
         ChannelStructurePreview $preview,
         ChannelCertificationChecklist $checklist,
+        PropertyNavigation $navigation,
     ): Response {
         $structure = $preview->forProperty($property);
 
         return Inertia::render('admin/properties/channels', [
+            'propertyNav' => $navigation->for($property),
             'status' => $overview->status($property),
             'otas' => $overview->otaRows($property),
             'synced' => $overview->synced($property),

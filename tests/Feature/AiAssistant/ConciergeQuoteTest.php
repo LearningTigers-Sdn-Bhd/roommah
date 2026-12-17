@@ -54,6 +54,9 @@ test('a guest can select a server offer, open a private quote link and start exi
     $this->postJson(route('api.booking.v1.holds.store', ['code' => $property->code]), [
         ...$payload, 'arrival' => $prefill['arrival'], 'departure' => $prefill['departure'], 'lines' => $prefill['lines'], 'total' => $prefill['total'],
     ], [...$headers, 'X-Guest-IP' => '192.0.2.42', 'Idempotency-Key' => 'quote-checkout-test'])->assertCreated();
+    Feature::for($property)->deactivate(AiAssistant::class);
+    $this->getJson($checkout, $headers)->assertNotFound();
+    Feature::for($property)->activate(AiAssistant::class);
     $this->travel(30)->minutes();
     $this->getJson($checkout, $headers)->assertNotFound();
 });
