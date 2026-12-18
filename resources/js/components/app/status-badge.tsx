@@ -1,3 +1,4 @@
+import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 const tones = {
@@ -13,14 +14,24 @@ const tones = {
 };
 export function StatusBadge({
     tone = 'neutral',
+    icon: Icon,
     children,
 }: {
     tone?: keyof typeof tones;
+    /** Replaces the dot. */
+    icon?: LucideIcon;
     children: ReactNode;
 }) {
     return (
         <Badge variant="secondary" className={tones[tone]}>
-            <span aria-hidden className="size-1.5 rounded-full bg-current" />
+            {Icon ? (
+                <Icon aria-hidden />
+            ) : (
+                <span
+                    aria-hidden
+                    className="size-1.5 rounded-full bg-current"
+                />
+            )}
             {children}
         </Badge>
     );
