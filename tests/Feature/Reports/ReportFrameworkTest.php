@@ -62,6 +62,7 @@ test('the daily report offers permitted reports and its charges link respects th
     $url = route('reports.daily-report', ['property' => $property->code, 'from' => '2026-04-01', 'to' => '2026-06-10']);
     $finance = PropertyTestHelper::addStaff($property, DefaultRoleEnum::Finance);
     $response = $this->actingAs($finance)->get($url)->assertOk();
+    expect($response->inertiaProps('reportMenu'))->toBe($response->inertiaProps('reports'));
     $keys = collect($response->inertiaProps('reports'))->flatMap(fn ($group) => array_keys($group));
     expect($keys)->toContain('revenue', 'arrivals')->not->toContain('police-report', 'non-national-guests');
     $this->get($response->inertiaProps('tabs.2.href'))->assertOk()->assertInertia(fn ($page) => $page
@@ -85,7 +86,9 @@ test('a user without reports.view cannot open a report', function (): void {
 
     expect($user->can(PermissionEnum::ReportsView->value))->toBeFalse();
 
-    $this->actingAs($user)->get(reportUrl($property))->assertForbidden();
+    $this->actingAs($user)->get(route('property.dashboard', ['property' => $property->code]))
+        ->assertInertia(fn ($page) => $page->where('reportMenu', []));
+    $this->get(reportUrl($property))->assertForbidden();
 });
 
 test('another property staff member cannot read a report of this property', function (): void {

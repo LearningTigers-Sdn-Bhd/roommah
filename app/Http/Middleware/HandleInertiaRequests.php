@@ -31,6 +31,7 @@ use App\Services\Group\GroupAccess;
 use App\Services\Notifications\NotificationInbox;
 use App\Services\Platform\AdminTwoFactor;
 use App\Services\Platform\HomePortal;
+use App\Services\Reports\ReportRegistry;
 use App\Services\Staff\RoleGuard;
 use App\Services\Staff\StaffProperties;
 use Illuminate\Http\Request;
@@ -116,6 +117,10 @@ class HandleInertiaRequests extends Middleware
             'homePortal' => $user instanceof User && ! $request->is('p/*') ? $this->homePortal->for($user) : null,
             'currentProperty' => $currentProperty,
             'propertyPermissions' => $propertyPermissions,
+            'reportMenu' => fn (): array => $staffProperty instanceof Property
+                && in_array(PermissionEnum::ReportsView->value, $propertyPermissions->permissions ?? [], true)
+                    ? app(ReportRegistry::class)->menu($staffProperty, $user)
+                    : [],
             'accessibleProperties' => $accessibleProperties,
             // For the workspace switcher, which only the staff and group layouts show.
             'accessibleGroups' => $properties !== null && $request->is('p/*', 'g/*', 'groups')

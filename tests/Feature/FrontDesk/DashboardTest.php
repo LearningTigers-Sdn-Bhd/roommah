@@ -83,8 +83,14 @@ test('dashboard enforces permissions, falls back to Today without reports.view, 
     $this->get(route('front-desk.dashboard', ['property' => $ctx['property'], 'tab' => ['invalid']]))
         ->assertOk();
 
+    $this->get(route('property.dashboard', $ctx['property']))
+        ->assertInertia(fn ($page) => $page->component('property/dashboard')
+            ->where('tab', 'today')->has('todo')->has('tiles')->missing('performance'));
+
     // Owner with reports.view defaults to Performance tab and is blocked from foreign property (404).
     $owner = PropertyTestHelper::addStaff($ctx['property'], DefaultRoleEnum::Owner);
+    $this->actingAs($owner)->get(route('reservations.new', ['property' => $ctx['property'], 'walk_in' => 1]))
+        ->assertOk()->assertInertia(fn ($page) => $page->where('sources.0.is_walk_in', true));
     $this->actingAs($owner)
         ->get(route('front-desk.dashboard', ['property' => $ctx['property']]))
         ->assertOk()
@@ -96,6 +102,23 @@ test('dashboard enforces permissions, falls back to Today without reports.view, 
     $this->actingAs($owner)
         ->get(route('front-desk.dashboard', ['property' => $other['property']]))
         ->assertNotFound();
+});
+
+test('today lists only this property’s new bookings and protects guest names', function (): void {
+    $ctx = FrontDeskTestHelper::setupProperty('2026-06-15');
+    $property = $ctx['property'];
+    foreach ([$ctx, FrontDeskTestHelper::setupProperty('2026-06-15')] as $world) {
+        FrontDeskTestHelper::createOvernightUnit($world['property'], $world['roomType'], $world['ratePlan'], $world['source'], '2026-06-18', '2026-06-20');
+    }
+    $url = route('property.dashboard', $property);
+    $grants = [PermissionEnum::FrontDeskView->value, PermissionEnum::ReservationsView->value];
+    $this->actingAs(makeDashboardStaff($property, $grants))->get($url)->assertInertia(fn ($page) => $page
+        ->where('tiles.new_bookings.reservations', 1)->has('tiles.new_bookings.rows', 1)
+        ->where('tiles.new_bookings.rows.0.arrival', '2026-06-18')->where('tiles.new_bookings.rows.0.guest', null));
+    $this->actingAs(makeDashboardStaff($property, [...$grants, PermissionEnum::GuestsView->value]))->get($url)
+        ->assertInertia(fn ($page) => $page->where('tiles.new_bookings.rows.0.guest', 'Aisha Rahman'));
+    $this->actingAs(makeDashboardStaff($property, [PermissionEnum::FrontDeskView->value]))->get($url)
+        ->assertInertia(fn ($page) => $page->where('tiles.new_bookings', null));
 });
 
 test('operational dashboard counts arrivals, departures, in-house, group bookings, day-use, readiness, and pending vs overdue audit', function (): void {

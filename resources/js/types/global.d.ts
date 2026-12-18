@@ -27,6 +27,7 @@ declare module '@inertiajs/core' {
             propertyTimeZone: string | null;
             propertyCurrency: string | null;
             currencyDecimals: number | null;
+            reportMenu: Record<string, Record<string, string>>;
             propertyFeatures: {
                 facilities: boolean;
                 transportation: boolean;

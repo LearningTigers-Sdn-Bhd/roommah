@@ -12,6 +12,7 @@ import {
 
 export function RoomFormDialog({
     title,
+    icon,
     description,
     label,
     form,
@@ -20,6 +21,7 @@ export function RoomFormDialog({
     onSave,
 }: {
     title: string;
+    icon?: ReactNode;
     description: ReactNode;
     label: string;
     form: { processing: boolean; isDirty: boolean; refusal?: string };
@@ -41,7 +43,7 @@ export function RoomFormDialog({
             }}
         >
             <DialogContent className="max-h-[92dvh] scroll-pb-20 grid-cols-1 gap-5 overflow-y-auto pb-0 sm:max-w-xl">
-                <DialogHeader className="pr-4 wrap-anywhere">
+                <DialogHeader icon={icon} className="wrap-anywhere">
                     <DialogTitle>{title}</DialogTitle>
                     <DialogDescription>{description}</DialogDescription>
                 </DialogHeader>

@@ -1,3 +1,4 @@
+import { StatusRing } from '@/components/app/status-ring';
 import { Deferred, Head, Link, usePage } from '@inertiajs/react';
 import { ArrowRight, ArrowUpRight, ChevronRight } from 'lucide-react';
 import { useInitials } from '@/hooks/use-initials';
@@ -132,40 +133,14 @@ function StatusChart({ summary }: { summary: Summary }) {
                 Property status
             </h2>
             <div className="flex flex-1 flex-wrap items-center justify-center gap-x-6 gap-y-3">
-                <div className="relative grid size-32 shrink-0 place-items-center @5xl:size-40">
-                    <svg
-                        aria-hidden
-                        viewBox="0 0 100 100"
-                        className="absolute inset-0 -rotate-90 fill-none stroke-current"
-                        strokeWidth="13"
-                    >
-                        {segments.map(({ status, count }, i) => {
-                            const start = segments
-                                .slice(0, i)
-                                .reduce((total, s) => total + s.count, 0);
-                            return (
-                                <circle
-                                    key={status}
-                                    cx="50"
-                                    cy="50"
-                                    r="43"
-                                    pathLength={propertyCount}
-                                    strokeDasharray={`${count} ${propertyCount}`}
-                                    strokeDashoffset={-start}
-                                    className={statusStyles[status].color}
-                                />
-                            );
-                        })}
-                    </svg>
-                    <div className="text-center">
-                        <strong className="block text-2xl font-semibold tracking-tight">
-                            {Math.round((live / propertyCount) * 100)}%
-                        </strong>
-                        <span className="text-xs text-muted-foreground">
-                            Live
-                        </span>
-                    </div>
-                </div>
+                <StatusRing
+                    segments={segments.map((s) => ({
+                        ...s,
+                        color: statusStyles[s.status].color,
+                    }))}
+                    value={Math.round((live / propertyCount) * 100) + '%'}
+                    label="Live"
+                />
                 <div className="min-w-36 flex-1 @5xl:max-w-64">
                     {live === propertyCount ? (
                         <div className="space-y-2">

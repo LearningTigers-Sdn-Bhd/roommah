@@ -127,7 +127,7 @@ final class StayViewQuery
                 'roomType:id,name,sell_unit',
                 'nights' => static fn ($q) => $q->whereDate('date', '>=', $from)->whereDate('date', '<=', $to)->orderBy('date'),
                 'guests' => static fn ($q) => $q->where('is_primary', true),
-                'guests.guest:id,full_name',
+                'guests.guest:id,full_name,nationality_code',
             ])
             ->orderBy('arrival_date')
             ->orderBy('id')
@@ -139,7 +139,7 @@ final class StayViewQuery
         $timeZone = $property->settings->time_zone ?? (string) config('app.timezone');
 
         return array_values($units->map(function (ReservationUnit $unit) use ($balances, $timeZone, $canViewGuests, $canViewFolio): array {
-            $primaryGuest = $canViewGuests ? $unit->guests->firstWhere('is_primary', true)?->guest?->full_name : null;
+            $primaryGuest = $canViewGuests ? $unit->guests->firstWhere('is_primary', true)?->guest : null;
 
             return [
                 'unit_id' => $unit->id,
@@ -154,7 +154,10 @@ final class StayViewQuery
                 'departure_date' => $unit->departure_date->toDateString(),
                 'adults' => $unit->adults,
                 'children' => $unit->children,
-                'guest_name' => $primaryGuest,
+                'guest_name' => $primaryGuest?->full_name,
+                'arrival_time' => $unit->arrival_time,
+                'departure_time' => $unit->departure_time,
+                'nationality_code' => $primaryGuest?->nationality_code,
                 'source' => $unit->reservation->bookingSource === null ? null : [
                     'id' => $unit->reservation->bookingSource->id,
                     'name' => $unit->reservation->bookingSource->name,
