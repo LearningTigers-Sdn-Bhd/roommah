@@ -1,7 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useGuestRequest } from '@/hooks/use-guest-request';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -18,7 +18,7 @@ type WindowData = {
         tentative: number;
     }[];
 };
-type Day = {
+export type Day = {
     facility: { name: string };
     date: string;
     slots: {
@@ -43,7 +43,15 @@ type Day = {
         }[];
     }[];
 };
-export function Timeline({ from, to }: { from: string; to: string }) {
+export function Timeline({
+    from,
+    to,
+    dates,
+}: {
+    from: string;
+    to: string;
+    dates?: string[];
+}) {
     const code = usePage().props.currentProperty!.code;
     const { can } = usePermissions();
     const { send, message, pending } = useGuestRequest();
@@ -54,20 +62,164 @@ export function Timeline({ from, to }: { from: string; to: string }) {
         setDetail(undefined);
         setDetail(await send<Day>(day([code, id], { query: { date: d } })));
     }
+    const details = detail && (
+        <section>
+            <h3 className="font-semibold">
+                {detail.facility.name} · {detail.date}
+            </h3>
+            {detail.slots.map(({ slot, bookings }) => (
+                <div className="mt-3" key={slot?.startsAt ?? 'day'}>
+                    {slot && (
+                        <p>
+                            {slot.startsAt} – {slot.endsAt} · {slot.booked}/
+                            {slot.capacity}
+                        </p>
+                    )}
+                    {!bookings.length && 'No bookings.'}
+                    {bookings.map((b) => (
+                        <p key={b.id}>
+                            {b.startsAt} – {b.endsAt} · {b.quantity} ·{' '}
+                            {b.status} · {b.guestName} {b.eventName} {b.notes}{' '}
+                            {b.reservationId ? (
+                                <Link
+                                    className="underline"
+                                    href={facilities([code, b.reservationId])}
+                                >
+                                    {b.reference}
+                                </Link>
+                            ) : (
+                                b.eventId &&
+                                can('events.view') && (
+                                    <Link
+                                        className="underline"
+                                        href={show([code, b.eventId])}
+                                    >
+                                        {b.reference}
+                                    </Link>
+                                )
+                            )}
+                        </p>
+                    ))}
+                </div>
+            ))}
+        </section>
+    );
+    async function toggle() {
+        setDetail(undefined);
+        setData(
+            data
+                ? undefined
+                : await send<WindowData>(
+                      timeline(code, { query: { from, to } }),
+                  ),
+        );
+    }
+    if (dates) {
+        const columns = dates.length + 1;
+        const cells = new Map(
+            data?.cells.map((c) => [c.facilityId + '-' + c.date, c]),
+        );
+        return (
+            <>
+                <tr className="bg-foreground/[.045]">
+                    <th className="border-t text-left" colSpan={columns}>
+                        <button
+                            className="sticky left-0 flex min-h-8 items-center gap-2 px-3 text-xs font-semibold hover:text-primary"
+                            aria-expanded={!!data}
+                            disabled={pending}
+                            onClick={toggle}
+                        >
+                            {data ? (
+                                <ChevronDown className="size-3.5" />
+                            ) : (
+                                <ChevronRight className="size-3.5" />
+                            )}{' '}
+                            Facilities
+                        </button>
+                    </th>
+                </tr>
+                {(pending || message || data?.rows.length === 0) && (
+                    <tr>
+                        <td
+                            colSpan={columns}
+                            className="p-2 text-sm"
+                            role="status"
+                        >
+                            {pending ? 'Loading…' : message || 'No facilities.'}
+                        </td>
+                    </tr>
+                )}
+                {data?.rows.map((r) => (
+                    <tr key={r.id} className="text-xs">
+                        <th
+                            scope="row"
+                            className="sticky left-0 z-10 border-t border-r bg-card px-3 py-1 text-left"
+                        >
+                            <div className="truncate" title={r.name}>
+                                {r.name}
+                            </div>
+                            <span className="font-normal text-muted-foreground">
+                                {r.capacity} {r.unit}
+                            </span>
+                        </th>
+                        {dates.map((d) => {
+                            const cell = cells.get(r.id + '-' + d);
+                            const label = cell
+                                ? (cell.full
+                                      ? 'Full'
+                                      : cell.booked + ' booked') +
+                                  (cell.tentative
+                                      ? ' · ' + cell.tentative + ' tentative'
+                                      : '')
+                                : 'No bookings';
+                            return (
+                                <td key={d} className="border-t border-r p-0">
+                                    <button
+                                        aria-label={
+                                            r.name + ' · ' + d + ' · ' + label
+                                        }
+                                        title={label}
+                                        disabled={pending}
+                                        onClick={() => open(r.id, d)}
+                                        className="min-h-11 w-full hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-inset"
+                                    >
+                                        {cell && label}
+                                    </button>
+                                </td>
+                            );
+                        })}
+                    </tr>
+                ))}
+                {detail && (
+                    <tr>
+                        <td colSpan={columns} className="border-t p-3 text-sm">
+                            <div className="sticky left-0 max-w-[70vw]">
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="float-right"
+                                    onClick={() => setDetail(undefined)}
+                                >
+                                    Close details
+                                </Button>
+                                {details}
+                            </div>
+                        </td>
+                    </tr>
+                )}
+            </>
+        );
+    }
     return (
-        <Card className="p-4">
+        <section className="grid min-w-0 gap-2 py-1">
             <Button
-                variant="outline"
+                aria-expanded={!!data}
+                className="justify-start text-xs"
+                variant="ghost"
                 disabled={pending}
-                onClick={async () =>
-                    setData(
-                        await send<WindowData>(
-                            timeline(code, { query: { from, to } }),
-                        ),
-                    )
-                }
+                onClick={toggle}
             >
-                Facility timeline · {from} – {to}
+                {data ? <ChevronDown /> : <ChevronRight />} Facilities
             </Button>
             {data && (
                 <>
@@ -113,52 +265,7 @@ export function Timeline({ from, to }: { from: string; to: string }) {
                 </>
             )}
             <p role="status">{pending ? 'Loading…' : message}</p>
-            {detail && (
-                <section>
-                    <h3 className="font-semibold">
-                        {detail.facility.name} · {detail.date}
-                    </h3>
-                    {detail.slots.map(({ slot, bookings }) => (
-                        <div className="mt-3" key={slot?.startsAt ?? 'day'}>
-                            {slot && (
-                                <p>
-                                    {slot.startsAt} – {slot.endsAt} ·{' '}
-                                    {slot.booked}/{slot.capacity}
-                                </p>
-                            )}
-                            {!bookings.length && 'No bookings.'}
-                            {bookings.map((b) => (
-                                <p key={b.id}>
-                                    {b.startsAt} – {b.endsAt} · {b.quantity} ·{' '}
-                                    {b.status} · {b.guestName} {b.eventName}{' '}
-                                    {b.notes}{' '}
-                                    {b.reservationId ? (
-                                        <Link
-                                            className="underline"
-                                            href={facilities([
-                                                code,
-                                                b.reservationId,
-                                            ])}
-                                        >
-                                            {b.reference}
-                                        </Link>
-                                    ) : (
-                                        b.eventId &&
-                                        can('events.view') && (
-                                            <Link
-                                                className="underline"
-                                                href={show([code, b.eventId])}
-                                            >
-                                                {b.reference}
-                                            </Link>
-                                        )
-                                    )}
-                                </p>
-                            ))}
-                        </div>
-                    ))}
-                </section>
-            )}
-        </Card>
+            {details}
+        </section>
     );
 }

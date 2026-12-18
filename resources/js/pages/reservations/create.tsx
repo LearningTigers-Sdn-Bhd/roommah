@@ -57,7 +57,14 @@ export default function Create(props: BookingFormProps) {
     const roomType = props.addUnitOptions.roomTypes.find(
         (r) => String(r.id) === query.get('room_type'),
     );
-    const tomorrow = format(addDays(parseISO(arrival), 1), 'yyyy-MM-dd');
+    const requestedEnd = query.get('departure') ?? '';
+    const departure =
+        !walkIn &&
+        /^\d{4}-\d{2}-\d{2}$/.test(requestedEnd) &&
+        requestedEnd > arrival &&
+        !Number.isNaN(parseISO(requestedEnd).getTime())
+            ? requestedEnd
+            : format(addDays(parseISO(arrival), 1), 'yyyy-MM-dd');
 
     const [pickedGuest, setPickedGuest] = useState<PickedGuest | null>(null);
     const [nextLineKey, setNextLineKey] = useState(2);
@@ -66,7 +73,7 @@ export default function Create(props: BookingFormProps) {
         booking_source_id: props.sources[0] ? String(props.sources[0].id) : '',
         external_reference: '',
         arrival_date: arrival,
-        departure_date: tomorrow,
+        departure_date: departure,
         company_id: '',
         credit_override_reason: '',
         group_name: '',
