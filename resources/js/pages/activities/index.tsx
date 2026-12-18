@@ -3,7 +3,9 @@ import {
     type Props,
     type Slot,
 } from '@/features/facilities/activity-session';
-import { Head, usePage, router } from '@inertiajs/react';
+import { Head, Link, usePage, router } from '@inertiajs/react';
+import { CalendarX2, Compass, Plus, SearchX } from 'lucide-react';
+import { usePermissions } from '@/hooks/use-permissions';
 import { Button } from '@/components/ui/button';
 import { useState } from 'react';
 import { DateSteps, shift, dateLabel } from '@/features/front-desk/board';
@@ -11,8 +13,10 @@ import { DatePicker } from '@/components/app/date-picker';
 import { EnumSelect } from '@/components/app/enum-select';
 import { EmptyState } from '@/components/app/empty-state';
 import { PageHeader } from '@/components/app/page-header';
-import { Timeline } from '@/features/facilities/timeline';
 import { index } from '@/routes/activities';
+import { index as setup } from '@/routes/settings/activities';
+const count = (n: number, word: string) =>
+    n + ' ' + word + (n === 1 ? '' : 's');
 export default function Activities({
     date,
     view,
@@ -26,6 +30,7 @@ export default function Activities({
     canAssign,
 }: Props) {
     const { currentProperty, supportAccess } = usePage().props;
+    const { can } = usePermissions();
     const [filter, setFilter] = useState('all');
     const [selected, setSelected] = useState<Slot | null>(null);
     const [crew, setCrew] = useState(false);
@@ -61,8 +66,34 @@ export default function Activities({
                 s.endsAt === selected.endsAt &&
                 s.facilityId === selected.facilityId,
         );
+    const filtered = crew || filter !== 'all';
+    const manage = can('settings.manage') && !supportAccess;
+    const range = week
+        ? dateLabel(from) + ' to ' + dateLabel(to)
+        : dateLabel(date);
+    const empty = !activities.length
+        ? {
+              icon: Compass,
+              title: 'No activities yet',
+              description:
+                  'Add an activity and its sessions under Products to start taking bookings.',
+          }
+        : filtered
+          ? {
+                icon: SearchX,
+                title: 'No matching sessions',
+                description: 'No sessions fit these filters for ' + range + '.',
+            }
+          : {
+                icon: CalendarX2,
+                title: 'No sessions for ' + range,
+                description:
+                    'Nothing is scheduled for this ' +
+                    (week ? 'week' : 'day') +
+                    '. Try another date or add sessions to an activity.',
+            };
     return (
-        <div className="grid min-w-0 gap-4 p-4 md:p-6">
+        <div className="mx-auto grid w-full max-w-7xl min-w-0 gap-6 px-4 py-6 sm:p-8">
             <Head title="Activity calendar" />
             <PageHeader
                 title="Activity calendar"
@@ -84,8 +115,9 @@ export default function Activities({
                     </div>
                 }
             />
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
                 <DateSteps
+                    inline
                     go={(n) =>
                         visit(n ? shift(date, n * (week ? 7 : 1)) : today)
                     }
@@ -118,32 +150,63 @@ export default function Activities({
                     Needs crew
                 </Button>
                 <span className="ml-auto text-sm text-muted-foreground">
-                    {sessions.length} sessions ·{' '}
-                    {sessions.reduce((sum, s) => sum + s.bookings, 0)} bookings
+                    {count(sessions.length, 'session')} ·{' '}
+                    {count(
+                        sessions.reduce((sum, s) => sum + s.bookings, 0),
+                        'booking',
+                    )}
                 </span>
             </div>
             {!sessions.length ? (
-                <div className="text-center">
-                    <EmptyState
-                        title={
-                            crew || filter !== 'all'
-                                ? 'No matching sessions'
-                                : 'No sessions scheduled'
-                        }
-                        description="Choose another date or review the activity schedule under Products."
-                    />
-                    {(crew || filter !== 'all') && (
-                        <Button
-                            variant="outline"
-                            onClick={() => {
-                                setFilter('all');
-                                setCrew(false);
-                            }}
-                        >
-                            Reset filters
-                        </Button>
-                    )}
-                </div>
+                <EmptyState
+                    icon={empty.icon}
+                    title={empty.title}
+                    description={empty.description}
+                >
+                    <div className="flex flex-wrap justify-center gap-2">
+                        {filtered && (
+                            <Button
+                                variant="outline"
+                                onClick={() => {
+                                    setFilter('all');
+                                    setCrew(false);
+                                }}
+                            >
+                                Reset filters
+                            </Button>
+                        )}
+                        {!filtered && !!activities.length && (
+                            <>
+                                {!dates.includes(today) && (
+                                    <Button
+                                        variant="outline"
+                                        onClick={() => visit(today)}
+                                    >
+                                        Go to today
+                                    </Button>
+                                )}
+                                {!week && (
+                                    <Button
+                                        variant="outline"
+                                        onClick={() => visit(date, 'week')}
+                                    >
+                                        See the whole week
+                                    </Button>
+                                )}
+                            </>
+                        )}
+                        {manage && !filtered && (
+                            <Button asChild>
+                                <Link href={setup.url(code)}>
+                                    <Plus />
+                                    {activities.length
+                                        ? 'Manage sessions'
+                                        : 'Add an activity'}
+                                </Link>
+                            </Button>
+                        )}
+                    </div>
+                </EmptyState>
             ) : (
                 <div className="min-w-0 overflow-x-auto rounded-xl border bg-muted/30">
                     <div
@@ -280,11 +343,6 @@ export default function Activities({
                     close={() => setSelected(null)}
                 />
             )}
-            <Timeline
-                key={date + view}
-                from={week ? from : date}
-                to={week ? to : date}
-            />
         </div>
     );
 }
