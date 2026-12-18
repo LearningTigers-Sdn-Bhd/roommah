@@ -11,6 +11,7 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { rooms } from '@/routes/front-desk';
 import {
     useBoard,
+    roomName,
     DateSteps,
     shift,
     type BoardProps,
@@ -19,7 +20,11 @@ import { RoomCard, type CardStay } from '@/features/front-desk/room-card';
 import { roomStates, type RoomState } from '@/features/front-desk/room-states';
 import { StaySheet } from '@/features/front-desk/stay-sheet';
 import type { StayViewStay } from '@/features/front-desk/front-desk-types';
-type Action = { stay: StayViewStay; mode: 'check_in' | 'check_out' };
+type Action = {
+    stay: StayViewStay;
+    mode: 'check_in' | 'check_out';
+    room: BoardProps['rooms'][number];
+};
 export default function Rooms(
     props: BoardProps & { showOptions: { value: string; label: string }[] },
 ) {
@@ -197,7 +202,11 @@ export default function Rooms(
                                     }
                                     onOpen={setPeek}
                                     onAction={(stay, mode) =>
-                                        setAction({ stay, mode })
+                                        setAction({
+                                            stay,
+                                            mode,
+                                            room: day.room,
+                                        })
                                     }
                                     onPlan={() => board.select(day.room, date)}
                                 />
@@ -222,6 +231,12 @@ export default function Rooms(
                     unitId={action.stay.unit_id}
                     reference={action.stay.reference}
                     mode={action.mode}
+                    roomContext={{
+                        stay: action.stay,
+                        room: roomName(action.room),
+                        type: action.room.room_type_name,
+                        canViewFolio: props.permissions.can_view_folio,
+                    }}
                     onClose={() => setAction(null)}
                 />
             )}
