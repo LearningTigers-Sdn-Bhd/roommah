@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { DateText } from '@/components/app/date-text';
 import { OfficeTabs } from '@/components/app/office-tabs';
+import { PageHeader } from '@/components/app/page-header';
 import { Button } from '@/components/ui/button';
 import { LuggageTrolley } from './luggage-trolley';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -143,69 +144,52 @@ export function DashboardView({
     return (
         <div className="@container grid min-w-0 grid-cols-1 gap-5 py-3 sm:py-5">
             <Head title="Dashboard" />
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                {canViewPerformance ? (
-                    <OfficeTabs
-                        label="Dashboard"
-                        variant="segmented"
-                        items={[
-                            {
-                                label: 'Today',
-                                icon: CalendarDays,
-                                active: tab === 'today',
-                                href: dashboard(code, {
-                                    query: { tab: 'today' },
-                                }),
-                            },
-                            {
-                                label: 'Performance',
-                                icon: ChartNoAxesCombined,
-                                active: tab === 'performance',
-                                href: dashboard(code, {
-                                    query: { tab: 'performance' },
-                                }),
-                            },
-                        ]}
-                    />
-                ) : (
-                    <span className="text-xl font-semibold tracking-tight">
-                        Dashboard
-                    </span>
-                )}
-                <div className="flex flex-wrap items-center gap-2 @max-lg:ml-auto">
-                    {can('night-audit.run') &&
-                        currentProperty.status === 'live' && (
-                            <Button asChild variant="ghost">
-                                <Link href={panel(code)} title="Night audit">
-                                    <Moon />
-                                    <span className="@max-lg:sr-only">
-                                        Night audit
-                                    </span>
+            <PageHeader
+                title="Dashboard"
+                description={
+                    'Arrivals, departures and occupancy for ' +
+                    currentProperty.name +
+                    '.'
+                }
+                actions={
+                    <div className="flex flex-wrap items-center gap-2 @max-lg:ml-auto">
+                        {can('night-audit.run') &&
+                            currentProperty.status === 'live' && (
+                                <Button asChild variant="ghost">
+                                    <Link
+                                        href={panel(code)}
+                                        title="Night audit"
+                                    >
+                                        <Moon />
+                                        <span className="@max-lg:sr-only">
+                                            Night audit
+                                        </span>
+                                    </Link>
+                                </Button>
+                            )}
+                        {book && can('front-desk.check-in') && (
+                            <Button variant="outline" asChild>
+                                <Link
+                                    href={newMethod(code, {
+                                        query: { walk_in: 1 },
+                                    })}
+                                >
+                                    <UserRoundPlus />
+                                    Walk-in
                                 </Link>
                             </Button>
                         )}
-                    {book && can('front-desk.check-in') && (
-                        <Button variant="outline" asChild>
-                            <Link
-                                href={newMethod(code, {
-                                    query: { walk_in: 1 },
-                                })}
-                            >
-                                <UserRoundPlus />
-                                Walk-in
-                            </Link>
-                        </Button>
-                    )}
-                    {book && (
-                        <Button asChild>
-                            <Link href={newMethod(code)}>
-                                <Plus />
-                                New reservation
-                            </Link>
-                        </Button>
-                    )}
-                </div>
-            </div>
+                        {book && (
+                            <Button asChild>
+                                <Link href={newMethod(code)}>
+                                    <Plus />
+                                    New reservation
+                                </Link>
+                            </Button>
+                        )}
+                    </div>
+                }
+            />
             {dateContext?.alert && (
                 <p
                     role="status"
@@ -213,6 +197,30 @@ export function DashboardView({
                 >
                     {dateContext.alert.message}
                 </p>
+            )}
+            {canViewPerformance && (
+                <OfficeTabs
+                    label="Dashboard"
+                    variant="segmented"
+                    items={[
+                        {
+                            label: 'Today',
+                            icon: CalendarDays,
+                            active: tab === 'today',
+                            href: dashboard(code, {
+                                query: { tab: 'today' },
+                            }),
+                        },
+                        {
+                            label: 'Performance',
+                            icon: ChartNoAxesCombined,
+                            active: tab === 'performance',
+                            href: dashboard(code, {
+                                query: { tab: 'performance' },
+                            }),
+                        },
+                    ]}
+                />
             )}
             {tab === 'today' && (
                 <>
