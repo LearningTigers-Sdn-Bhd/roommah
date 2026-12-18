@@ -83,6 +83,16 @@ test('the day sheet hides guest names and notes without guests.view and the time
     $this->get("{$w['url']}/activities?date=2026-12-15")->assertInertia(fn (Assert $page) => $page->component('activities/index')->where('canAssign', true));
 });
 
+test('calendar booking options only resolve a reservation from the current property', function () {
+    $world = activityWorld();
+    $local = Reservation::factory()->for($world['property'])->create();
+    $other = Reservation::factory()->for(activityWorld()['property'])->create();
+    $url = $world['url'].'/activities?reference=';
+    $this->actingAs($world['staff'])->getJson($url.rawurlencode($local->reference))
+        ->assertOk()->assertJsonPath('reservationId', $local->id)->assertJsonMissingPath('bookings');
+    $this->getJson($url.rawurlencode($other->reference))->assertNotFound();
+});
+
 test('activities routes answer 404 while the flag is off', function () {
     $w = activityWorld();
     Feature::for($w['property'])->deactivate(Facilities::class);

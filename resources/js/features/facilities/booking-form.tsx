@@ -51,12 +51,19 @@ export function BookingForm({
     property,
     money,
     booking,
+    session,
     onClose,
     ...options
 }: BookingOptions & {
     property: string;
     money: MoneyFormat;
     booking?: Booking;
+    session?: {
+        facilityId: number;
+        date: string;
+        startsAt: string;
+        endsAt: string;
+    };
     onClose: () => void;
 }) {
     const [discard, setDiscard] = useState(false);
@@ -67,12 +74,12 @@ export function BookingForm({
         reservation_id: options.reservationId,
         facility_id: booking
             ? String(booking.facilityId)
-            : String(options.facilities[0]?.id ?? ''),
+            : String(session?.facilityId ?? options.facilities[0]?.id ?? ''),
         reservation_unit_id: booking?.unitId ? String(booking.unitId) : '',
         folio_id: booking ? String(booking.folioId) : '',
-        booking_date: booking?.date ?? options.today,
-        starts_at: booking?.startsAt ?? '',
-        ends_at: booking?.endsAt ?? '',
+        booking_date: booking?.date ?? session?.date ?? options.today,
+        starts_at: booking?.startsAt ?? session?.startsAt ?? '',
+        ends_at: booking?.endsAt ?? session?.endsAt ?? '',
         quantity: String(booking?.quantity ?? 1),
         children: String(booking?.children ?? 0),
         private: booking?.private ?? false,

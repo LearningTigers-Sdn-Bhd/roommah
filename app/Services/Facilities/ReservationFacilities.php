@@ -12,6 +12,7 @@ use App\Models\Facilities\Facility;
 use App\Models\Facilities\FacilityBooking;
 use App\Models\Folio\Folio;
 use App\Models\Folio\FolioLine;
+use App\Models\Property\Property;
 use App\Models\Reservations\Reservation;
 use App\Models\Reservations\ReservationUnit;
 use App\Services\BusinessDates\PropertyBusinessDate;
@@ -22,6 +23,14 @@ final class ReservationFacilities
     public function __construct(private readonly PropertyBusinessDate $date) {}
 
     /** @return array<string, mixed> */
+    public function calendarOptions(Property $property, string $reference): array
+    {
+        $reservation = Reservation::query()->where('property_id', $property->id)->where('reference', $reference)->firstOrFail();
+
+        return $this->options($reservation);
+    }
+
+    /** @return array<string, mixed> */
     public function page(Reservation $reservation): array
     {
         $property = $reservation->property;
@@ -29,6 +38,20 @@ final class ReservationFacilities
             ->with('facility')->orderBy('booking_date')->orderBy('starts_at')->orderBy('id')->get();
         $keys = $bookings->map(fn (FacilityBooking $booking): string => 'facility:'.$booking->id);
         $posted = FolioLine::query()->where('property_id', $property->id)->whereIn('idempotency_key', $keys)->pluck('id', 'idempotency_key');
+
+        return [
+            ...$this->options($reservation),
+            'bookings' => $bookings->map(fn (FacilityBooking $booking): array => [
+                ...$this->row($booking, $posted->has('facility:'.$booking->id)),
+                'bookedBy' => $booking->booked_by->value, 'tour' => $booking->tour_rate_plan_id !== null,
+            ])->all(),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function options(Reservation $reservation): array
+    {
+        $property = $reservation->property;
         $catalogue = Facility::query()->where('property_id', $property->id)->where('active', true)
             ->with(['chargeItem.transactionCode', 'chargeItem.taxes',
                 'sessions' => fn ($query) => $query->where('property_id', $property->id)->ordered(),
@@ -45,10 +68,6 @@ final class ReservationFacilities
             ])->all(),
             'folios' => Folio::query()->where('property_id', $property->id)->where('reservation_id', $reservation->id)
                 ->where('status', FolioStatus::Open)->orderBy('id')->get(['id', 'type', 'number', 'reservation_unit_id']),
-            'bookings' => $bookings->map(fn (FacilityBooking $booking): array => [
-                ...$this->row($booking, $posted->has('facility:'.$booking->id)),
-                'bookedBy' => $booking->booked_by->value, 'tour' => $booking->tour_rate_plan_id !== null,
-            ])->all(),
         ];
     }
 

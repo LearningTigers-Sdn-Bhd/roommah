@@ -1,182 +1,290 @@
-import { Editor } from '@/components/app/editor';
-import { Pick } from '@/components/app/pick';
-import { Head, usePage, useForm } from '@inertiajs/react';
+import {
+    Session,
+    type Props,
+    type Slot,
+} from '@/features/facilities/activity-session';
+import { Head, usePage, router } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { useState } from 'react';
+import { DateSteps, shift, dateLabel } from '@/features/front-desk/board';
+import { DatePicker } from '@/components/app/date-picker';
+import { EnumSelect } from '@/components/app/enum-select';
+import { EmptyState } from '@/components/app/empty-state';
 import { PageHeader } from '@/components/app/page-header';
 import { Timeline } from '@/features/facilities/timeline';
-import { useRefusableForm } from '@/hooks/use-refusable-form';
-import { index, assign } from '@/routes/activities';
-type Person = { id: number; name: string; active: boolean };
-type Slot = {
-    date: string;
-    startsAt: string;
-    endsAt: string;
-    facilityId: number;
-    facility: string;
-    booked: number;
-    capacity: number;
-    unit: string;
-    guideId: number | null;
-    boatmanId: number | null;
-    boatId: number | null;
-    needsGuide: boolean;
-    needsBoat: boolean;
-};
-type Props = {
-    date: string;
-    view: string;
-    from: string;
-    to: string;
-    slots: Slot[];
-    guides: Person[];
-    boats: Person[];
-    canAssign: boolean;
-};
-function Assignment({
-    s,
-    guides,
-    boats,
-}: {
-    s: Slot;
-    guides: Person[];
-    boats: Person[];
-}) {
-    const code = usePage().props.currentProperty!.code;
-    const f = useRefusableForm({
-        date: s.date,
-        starts_at: s.startsAt,
-        ends_at: s.endsAt,
-        facility_guide_id: s.guideId,
-        facility_boatman_id: s.boatmanId,
-        facility_boat_id: s.boatId,
-    });
-    return (
-        <Editor
-            title="Assign crew"
-            pending={f.processing}
-            errors={f.errors}
-            refusal={f.refusal}
-            save={() => f.send(assign([code, s.facilityId]))}
-        >
-            <Pick
-                optional
-                label="Guide"
-                options={guides.filter((p) => p.active)}
-                value={f.data.facility_guide_id}
-                onChange={(v) =>
-                    f.setData('facility_guide_id', Number(v) || null)
-                }
-            />
-            <Pick
-                optional
-                label="Boatman"
-                options={guides.filter((p) => p.active)}
-                value={f.data.facility_boatman_id}
-                onChange={(v) =>
-                    f.setData('facility_boatman_id', Number(v) || null)
-                }
-            />
-            <Pick
-                optional
-                label="Boat"
-                options={boats.filter((p) => p.active)}
-                value={f.data.facility_boat_id}
-                onChange={(v) =>
-                    f.setData('facility_boat_id', Number(v) || null)
-                }
-            />
-        </Editor>
-    );
-}
+import { index } from '@/routes/activities';
 export default function Activities({
     date,
     view,
     from,
     to,
+    today,
     slots,
+    activities,
     guides,
     boats,
     canAssign,
 }: Props) {
-    const { currentProperty } = usePage().props;
-    const f = useForm({ date, view });
+    const { currentProperty, supportAccess } = usePage().props;
+    const [filter, setFilter] = useState('all');
+    const [selected, setSelected] = useState<Slot | null>(null);
+    const [crew, setCrew] = useState(false);
+    const code = currentProperty!.code;
+    const week = view === 'week';
+    const dates = week
+        ? Array.from({ length: 7 }, (_, i) => shift(from, i))
+        : [date];
+    function visit(d: string, mode = view) {
+        setSelected(null);
+        router.get(
+            index.url(code),
+            { date: d, view: mode },
+            { preserveState: true },
+        );
+    }
+    const needs = (s: Slot) =>
+        (s.needsGuide && !s.guideId) || (s.needsBoat && !s.boatId);
+    const sessions = slots
+        .filter(
+            (s) =>
+                dates.includes(s.date) &&
+                (filter === 'all' || String(s.facilityId) === filter) &&
+                (!crew || needs(s)),
+        )
+        .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+    const active =
+        selected &&
+        slots.find(
+            (s) =>
+                s.date === selected.date &&
+                s.startsAt === selected.startsAt &&
+                s.endsAt === selected.endsAt &&
+                s.facilityId === selected.facilityId,
+        );
     return (
-        <div className="mx-auto grid w-full max-w-6xl min-w-0 gap-5 p-4 sm:p-8">
-            <Head title="Activities" />
-            <PageHeader title="Activities" description={from + ' – ' + to} />
-            <form
-                className="flex flex-wrap items-end gap-3"
-                onSubmit={(e) => {
-                    e.preventDefault();
-                    f.submit(index(currentProperty!.code));
-                }}
-            >
-                <label>
-                    Date
-                    <Input
-                        type="date"
-                        required
-                        value={f.data.date}
-                        onChange={(e) => f.setData('date', e.target.value)}
+        <div className="grid min-w-0 gap-4 p-4 md:p-6">
+            <Head title="Activity calendar" />
+            <PageHeader
+                title="Activity calendar"
+                description="Choose a session to see bookings, available places and crew."
+                actions={
+                    <div className="flex gap-1 rounded-lg bg-muted p-1">
+                        {['day', 'week'].map((m) => (
+                            <Button
+                                key={m}
+                                size="sm"
+                                className="capitalize"
+                                variant={view === m ? 'outline' : 'ghost'}
+                                aria-pressed={view === m}
+                                onClick={() => visit(date, m)}
+                            >
+                                {m}
+                            </Button>
+                        ))}
+                    </div>
+                }
+            />
+            <div className="flex flex-wrap items-center gap-2">
+                <DateSteps
+                    go={(n) =>
+                        visit(n ? shift(date, n * (week ? 7 : 1)) : today)
+                    }
+                >
+                    <DatePicker
+                        label="Activity date"
+                        value={date}
+                        businessDate={today}
+                        onValueChange={(d) => d && visit(d)}
                     />
-                </label>
-                <Pick
-                    label="View"
-                    options={['day', 'week'].map((id) => ({ id, name: id }))}
-                    value={f.data.view}
-                    onChange={(v) => f.setData('view', v)}
+                </DateSteps>
+                <EnumSelect
+                    aria-label="Activity"
+                    className="w-auto max-w-60"
+                    value={filter}
+                    onValueChange={setFilter}
+                    options={[
+                        { label: 'All activities', value: 'all' },
+                        ...activities.map((a) => ({
+                            label: a.name,
+                            value: String(a.id),
+                        })),
+                    ]}
                 />
-                <Button disabled={f.processing}>Show calendar</Button>
-            </form>
-            <Timeline key={from + to} from={from} to={to} />
-            {!slots.length && 'No activity sessions for these dates.'}
-            {Object.entries(Object.groupBy(slots, (s) => s.date)).map(
-                ([d, items]) => (
-                    <section key={d}>
-                        <h2 className="mb-2 text-lg font-semibold">{d}</h2>
-                        <div className="grid gap-3 lg:grid-cols-2">
-                            {items?.map((s) => (
-                                <Card
-                                    className="min-w-0 gap-2 p-4"
-                                    key={s.facilityId + s.startsAt + s.endsAt}
-                                >
-                                    <h3 className="font-semibold">
-                                        {s.startsAt} – {s.endsAt} · {s.facility}
-                                    </h3>
-                                    <p>
-                                        {s.booked} booked · Capacity{' '}
-                                        {s.capacity} {s.unit}
-                                    </p>
-                                    <p>
-                                        {guides.find((g) => g.id === s.guideId)
-                                            ?.name ??
-                                            (s.needsGuide
-                                                ? 'Guide needed'
-                                                : '')}{' '}
-                                        {
-                                            guides.find(
-                                                (g) => g.id === s.boatmanId,
-                                            )?.name
-                                        }{' '}
-                                        {boats.find((b) => b.id === s.boatId)
-                                            ?.name ??
-                                            (s.needsBoat ? 'Boat needed' : '')}
-                                    </p>
-                                    {canAssign && (
-                                        <Assignment
-                                            s={s}
-                                            guides={guides}
-                                            boats={boats}
-                                        />
-                                    )}
-                                </Card>
-                            ))}
-                        </div>
-                    </section>
-                ),
+                <Button
+                    variant={crew ? 'secondary' : 'outline'}
+                    aria-pressed={crew}
+                    onClick={() => setCrew(!crew)}
+                >
+                    Needs crew
+                </Button>
+                <span className="ml-auto text-sm text-muted-foreground">
+                    {sessions.length} sessions ·{' '}
+                    {sessions.reduce((sum, s) => sum + s.bookings, 0)} bookings
+                </span>
+            </div>
+            {!sessions.length ? (
+                <div className="text-center">
+                    <EmptyState
+                        title={
+                            crew || filter !== 'all'
+                                ? 'No matching sessions'
+                                : 'No sessions scheduled'
+                        }
+                        description="Choose another date or review the activity schedule under Products."
+                    />
+                    {(crew || filter !== 'all') && (
+                        <Button
+                            variant="outline"
+                            onClick={() => {
+                                setFilter('all');
+                                setCrew(false);
+                            }}
+                        >
+                            Reset filters
+                        </Button>
+                    )}
+                </div>
+            ) : (
+                <div className="min-w-0 overflow-x-auto rounded-xl border bg-muted/30">
+                    <div
+                        className={
+                            week
+                                ? 'grid min-w-[940px] grid-cols-7 divide-x'
+                                : ''
+                        }
+                    >
+                        {dates.map((d) => {
+                            const list = sessions.filter((s) => s.date === d);
+                            return (
+                                <section key={d}>
+                                    <button
+                                        className={
+                                            'w-full border-b px-3 py-3 text-left text-sm font-semibold hover:bg-accent ' +
+                                            (d === today
+                                                ? 'bg-primary/10 text-primary'
+                                                : 'bg-card')
+                                        }
+                                        onClick={() => visit(d, 'day')}
+                                    >
+                                        {dateLabel(d)}
+                                        {d === today ? ' · Today' : ''}
+                                    </button>
+                                    <div
+                                        className={
+                                            week
+                                                ? 'grid gap-2 p-2'
+                                                : 'grid gap-3 p-3 sm:grid-cols-2 xl:grid-cols-3'
+                                        }
+                                    >
+                                        {!list.length && (
+                                            <p className="py-5 text-center text-xs text-muted-foreground">
+                                                No sessions
+                                            </p>
+                                        )}
+                                        {list.map((s) => (
+                                            <button
+                                                key={
+                                                    s.facilityId +
+                                                    s.startsAt +
+                                                    s.endsAt
+                                                }
+                                                onClick={() => setSelected(s)}
+                                                className="grid min-w-0 gap-2 rounded-lg border bg-card p-3 text-left text-xs shadow-xs transition hover:border-primary focus-visible:ring-2 focus-visible:ring-ring"
+                                            >
+                                                <p className="font-medium text-muted-foreground tabular-nums">
+                                                    {s.startsAt} – {s.endsAt}
+                                                </p>
+                                                <h3 className="text-sm font-semibold wrap-anywhere">
+                                                    {s.facility}
+                                                </h3>
+                                                <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                                                    <div
+                                                        className={
+                                                            'h-full rounded-full ' +
+                                                            (s.booked >=
+                                                            s.capacity
+                                                                ? 'bg-amber-500'
+                                                                : 'bg-primary')
+                                                        }
+                                                        style={{
+                                                            width:
+                                                                Math.min(
+                                                                    100,
+                                                                    (100 *
+                                                                        s.booked) /
+                                                                        Math.max(
+                                                                            1,
+                                                                            s.capacity,
+                                                                        ),
+                                                                ) + '%',
+                                                        }}
+                                                    />
+                                                </div>
+                                                <p>
+                                                    {s.booked}/{s.capacity}{' '}
+                                                    {s.unit}
+                                                    {s.booked >= s.capacity
+                                                        ? ' · Full'
+                                                        : ''}
+                                                </p>
+                                                {needs(s) && (
+                                                    <span className="text-amber-800 dark:text-amber-300">
+                                                        {[
+                                                            s.needsGuide &&
+                                                                !s.guideId &&
+                                                                'Guide needed',
+                                                            s.needsBoat &&
+                                                                !s.boatId &&
+                                                                'Boat needed',
+                                                        ]
+                                                            .filter(Boolean)
+                                                            .join(' · ')}
+                                                    </span>
+                                                )}
+                                                {[
+                                                    guides.find(
+                                                        (g) =>
+                                                            g.id === s.guideId,
+                                                    )?.name,
+                                                    guides.find(
+                                                        (g) =>
+                                                            g.id ===
+                                                            s.boatmanId,
+                                                    )?.name,
+                                                    boats.find(
+                                                        (b) =>
+                                                            b.id === s.boatId,
+                                                    )?.name,
+                                                ]
+                                                    .filter(Boolean)
+                                                    .join(' · ')}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </section>
+                            );
+                        })}
+                    </div>
+                </div>
             )}
+            {active && (
+                <Session
+                    s={active}
+                    guides={guides}
+                    boats={boats}
+                    canAssign={
+                        canAssign &&
+                        !supportAccess &&
+                        currentProperty!.status !== 'pending_approval'
+                    }
+                    close={() => setSelected(null)}
+                />
+            )}
+            <Timeline
+                key={date + view}
+                from={week ? from : date}
+                to={week ? to : date}
+            />
         </div>
     );
 }
