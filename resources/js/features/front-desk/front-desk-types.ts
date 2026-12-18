@@ -41,6 +41,11 @@ export type StayViewStay = {
     adults: number;
     children: number;
     guest_name: string | null;
+    nationality_code: string | null;
+    arrival_time: string | null;
+    departure_time: string | null;
+    source: { id: number; name: string; type: string } | null;
+    booked_on: string | null;
     balance_due: boolean | null;
     can_drag: boolean;
     segments: StayViewSegment[];

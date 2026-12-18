@@ -92,7 +92,7 @@ export default function FrontDeskTimeline(props: Props) {
             className={
                 expanded
                     ? 'fixed inset-0 z-40 flex flex-col overflow-auto bg-background'
-                    : 'mx-auto flex w-full max-w-7xl min-w-0 flex-col px-4 py-6 sm:p-8'
+                    : 'mx-auto flex h-[calc(100dvh-3.5rem)] w-full max-w-7xl min-w-0 flex-col px-4 pt-6 sm:pt-8 md:h-[calc(100dvh-4.5rem)] print:h-auto'
             }
         >
             <Head title="Timeline view" />
@@ -252,13 +252,22 @@ export default function FrontDeskTimeline(props: Props) {
                                 <p>
                                     Stays run from the middle of arrival day to
                                     the middle of departure day. Select a stay
-                                    to see its details.
+                                    to see its details. Hover for a quick
+                                    preview.
                                 </p>
                                 {canPlan && (
                                     <p>
                                         Pick a free night or drag across
                                         consecutive nights to plan a stay or
                                         block.
+                                    </p>
+                                )}
+                                {canPlan && perm.can_manage_reservations && (
+                                    <p className="hidden md:block">
+                                        Drag a grip to change arrival or
+                                        departure. Drag the middle to move a
+                                        confirmed stay. Review changes before
+                                        confirming.
                                     </p>
                                 )}
                                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">

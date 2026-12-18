@@ -1,6 +1,13 @@
 import { differenceInCalendarDays, parseISO } from 'date-fns';
-import { CircleCheck, SprayCan, ShieldCheck } from 'lucide-react';
-import { useState } from 'react';
+import {
+    CircleCheck,
+    SprayCan,
+    ShieldCheck,
+    SquareUserRound,
+} from 'lucide-react';
+import { StayHover } from './stay-summary';
+import { StayEdges } from './stay-edges';
+import { Fragment, useState } from 'react';
 import { Plus, Ban, ChevronLeft, ChevronRight } from 'lucide-react';
 import { roomName, dateLabel } from './board';
 import { projectStays } from './timeline-bars';
@@ -22,6 +29,9 @@ export type DayUse = {
 };
 type Props = {
     compact: boolean;
+    currency: string;
+    rooms: Room[];
+    canView: boolean;
     showStatus: boolean;
     room?: Room;
     unassigned?: string;
@@ -37,10 +47,40 @@ type Props = {
     drop?: (id: number, room: Room, date: string) => void;
     cell: string;
 };
+const countries = new Intl.DisplayNames(['en'], {
+    type: 'region',
+    fallback: 'none',
+});
+
+function GuestFlag({ code }: { code: string | null }) {
+    const region = code?.trim().toUpperCase();
+    if (!region || !/^[A-Z]{2}$/.test(region) || region === 'ZZ') return null;
+    const country = countries.of(region);
+    if (!country) return null;
+    return (
+        <span
+            role="img"
+            aria-label={country}
+            title={country}
+            className="shrink-0 text-sm leading-none"
+        >
+            {String.fromCodePoint(
+                ...Array.from(
+                    region,
+                    (letter) => 0x1f1e6 + letter.charCodeAt(0) - 65,
+                ),
+            )}
+        </span>
+    );
+}
+
 const dragType = 'application/x-roommah-stay';
 
 export function TimelineRow({
     compact,
+    currency,
+    rooms,
+    canView,
     showStatus,
     room,
     unassigned,
@@ -158,7 +198,7 @@ export function TimelineRow({
                                         new Date(date).getUTCDay(),
                                     ) && 'bg-foreground/[.025]',
                                     date === calendarToday &&
-                                        'bg-primary/[.07] ring-1 ring-primary/10 ring-inset',
+                                        'bg-primary/[.07]',
                                     selected && 'bg-primary/20',
                                 )}
                             >
@@ -235,7 +275,13 @@ export function TimelineRow({
                                                 );
                                             }
                                         }}
-                                        className="flex size-full items-center justify-end pr-[18%] text-transparent hover:bg-primary/10 hover:text-primary focus-visible:text-primary data-[over]:bg-primary/15 data-[over]:text-primary"
+                                        className={cn(
+                                            'flex size-full items-center justify-center text-transparent hover:bg-primary/10 hover:text-primary focus-visible:text-primary data-[over]:bg-primary/15 data-[over]:text-primary',
+                                            bars.some(
+                                                (bar) =>
+                                                    bar.right === 2 * i + 1,
+                                            ) && 'pl-[50%]',
+                                        )}
                                     >
                                         <Plus className="pointer-events-none size-4" />
                                     </button>
@@ -282,85 +328,131 @@ export function TimelineRow({
                             </div>
                         );
                     })}
-                    {bars.map(
-                        ({ stay: s, left, right, before, after, lane }) => {
-                            const count = s.adults + s.children;
-                            const guests =
-                                count === 1 ? '1 guest' : count + ' guests';
-                            const nights = differenceInCalendarDays(
-                                parseISO(s.departure_date),
-                                parseISO(s.arrival_date),
-                            );
-                            const text =
-                                cell === 'reference'
-                                    ? s.reference
-                                    : cell === 'guests'
-                                      ? guests
-                                      : (s.guest_name ?? s.reference);
-                            const detail = [
-                                text,
-                                text !== s.reference && s.reference,
-                                s.status.replaceAll('_', ' '),
-                                dateLabel(s.arrival_date) +
-                                    ' – ' +
-                                    dateLabel(s.departure_date),
-                                cell !== 'guests' && guests,
-                                nights === 1 ? '1 night' : nights + ' nights',
-                                s.balance_due && 'Balance due',
-                            ]
-                                .filter(Boolean)
-                                .join(' · ');
-                            const draggable =
-                                !!drop &&
-                                s.can_drag &&
-                                s.status === 'confirmed';
-                            return (
-                                <button
-                                    type="button"
-                                    key={s.unit_id + '-' + left}
-                                    draggable={draggable}
-                                    onDragStart={(e) =>
-                                        e.dataTransfer.setData(
-                                            dragType,
-                                            String(s.unit_id),
-                                        )
-                                    }
-                                    onClick={() => open(s)}
-                                    title={detail}
-                                    aria-label={detail}
-                                    style={{
-                                        gridColumn:
-                                            left + 1 + ' / ' + (right + 1),
-                                        gridRow: lane + 1,
-                                    }}
-                                    className={cn(
-                                        'mx-0.5 flex min-w-0 items-center gap-1.5 self-center rounded-[4px] px-2 text-left text-xs font-medium transition-colors hover:brightness-95 focus-visible:outline-2 focus-visible:outline-ring',
-                                        compact ? 'h-7' : 'h-9',
-                                        draggable &&
-                                            'cursor-grab active:cursor-grabbing',
-                                        s.status === 'checked_in'
-                                            ? 'bg-[#b9e8d5] text-[#134e3d]'
-                                            : s.status === 'confirmed'
-                                              ? 'bg-[#c9e6f4] text-[#143f57]'
-                                              : 'bg-muted text-muted-foreground',
-                                        before && 'pl-1',
-                                        after && 'pr-1',
-                                    )}
+                    {bars.map((bar) => {
+                        const {
+                            stay: s,
+                            left,
+                            right,
+                            before,
+                            after,
+                            lane,
+                        } = bar;
+                        const narrow = right - left <= 2;
+                        const count = s.adults + s.children;
+                        const guests =
+                            count === 1 ? '1 guest' : count + ' guests';
+                        const nights = differenceInCalendarDays(
+                            parseISO(s.departure_date),
+                            parseISO(s.arrival_date),
+                        );
+                        const showGuest = cell === 'name' && !!s.guest_name;
+                        const text =
+                            cell === 'reference'
+                                ? s.reference
+                                : cell === 'guests'
+                                  ? guests
+                                  : (s.guest_name ?? s.reference);
+                        const detail = [
+                            text,
+                            text !== s.reference && s.reference,
+                            s.status.replaceAll('_', ' '),
+                            dateLabel(s.arrival_date) +
+                                ' – ' +
+                                dateLabel(s.departure_date),
+                            cell !== 'guests' && guests,
+                            nights === 1 ? '1 night' : nights + ' nights',
+                            s.balance_due && 'Balance due',
+                        ]
+                            .filter(Boolean)
+                            .join(' · ');
+                        const draggable =
+                            !!drop && s.can_drag && s.status === 'confirmed';
+                        return (
+                            <Fragment key={s.unit_id + '-' + left}>
+                                <StayHover
+                                    stay={s}
+                                    rooms={rooms}
+                                    canView={canView}
                                 >
-                                    {before && (
-                                        <ChevronLeft className="size-3 shrink-0" />
+                                    <button
+                                        type="button"
+                                        draggable={draggable}
+                                        onDragStart={(e) =>
+                                            e.dataTransfer.setData(
+                                                dragType,
+                                                String(s.unit_id),
+                                            )
+                                        }
+                                        onClick={() => open(s)}
+                                        aria-label={detail}
+                                        style={{
+                                            gridColumn:
+                                                left + 1 + ' / ' + (right + 1),
+                                            gridRow: lane + 1,
+                                        }}
+                                        className={cn(
+                                            'mx-0.5 flex min-w-0 items-center gap-1 self-center overflow-hidden rounded-[4px] border px-1.5 text-left text-xs font-medium transition-colors hover:brightness-95 focus-visible:outline-2 focus-visible:outline-ring',
+                                            compact ? 'h-7' : 'h-9',
+                                            draggable &&
+                                                'cursor-grab active:cursor-grabbing',
+                                            s.status === 'checked_in'
+                                                ? 'border-emerald-500 bg-[#b9e8d5] text-[#134e3d]'
+                                                : s.status === 'confirmed'
+                                                  ? 'border-sky-500 bg-[#c9e6f4] text-[#143f57]'
+                                                  : 'border-slate-400 bg-muted text-muted-foreground',
+                                            drop && s.can_drag && 'md:px-2.5',
+                                            narrow &&
+                                                'gap-0.5 px-1 text-[11px] md:px-2 [&>[role=img]]:text-xs [&>svg]:size-3.5',
+                                            right - left === 1 &&
+                                                'gap-0 px-0.5 md:px-1',
+                                            before && 'pl-1',
+                                            after && 'pr-1',
+                                        )}
+                                    >
+                                        {before && (
+                                            <ChevronLeft className="size-3 shrink-0" />
+                                        )}
+                                        {showGuest && right - left >= 2 && (
+                                            <SquareUserRound
+                                                aria-hidden
+                                                className="size-4 shrink-0"
+                                            />
+                                        )}
+                                        <span className="flex-1 truncate">
+                                            {showGuest &&
+                                            narrow &&
+                                            s.nationality_code
+                                                ? text.trim().split(/\s+/)[0]
+                                                : text}
+                                        </span>
+                                        {s.balance_due && (
+                                            <span className="ml-auto size-2 shrink-0 rounded-full bg-amber-500" />
+                                        )}
+                                        {showGuest && right - left >= 2 && (
+                                            <GuestFlag
+                                                code={s.nationality_code}
+                                            />
+                                        )}
+                                        {after && (
+                                            <ChevronRight className="size-3 shrink-0" />
+                                        )}
+                                    </button>
+                                </StayHover>
+                                {drop &&
+                                    s.can_drag &&
+                                    (s.status === 'confirmed' ||
+                                        s.status === 'checked_in') && (
+                                        <StayEdges
+                                            bar={bar}
+                                            dates={dates}
+                                            currency={currency}
+                                            compact={compact}
+                                            today={today}
+                                        />
                                     )}
-                                    <span className="truncate">{text}</span>
-                                    {s.balance_due && (
-                                        <span className="ml-auto size-2 shrink-0 rounded-full bg-amber-500" />
-                                    )}
-                                    {after && (
-                                        <ChevronRight className="ml-auto size-3 shrink-0" />
-                                    )}
-                                </button>
-                            );
-                        },
-                    )}
+                            </Fragment>
+                        );
+                    })}
                     {dates.map((date, i) => {
                         const visits = dayUses.filter((v) => v.date === date);
                         return visits.length ? (

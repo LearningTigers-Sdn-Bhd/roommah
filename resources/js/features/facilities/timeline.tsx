@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -58,6 +58,16 @@ export function Timeline({
     const [data, setData] = useState<WindowData>();
     const [detail, setDetail] = useState<Day>();
     const [date, setDate] = useState(from);
+    const embedded = Boolean(dates);
+    useEffect(() => {
+        if (!embedded) return;
+        void send<WindowData>(timeline(code, { query: { from, to } })).then(
+            (result) => {
+                if (result) setData(result);
+            },
+        );
+    }, [code, embedded, from, to, send]);
+
     async function open(id: number, d: string) {
         setDetail(undefined);
         setDetail(await send<Day>(day([code, id], { query: { date: d } })));
@@ -115,6 +125,7 @@ export function Timeline({
         );
     }
     if (dates) {
+        if (data?.rows.length === 0) return null;
         const columns = dates.length + 1;
         const cells = new Map(
             data?.cells.map((c) => [c.facilityId + '-' + c.date, c]),
@@ -138,14 +149,14 @@ export function Timeline({
                         </button>
                     </th>
                 </tr>
-                {(pending || message || data?.rows.length === 0) && (
+                {(pending || message) && (
                     <tr>
                         <td
                             colSpan={columns}
                             className="p-2 text-sm"
                             role="status"
                         >
-                            {pending ? 'Loading…' : message || 'No facilities.'}
+                            {pending ? 'Loading…' : message}
                         </td>
                     </tr>
                 )}

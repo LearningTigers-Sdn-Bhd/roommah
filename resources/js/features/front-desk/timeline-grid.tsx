@@ -151,6 +151,9 @@ export function TimelineGrid({
     const unassigned = Map.groupBy(board.unassigned, (s) => s.room_type_id);
     const shared = {
         compact: view.compact,
+        currency: data.currency,
+        rooms: data.rooms,
+        canView: data.permissions.can_view_reservations,
         showStatus: view.status,
         dates,
         calendarToday: data.window.today,
@@ -254,14 +257,14 @@ export function TimelineGrid({
             tabIndex={0}
             aria-label="Room timeline"
             className={cn(
-                'flex min-w-0 overflow-auto border-y bg-card [--border:color-mix(in_oklab,var(--foreground)_10%,var(--card))]',
-                expanded
-                    ? 'min-h-60 flex-1'
-                    : '-mx-3 max-h-[max(24rem,calc(100dvh-14rem))] sm:-mx-5 print:mx-0',
+                'grid min-w-0 grid-cols-[max-content_minmax(0,1fr)] overflow-auto border-y bg-card [--border:color-mix(in_oklab,var(--foreground)_10%,var(--card))]',
+                'min-h-60 flex-1 print:flex-none',
+                !expanded &&
+                    '-mx-3 sm:-mx-5 md:rounded-b-xl md:border-b-0 print:mx-0',
             )}
         >
             <table
-                className="shrink-0 table-fixed border-separate border-spacing-0 text-sm [--label:124px] sm:[--label:204px]"
+                className="table-fixed border-separate border-spacing-0 text-sm [--label:124px] sm:[--label:204px]"
                 style={{
                     width: 'calc(var(--label) + ' + dates.length * 84 + 'px)',
                 }}
@@ -370,6 +373,21 @@ export function TimelineGrid({
                         </Fragment>
                     ))}
                     {children}
+                    <tr aria-hidden="true" className="h-full">
+                        <td className="sticky left-0 border-r bg-card p-0" />
+                        {dates.map((date) => (
+                            <td
+                                key={date}
+                                className={cn(
+                                    'border-r p-0',
+                                    isWeekend(parseISO(date)) &&
+                                        'bg-foreground/[.025]',
+                                    date === data.window.today &&
+                                        'bg-primary/[.07]',
+                                )}
+                            />
+                        ))}
+                    </tr>
                 </tbody>
                 {settings.occupancy_position === 'bottom' && (
                     <tfoot className="sticky bottom-0 z-10 bg-card">
@@ -377,7 +395,7 @@ export function TimelineGrid({
                     </tfoot>
                 )}
             </table>
-            <div className="@container/spare min-w-0 flex-1 bg-[repeating-linear-gradient(135deg,transparent_0_6px,var(--border)_6px_7px)]">
+            <div className="@container/spare min-w-0 bg-[repeating-linear-gradient(135deg,transparent_0_6px,var(--border)_6px_7px)]">
                 <ExtendDays length={dates.length} extend={extend} />
             </div>
         </div>

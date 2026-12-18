@@ -1,4 +1,4 @@
-import { Link, usePage } from '@inertiajs/react';
+import { RoomActionsDialog } from './room-actions-dialog';
 import { addDays, format, parseISO } from 'date-fns';
 import {
     ChevronLeft,
@@ -12,11 +12,6 @@ import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { EnumSelect, type EnumOption } from '@/components/app/enum-select';
-import { DatePicker } from '@/components/app/date-picker';
-import { RoomFormDialog } from '@/features/rooms/room-form-dialog';
-import { useRefusableForm } from '@/hooks/use-refusable-form';
-import { newMethod } from '@/routes/reservations';
-import { store } from '@/routes/rooms/room-blocks';
 import type {
     StayViewRoom as Room,
     StayViewStay as Stay,
@@ -302,7 +297,8 @@ export function useBoard(props: BoardProps, timelineMode = false) {
         select: (room: Room, date: string, end = date) =>
             setChoice({ room, date, end }),
         modal: choice && (
-            <CellActions
+            <RoomActionsDialog
+                label={roomName(choice.room)}
                 {...choice}
                 reasons={props.blockReasons}
                 permissions={props.permissions}
@@ -310,125 +306,4 @@ export function useBoard(props: BoardProps, timelineMode = false) {
             />
         ),
     };
-}
-function CellActions({
-    room,
-    date,
-    end,
-    permissions,
-    reasons,
-    close,
-}: {
-    room: Room;
-    date: string;
-    end: string;
-    permissions: BoardProps['permissions'];
-    reasons: EnumOption[];
-    close: () => void;
-}) {
-    const { currentProperty, businessDate } = usePage().props;
-    const code = currentProperty!.code;
-    const [blocking, setBlocking] = useState(false);
-    const form = useRefusableForm({
-        room_ids: [room.room_id],
-        bed_id: room.bed_id,
-        starts_on: date,
-        ends_on: end,
-        reason: '',
-        notes: '',
-    });
-    const canBook =
-        permissions.can_manage_reservations && date >= (businessDate ?? date);
-    const block = blocking || !canBook;
-    return (
-        <RoomFormDialog
-            title={(block ? 'Block ' : 'Room ') + roomName(room)}
-            description={
-                room.room_type_name +
-                ' · ' +
-                dateLabel(date) +
-                (end !== date ? ' – ' + dateLabel(end) + ' (last night)' : '')
-            }
-            label={block ? 'Block room' : 'Close'}
-            form={form}
-            onClose={close}
-            onSave={() => (block ? form.send(store(code), close) : close())}
-        >
-            {!block ? (
-                <div className="grid gap-3">
-                    <p className="text-sm text-muted-foreground">
-                        Start a reservation for this room type. Confirm the unit
-                        when assigning the stay.
-                    </p>
-                    <Button asChild>
-                        <Link
-                            href={newMethod(code, {
-                                query: {
-                                    arrival: date,
-                                    departure: shift(end, 1),
-                                    room_type: room.room_type_id,
-                                },
-                            })}
-                        >
-                            New reservation
-                        </Link>
-                    </Button>
-                    {permissions.can_block_rooms && (
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => setBlocking(true)}
-                        >
-                            Block for maintenance or other use
-                        </Button>
-                    )}
-                </div>
-            ) : (
-                <>
-                    <p className="text-sm">
-                        This unit will be unavailable through the selected end
-                        date, inclusive.
-                    </p>
-                    <label className="grid gap-1 text-sm">
-                        Last blocked day
-                        <DatePicker
-                            label="Last blocked day"
-                            businessDate={businessDate ?? date}
-                            value={form.data.ends_on}
-                            onValueChange={(d) =>
-                                form.setData('ends_on', d ?? date)
-                            }
-                        />
-                    </label>
-                    <label className="grid gap-1 text-sm">
-                        Reason
-                        <EnumSelect
-                            placeholder="Choose a reason"
-                            options={reasons}
-                            value={form.data.reason}
-                            onValueChange={(v) => form.setData('reason', v)}
-                        />
-                    </label>
-                    <label className="grid gap-1 text-sm">
-                        Notes
-                        <Input
-                            value={form.data.notes}
-                            onChange={(e) =>
-                                form.setData('notes', e.target.value)
-                            }
-                        />
-                    </label>
-                    {Object.values(form.errors).map((err, i) => (
-                        <p
-                            key={i}
-                            role="alert"
-                            className="text-sm text-destructive"
-                        >
-                            {err}
-                        </p>
-                    ))}
-                </>
-            )}
-        </RoomFormDialog>
-    );
 }

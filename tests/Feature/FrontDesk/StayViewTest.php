@@ -171,6 +171,15 @@ test('stay view enforces guest, folio, and block-note permission filtering and p
     // Verify permission-filtered read models directly.
     $stays = app(StayViewQuery::class)->stays($ctx['property'], CarbonImmutable::parse('2026-06-10'), CarbonImmutable::parse('2026-06-12'), false, false);
     expect($stays[0]['guest_name'])->toBeNull();
+    expect($stays[0]['nationality_code'])->toBeNull();
+
+    $visible = fn () => app(StayViewQuery::class)->stays($ctx['property'], CarbonImmutable::parse('2026-06-10'), CarbonImmutable::parse('2026-06-12'), true, false);
+    $details = $visible()[0];
+    expect($details['nationality_code'])->toBe('MY')
+        ->and($details['arrival_time'])->toBe($stay['unit']->arrival_time)
+        ->and($details['departure_time'])->toBe($stay['unit']->departure_time);
+    $stay['guest']->update(['nationality_code' => null]);
+    expect($visible()[0]['nationality_code'])->toBeNull();
     expect($stays[0]['balance_due'])->toBeNull();
 
     $blocks = app(StayViewOverlays::class)->blocks($ctx['property'], CarbonImmutable::parse('2026-06-10'), CarbonImmutable::parse('2026-06-12'), false);
