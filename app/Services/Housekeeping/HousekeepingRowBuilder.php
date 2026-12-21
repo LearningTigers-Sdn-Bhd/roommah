@@ -36,6 +36,7 @@ final class HousekeepingRowBuilder
         bool $canInspect,
         string $checkInTime,
         string $checkOutTime,
+        string $timeZone,
     ): array {
         $statusModel = $room->status;
         $hkStatus = $statusModel->status ?? HousekeepingStatus::Clean;
@@ -56,6 +57,10 @@ final class HousekeepingRowBuilder
             'started_at' => $c->started_at->toIso8601String(),
             'finished_at' => $c->finished_at?->toIso8601String(),
             'duration_minutes' => $c->durationMinutes(),
+            'date' => $c->started_at->setTimezone($timeZone)->toDateString(),
+            'finished_date' => $c->finished_at?->setTimezone($timeZone)->toDateString(),
+            'started_time' => $c->started_at->setTimezone($timeZone)->format('H:i'),
+            'finished_time' => $c->finished_at?->setTimezone($timeZone)->format('H:i'),
         ])->values()->all();
 
         $isDorm = $room->roomType->sellsBeds();
@@ -80,6 +85,9 @@ final class HousekeepingRowBuilder
             'assigned_to' => $statusModel?->assigned_to,
             'assignee_name' => $statusModel?->assignee?->name,
             'is_priority' => (bool) ($statusModel->is_priority ?? false),
+            'priority_note' => $statusModel?->priority_note,
+            'guest_remark' => $stayInfo['guest_remark'],
+            'dirty_reason' => $hkStatus === HousekeepingStatus::Dirty && ! $isBlocked ? $this->dirtyReason($stayInfo['stay']) : null,
             'do_not_disturb' => $statusModel?->do_not_disturb_on?->toDateString() === $day,
             'needs_maintenance' => (bool) ($statusModel->needs_maintenance ?? false),
             'remark' => $statusModel?->remark,
@@ -95,6 +103,16 @@ final class HousekeepingRowBuilder
             'cleanings' => $cleaningRows,
             'beds' => $beds,
         ];
+    }
+
+    /** Why a dirty room needs cleaning. Worked out on every load, never stored. */
+    private function dirtyReason(HousekeepingStay $stay): ?string
+    {
+        return match ($stay) {
+            HousekeepingStay::CheckedOut => (string) __('Checked out today'),
+            HousekeepingStay::InHouse, HousekeepingStay::DueOut, HousekeepingStay::Turnover => (string) __('Guest in house'),
+            default => null,
+        };
     }
 
     /**
@@ -121,7 +139,7 @@ final class HousekeepingRowBuilder
 
     /**
      * @param  list<array{unit: ReservationUnit, room_id: int|null, bed_id: int|null}>  $units
-     * @return array{stay: HousekeepingStay, guest_name: ?string, adults: int, children: int, arriving_today: bool, departing_today: bool, arrival_time: ?string, departure_time: ?string}
+     * @return array{stay: HousekeepingStay, guest_name: ?string, adults: int, children: int, arriving_today: bool, departing_today: bool, arrival_time: ?string, departure_time: ?string, guest_remark: ?string}
      */
     private function classifyStay(array $units, string $day, string $checkInTime, string $checkOutTime): array
     {
@@ -154,6 +172,7 @@ final class HousekeepingRowBuilder
         return [
             'stay' => $stay,
             'guest_name' => $guestName,
+            'guest_remark' => $primaryEntry !== null ? $primaryEntry['unit']->reservation->remarks->first()?->body : null,
             'adults' => (int) $paxSource->sum(static fn (array $e): int => $e['unit']->adults),
             'children' => (int) $paxSource->sum(static fn (array $e): int => $e['unit']->children),
             'arriving_today' => $arriving !== null,
@@ -191,6 +210,7 @@ final class HousekeepingRowBuilder
                 'moves' => $bedBlocked || ! $canUpdate ? [] : $this->allowedMoves($bedStatus, $canInspect),
                 'stay' => $stayInfo['stay']->value,
                 'guest_name' => $stayInfo['guest_name'],
+                'guest_remark' => $stayInfo['guest_remark'],
             ];
         })->all());
     }

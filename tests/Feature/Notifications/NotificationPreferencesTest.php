@@ -164,7 +164,9 @@ test('user account notification page shows only types the user can receive at ac
     $this->actingAs($housekeeping)
         ->get(route('account.notifications.edit'))
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->has('rows', 0));
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('rows', 1)
+            ->where('rows.0.type', NotificationType::RoomAssigned->value));
 
     $this->actingAs($admin)
         ->get(route('account.notifications.edit'))

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Actions\Housekeeping;
 
+use App\Enums\Notifications\NotificationType;
+use App\Events\Housekeeping\HousekeepingRoomsFlagged;
 use App\Models\Platform\Activity;
 use App\Models\Rooms\Room;
 use App\Models\Rooms\RoomStatus;
@@ -12,9 +14,9 @@ use Illuminate\Support\Facades\DB;
 
 final class SetNeedsMaintenance
 {
-    public function __invoke(User $actor, Room $room, bool $needsMaintenance): void
+    public function __invoke(User $actor, Room $room, bool $needsMaintenance, bool $notify = true): void
     {
-        DB::transaction(function () use ($actor, $room, $needsMaintenance): void {
+        DB::transaction(function () use ($actor, $room, $needsMaintenance, $notify): void {
             $roomStatus = RoomStatus::query()->where('room_id', $room->id)->lockForUpdate()->firstOrFail();
 
             if ($roomStatus->needs_maintenance === $needsMaintenance) {
@@ -32,6 +34,10 @@ final class SetNeedsMaintenance
                     $activity->property_id = $room->property_id;
                 })
                 ->log('Room maintenance flag updated');
+
+            if ($notify && $needsMaintenance) {
+                HousekeepingRoomsFlagged::dispatch($room->property_id, NotificationType::RoomNeedsMaintenance, [$room->number], $actor->id);
+            }
         });
     }
 }

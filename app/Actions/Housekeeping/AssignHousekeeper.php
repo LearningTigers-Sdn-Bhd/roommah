@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Actions\Housekeeping;
 
 use App\Enums\Housekeeping\HousekeepingRefusal;
+use App\Enums\Notifications\NotificationType;
+use App\Events\Housekeeping\HousekeepingRoomsFlagged;
 use App\Models\Platform\Activity;
 use App\Models\Rooms\Room;
 use App\Models\Rooms\RoomStatus;
@@ -18,11 +20,11 @@ final class AssignHousekeeper
         private HousekeepingStaff $staff,
     ) {}
 
-    public function __invoke(User $actor, Room $room, ?User $assignee): ?HousekeepingRefusal
+    public function __invoke(User $actor, Room $room, ?User $assignee, bool $notify = true): ?HousekeepingRefusal
     {
         $room->loadMissing('property');
 
-        return DB::transaction(function () use ($actor, $room, $assignee): ?HousekeepingRefusal {
+        return DB::transaction(function () use ($actor, $room, $assignee, $notify): ?HousekeepingRefusal {
             if ($assignee !== null && ($refusal = $this->staff->refusalFor($room->property, $assignee)) !== null) {
                 return $refusal;
             }
@@ -49,6 +51,10 @@ final class AssignHousekeeper
                     $activity->property_id = $room->property_id;
                 })
                 ->log('Housekeeper assigned');
+
+            if ($notify && $assignee !== null) {
+                HousekeepingRoomsFlagged::dispatch($room->property_id, NotificationType::RoomAssigned, [$room->number], $actor->id, $assignee->id);
+            }
 
             return null;
         });

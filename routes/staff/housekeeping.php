@@ -6,6 +6,7 @@ use App\Enums\Staff\PermissionEnum;
 use App\Http\Controllers\Housekeeping\HousekeepingBoardController;
 use App\Http\Controllers\Housekeeping\HousekeepingOperationsController;
 use App\Http\Controllers\Housekeeping\RoomCleaningController;
+use App\Http\Controllers\Reports\HousekeepingSheetController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('p/{property:code}/housekeeping')
@@ -15,7 +16,8 @@ Route::prefix('p/{property:code}/housekeeping')
     ->group(function (): void {
         Route::middleware('can:'.PermissionEnum::HousekeepingView->value)->group(function (): void {
             Route::get('/', [HousekeepingBoardController::class, 'index'])->name('index');
-            Route::get('/print.pdf', [HousekeepingOperationsController::class, 'printSheet'])->name('print');
+            Route::get('/print.pdf', [HousekeepingSheetController::class, 'printSheet'])->name('print');
+            Route::get('/export', [HousekeepingSheetController::class, 'export'])->name('export');
         });
 
         Route::middleware('can:'.PermissionEnum::HousekeepingUpdate->value)->group(function (): void {

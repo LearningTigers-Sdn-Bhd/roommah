@@ -25,6 +25,8 @@ enum NotificationType: string
     case OnlinePaymentNeedsAttention = 'online_payment_needs_attention';
     case OnlineRefundNeedsAttention = 'online_refund_needs_attention';
     case AiChatEscalated = 'ai_chat_escalated';
+    case RoomAssigned = 'room_assigned';
+    case RoomNeedsMaintenance = 'room_needs_maintenance';
 
     /**
      * @return list<NotificationChannel>
@@ -44,7 +46,7 @@ enum NotificationType: string
             self::OnlineBookingCancelled,
             self::OnlinePaymentNeedsAttention,
             self::OnlineRefundNeedsAttention => [NotificationChannel::Database, NotificationChannel::Mail],
-            self::AiChatEscalated => [NotificationChannel::Database],
+            self::AiChatEscalated, self::RoomAssigned, self::RoomNeedsMaintenance => [NotificationChannel::Database],
         };
     }
 
@@ -67,7 +69,8 @@ enum NotificationType: string
         return match ($this) {
             self::NightAuditCompleted, self::NightAuditExceptions, self::NightAuditFailed, self::StaffJoined,
             self::ChannelBookingReceived, self::ChannelBookingCancelled,
-            self::OnlineBookingReceived, self::OnlineBookingCancelled, self::OnboardingReminder => true,
+            self::OnlineBookingReceived, self::OnlineBookingCancelled, self::OnboardingReminder,
+            self::RoomAssigned, self::RoomNeedsMaintenance => true,
             self::GoLiveRejected => $channel === NotificationChannel::Mail,
             self::PropertyWentLive, self::SupportMoneyCorrection, self::OnlinePaymentNeedsAttention, self::OnlineRefundNeedsAttention, self::AiChatEscalated => false,
         };
@@ -84,6 +87,8 @@ enum NotificationType: string
             self::OnlineBookingReceived, self::OnlineBookingCancelled => PermissionEnum::ReservationsManage,
             self::OnlinePaymentNeedsAttention, self::OnlineRefundNeedsAttention => PermissionEnum::PaymentRefund,
             self::AiChatEscalated => PermissionEnum::FrontDeskView,
+            self::RoomAssigned => PermissionEnum::HousekeepingView,
+            self::RoomNeedsMaintenance => PermissionEnum::RoomsBlock,
         };
     }
 
@@ -94,7 +99,8 @@ enum NotificationType: string
             self::NightAuditCompleted, self::NightAuditExceptions, self::NightAuditFailed, self::StaffJoined,
             self::ChannelBookingReceived, self::ChannelBookingCancelled,
             self::OnlineBookingReceived, self::OnlineBookingCancelled,
-            self::OnlinePaymentNeedsAttention, self::OnlineRefundNeedsAttention, self::AiChatEscalated => false,
+            self::OnlinePaymentNeedsAttention, self::OnlineRefundNeedsAttention, self::AiChatEscalated,
+            self::RoomAssigned, self::RoomNeedsMaintenance => false,
         };
     }
 
@@ -116,6 +122,8 @@ enum NotificationType: string
             self::OnlinePaymentNeedsAttention => __('Online payment needs attention'),
             self::OnlineRefundNeedsAttention => __('Online refund needs attention'),
             self::AiChatEscalated => __('Guest chat needs attention'),
+            self::RoomAssigned => __('Rooms assigned to you'),
+            self::RoomNeedsMaintenance => __('Room needs maintenance'),
         };
     }
 
@@ -137,6 +145,8 @@ enum NotificationType: string
             self::OnlinePaymentNeedsAttention => __('A guest paid online and no booking could be made, or a payment matched nothing.'),
             self::OnlineRefundNeedsAttention => __('A refund through Curlec failed or needs a person.'),
             self::AiChatEscalated => __('A guest asked to speak to the front desk.'),
+            self::RoomAssigned => __('Sent to the housekeeper when someone else gives them rooms.'),
+            self::RoomNeedsMaintenance => __('Sent to staff who can block rooms when a room is flagged.'),
         };
     }
 
@@ -152,6 +162,7 @@ enum NotificationType: string
             self::OnlinePaymentNeedsAttention,
             self::OnlineRefundNeedsAttention => __('Booking website'),
             self::AiChatEscalated => __('Front desk'),
+            self::RoomAssigned, self::RoomNeedsMaintenance => __('Housekeeping'),
         };
     }
 
@@ -172,6 +183,8 @@ enum NotificationType: string
             self::OnlinePaymentNeedsAttention,
             self::OnlineRefundNeedsAttention => 'alert-triangle',
             self::AiChatEscalated => 'message-circle',
+            self::RoomAssigned => 'user-plus',
+            self::RoomNeedsMaintenance => 'alert-triangle',
         };
     }
 
@@ -189,7 +202,8 @@ enum NotificationType: string
             self::ChannelBookingReceived,
             self::ChannelBookingCancelled => 'neutral',
             self::OnlineBookingReceived,
-            self::OnlineBookingCancelled, self::AiChatEscalated => 'neutral',
+            self::OnlineBookingCancelled, self::AiChatEscalated,
+            self::RoomAssigned, self::RoomNeedsMaintenance => 'neutral',
             self::OnlinePaymentNeedsAttention,
             self::OnlineRefundNeedsAttention => 'danger',
         };

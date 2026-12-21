@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Requests\Housekeeping;
 
 use App\Enums\Housekeeping\HousekeepingBulkAction;
+use App\Models\Property\Property;
+use App\Support\Input;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -26,7 +28,15 @@ final class BulkUpdateRoomsRequest extends FormRequest
             'room_ids' => ['required', 'array', 'min:1', 'max:500'],
             'room_ids.*' => ['required', 'integer', 'distinct', 'min:1'],
             'assigned_to' => ['nullable', 'integer', 'min:1'],
+            'remark' => ['required_if:action,'.HousekeepingBulkAction::AddRemark->value, 'nullable', 'string', 'max:500'],
         ];
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('remark')) {
+            $this->merge(['remark' => Input::optionalText($this->input('remark'))]);
+        }
     }
 
     public function bulkAction(): HousekeepingBulkAction
@@ -42,6 +52,11 @@ final class BulkUpdateRoomsRequest extends FormRequest
         /** @var list<int|string> $ids */
         $ids = array_values($this->validated('room_ids'));
 
-        return array_map(intval(...), $ids);
+        $ids = array_map(intval(...), $ids);
+
+        $property = $this->route('property');
+        abort_unless($property instanceof Property && $property->rooms()->active()->whereIn('id', $ids)->count() === count($ids), 404);
+
+        return $ids;
     }
 }

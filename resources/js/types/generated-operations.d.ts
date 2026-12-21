@@ -6,8 +6,11 @@ declare namespace App.Enums {
             | 'mark_inspected'
             | 'assign'
             | 'set_priority'
-            | 'clear_priority';
+            | 'clear_priority'
+            | 'add_remark'
+            | 'needs_maintenance';
         export type HousekeepingRefusal =
+            | 'remark_too_long'
             | 'out_of_service'
             | 'invalid_transition'
             | 'inspection_required'

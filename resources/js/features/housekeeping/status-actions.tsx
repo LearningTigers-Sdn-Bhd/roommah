@@ -82,8 +82,12 @@ function StatusAction({
     const trigger = (
         <Button
             type="button"
-            className="min-h-11 flex-1 px-3"
-            variant={move === 'dirty' ? 'outline' : 'default'}
+            className="min-h-10 flex-1 rounded-lg px-3"
+            variant={
+                move === 'dirty' || (!bed && room.cleaning_in_progress)
+                    ? 'outline'
+                    : 'default'
+            }
             aria-label={label + ': ' + target}
             disabled={form.processing}
             onClick={updateAllBeds ? undefined : submit}

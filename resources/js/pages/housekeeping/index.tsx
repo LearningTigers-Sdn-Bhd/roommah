@@ -1,6 +1,4 @@
 import { Head, usePage } from '@inertiajs/react';
-import { DateText } from '@/components/app/date-text';
-import { PageHeader } from '@/components/app/page-header';
 import {
     RoomBoard,
     type HousekeepingBoard,
@@ -20,6 +18,7 @@ export default function Housekeeping({
     staff,
     canUpdate,
     canInspect,
+    canEditTimes,
 }: Props) {
     const { auth, currentProperty } = usePage().props;
     const { can } = usePermissions();
@@ -27,25 +26,19 @@ export default function Housekeeping({
     const editable =
         !!currentProperty && !locked && canUpdate && can('housekeeping.update');
     return (
-        <div className="mx-auto grid w-full max-w-7xl min-w-0 gap-6 px-4 py-6 sm:p-8">
+        <div className="mx-auto grid w-full max-w-7xl min-w-0 gap-4 px-4 py-6 sm:p-8">
             <Head title="Housekeeping" />
-            <PageHeader
-                title="Housekeeping"
-                description={
-                    <>
-                        <DateText value={board.date} /> · {board.counts.total}{' '}
-                        {board.counts.total === 1 ? 'room' : 'rooms'}
-                    </>
-                }
-            />
-            {locked && (
-                <p role="status" className="text-sm text-muted-foreground">
-                    Withdraw the go-live request before changing setup.
-                </p>
-            )}
             <RoomBoard
                 key={currentProperty?.code}
                 board={board}
+                locked={locked}
+                property={currentProperty?.code ?? ''}
+                canEdit={
+                    !!currentProperty &&
+                    !locked &&
+                    canEditTimes &&
+                    can('housekeeping.edit-times')
+                }
                 staff={staff.map(({ id, name }) => ({
                     value: String(id),
                     label: id === auth.user?.id ? name + ' (you)' : name,

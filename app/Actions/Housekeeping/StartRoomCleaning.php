@@ -69,7 +69,7 @@ final class StartRoomCleaning
                     })
                     ->log('Room cleaning started');
 
-                ($this->assign)($actor, $room, $housekeeper);
+                ($this->assign)($actor, $room, $housekeeper, notify: false);
 
                 return null;
             });

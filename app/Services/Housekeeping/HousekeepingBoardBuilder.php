@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Housekeeping;
 
+use App\Enums\Reservations\RemarkKind;
 use App\Enums\Reservations\UnitStatus;
 use App\Enums\Staff\PermissionEnum;
 use App\Models\Housekeeping\RoomCleaning;
@@ -28,9 +29,10 @@ final class HousekeepingBoardBuilder
     ) {}
 
     /**
+     * @param  list<int>  $roomIds  Empty means the entire board.
      * @return array{date: string, counts: array<string, int>, rooms: list<array<string, mixed>>}
      */
-    public function build(Property $property, User $viewer): array
+    public function build(Property $property, User $viewer, array $roomIds = []): array
     {
         $property->loadMissing('settings');
         $date = $this->housekeepingDate->for($property);
@@ -40,6 +42,7 @@ final class HousekeepingBoardBuilder
         $canInspect = $viewer->can(PermissionEnum::HousekeepingInspect->value);
 
         $rooms = Room::query()
+            ->when($roomIds !== [], static fn ($query) => $query->whereIn('id', $roomIds))
             ->where('property_id', $property->id)
             ->active()
             ->with([
@@ -87,6 +90,7 @@ final class HousekeepingBoardBuilder
 
         $checkInTime = $property->settings->check_in_time ?? '15:00';
         $checkOutTime = $property->settings->check_out_time ?? '12:00';
+        $timeZone = $property->settings->time_zone ?? 'UTC';
 
         foreach ($rooms as $room) {
             $row = $this->rowBuilder->build(
@@ -100,6 +104,7 @@ final class HousekeepingBoardBuilder
                 $canInspect,
                 $checkInTime,
                 $checkOutTime,
+                $timeZone,
             );
 
             if (! $canViewGuests) {
@@ -148,6 +153,8 @@ final class HousekeepingBoardBuilder
             ->with([
                 'bed:id,room_id',
                 'reservationUnit:id,property_id,reservation_id,room_type_id,status,arrival_date,departure_date,adults,children',
+                'reservationUnit.reservation:id',
+                'reservationUnit.reservation.remarks' => static fn ($q) => $q->where('kind', RemarkKind::Housekeeping->value),
                 'reservationUnit.guests' => static fn ($q) => $q->orderByDesc('is_primary')->orderBy('id')->with('guest:id,full_name'),
             ])
             ->get();

@@ -1,6 +1,7 @@
+import { Combobox } from '@/components/ui/combobox';
 import { useId } from 'react';
 import { toast } from 'sonner';
-import { EnumSelect, type EnumOption } from '@/components/app/enum-select';
+import type { EnumOption } from '@/components/app/enum-select';
 import InputError from '@/components/app/input-error';
 import { SaveBar } from '@/components/app/save-bar';
 import {
@@ -64,15 +65,15 @@ export function AssignmentDialog({
                 >
                     <Field className="min-w-0">
                         <FieldLabel htmlFor={id}>Housekeeper</FieldLabel>
-                        <EnumSelect
+                        <Combobox
+                            label="Housekeeper"
                             id={id}
-                            name="assigned_to"
                             className="w-full min-w-0"
                             disabled={form.processing}
                             aria-invalid={!!error}
                             aria-describedby={error ? id + '-error' : undefined}
                             value={selected}
-                            placeholder={room.assignee_name ?? 'Unassigned'}
+                            placeholder="Search staff by name"
                             options={assignees}
                             onValueChange={(value) =>
                                 form.setData(

@@ -1,5 +1,5 @@
 import { Check, ChevronsUpDown } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,7 +25,8 @@ export function Combobox({
     disabled,
     className,
     children,
-}: {
+    ...trigger
+}: Pick<ComponentProps<typeof Button>, 'id' | 'aria-invalid' | 'aria-describedby'> & {
     options: { value: string; label: string; group?: string }[];
     value?: string;
     onValueChange: (value: string) => void;
@@ -44,6 +45,7 @@ export function Combobox({
                 <Button
                     type="button"
                     variant="outline"
+                    {...trigger}
                     role="combobox"
                     aria-haspopup="dialog"
                     aria-expanded={open}
