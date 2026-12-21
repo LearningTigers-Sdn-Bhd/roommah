@@ -12,7 +12,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Property\Property;
 use App\Models\User;
 use App\Services\BusinessDates\CurrentBusinessDate;
-use App\Services\BusinessDates\PropertyBusinessDate;
 use App\Services\FrontDesk\Dashboard\DashboardAlert;
 use App\Services\FrontDesk\Dashboard\DashboardTiles;
 use App\Services\FrontDesk\Dashboard\DashboardTodo;
@@ -36,17 +35,24 @@ final class DashboardController extends Controller
         private PerformanceSummary $performance,
     ) {}
 
-    public function home(Request $request, Property $property, PropertyBusinessDate $businessDate): Response
+    public function home(Request $request, Property $property): Response
     {
-        $canViewStays = $request->user()?->can([PermissionEnum::FrontDeskView->value, PermissionEnum::ReservationsView->value]);
+        if ($request->user()?->can(PermissionEnum::FrontDeskView->value)) {
+            return $this->dashboard($request, $property, DashboardTab::Today);
+        }
 
         return Inertia::render('property/dashboard', [
             'property' => CurrentPropertyData::fromProperty($property),
-            'stays' => $canViewStays ? fn (): array => $this->tiles->stays($property, $businessDate->date($property)) : null,
+            'stays' => null,
         ]);
     }
 
     public function show(Request $request, Property $property): Response
+    {
+        return $this->dashboard($request, $property, DashboardTab::Performance);
+    }
+
+    private function dashboard(Request $request, Property $property, DashboardTab $default): Response
     {
         /** @var User $user */
         $user = $request->user();
@@ -56,7 +62,7 @@ final class DashboardController extends Controller
         $tabInput = $request->query('tab');
         $requestedTab = is_string($tabInput) ? DashboardTab::tryFrom($tabInput) : null;
         $tab = $canViewReports
-            ? ($requestedTab ?? DashboardTab::Performance)
+            ? ($requestedTab ?? $default)
             : DashboardTab::Today;
 
         $property->loadMissing('settings');
@@ -65,6 +71,8 @@ final class DashboardController extends Controller
         $alertState = $this->alert->forProperty($property);
 
         $props = [
+            'property' => CurrentPropertyData::fromProperty($property),
+            'stays' => null,
             'tab' => $tab->value,
             'canViewPerformance' => $canViewReports,
             'currency' => $property->settings->currency ?? 'MYR',
@@ -92,10 +100,11 @@ final class DashboardController extends Controller
             $props['earliestDate'] = $earliest?->toDateString();
             $props['performance'] = $this->performance->forPeriod($property, $period);
         } else {
-            $props['tiles'] = $this->tiles->forDate($property, $businessDate, $canViewReservations, $canViewReports);
+            $props['tiles'] = $this->tiles->forDate($property, $businessDate, $canViewReservations, $canViewReports, $user->can(PermissionEnum::GuestsView->value));
+            $props['stays'] = $canViewReservations ? array_intersect_key($props['tiles'], array_flip(['arrivals', 'departures', 'in_house'])) : null;
             $props['todo'] = $this->todo->forDate($property, $businessDate, $user);
         }
 
-        return Inertia::render('front-desk/dashboard', $props);
+        return Inertia::render('property/dashboard', $props);
     }
 }

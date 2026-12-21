@@ -110,6 +110,7 @@ final class StayViewController extends Controller
             'groupingOptions' => StayViewGrouping::options(),
             'statusOptions' => array_map(static fn (HousekeepingStatus $s): array => ['value' => $s->value, 'label' => $s->label()], HousekeepingStatus::cases()),
             'showOptions' => RoomDayState::options(),
+            'blockReasons' => array_map(static fn (RoomBlockReason $r): array => ['value' => $r->value, 'label' => $r->label()], RoomBlockReason::cases()),
             'currency' => $property->settings->currency ?? 'MYR',
             'permissions' => [
                 'can_view_reservations' => $user->can(PermissionEnum::ReservationsView->value),

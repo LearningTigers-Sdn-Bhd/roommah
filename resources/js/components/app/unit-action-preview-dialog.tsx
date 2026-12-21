@@ -9,6 +9,7 @@ import {
     checkOut,
     checkOutPreview,
 } from '@/actions/App/Http/Controllers/FrontDesk/UnitCheckOutController';
+import { Spinner } from '@/components/ui/spinner';
 import InputError from '@/components/app/input-error';
 import { OfficeField } from '@/components/app/office-field';
 import { PropertyMoney } from '@/components/app/property-money';
@@ -24,7 +25,14 @@ import {
 } from '@/components/ui/dialog';
 import type { FlashToast } from '@/types/ui';
 
-type PreviewBody = {
+import { LogIn, LogOut } from 'lucide-react';
+import {
+    RoomCheckSummary,
+    type CheckSummary,
+    type RoomCheck,
+} from '@/features/front-desk/room-check-summary';
+
+type PreviewBody = CheckSummary & {
     refusal?: string | null;
     message?: string | null;
     room?: string | null;
@@ -37,9 +45,24 @@ type PreviewBody = {
     countries?: Option[];
     endedStay?: { arrivingTodayBlocked: string | null } | null;
     fingerprint?: string;
-    balance?: string | null;
     warnings?: string[];
 };
+
+function StayLoading({ arrival }: { arrival: boolean }) {
+    return (
+        <div className="flex min-h-48 flex-col items-center justify-center gap-3 px-4 text-center">
+            <Spinner
+                aria-hidden="true"
+                className="size-7 text-primary motion-reduce:animate-none"
+            />
+            <p className="text-sm text-muted-foreground">
+                {arrival
+                    ? 'Getting everything ready to welcome your guest…'
+                    : 'Just a moment while we review the final bill…'}
+            </p>
+        </div>
+    );
+}
 
 export function UnitActionPreviewDialog({
     property,
@@ -47,6 +70,7 @@ export function UnitActionPreviewDialog({
     unitId,
     reference,
     mode,
+    roomContext,
     onClose,
 }: {
     property: string;
@@ -54,9 +78,16 @@ export function UnitActionPreviewDialog({
     unitId: number;
     reference: string;
     mode: 'check_in' | 'check_out';
+    roomContext?: RoomCheck;
     onClose: () => void;
 }) {
     const [loading, setLoading] = useState(true);
+    const [slow, setSlow] = useState(false);
+    useEffect(() => {
+        if (!loading) return;
+        const timer = window.setTimeout(() => setSlow(true), 250);
+        return () => window.clearTimeout(timer);
+    }, [loading]);
     const [submitting, setSubmitting] = useState(false);
     const [preview, setPreview] = useState<PreviewBody | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -78,14 +109,18 @@ export function UnitActionPreviewDialog({
         const args = { property, reservation: reservationId, unit: unitId };
         const route =
             mode === 'check_in' ? checkInPreview(args) : checkOutPreview(args);
-        void requestDetailPreview<PreviewBody>(route, {}).then(
-            ({ result, errors }) => {
-                if (!active) return;
-                setPreview(result ?? null);
-                setError(result?.error ?? Object.values(errors).join(' '));
-                setLoading(false);
-            },
-        );
+        // Skip effects cleaned up immediately by React's development replay.
+        queueMicrotask(async () => {
+            if (!active) return;
+            const { result, errors } = await requestDetailPreview<PreviewBody>(
+                route,
+                {},
+            );
+            if (!active) return;
+            setPreview(result ?? null);
+            setError(result?.error ?? Object.values(errors).join(' '));
+            setLoading(false);
+        });
         return () => {
             active = false;
         };
@@ -126,28 +161,61 @@ export function UnitActionPreviewDialog({
         );
     }
 
+    if (loading && !slow) return null;
     return (
         <Dialog open onOpenChange={(open) => !open && !submitting && onClose()}>
             <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
-                <DialogHeader>
-                    <DialogTitle>
-                        {mode === 'check_in' ? 'Check in' : 'Check out'} ·{' '}
-                        {reference}
-                    </DialogTitle>
-                    <DialogDescription>
-                        Review the server check before confirming stay #{unitId}
-                        .
-                    </DialogDescription>
-                </DialogHeader>
+                {roomContext ? (
+                    <DialogHeader
+                        icon={mode === 'check_in' ? <LogIn /> : <LogOut />}
+                    >
+                        <DialogTitle>
+                            {mode === 'check_in' ? 'Check in' : 'Check out'} ·
+                            Room {preview?.room || roomContext.room}
+                        </DialogTitle>
+                        <DialogDescription className="flex flex-col gap-x-2 sm:flex-row sm:flex-wrap sm:items-center">
+                            <span>{roomContext.type}</span>
+                            <span className="tabular-nums sm:border-l sm:border-foreground/20 sm:pl-2">
+                                {reference}
+                            </span>
+                        </DialogDescription>
+                    </DialogHeader>
+                ) : (
+                    <DialogHeader>
+                        <DialogTitle>
+                            {mode === 'check_in' ? 'Check in' : 'Check out'} ·{' '}
+                            {reference}
+                        </DialogTitle>
+                        <DialogDescription>
+                            Review the server check before confirming stay #
+                            {unitId}.
+                        </DialogDescription>
+                    </DialogHeader>
+                )}
                 <div role="status" className="space-y-2 text-sm">
                     {loading ? (
-                        <p className="text-muted-foreground">
-                            Checking stay readiness…
-                        </p>
+                        <StayLoading arrival={mode === 'check_in'} />
                     ) : error ? (
                         <InputError role="alert" message={error} />
                     ) : preview?.refusal ? (
                         <InputError role="alert" message={preview.refusal} />
+                    ) : roomContext && preview ? (
+                        <>
+                            <RoomCheckSummary
+                                context={roomContext}
+                                preview={preview}
+                                property={property}
+                                arrival={mode === 'check_in'}
+                            />
+                            {preview.warnings?.map((w, i) => (
+                                <p
+                                    key={i}
+                                    className="text-sm text-amber-700 dark:text-amber-300"
+                                >
+                                    {w}
+                                </p>
+                            ))}
+                        </>
                     ) : (
                         <div className="space-y-1.5 rounded-lg border bg-muted/40 p-3">
                             <p className="font-medium">
@@ -166,7 +234,7 @@ export function UnitActionPreviewDialog({
                         </div>
                     )}
                 </div>
-                {preview?.balance && (
+                {!roomContext && preview?.balance && (
                     <p>
                         Balance <PropertyMoney amount={preview.balance} />
                     </p>

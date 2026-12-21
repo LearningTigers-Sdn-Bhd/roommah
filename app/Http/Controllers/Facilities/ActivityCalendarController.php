@@ -17,6 +17,7 @@ use App\Services\BusinessDates\PropertyToday;
 use App\Services\Facilities\ActivityCalendar;
 use App\Services\Facilities\FacilityTimeline;
 use App\Services\Facilities\FacilityTimelineDay;
+use App\Services\Facilities\ReservationFacilities;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -24,10 +25,16 @@ use Inertia\Response;
 
 final class ActivityCalendarController
 {
-    public function index(ActivityCalendarRequest $request, Property $property, ActivityCalendar $calendar): Response
+    public function index(ActivityCalendarRequest $request, Property $property, ActivityCalendar $calendar, ReservationFacilities $facilities): Response|JsonResponse
     {
         /** @var User $actor */
         $actor = $request->user();
+
+        if ($request->expectsJson() && $request->filled('reference')) {
+            abort_unless($actor->can(PermissionEnum::FacilitiesBook->value), 403);
+
+            return response()->json($facilities->calendarOptions($property, $request->validated('reference')));
+        }
 
         return Inertia::render('activities/index', [
             ...$calendar->forWeek($property, $request->validated('date'), $request->validated('view', 'week') ?? 'week'),

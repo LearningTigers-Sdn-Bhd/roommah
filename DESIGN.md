@@ -32,6 +32,8 @@ Before choosing components, name the person, their task and what they need to se
 
 ## Reuse with room for page decisions
 
+**Hard rule: reuse an existing component before writing new markup.** Every page must look like the rest of Roommah. Look in `resources/js/components/app`, then `resources/js/components/ui`, then nearby features. Do not hand-build tabs, stat tiles, badges, cards, menus, empty states, filter rows or page headers that already exist. If one is close, extend it with a typed option. Create a new component only when nothing fits, and say why in the handoff report.
+
 Search existing app components, UI primitives and nearby features before creating a file. Prefer a small extension to the closest component. Keep one-off business logic in the feature. Promote a pattern to shared code when another feature needs it.
 
 - Shared components own common structure, accessible semantics, focus behavior and visual defaults. Pages own domain copy, data, routes, permissions and business decisions.
@@ -46,6 +48,15 @@ See [OfficeTabs](resources/js/components/app/office-tabs.tsx) and [Properties](r
 - Use real links with a shareable status query and an accessible current state. Preserve search, other filters and sorting. Reset pagination when the view changes. Count all matching records before applying the status filter.
 - Keep the match count and reset action together at the right of the desktop toolbar. Wrap them below on small screens. Avoid duplicating status in a dropdown.
 - Animate only changes that help users follow the interface. Properties fades and resizes the results controls over 250 ms. Respect reduced motion, keep hidden controls out of keyboard navigation and allow immediate input during transitions.
+
+### Reference implementation for room cards
+
+See [Room view](resources/js/pages/front-desk/rooms.tsx) and [RoomCard](resources/js/features/front-desk/room-card.tsx).
+
+- Use the same page shell as other staff pages (`max-w-7xl`, `px-4 py-6 sm:p-8`). Keep card gaps small (8 px) and let each group fill its row.
+- Cards in one row share a height. Put frequent actions as icon buttons in the card header, each wrapped in `Hint` with an `aria-label`. Do not add a footer strip for them.
+- A card with one status shows the full facts (stay dates, reference, guests, group). A card with two statuses stays compact.
+- Use one toolbar row: joined date buttons, Today, filters, then grouping on the right. Group headings use a count pill and a divider on the same line.
 
 ## Check before handing off
 

@@ -17,6 +17,7 @@ export default function StaffLayout(layout: AppLayoutProps) {
     const {
         currentProperty,
         propertyFeatures,
+        reportMenu,
         supportAccess,
         unreadNotificationsCount,
         businessDate,
@@ -27,7 +28,7 @@ export default function StaffLayout(layout: AppLayoutProps) {
         currentProperty?.status === 'suspended'
             ? undefined
             : currentProperty?.code;
-    const items = staffNav(code).filter(
+    const items = staffNav(code, reportMenu).filter(
         (item) =>
             (!item.permission || can(item.permission)) &&
             (!item.liveOnly || currentProperty?.status === 'live') &&

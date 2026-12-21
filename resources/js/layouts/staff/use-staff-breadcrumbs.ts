@@ -39,7 +39,14 @@ export function useStaffBreadcrumbs(
     const steps = own.filter((step) => pathOf(step.href) !== pathOf(item.href));
     if (steps.length > 0) return [...crumbs, ...steps];
 
-    if (own.length === 0 && path !== pathOf(item.href)) {
+    if (
+        own.length === 0 &&
+        path !== pathOf(item.href) &&
+        !(
+            component === 'property/dashboard' &&
+            item.activePaths?.includes(path)
+        )
+    ) {
         const name = component
             .split('/')
             .filter((part) => part !== 'index')

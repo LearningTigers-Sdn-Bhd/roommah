@@ -1,24 +1,29 @@
+import {
+    DashboardView,
+    type OverviewProps,
+} from '@/features/front-desk/dashboard-view';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
-import { Can } from '@/components/app/can';
+
 import { DateText } from '@/components/app/date-text';
 import { PageHeader } from '@/components/app/page-header';
-import { Button } from '@/components/ui/button';
+
 import { StayCounts, type Stays } from '@/features/dashboard/stay-counts';
 import { usePermissions } from '@/hooks/use-permissions';
 import { staffNav } from '@/layouts/staff/nav';
-import { dashboard } from '@/routes/front-desk';
 
 export default function Dashboard({
     property,
     stays,
+    ...overview
 }: {
     property: App.Data.Property.CurrentPropertyData;
     stays: Stays | null;
-}) {
-    const { businessDate, propertyTimeZone, supportAccess, propertyFeatures } =
+} & Partial<OverviewProps>) {
+    const { businessDate, propertyTimeZone, propertyFeatures } =
         usePage().props;
     const { can } = usePermissions();
+    if (overview.tab) return <DashboardView {...overview} tab={overview.tab} />;
     const links = staffNav(property.code).filter(
         (item) =>
             item.permission &&
@@ -48,22 +53,6 @@ export default function Dashboard({
                         )}
                         {propertyTimeZone}
                     </>
-                }
-                actions={
-                    !supportAccess ? (
-                        <Can permission="front-desk.view">
-                            <Button asChild>
-                                <Link
-                                    href={dashboard(property.code, {
-                                        query: { tab: 'today' },
-                                    })}
-                                >
-                                    Open front desk
-                                    <ChevronRight />
-                                </Link>
-                            </Button>
-                        </Can>
-                    ) : null
                 }
             />
             {stays && <StayCounts {...stays} />}
