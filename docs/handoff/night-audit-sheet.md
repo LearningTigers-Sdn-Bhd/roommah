@@ -31,7 +31,7 @@
 
 - The notification link opens the dashboard with the sheet. It used to open raw JSON.
 - The sheet no longer shows the last audit's step list and exception list on open.
-- Fix price changes nightly prices and keeps the stay total, as estatell does.
+- Fix price changes nightly prices and keeps the stay total. Unlike estatell, moving a hand-set price also needs Change price.
 
 ## Frontend contract
 

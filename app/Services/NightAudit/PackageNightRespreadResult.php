@@ -26,6 +26,18 @@ final readonly class PackageNightRespreadResult
         public array $chargedNightIds = [],
     ) {}
 
+    /** Correcting a charged night, or moving a price set by hand, is a price change like any other. */
+    public function needsChangePrice(): bool
+    {
+        foreach ($this->nights as $index => $night) {
+            if ($night->override_amount !== null && ! $this->amounts[$index]->isEqualTo($night->override_amount)) {
+                return true;
+            }
+        }
+
+        return $this->wholeStay;
+    }
+
     public function isCharged(UnitNight $night): bool
     {
         return in_array($night->id, $this->chargedNightIds, true);

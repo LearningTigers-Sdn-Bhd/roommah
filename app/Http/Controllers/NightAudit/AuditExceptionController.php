@@ -53,7 +53,7 @@ final class AuditExceptionController extends Controller
         return response()->json([
             'total' => (string) $spread->total?->getAmount(),
             'whole_stay' => $spread->wholeStay,
-            'can_apply' => ! $spread->wholeStay || $actor->can(PermissionEnum::ReservationsChangePrice->value),
+            'can_apply' => ! $spread->needsChangePrice() || $actor->can(PermissionEnum::ReservationsChangePrice->value),
             'nights' => array_map($night, $spread->nights, $spread->amounts),
             'kept' => array_map($night, $spread->chargedNights),
         ]);
@@ -72,7 +72,7 @@ final class AuditExceptionController extends Controller
     {
         return ApiError::response($code, match ($code) {
             'package_below_inclusions' => __('The package price left cannot cover these nights\' inclusions. Change the price on the reservation.'),
-            'change_price_required' => __('Correcting charged nights needs the Change price permission.'),
+            'change_price_required' => __('Changing charged or hand-set night prices needs the Change price permission.'),
             'not_package_night' => __('This is not a package night whose price needs fixing.'),
             default => __('The price could not be fixed. Refresh and check the stay and folio.'),
         }, 422);

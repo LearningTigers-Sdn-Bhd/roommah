@@ -57,7 +57,7 @@ final class FixPackageNightPrice
                     return PostingResult::refused($spread->refusal);
                 }
 
-                if ($spread->wholeStay && ! $this->gate->allows($property, $actor, PermissionEnum::ReservationsChangePrice)) {
+                if ($spread->needsChangePrice() && ! $this->gate->allows($property, $actor, PermissionEnum::ReservationsChangePrice)) {
                     return PostingResult::refused('change_price_required');
                 }
 

@@ -139,8 +139,8 @@ export function FixPriceDialog({
                         </p>
                         {!preview.can_apply && (
                             <p className="text-muted-foreground">
-                                Correcting charged nights needs the Change price
-                                permission.
+                                Changing charged or hand-set night prices needs
+                                the Change price permission.
                             </p>
                         )}
                     </div>

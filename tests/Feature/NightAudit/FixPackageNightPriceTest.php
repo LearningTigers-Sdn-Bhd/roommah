@@ -6,12 +6,14 @@ use App\Actions\Folio\PostRoomCharges;
 use App\Enums\Rates\PackageUnit;
 use App\Enums\Rates\PricingBasis;
 use App\Enums\Reservations\UnitStatus;
+use App\Enums\Staff\PermissionEnum;
 use App\Features\Packages;
 use App\Models\BusinessDates\BusinessDate;
 use App\Models\Folio\FolioLine;
 use App\Models\NightAudit\NightAudit;
 use App\Models\NightAudit\NightAuditException;
 use App\Models\Rates\RatePlanInclusion;
+use App\Models\Staff\Role;
 use Carbon\CarbonImmutable;
 use Laravel\Pennant\Feature;
 use Tests\Support\FrontDeskTestHelper;
@@ -80,4 +82,18 @@ test('when the unpriced night cannot cover itself, the charged night is correcte
 
     expect($unit->nights()->orderBy('date')->pluck('amount')->all())->toBe(['200.00', '200.00'])
         ->and((float) FolioLine::query()->where('property_id', $unit->property_id)->sum('amount'))->toBe(400.0);
+});
+
+test('a price set by hand is not moved without Change price', function (): void {
+    [$ctx, $unit, , , $url] = underPricedPackage();
+    $unit->nights()->where('date', '2026-06-11')->update(['override_amount' => '390.00']);
+    $role = Role::query()->create(['name' => 'Desk', 'guard_name' => 'web', 'property_id' => $ctx['property']->id]);
+    setPermissionsTeamId($ctx['property']->id);
+    $role->givePermissionTo(PermissionEnum::NightAuditRun->value, PermissionEnum::ReservationsManage->value);
+
+    $this->actingAs(PropertyTestHelper::addStaff($ctx['property'], $role));
+    $this->postJson($url.'/preview')->assertJsonPath('can_apply', false);
+    $this->postJson($url)->assertUnprocessable()->assertJsonPath('error.code', 'change_price_required');
+
+    expect($unit->nights()->where('date', '2026-06-11')->value('amount'))->toBe('390.00');
 });
