@@ -2,14 +2,15 @@
 
 declare(strict_types=1);
 
-namespace App\Services\Housekeeping;
+namespace App\Services\Reports;
 
 use App\Data\Reports\HouseStatusCleaning;
 use App\Models\Housekeeping\RoomCleaning;
 use App\Models\Property\Property;
+use App\Services\Housekeeping\HousekeepingDate;
 
-/** Reads the housekeeping IN and OUT times, for the board and the House status report. It writes nothing. */
-final class RoomCleanings
+/** Resolves cleaning times for the House status report in the property time zone. */
+final class HouseStatusCleanings
 {
     public function __construct(private HousekeepingDate $housekeepingDate) {}
 

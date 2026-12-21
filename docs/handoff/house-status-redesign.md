@@ -48,6 +48,7 @@ Existing reports.pdf and reports.spreadsheet POST routes accept date and up to 5
 ## Results
 
 - Pint dirty check passed. PHPStan found no errors.
+- CI caught a Housekeeping dependency on Reports. Moved the report-only cleaning query into Reports. The three module direction tests and eight House Status tests passed locally after the move.
 - Reports passed 107 tests with 683 assertions.
 - Housekeeping passed 15 tests with 1379 assertions.
 - Node passed all seven House Status and Housekeeping tests, including selection scope and turnover counts.

@@ -9,7 +9,6 @@ use App\Models\Property\Property;
 use App\Models\Rooms\Room;
 use App\Models\Rooms\RoomType;
 use App\Services\Housekeeping\HousekeepingDate;
-use App\Services\Housekeeping\RoomCleanings;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
 
@@ -19,7 +18,7 @@ final class HouseStatusDetails
     public function __construct(
         private HousekeepingItemsReport $items,
         private HousekeepingDate $businessDate,
-        public readonly RoomCleanings $cleanings,
+        public readonly HouseStatusCleanings $cleanings,
     ) {}
 
     /** @return Collection<int, Room> Rooms of the property by id. */
