@@ -17,7 +17,7 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { dashboard } from '@/routes/property';
 import { timeline } from '@/routes/front-desk';
 import { newMethod, index } from '@/routes/reservations';
-import { panel } from '@/routes/night-audit';
+import { openNightAudit } from '@/features/night-audit/open-night-audit';
 import { TodayDetails } from './today-details';
 import { Performance, type PerformanceProps } from './performance';
 import type { DashboardTodoItem } from './front-desk-types';
@@ -153,20 +153,6 @@ export function DashboardView({
                 }
                 actions={
                     <div className="flex flex-wrap items-center gap-2 @max-lg:ml-auto">
-                        {can('night-audit.run') &&
-                            currentProperty.status === 'live' && (
-                                <Button asChild variant="ghost">
-                                    <Link
-                                        href={panel(code)}
-                                        title="Night audit"
-                                    >
-                                        <Moon />
-                                        <span className="@max-lg:sr-only">
-                                            Night audit
-                                        </span>
-                                    </Link>
-                                </Button>
-                            )}
                         {book && can('front-desk.check-in') && (
                             <Button variant="outline" asChild>
                                 <Link
@@ -191,12 +177,20 @@ export function DashboardView({
                 }
             />
             {dateContext?.alert && (
-                <p
-                    role="status"
-                    className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm"
-                >
-                    {dateContext.alert.message}
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
+                    <p role="status">{dateContext.alert.message}</p>
+                    {can('night-audit.run') &&
+                        currentProperty.status === 'live' && (
+                            <Button
+                                size="sm"
+                                className="ml-auto"
+                                onClick={openNightAudit}
+                            >
+                                <Moon />
+                                Run night audit
+                            </Button>
+                        )}
+                </div>
             )}
             {canViewPerformance && (
                 <OfficeTabs

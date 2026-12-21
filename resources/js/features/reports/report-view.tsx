@@ -46,7 +46,7 @@ export function ReportView({
         >
             <OfficeTabs label="Related reports" items={tabs} />
             <ReportFilters
-                key={url}
+                key={`filters:${url}`}
                 url={guestTab ? guestList.url(property) : show.url(args)}
                 filters={filters}
                 oneDate={data.oneDate}
@@ -55,7 +55,7 @@ export function ReportView({
             />
             {data.chart && <ReportTrends chart={data.chart} />}
             <ReportTable
-                key={url}
+                key={`table:${url}`}
                 data={data}
                 args={args}
                 guestTab={guestTab}

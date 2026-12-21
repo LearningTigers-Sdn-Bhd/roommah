@@ -16,7 +16,13 @@ import {
 } from '@/components/ui/table';
 import type { Column, Report } from '@/features/reports/types';
 import { useReportFile } from '@/features/reports/use-report-file';
-import { guestList, show, pdf, spreadsheet } from '@/routes/reports';
+import {
+    guestList,
+    nightAuditPacket,
+    show,
+    pdf,
+    spreadsheet,
+} from '@/routes/reports';
 const align = { left: 'text-left', right: 'text-right', center: 'text-center' };
 function cell(column: Column, text: string) {
     return column.money && /^-?\d+(\.\d+)?$/.test(text) ? (
@@ -199,7 +205,27 @@ export function ReportTable({
                                             className={align[c.align]}
                                             key={c.key}
                                         >
-                                            {cell(c, row.cells[c.key])}
+                                            {c.key === 'date' &&
+                                            row.cells.packet_date ? (
+                                                <a
+                                                    className="underline"
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                    href={
+                                                        nightAuditPacket({
+                                                            property:
+                                                                args.property,
+                                                            date: row.cells
+                                                                .packet_date,
+                                                        }).url
+                                                    }
+                                                    aria-label={`Open the night audit packet for ${row.cells.date}`}
+                                                >
+                                                    {row.cells.date}
+                                                </a>
+                                            ) : (
+                                                cell(c, row.cells[c.key])
+                                            )}
                                         </TableCell>
                                     ))}
                                 </TableRow>

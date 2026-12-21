@@ -6,6 +6,7 @@ use App\Enums\Reports\ReportKey;
 use App\Enums\Staff\PermissionEnum;
 use App\Http\Controllers\Reports\DailyReportController;
 use App\Http\Controllers\Reports\GuestListController;
+use App\Http\Controllers\Reports\NightAuditPacketController;
 use App\Http\Controllers\Reports\ReportExportController;
 use App\Http\Controllers\Reports\ReportLayoutController;
 use App\Http\Controllers\Reports\ReportPageController;
@@ -18,6 +19,8 @@ Route::prefix('p/{property:code}/reports')
     ->group(function (): void {
         Route::get('guest-list', GuestListController::class)->name('guest-list');
         Route::get('daily-report', DailyReportController::class)->name('daily-report');
+        Route::get('night-audit-history/{date}/packet', NightAuditPacketController::class)
+            ->where('date', '[0-9]{4}-[0-9]{2}-[0-9]{2}')->middleware('property.live')->name('night-audit-packet');
 
         Route::middleware(EnsureReportIsAvailable::class)->group(function (): void {
             Route::get('{report}', ReportPageController::class)

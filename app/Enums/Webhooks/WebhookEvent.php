@@ -12,6 +12,7 @@ enum WebhookEvent: string
     case EInvoiceValidated = 'einvoice.validated';
     case EInvoiceRejected = 'einvoice.rejected';
     case EInvoiceCancelled = 'einvoice.cancelled';
+    case NightAuditCompleted = 'night_audit.completed';
     /** Sent only by "Send test event". Its data is made-up sample data. */
     case Test = 'webhook.test';
 
@@ -21,6 +22,7 @@ enum WebhookEvent: string
             self::EInvoiceValidated => __('E-invoice accepted by LHDN'),
             self::EInvoiceRejected => __('E-invoice rejected by LHDN'),
             self::EInvoiceCancelled => __('E-invoice cancelled'),
+            self::NightAuditCompleted => __('Night audit completed'),
             self::Test => __('Test event'),
         };
     }
@@ -32,6 +34,6 @@ enum WebhookEvent: string
      */
     public static function subscribable(): array
     {
-        return [self::EInvoiceValidated, self::EInvoiceRejected, self::EInvoiceCancelled];
+        return [self::EInvoiceValidated, self::EInvoiceRejected, self::EInvoiceCancelled, self::NightAuditCompleted];
     }
 }

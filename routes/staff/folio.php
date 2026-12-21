@@ -39,6 +39,9 @@ Route::prefix('p/{property:code}/reservations/{reservation}')
             ->middleware('can:'.PermissionEnum::PaymentRecord->value)
             ->name('units.payments.store');
 
+        Route::post('tax-waivers', [ReservationTaxController::class, 'waiveGroupTax'])
+            ->middleware('can:'.PermissionEnum::FolioWaiveTax->value)
+            ->name('tax-waivers.store');
         Route::post('units/{unit}/tax-waivers', [ReservationTaxController::class, 'waiveUnitTax'])
             ->middleware('can:'.PermissionEnum::FolioWaiveTax->value)
             ->name('units.tax-waivers.store');

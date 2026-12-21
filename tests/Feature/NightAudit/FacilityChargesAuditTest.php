@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\Facilities\PostFacilityBooking;
+use App\Actions\NightAudit\DismissAuditException;
 use App\Actions\NightAudit\RunNightAudit;
 use App\Enums\Facilities\FacilityBookingStatus;
 use App\Enums\NightAudit\AuditCheck;
@@ -12,12 +13,14 @@ use App\Enums\NightAudit\AuditStep;
 use App\Enums\NightAudit\AuditTrigger;
 use App\Enums\Reservations\UnitStatus;
 use App\Features\Facilities;
+use App\Models\Events\Event;
 use App\Models\Facilities\Facility;
 use App\Models\Facilities\FacilityBooking;
 use App\Models\Folio\Folio;
 use App\Models\Folio\FolioLine;
 use App\Models\NightAudit\NightAuditException;
 use App\Services\NightAudit\AuditReadiness;
+use App\Services\NightAudit\ReadinessFacilities;
 use Carbon\CarbonImmutable;
 use Laravel\Pennant\Feature;
 use Tests\Support\FrontDeskTestHelper;
@@ -105,4 +108,18 @@ test('the night audit posts no facility charge while Facilities is off', functio
 
     expect(FolioLine::query()->where('idempotency_key', 'facility:'.$booking->id)->exists())->toBeFalse()
         ->and(NightAuditException::query()->where('property_id', $world['property']->id)->exists())->toBeFalse();
+});
+
+test('a failed event booking charge is listed apart and can be dismissed', function (): void {
+    $world = facilityAuditWorld();
+    $event = Event::factory()->create(['property_id' => $world['property']->id]);
+    $booking = ($world['book'])('2026-06-10', FacilityBookingStatus::Tentative);
+    $booking->forceFill(['reservation_id' => null, 'event_id' => $event->id, 'folio_id' => $event->folio()->sole()->id])->save();
+    runFacilityAudit($world);
+
+    $events = app(ReadinessFacilities::class)->events($world['property'], CarbonImmutable::parse('2026-06-11'));
+    app(DismissAuditException::class)($world['property'], $world['staff'], $events[0]['exception_id'], 'Handled by hand');
+
+    expect($events)->toHaveCount(1)->and($events[0]['event_id'])->toBe($event->id)
+        ->and(app(ReadinessFacilities::class)->events($world['property'], CarbonImmutable::parse('2026-06-11')))->toBe([]);
 });

@@ -1,5 +1,6 @@
 import type { UrlMethodPair } from '@inertiajs/core';
-import { useState } from 'react';
+import type { LucideIcon } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import InputError from '@/components/app/input-error';
 import { Button } from '@/components/ui/button';
@@ -20,16 +21,23 @@ export function AuditAction({
     route,
     fields = {},
     reasonLimit,
-    onAccepted,
+    onDone,
+    icon: Icon,
+    className,
+    onClose,
 }: {
     title: string;
-    description: string;
+    description: ReactNode;
     route: UrlMethodPair;
     fields?: Record<string, string | number | boolean>;
     reasonLimit?: number;
-    onAccepted?: () => void;
+    onDone?: () => void;
+    icon?: LucideIcon;
+    className?: string;
+    /** Given by a menu: the dialog is open as soon as it mounts and has no button of its own. */
+    onClose?: () => void;
 }) {
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useState(!!onClose);
     const form = useJsonForm<Record<string, string | number | boolean>>(
         reasonLimit ? { ...fields, reason: '' } : fields,
     );
@@ -37,14 +45,19 @@ export function AuditAction({
         <Dialog
             open={open}
             onOpenChange={(value) => {
-                if (!form.processing) setOpen(value);
+                if (form.processing) return;
+                setOpen(value);
+                if (!value) onClose?.();
             }}
         >
-            <DialogTrigger asChild>
-                <Button size="sm" variant={onAccepted ? 'default' : 'outline'}>
-                    {title}
-                </Button>
-            </DialogTrigger>
+            {!onClose && (
+                <DialogTrigger asChild>
+                    <Button size="sm" variant="outline" className={className}>
+                        {Icon && <Icon aria-hidden />}
+                        {title}
+                    </Button>
+                </DialogTrigger>
+            )}
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>{title}</DialogTitle>
@@ -56,8 +69,9 @@ export function AuditAction({
                         e.preventDefault();
                         form.send(route, () => {
                             setOpen(false);
-                            if (onAccepted) onAccepted();
-                            else toast.success('Audit checks updated.');
+                            toast.success('Audit checks updated.');
+                            onDone?.();
+                            onClose?.();
                         });
                     }}
                 >
@@ -91,7 +105,10 @@ export function AuditAction({
                             variant="outline"
                             type="button"
                             disabled={form.processing}
-                            onClick={() => setOpen(false)}
+                            onClick={() => {
+                                setOpen(false);
+                                onClose?.();
+                            }}
                         >
                             Cancel
                         </Button>

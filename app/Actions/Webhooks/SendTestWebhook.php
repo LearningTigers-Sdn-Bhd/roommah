@@ -29,11 +29,13 @@ final class SendTestWebhook
         }
 
         $eventId = 'evt_'.Str::uuid7()->toString();
-        $data = ['submission_id' => 0, 'scope' => 'test', 'type' => '01', 'status' => match ($event) {
-            WebhookEvent::EInvoiceRejected => 'invalid',
-            WebhookEvent::EInvoiceCancelled => 'cancelled',
-            default => 'valid',
-        }, 'document_number' => 'TEST-0001', 'lhdn_uuid' => null, 'total_amount' => '100.00', 'currency' => 'MYR'];
+        $data = $event === WebhookEvent::NightAuditCompleted
+            ? ['night_audit' => ['id' => 0, 'business_date' => now()->toDateString(), 'status' => 'completed', 'trigger' => 'manual', 'forced' => false]]
+            : ['submission_id' => 0, 'scope' => 'test', 'type' => '01', 'status' => match ($event) {
+                WebhookEvent::EInvoiceRejected => 'invalid',
+                WebhookEvent::EInvoiceCancelled => 'cancelled',
+                default => 'valid',
+            }, 'document_number' => 'TEST-0001', 'lhdn_uuid' => null, 'total_amount' => '100.00', 'currency' => 'MYR'];
 
         $delivery = DB::transaction(fn (): WebhookDelivery => WebhookDelivery::query()->create([
             'property_id' => $property?->id,

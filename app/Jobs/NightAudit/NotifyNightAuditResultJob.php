@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Jobs\NightAudit;
 
+use App\Actions\Webhooks\DispatchWebhookEvent;
 use App\Enums\Notifications\NotificationType;
 use App\Enums\Staff\PermissionEnum;
+use App\Enums\Webhooks\WebhookEvent;
 use App\Models\NightAudit\NightAudit;
 use App\Notifications\NightAudit\NightAuditResultNotification;
 use App\Services\NightAudit\AuditResultSummary;
@@ -28,9 +30,18 @@ final class NotifyNightAuditResultJob implements ShouldQueue
         public readonly array $exceptions,
     ) {}
 
-    public function handle(NotificationRecipients $recipients, AuditResultSummary $summary): void
+    public function handle(NotificationRecipients $recipients, AuditResultSummary $summary, DispatchWebhookEvent $webhooks): void
     {
         $audit = NightAudit::query()->where('property_id', $this->propertyId)->with(['property', 'businessDate'])->findOrFail($this->auditId);
+        if ($this->failedStep === null) {
+            $webhooks($audit->property, WebhookEvent::NightAuditCompleted, 'night_audit:'.$audit->id, ['night_audit' => [
+                'id' => $audit->id,
+                'business_date' => $audit->businessDate->date->toDateString(),
+                'status' => $audit->status->value,
+                'trigger' => $audit->trigger->value,
+                'forced' => $audit->forced,
+            ]]);
+        }
         $type = $this->failedStep !== null ? NotificationType::NightAuditFailed
             : ($this->exceptions === [] ? NotificationType::NightAuditCompleted : NotificationType::NightAuditExceptions);
         $users = $recipients->forPermission($audit->property, $this->failedStep !== null ? PermissionEnum::NightAuditRun : PermissionEnum::NightAuditReceiveReport);
