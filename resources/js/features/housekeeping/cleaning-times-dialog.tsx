@@ -1,3 +1,6 @@
+import { Clock3, Trash2 } from 'lucide-react';
+import { DateText } from '@/components/app/date-text';
+import { DatePicker } from '@/components/app/date-picker';
 import { ConfirmButton } from '@/components/app/confirm-button';
 import { toast } from 'sonner';
 import { Combobox } from '@/components/ui/combobox';
@@ -64,12 +67,14 @@ export function CleaningTimesDialog({
             onOpenChange={(open) => !open && !form.processing && onClose()}
         >
             <DialogContent className="max-h-[92dvh] overflow-y-auto pb-0">
-                <DialogHeader>
-                    <DialogTitle>Room {roomNumber}: cleaning times</DialogTitle>
+                <DialogHeader icon={<Clock3 />}>
+                    <DialogTitle>
+                        Cleaning times · Room {roomNumber}
+                    </DialogTitle>
                     <DialogDescription>
-                        {cleaning
-                            ? 'The change is logged.'
-                            : 'Add a cleaning that was not recorded. The change is logged.'}
+                        Started on <DateText value={day} /> · Leave the finish
+                        time blank while cleaning is in progress. Changes are
+                        logged.
                     </DialogDescription>
                 </DialogHeader>
                 <form
@@ -100,7 +105,7 @@ export function CleaningTimesDialog({
                     <div className="grid grid-cols-2 gap-3">
                         <Field>
                             <FieldLabel htmlFor="cleaning-in">
-                                In · {day}
+                                Start time
                             </FieldLabel>
                             <Input
                                 id="cleaning-in"
@@ -114,7 +119,9 @@ export function CleaningTimesDialog({
                             <InputError message={errors.started_at} />
                         </Field>
                         <Field>
-                            <FieldLabel htmlFor="cleaning-out">Out</FieldLabel>
+                            <FieldLabel htmlFor="cleaning-out">
+                                Finish time
+                            </FieldLabel>
                             <Input
                                 id="cleaning-out"
                                 type="time"
@@ -128,18 +135,17 @@ export function CleaningTimesDialog({
                     </div>
                     {form.data.out_time && (
                         <Field>
-                            <FieldLabel htmlFor="out-day">
-                                Finish date
-                            </FieldLabel>
-                            <Input
-                                id="out-day"
-                                type="date"
-                                required
-                                min={day}
+                            <FieldLabel>Finish date</FieldLabel>
+                            <DatePicker
+                                label="Finish date"
                                 value={form.data.out_date}
-                                onChange={(event) =>
-                                    form.setData('out_date', event.target.value)
-                                }
+                                businessDate={date}
+                                minimum={day}
+                                disabled={form.processing}
+                                className="w-full justify-start"
+                                onValueChange={(value) => {
+                                    if (value) form.setData('out_date', value);
+                                }}
                             />
                         </Field>
                     )}
@@ -158,7 +164,9 @@ export function CleaningTimesDialog({
                                 '. This removes the record and keeps the room status.'
                             }
                             confirmLabel="Remove cleaning"
-                            variant="destructive"
+                            variant="ghost"
+                            size="sm"
+                            className="justify-self-start text-destructive hover:text-destructive"
                             disabled={form.processing}
                             onConfirm={() =>
                                 form.send(
@@ -171,7 +179,7 @@ export function CleaningTimesDialog({
                                 )
                             }
                         >
-                            Remove this cleaning
+                            <Trash2 /> Remove cleaning
                         </ConfirmButton>
                     )}
                     <SaveBar
@@ -180,7 +188,7 @@ export function CleaningTimesDialog({
                             !form.data.housekeeper_id || !form.data.in_time
                         }
                         onCancel={onClose}
-                        label="Save"
+                        label={cleaning ? 'Save changes' : 'Add cleaning'}
                     />
                 </form>
             </DialogContent>

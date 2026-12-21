@@ -1,3 +1,4 @@
+import { Hint } from '@/components/app/hint';
 import { toast } from 'sonner';
 import { Check, Pencil, Play } from 'lucide-react';
 import { useState } from 'react';
@@ -122,6 +123,12 @@ export function CleaningCell(props: CleaningRoom) {
                                 <DropdownMenuLabel>
                                     Who is cleaning {roomNumber}?
                                 </DropdownMenuLabel>
+                                {!staff.length && (
+                                    <DropdownMenuItem disabled>
+                                        No active staff. Ask a manager to add a
+                                        housekeeper.
+                                    </DropdownMenuItem>
+                                )}
                                 {staff.map((person) => (
                                     <DropdownMenuItem
                                         key={person.value}
@@ -142,18 +149,20 @@ export function CleaningCell(props: CleaningRoom) {
                         startButton
                     ))}
                 {props.canEdit && !props.compact && (
-                    <Button
-                        type="button"
-                        size="icon"
-                        className="size-8"
-                        variant="ghost"
-                        aria-label={
-                            'Correct cleaning times of room ' + roomNumber
-                        }
-                        onClick={() => setEditing(true)}
-                    >
-                        <Pencil aria-hidden />
-                    </Button>
+                    <Hint label="Edit cleaning times">
+                        <Button
+                            type="button"
+                            size="icon"
+                            className="size-8"
+                            variant="ghost"
+                            aria-label={
+                                'Edit cleaning times for room ' + roomNumber
+                            }
+                            onClick={() => setEditing(true)}
+                        >
+                            <Pencil aria-hidden />
+                        </Button>
+                    </Hint>
                 )}
             </div>
             <InputError

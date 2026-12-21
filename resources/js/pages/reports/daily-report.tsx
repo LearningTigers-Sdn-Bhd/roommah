@@ -48,8 +48,8 @@ export default function DailyReport({
                 </Button>
             }
         >
-            <ReportFilters url={dailyReport.url(property)} filters={filters} />
             <OfficeTabs label="Daily reports" items={tabs} />
+            <ReportFilters url={dailyReport.url(property)} filters={filters} />
             <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 {(Object.keys(labels) as (keyof typeof labels)[]).map((key) => {
                     const value = overview[key];

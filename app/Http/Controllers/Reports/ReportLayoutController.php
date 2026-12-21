@@ -16,6 +16,7 @@ use App\Http\Requests\Reports\UpdateReportLayoutRequest;
 use App\Models\Property\Property;
 use App\Models\User;
 use App\Services\Reports\HasNote;
+use App\Services\Reports\HasPrintView;
 use App\Services\Reports\HasTotals;
 use App\Services\Reports\ReportDefinition;
 use App\Services\Reports\ReportLayoutResolver;
@@ -83,6 +84,8 @@ final class ReportLayoutController extends Controller
             $logIdentity($actor, $property, $definition->key(), $filters, count($rows), null);
         }
 
+        $print = $definition instanceof HasPrintView ? $definition : null;
+
         return $reportPdf->make(
             property: $property,
             key: $definition->key(),
@@ -93,6 +96,8 @@ final class ReportLayoutController extends Controller
             rows: $rows,
             totals: $definition instanceof HasTotals ? $definition->totals($rows) : null,
             note: $definition instanceof HasNote ? $definition->note($property, $filters) : null,
+            view: $print?->printView() ?? 'pdf.report',
+            extra: $print?->printData($property, $filters, $rows) ?? [],
         )->stream($reportPdf->filename($definition->key(), $filters->from, $filters->to));
     }
 

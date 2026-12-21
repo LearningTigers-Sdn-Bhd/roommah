@@ -88,22 +88,6 @@ export default function Rooms(
                 title="Room view"
                 description="See who is arriving, staying or leaving. Housekeeping shows the latest status."
             />
-            <div className="flex flex-wrap items-center gap-1.5">
-                <DateSteps
-                    inline
-                    go={(n) => visit(n ? shift(date, n) : today)}
-                    today="Today"
-                >
-                    <DatePicker
-                        label="Room date"
-                        businessDate={today}
-                        value={date}
-                        onValueChange={(d) => d && visit(d)}
-                    />
-                </DateSteps>
-                {board.filters}
-                <div className="ml-auto">{board.grouping}</div>
-            </div>
             <OfficeTabs
                 variant="segmented"
                 label="Show rooms by state"
@@ -123,6 +107,22 @@ export default function Rooms(
                     onSelect: () => setFilter(o.value),
                 }))}
             />
+            <div className="flex flex-wrap items-center gap-1.5">
+                <DateSteps
+                    inline
+                    go={(n) => visit(n ? shift(date, n) : today)}
+                    today="Today"
+                >
+                    <DatePicker
+                        label="Room date"
+                        businessDate={today}
+                        value={date}
+                        onValueChange={(d) => d && visit(d)}
+                    />
+                </DateSteps>
+                {board.filters}
+                <div className="ml-auto">{board.grouping}</div>
+            </div>
             {!visible.length && (
                 <div className="text-center">
                     <EmptyState

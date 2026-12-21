@@ -8,21 +8,29 @@ use App\Data\Reports\HouseStatusRow;
 use App\Enums\Reservations\StayType;
 use App\Enums\Reservations\UnitStatus;
 use App\Enums\Rooms\RoomBlockReason;
+use App\Enums\Transportation\TransportDirection;
+use App\Enums\Transportation\TransportMode;
+use App\Features\Transportation;
 use App\Models\Property\Property;
 use App\Models\Reservations\ReservationUnit;
 use App\Models\Rooms\RoomBlock;
+use App\Models\Transportation\UnitTransportLeg;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Builds the rows of the House status report for one date: who leaves by time, who arrives by time, a stay-over that
- * moved room, the other stay-overs, then the rooms blocked for owner use. One query for the units, one for their
- * nights, one for the room remarks and one for the blocks.
+ * Builds the rows of the House status report for one date: who leaves and arrives (by boat or time), room moves,
+ * stay-overs, then the rooms blocked for owner use.
  */
 final class HouseStatusRows
 {
+    public function __construct(
+        private HouseStatusGroups $groups,
+        private HouseStatusDetails $details,
+    ) {}
+
     /**
      * @param  list<int|string>|null  $rowKeys
      * @return list<HouseStatusRow>
@@ -31,104 +39,97 @@ final class HouseStatusRows
     {
         $previous = CarbonImmutable::parse($date)->subDay()->toDateString();
         $units = $this->units($property, $date);
-        $nights = $this->nightRooms(array_values(array_map(intval(...), $units->pluck('id')->all())), [$previous, $date]);
-        $remarks = $this->roomRemarks($nights);
-        $wanted = $rowKeys === null ? null : array_map('strval', $rowKeys);
-        $groups = [];
+        $unitIds = array_values(array_map(intval(...), $units->pluck('id')->all()));
+        $nights = $this->nightRooms($unitIds, [$previous, $date]);
+        $boats = Transportation::allows($property, TransportMode::Boat);
+        $legs = $boats ? UnitTransportLeg::query()->where('mode', TransportMode::Boat)
+            ->whereIn('reservation_unit_id', $unitIds)->with('departure')->get()
+            ->keyBy(static fn (UnitTransportLeg $leg): string => $leg->reservation_unit_id.':'.$leg->direction->value) : collect();
+        $rooms = $this->details->rooms($property);
+        $warnings = $this->details->warnings($property, $rooms, $date);
+        $cleanings = $this->details->cleanings->latestByRoom($property, $date);
+        $items = $this->details->itemsByUnit($property, $date);
+        $rows = [];
 
         foreach ($units as $unit) {
-            $arrival = $unit->arrival_date->toDateString();
-            $departure = $unit->departure_date->toDateString();
+            $isDayUse = $unit->stay_type === StayType::DayUse;
             $kind = match (true) {
-                $unit->stay_type === StayType::DayUse && $arrival === $date => 'in',
-                $departure === $date && $unit->stay_type !== StayType::DayUse => 'out',
-                $arrival === $date => 'in',
+                $unit->departure_date->toDateString() === $date && ! $isDayUse => 'out',
+                $unit->arrival_date->toDateString() === $date => 'in',
                 default => 'occ',
             };
-            $label = $nights[$unit->id][$date]
-                ?? $nights[$unit->id][$previous]
-                ?? ['room' => null, 'label' => null];
-            $oldRoom = $nights[$unit->id][$previous]['room'] ?? null;
-            $isMove = $kind === 'occ' && $oldRoom !== null && $label['room'] !== null && $oldRoom !== $label['room'];
-            $time = $kind === 'out' ? substr($unit->departure_time, 0, 5) : substr($unit->arrival_time, 0, 5);
-            $group = match (true) {
-                $isMove => __('Room move'),
-                $kind === 'out' => __('Out · :time', ['time' => $time]),
-                $kind === 'in' => __('In · :time', ['time' => $time]),
-                default => __('OCC (stay-over)'),
-            };
-            $room = (string) ($label['label'] ?? $unit->wholeRoom->number ?? $unit->roomType->name);
-            $row = new HouseStatusRow(
-                key: 'unit:'.$unit->id,
-                group: $group,
-                room: $room,
-                type: $unit->roomType->name,
-                pax: $unit->adults + $unit->children,
-                flags: $this->flags($unit),
-                remark: $label['room'] === null ? '' : (string) ($remarks[$label['room']] ?? ''),
-            );
-            $this->add($groups, $row, $wanted);
+            $now = $nights[$unit->id][$date] ?? $nights[$unit->id][$previous] ?? null;
+            $before = $nights[$unit->id][$previous] ?? null;
+            $isMove = $kind === 'occ' && $before !== null && $now !== null && $before['key'] !== $now['key'];
 
-            if ($isMove) {
-                $this->add($groups, new HouseStatusRow(
-                    key: 'move:'.$unit->id,
-                    group: __('Room move'),
-                    room: (string) ($nights[$unit->id][$previous]['label'] ?? $oldRoom),
+            if ($kind === 'occ') {
+                $group = $isMove
+                    ? $this->groups->group('move', __('Room move'), [3, '', ''])
+                    : $this->groups->group('occ', __('OCC (stay-over)'), [4, '', '']);
+            } else {
+                $direction = $kind === 'in' ? TransportDirection::In : TransportDirection::Out;
+                $group = $this->groups->movement($unit, $direction, $boats, $legs->get($unit->id.':'.$direction->value));
+            }
+
+            $flags = [...($items[$unit->id] ?? []), ...($this->isTourLeader($unit) ? ['TL'] : [])];
+            $tile = function (string $key, string $tileKind, ?array $night) use ($unit, $group, $flags, $rooms, $cleanings, $warnings): HouseStatusRow {
+                $roomId = $night['room_id'] ?? $unit->whole_room_id;
+                $room = $roomId === null ? null : $rooms->get($roomId);
+
+                return new HouseStatusRow(
+                    key: $key,
+                    group: $group['label'],
+                    groupKey: $group['key'],
+                    kind: $tileKind,
+                    room: (string) ($night['label'] ?? $room->number ?? $unit->roomType->name),
+                    label: $this->details->label($room, $unit->roomType),
                     type: $unit->roomType->name,
                     pax: $unit->adults + $unit->children,
-                    flags: '',
-                    remark: __('Moved from :from to :to', ['from' => $nights[$unit->id][$previous]['label'] ?? '', 'to' => $label['label'] ?? '']),
-                ), $wanted);
+                    flags: $tileKind === 'move_out' ? [] : $flags,
+                    remark: (string) ($room->status->remark ?? ''),
+                    roomId: $room?->id,
+                    assigneeId: $room?->status?->assigned_to,
+                    warning: $group['warning'],
+                    checkedOut: $tileKind === 'out' && $unit->status === UnitStatus::CheckedOut,
+                    cleaning: $room === null ? null : ($cleanings[$room->id] ?? null),
+                    warnings: $warnings[$roomId] ?? [],
+                );
+            };
+
+            if ($isMove) {
+                $rows[] = [$group['order'], $tile('move:'.$unit->id, 'move_out', $before)];
+                $rows[] = [$group['order'], $tile('unit:'.$unit->id, 'move_in', $now)];
+            } else {
+                $rows[] = [$group['order'], $tile('unit:'.$unit->id, $kind, $now)];
             }
         }
 
         foreach ($this->managementBlocks($property, $date) as $block) {
-            $this->add($groups, new HouseStatusRow(
+            $room = $rooms->get($block->room_id);
+            $rows[] = [[5, '', ''], new HouseStatusRow(
                 key: 'management:'.$block->id,
                 group: __('Management'),
+                groupKey: 'management',
+                kind: 'management',
                 room: $block->room->number.($block->bed_id === null ? '' : ' · '.($block->bed->label ?? '')),
+                label: $this->details->label($room, $block->room->roomType),
                 type: $block->room->roomType->name,
                 pax: 0,
-                flags: '',
-                remark: (string) ($block->notes ?? ''),
-            ), $wanted);
+                remark: (string) ($block->notes ?? $room->status->remark ?? ''),
+                roomId: $block->room_id,
+                cleaning: $cleanings[$block->room_id] ?? null,
+                warnings: $warnings[$block->room_id] ?? [],
+            )];
         }
 
-        return $this->ordered($groups);
-    }
-
-    /**
-     * @param  array<string, list<HouseStatusRow>>  $groups
-     * @param  list<string>|null  $wanted
-     */
-    private function add(array &$groups, HouseStatusRow $row, ?array $wanted): void
-    {
-        if ($wanted === null || in_array($row->key, $wanted, true)) {
-            $groups[$row->group][] = $row;
-        }
-    }
-
-    /**
-     * @param  array<string, list<HouseStatusRow>>  $groups
-     * @return list<HouseStatusRow>
-     */
-    private function ordered(array $groups): array
-    {
-        $out = array_filter($groups, static fn (string $name): bool => str_starts_with($name, 'Out · '), ARRAY_FILTER_USE_KEY);
-        $in = array_filter($groups, static fn (string $name): bool => str_starts_with($name, 'In · '), ARRAY_FILTER_USE_KEY);
-        ksort($out);
-        ksort($in);
-        $rows = [];
-
-        foreach ([...$out, ...$in] as $group) {
-            array_push($rows, ...$group);
+        if ($rowKeys !== null) {
+            $wanted = array_map(strval(...), $rowKeys);
+            $rows = array_values(array_filter($rows, static fn (array $row): bool => in_array($row[1]->key, $wanted, true)));
         }
 
-        foreach ([__('Room move'), __('OCC (stay-over)'), __('Management')] as $name) {
-            array_push($rows, ...($groups[$name] ?? []));
-        }
+        usort($rows, static fn (array $a, array $b): int => [$a[0], $a[1]->groupKey, $a[1]->room] <=> [$b[0], $b[1]->groupKey, $b[1]->room]);
 
-        return $rows;
+        return array_column($rows, 1);
     }
 
     /** @return Builder<ReservationUnit> */
@@ -145,7 +146,7 @@ final class HouseStatusRows
         return $this->holding($property)
             ->where('reservation_units.arrival_date', '<=', $date)
             ->where('reservation_units.departure_date', '>=', $date)
-            ->with(['roomType', 'wholeRoom', 'guests.guest.tags'])
+            ->with(['roomType', 'guests.guest.tags'])
             ->orderBy('reservation_units.arrival_time')
             ->orderBy('reservation_units.id')
             ->get();
@@ -154,7 +155,7 @@ final class HouseStatusRows
     /**
      * @param  list<int>  $unitIds
      * @param  list<string>  $dates
-     * @return array<int, array<string, array{room: int|null, label: string|null}>>
+     * @return array<int, array<string, array{key: int|null, room_id: int|null, label: string|null}>>
      */
     private function nightRooms(array $unitIds, array $dates): array
     {
@@ -168,12 +169,19 @@ final class HouseStatusRows
             ->leftJoin('rooms as br', 'br.id', '=', 'b.room_id')
             ->whereIn('n.reservation_unit_id', $unitIds)
             ->whereIn('n.date', $dates)
-            ->get(['n.reservation_unit_id', 'n.date', 'n.room_id', 'n.bed_id', 'r.number as room_number', 'b.label as bed_label', 'br.number as bed_room_number']);
+            ->get(['n.reservation_unit_id', 'n.date', 'n.room_id', 'n.bed_id', 'r.number as room_number', 'b.label as bed_label', 'br.id as bed_room_id', 'br.number as bed_room_number']);
         $nights = [];
 
         foreach ($rows as $row) {
+            $roomId = $row->room_id ?? $row->bed_room_id;
+
+            if ($roomId === null) {
+                continue;
+            }
+
             $nights[(int) $row->reservation_unit_id][(string) $row->date] = [
-                'room' => $row->room_id !== null ? (int) $row->room_id : ($row->bed_id !== null ? -((int) $row->bed_id) : null),
+                'key' => $row->bed_id !== null ? -((int) $row->bed_id) : (int) $roomId,
+                'room_id' => (int) $roomId,
                 'label' => $row->bed_label !== null
                     ? trim(($row->bed_room_number ?? '').' · '.$row->bed_label, ' ·')
                     : (string) $row->room_number,
@@ -183,32 +191,11 @@ final class HouseStatusRows
         return $nights;
     }
 
-    /**
-     * @param  array<int, array<string, array{room: int|null, label: string|null}>>  $nights
-     * @return array<int, string>
-     */
-    private function roomRemarks(array $nights): array
-    {
-        $roomIds = [];
-        foreach ($nights as $dates) {
-            foreach ($dates as $night) {
-                if ($night['room'] !== null) {
-                    $roomIds[] = $night['room'];
-                }
-            }
-        }
-
-        $roomIds = array_values(array_unique(array_filter($roomIds, static fn (int $id): bool => $id > 0)));
-
-        return $roomIds === [] ? [] : DB::table('room_statuses')->whereIn('room_id', $roomIds)
-            ->whereNotNull('remark')->pluck('remark', 'room_id')->all();
-    }
-
-    private function flags(ReservationUnit $unit): string
+    private function isTourLeader(ReservationUnit $unit): bool
     {
         return $unit->guests->contains(static fn ($attached): bool => $attached->guest->tags->contains(
             static fn ($tag): bool => in_array(mb_strtolower($tag->name), ['tl', 'tour leader'], true),
-        )) ? 'TL' : '';
+        ));
     }
 
     /** @return EloquentCollection<int, RoomBlock> */
