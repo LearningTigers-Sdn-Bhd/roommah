@@ -18,19 +18,9 @@ use App\Services\FrontDesk\FrontDeskRefusals;
 use App\Services\NightAudit\AuditPanel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Inertia\Response;
 
 final class NightAuditController extends Controller
 {
-    public function panel(Request $request, Property $property, AuditPanel $panel): Response
-    {
-        /** @var User $actor */
-        $actor = $request->user();
-
-        return Inertia::render('night-audit/panel', ['panel' => $panel->forProperty($property, $actor)]);
-    }
-
     public function show(Request $request, Property $property, AuditPanel $panel): JsonResponse
     {
         /** @var User $actor */

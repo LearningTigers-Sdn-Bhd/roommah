@@ -6,8 +6,10 @@ import { WorkspaceSwitcher } from '@/components/app/workspace-switcher';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { usePermissions } from '@/hooks/use-permissions';
+import { NightAuditHost } from '@/layouts/staff/night-audit-host';
 import { HeaderBusinessDate } from '@/layouts/staff/header-business-date';
 import { staffNav } from '@/layouts/staff/nav';
+import { useBusinessDateRefresh } from '@/layouts/staff/use-business-date-refresh';
 import { useStaffBreadcrumbs } from '@/layouts/staff/use-staff-breadcrumbs';
 import { StaffSidebar } from '@/layouts/staff/staff-sidebar';
 import { index as inbox } from '@/routes/account/inbox';
@@ -23,6 +25,7 @@ export default function StaffLayout(layout: AppLayoutProps) {
         businessDate,
     } = usePage().props;
     const { can } = usePermissions();
+    useBusinessDateRefresh();
     // Without an open property (none, or suspended) the plain sidebar and header switcher stay.
     const code =
         currentProperty?.status === 'suspended'
@@ -92,6 +95,9 @@ export default function StaffLayout(layout: AppLayoutProps) {
                 />
             )}
             {layout.children}
+            {code &&
+                currentProperty?.status === 'live' &&
+                can('night-audit.run') && <NightAuditHost code={code} />}
         </AppShell>
     );
 }

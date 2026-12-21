@@ -137,6 +137,11 @@ final class NightAuditHistoryReport extends AbstractReport implements HasTotals
             $cells = array_map(static fn (int|string $value): string => (string) $value, $values);
             $cells['date'] = CarbonImmutable::parse($date)->format('j M Y');
 
+            // Not a column: the page links a completed date to its packet PDF.
+            if ($completed) {
+                $cells['packet_date'] = $date;
+            }
+
             return new ArrayReportRow($audit->id, $cells, $values);
         })->all());
     }

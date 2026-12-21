@@ -16,9 +16,12 @@ use App\Enums\Staff\PermissionEnum;
 use App\Models\NightAudit\NightAudit;
 use App\Models\NightAudit\NightAuditException;
 use App\Models\Property\Property;
+use App\Models\Reservations\Reservation;
+use App\Models\Reservations\UnitGuest;
 use App\Models\User;
 use App\Services\BusinessDates\CurrentBusinessDate;
 use App\Services\BusinessDates\PropertyToday;
+use App\Services\Payments\AvailablePaymentMethod;
 
 final class AuditPanel
 {
@@ -29,6 +32,8 @@ final class AuditPanel
         private DueAudits $due,
         private AuditLock $lock,
         private AuditExceptionAdvice $advice,
+        private ReadinessFacilities $facilities,
+        private AvailablePaymentMethod $methods,
     ) {}
 
     public function forProperty(Property $property, User $actor): AuditPanelData
@@ -59,7 +64,44 @@ final class AuditPanel
             ['run' => true, 'force' => $force, 'manage_reservations' => $actor->can(PermissionEnum::ReservationsManage->value)],
             $status === 'ready', $status === 'blocked' && $force,
             $interrupted || $active?->status === AuditStatus::Failed,
+            $this->bookings($property, $groups),
+            $this->guests($property, $groups),
+            $date === null ? [] : $this->facilities->events($property, $date->date),
+            $actor->can(PermissionEnum::PaymentRecord->value) ? $this->methods->optionsFor($property) : [],
         );
+    }
+
+    /**
+     * @param  list<ReadinessGroup>  $groups
+     * @return array<int, array{guest: string|null, reference: string}>
+     */
+    private function bookings(Property $property, array $groups): array
+    {
+        return Reservation::query()->where('property_id', $property->id)
+            ->whereKey(array_map(static fn (ReadinessGroup $group): int => $group->reservation_id, $groups))
+            ->with('booker')->get()
+            ->mapWithKeys(static fn (Reservation $row): array => [$row->id => ['guest' => $row->booker?->full_name, 'reference' => $row->reference]])
+            ->all();
+    }
+
+    /**
+     * @param  list<ReadinessGroup>  $groups
+     * @return array<int, string>
+     */
+    private function guests(Property $property, array $groups): array
+    {
+        $ids = [];
+        foreach ($groups as $group) {
+            foreach ($group->entries as $entry) {
+                $ids[] = $entry->reservation_unit_id;
+            }
+        }
+
+        return UnitGuest::query()->where('is_primary', true)
+            ->whereHas('reservationUnit', static fn ($units) => $units->where('property_id', $property->id)->whereKey(array_filter($ids)))
+            ->with('guest')->get()
+            ->mapWithKeys(static fn (UnitGuest $row): array => [$row->reservation_unit_id => $row->guest->full_name])
+            ->all();
     }
 
     public function result(Property $property, int $auditId): AuditRunData

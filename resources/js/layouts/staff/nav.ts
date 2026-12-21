@@ -36,7 +36,6 @@ import { index as companies } from '@/routes/finance/city-ledger/companies';
 import { index as eInvoices } from '@/routes/finance/e-invoices';
 import { index as statements } from '@/routes/finance/owner-statements';
 import { index as payouts } from '@/routes/finance/payouts';
-import { panel } from '@/routes/night-audit';
 import { index as calendarActivities } from '@/routes/activities';
 import { index as setupFacilities } from '@/routes/settings/facilities';
 import { index as events } from '@/routes/events';
@@ -96,6 +95,8 @@ export type StaffItem = NavItem & {
     activePaths?: string[];
     permission?: App.Enums.Staff.PermissionEnum;
     liveOnly?: boolean;
+    /** Opens over the current page. `href` is for places that can only visit. */
+    action?: 'night-audit';
     feature?:
         | 'facilities'
         | 'road'
@@ -233,7 +234,8 @@ export function staffNav(
         {
             title: 'Night audit',
             icon: Moon,
-            href: panel(code),
+            href: propertyDashboard(code, { query: { 'night-audit': 1 } }),
+            action: 'night-audit',
             permission: 'night-audit.run',
             liveOnly: true,
         },

@@ -12,12 +12,15 @@ Route::prefix('p/{property:code}/night-audit')
     ->scopeBindings()
     ->group(function (): void {
         Route::get('/', [NightAuditController::class, 'show'])->name('show');
-        Route::get('/panel', [NightAuditController::class, 'panel'])->name('panel');
         Route::post('/run', [NightAuditController::class, 'run'])->name('run');
         Route::get('/results/{audit}', [NightAuditController::class, 'result'])->where('audit', '[0-9]{1,18}')->name('result');
         Route::post('/reservations/{reservation}/fix', [NightAuditController::class, 'fix'])->middleware('can:reservations.manage')->name('fix');
         Route::post('/exceptions/{exception}/retry', [AuditExceptionController::class, 'retry'])
             ->where('exception', '[0-9]{1,18}')->middleware('can:reservations.manage')->name('exceptions.retry');
+        Route::post('/exceptions/{exception}/fix-price/preview', [AuditExceptionController::class, 'previewPrice'])
+            ->where('exception', '[0-9]{1,18}')->middleware('can:reservations.manage')->name('exceptions.preview-price');
+        Route::post('/exceptions/{exception}/fix-price', [AuditExceptionController::class, 'fixPrice'])
+            ->where('exception', '[0-9]{1,18}')->middleware('can:reservations.manage')->name('exceptions.fix-price');
         Route::post('/exceptions/{exception}/dismiss', [AuditExceptionController::class, 'dismiss'])
             ->where('exception', '[0-9]{1,18}')->name('exceptions.dismiss');
     });

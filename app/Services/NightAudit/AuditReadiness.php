@@ -36,6 +36,7 @@ final class AuditReadiness
         private FolioRefusals $refusals,
         private UnitPolicyFeeQuote $policyFeeQuote,
         private ReadinessFacilities $facilities,
+        private PackageNightRespread $respread,
     ) {}
 
     /** @return list<ReadinessGroup> */
@@ -136,14 +137,15 @@ final class AuditReadiness
         $entries = [];
         $units = [];
         foreach ($this->exceptions->carried($id, $day)
-            ->with(['unit:id,reservation_id,status', 'audit:id,business_date_id', 'audit.businessDate:id,date'])
+            ->with(['unit:id,property_id,reservation_id,status', 'audit:id,business_date_id', 'audit.businessDate:id,date'])
             ->orderBy('id')->get(['id', 'reservation_unit_id', 'night_audit_id', 'type', 'message']) as $exception) {
             $unit = $exception->unit;
             $reservationId = $unit->reservation_id;
             $actions = [...$open, 'dismiss'];
             if ($canManage && $exception->type === AuditExceptionType::RoomCharge
                 && in_array($unit->status, [UnitStatus::CheckedIn, UnitStatus::CheckedOut], true)) {
-                $actions[] = 'retry';
+                // A package night priced below its inclusions cannot be retried until it is repriced.
+                $actions[] = $this->respread->appliesTo($exception) ? 'fix-price' : 'retry';
             }
 
             $code = RecordAuditException::safeCode($exception->message);

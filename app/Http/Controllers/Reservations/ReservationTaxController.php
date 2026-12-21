@@ -8,12 +8,15 @@ use App\Actions\Folio\AddLineTax;
 use App\Actions\Folio\RecalculateLineTax;
 use App\Actions\Folio\RemoveLineTax;
 use App\Actions\Reservations\RemoveUnitTaxWaiver;
+use App\Actions\Reservations\WaiveGroupTax;
 use App\Actions\Reservations\WaiveUnitTax;
 use App\Enums\Reservations\TaxWaiverReason;
+use App\Exceptions\ActionRefused;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Folio\AddLineTaxRequest;
 use App\Http\Requests\Folio\RecalculateLineTaxRequest;
 use App\Http\Requests\Folio\RemoveLineTaxRequest;
+use App\Http\Requests\Reservations\WaiveGroupTaxRequest;
 use App\Http\Requests\Reservations\WaiveUnitTaxRequest;
 use App\Models\Catalogues\Tax;
 use App\Models\Folio\Folio;
@@ -55,6 +58,22 @@ final class ReservationTaxController extends Controller
 
         if ($result->isRefused()) {
             return back()->withErrors(['tax_ids' => $refusals->message((string) $result->refusal)]);
+        }
+
+        return back()->with('status', __('Tax waived.'));
+    }
+
+    public function waiveGroupTax(WaiveGroupTaxRequest $request, Property $property, Reservation $reservation, WaiveGroupTax $waive, FolioRefusals $refusals): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $data = $request->validated();
+
+        try {
+            $waive($user, $reservation, array_values(array_map(intval(...), $data['unit_ids'])), (int) $data['tax_id'],
+                TaxWaiverReason::from((string) $data['reason']), $data['paid_to'] ?? null, (string) $data['reference']);
+        } catch (ActionRefused $refused) {
+            return back()->withErrors(['tax_id' => $refusals->message($refused->errorCode)]);
         }
 
         return back()->with('status', __('Tax waived.'));

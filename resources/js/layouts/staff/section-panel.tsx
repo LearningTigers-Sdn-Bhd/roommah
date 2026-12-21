@@ -14,6 +14,7 @@ import {
     SidebarMenuItem,
     useSidebar,
 } from '@/components/ui/sidebar';
+import { openNightAudit } from '@/features/night-audit/open-night-audit';
 import type { StaffItem } from './nav';
 
 /** The pages of one section, in titled groups that fold. */
@@ -59,24 +60,39 @@ export function SectionPanel({
                         <SidebarMenu>
                             {pages.map((item) => (
                                 <SidebarMenuItem key={item.title}>
-                                    <SidebarMenuButton
-                                        asChild
-                                        isActive={item === current}
-                                        className="max-md:h-11"
-                                    >
-                                        <Link
-                                            href={item.href}
-                                            aria-current={
-                                                item === current
-                                                    ? 'page'
-                                                    : undefined
-                                            }
-                                            onClick={() => setOpenMobile(false)}
+                                    {item.action === 'night-audit' ? (
+                                        <SidebarMenuButton
+                                            className="max-md:h-11"
+                                            onClick={() => {
+                                                setOpenMobile(false);
+                                                openNightAudit();
+                                            }}
                                         >
                                             {item.icon && <item.icon />}
                                             <span>{item.title}</span>
-                                        </Link>
-                                    </SidebarMenuButton>
+                                        </SidebarMenuButton>
+                                    ) : (
+                                        <SidebarMenuButton
+                                            asChild
+                                            isActive={item === current}
+                                            className="max-md:h-11"
+                                        >
+                                            <Link
+                                                href={item.href}
+                                                aria-current={
+                                                    item === current
+                                                        ? 'page'
+                                                        : undefined
+                                                }
+                                                onClick={() =>
+                                                    setOpenMobile(false)
+                                                }
+                                            >
+                                                {item.icon && <item.icon />}
+                                                <span>{item.title}</span>
+                                            </Link>
+                                        </SidebarMenuButton>
+                                    )}
                                 </SidebarMenuItem>
                             ))}
                         </SidebarMenu>

@@ -32,6 +32,7 @@ export type Issue = {
     folio_id: number | null;
     audit_date: string | null;
     amount: string | null;
+    facility_booking_id: number | null;
     no_show_fee: string | null;
 };
 export type AuditPanel = {
@@ -53,4 +54,17 @@ export type AuditPanel = {
     can_run: boolean;
     can_force: boolean;
     can_resume: boolean;
+    bookings: Record<number, { guest: string | null; reference: string }>;
+    guests: Record<number, string>;
+    events: {
+        exception_id: number;
+        event_id: number;
+        event: string;
+        detail: string;
+    }[];
+    payment_methods: {
+        id: number;
+        name: string;
+        requires_reference: boolean;
+    }[];
 };

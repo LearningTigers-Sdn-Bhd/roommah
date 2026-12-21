@@ -19,7 +19,7 @@ final class NightAuditResultNotification extends PropertyNotification
     public function __construct(NotificationType $type, Property $property, string $date, int $attempt, public readonly int $exceptionCount, public readonly array $lines)
     {
         parent::__construct($type, $property->id);
-        $this->path = route('night-audit.show', ['property' => $property->code], absolute: false);
+        $this->path = route('property.dashboard', ['property' => $property->code, 'night-audit' => 1], absolute: false);
         $this->title = __(':property — :result for :date (attempt :attempt)', ['property' => $property->name, 'result' => $type->label(), 'date' => $date, 'attempt' => $attempt]);
     }
 
