@@ -34,6 +34,25 @@
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
+        @if (request()->is('/'))
+            <link rel="canonical" href="{{ url('/') }}">
+            <meta property="og:type" content="website">
+            <meta property="og:site_name" content="{{ config('app.name') }}">
+            <meta property="og:title" content="{{ config('app.name') }} · Property management for independent stays">
+            <meta property="og:description" content="Manage reservations, housekeeping, guest folios and booking channels for homestays, villas, resorts and independent hotels.">
+            <meta property="og:url" content="{{ url('/') }}">
+            <meta name="twitter:card" content="summary">
+            <script type="application/ld+json">{!! json_encode([
+                '@context' => 'https://schema.org',
+                '@type' => 'SoftwareApplication',
+                'name' => config('app.name'),
+                'applicationCategory' => 'BusinessApplication',
+                'operatingSystem' => 'Web',
+                'url' => url('/'),
+                'description' => 'Property management system for homestays, villas, resorts and independent hotels.',
+            ], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}</script>
+        @endif
+
         @fonts
 
         @viteReactRefresh

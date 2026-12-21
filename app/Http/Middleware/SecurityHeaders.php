@@ -14,6 +14,10 @@ final class SecurityHeaders
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
+        // Only the landing page, robots.txt and sitemap.xml belong in search results.
+        if (! $request->is('/', 'robots.txt', 'sitemap.xml')) {
+            $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
+        }
         if (! app()->isLocal()) {
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000');
             $response->headers->set('X-Content-Type-Options', 'nosniff');
