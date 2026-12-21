@@ -21,6 +21,9 @@ declare namespace App.Data {
             room_number: string;
             bed_id: number | null;
             bed_label: string | null;
+            room_type_name: string;
+            room_group_id: number | null;
+            nights: number;
             reason: string;
             starts_on: string;
             ends_on: string;
@@ -30,6 +33,8 @@ declare namespace App.Data {
         export type RoomBlockRoomData = {
             id: number;
             number: string;
+            room_type_name: string;
+            room_group_id: number | null;
             beds: App.Data.Rooms.RoomBlockBedData[];
         };
         export type RoomBulkResultData = {

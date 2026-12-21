@@ -19,6 +19,7 @@ export function RoomConfirmation({
     route,
     label,
     destructive = true,
+    data = {},
     onClose,
 }: {
     title: string;
@@ -26,9 +27,10 @@ export function RoomConfirmation({
     route: UrlMethodPair;
     label: string;
     destructive?: boolean;
+    data?: Record<string, number[]>;
     onClose: () => void;
 }) {
-    const form = useRefusableForm({});
+    const form = useRefusableForm(data);
     return (
         <AlertDialog
             open

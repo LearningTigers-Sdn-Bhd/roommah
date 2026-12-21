@@ -5,63 +5,91 @@ import { Field, FieldLabel } from '@/components/ui/field';
 import { RoomConfirmation } from '@/features/rooms/room-confirmation';
 import { RoomFormDialog } from '@/features/rooms/room-form-dialog';
 import { useRefusableForm } from '@/hooks/use-refusable-form';
-import { cancel, end } from '@/routes/rooms/room-blocks';
+import { bulkCancel, bulkEnd, cancel, end } from '@/routes/rooms/room-blocks';
 
 export type BlockStatuses = EnumOption<
     Extract<App.Enums.Rooms.HousekeepingStatus, 'clean' | 'dirty'>
 >[];
+
+/** Cancel upcoming blocks, or end running ones. All blocks must be of the same kind. */
 export function FinishRoomBlock({
     property,
-    block,
+    blocks,
     statuses,
     onClose,
 }: {
     property: string;
-    block: App.Data.Rooms.RoomBlockData;
+    blocks: App.Data.Rooms.RoomBlockData[];
     statuses: BlockStatuses;
     onClose: () => void;
 }) {
-    const form = useRefusableForm({ status: '' });
+    const [block] = blocks;
+    const many = blocks.length > 1;
+    const ids = blocks.map((item) => item.id);
+    const form = useRefusableForm({ status: '', block_ids: ids });
+    const unit = many
+        ? blocks.length + ' rooms or beds'
+        : 'room ' +
+          block.room_number +
+          (block.bed_label ? ', bed ' + block.bed_label : '');
     const target = { property, roomBlock: block };
-    const unit =
-        'room ' +
-        block.room_number +
-        (block.bed_label ? ', bed ' + block.bed_label : '');
+
     if (block.state === 'upcoming')
         return (
             <RoomConfirmation
-                title={'Cancel block for ' + unit + '?'}
-                description={
-                    <>
-                        This removes the upcoming block from{' '}
-                        <DateText value={block.starts_on} /> through{' '}
-                        <DateText value={block.ends_on} />.
-                    </>
+                title={
+                    many
+                        ? 'Cancel ' + blocks.length + ' blocks?'
+                        : 'Cancel block for ' + unit + '?'
                 }
-                label="Cancel block"
-                route={cancel(target)}
+                description={
+                    many ? (
+                        'None of these blocks has started. Their nights go back on sale.'
+                    ) : (
+                        <>
+                            This removes the upcoming block from{' '}
+                            <DateText value={block.starts_on} /> through{' '}
+                            <DateText value={block.ends_on} />.
+                        </>
+                    )
+                }
+                label={
+                    many
+                        ? 'Cancel ' + blocks.length + ' blocks'
+                        : 'Cancel block'
+                }
+                route={many ? bulkCancel(property) : cancel(target)}
+                data={many ? { block_ids: ids } : undefined}
                 onClose={onClose}
             />
         );
-    if (block.bed_id !== null)
+
+    const title = many
+        ? 'End ' + blocks.length + ' blocks?'
+        : 'End block for ' + unit + '?';
+    const label = many ? 'End ' + blocks.length + ' blocks' : 'End block';
+    const route = many ? bulkEnd(property) : end(target);
+
+    if (blocks.every((item) => item.bed_id !== null))
         return (
             <RoomConfirmation
-                title={'End block for ' + unit + '?'}
-                description="This puts the bed back in service without changing the room’s housekeeping status."
-                label="End block"
-                route={end(target)}
+                title={title}
+                description="This puts the beds back in service without changing the room’s housekeeping status."
+                label={label}
+                route={route}
+                data={many ? { block_ids: ids } : undefined}
                 destructive={false}
                 onClose={onClose}
             />
         );
     return (
         <RoomFormDialog
-            title={'End block for ' + unit}
-            description="Return the room to service now and set its housekeeping status."
-            label="End block"
+            title={title}
+            description="Return to service now and set the housekeeping status of whole rooms."
+            label={label}
             form={form}
             onClose={onClose}
-            onSave={() => form.send(end(target), onClose)}
+            onSave={() => form.send(route, onClose)}
         >
             <Field>
                 <FieldLabel htmlFor="status">Housekeeping status</FieldLabel>

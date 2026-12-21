@@ -16,6 +16,7 @@ use App\Models\Property\Property;
 use App\Models\Rooms\Bed;
 use App\Models\Rooms\Room;
 use App\Models\Rooms\RoomBlock;
+use App\Models\Rooms\RoomGroup;
 use App\Models\Rooms\RoomStatus;
 use App\Models\Rooms\RoomType;
 use App\Models\Staff\Role;
@@ -371,6 +372,9 @@ test('the page lists open and past blocks, active rooms with beds, and its state
             ->where('openBlocks.0.state', 'in_progress')
             ->where('openBlocks.1.state', 'upcoming')
             ->where('openBlocks.1.bed_label', 'A3')
+            ->where('openBlocks.0.room_type_name', $type->name)
+            ->where('openBlocks.0.nights', 3)
+            ->has('roomGroups', 0)
             ->has('pastBlocks', 1)
             ->where('pastBlocks.0.state', 'ended')
             ->has('rooms', 1)
@@ -507,4 +511,31 @@ test('the block is in the morph map and the activity log stores its alias', func
     $this->actingAs($owner)->post(roomBlockUrl($property, 'store'), blockPayload($room));
 
     expect(Activity::query()->where('event', 'room_block.created')->sole()->subject_type)->toBe('room_block');
+});
+
+test('history is paged, and searched and filtered on the server', function () {
+    [$property, $owner, $type] = blockProperty();
+    $room = Room::factory()->for($property)->create(['room_type_id' => $type->id, 'number' => '201']);
+    RoomBlock::factory()->for($property)->for($room)->completed()->count(26)->create([
+        'starts_on' => '2026-10-01', 'ends_on' => '2026-10-02', 'created_by' => $owner->id,
+    ]);
+    RoomBlock::factory()->for($property)->for($room)->completed()->create([
+        'starts_on' => '2026-09-01', 'ends_on' => '2026-09-02', 'notes' => '50% off paint', 'created_by' => $owner->id,
+    ]);
+
+    $this->actingAs($owner)
+        ->get(roomBlockUrl($property, 'index').'?page=2')
+        ->assertInertia(fn (Assert $page) => $page->has('pastBlocks', 2)->where('pastPagination.last_page', 2));
+
+    $this->get(roomBlockUrl($property, 'index').'?search='.urlencode('50%'))
+        ->assertInertia(fn (Assert $page) => $page->has('pastBlocks', 1)->where('pastBlocks.0.notes', '50% off paint'));
+
+    $this->get(roomBlockUrl($property, 'index').'?reason=owner_use')
+        ->assertInertia(fn (Assert $page) => $page->has('pastBlocks', 0));
+
+    $theirs = RoomGroup::factory()->create();
+
+    $this->getJson(roomBlockUrl($property, 'index').'?group='.$theirs->id)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('group');
 });

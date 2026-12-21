@@ -21,6 +21,8 @@ final class RoomBlockRoomData extends Data
     public function __construct(
         public int $id,
         public string $number,
+        public string $room_type_name,
+        public ?int $room_group_id,
         public array $beds,
     ) {}
 
@@ -29,6 +31,8 @@ final class RoomBlockRoomData extends Data
         return new self(
             id: $room->id,
             number: $room->number,
+            room_type_name: $room->roomType->name,
+            room_group_id: $room->room_group_id,
             beds: array_values($room->beds
                 ->map(static fn (Bed $bed): RoomBlockBedData => RoomBlockBedData::fromBed($bed))
                 ->all()),

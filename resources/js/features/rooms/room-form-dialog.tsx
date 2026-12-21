@@ -9,6 +9,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { cn } from '@/lib/utils';
 
 export function RoomFormDialog({
     title,
@@ -19,6 +20,7 @@ export function RoomFormDialog({
     children,
     onClose,
     onSave,
+    className,
 }: {
     title: string;
     icon?: ReactNode;
@@ -28,6 +30,7 @@ export function RoomFormDialog({
     children: ReactNode;
     onClose: () => void;
     onSave: () => void;
+    className?: string;
 }) {
     const [discard, setDiscard] = useState(false);
     function close() {
@@ -42,7 +45,12 @@ export function RoomFormDialog({
                 if (!open) close();
             }}
         >
-            <DialogContent className="max-h-[92dvh] scroll-pb-20 grid-cols-1 gap-5 overflow-y-auto pb-0 sm:max-w-xl">
+            <DialogContent
+                className={cn(
+                    'max-h-[92dvh] scroll-pb-20 grid-cols-1 gap-5 overflow-y-auto pb-0 sm:max-w-xl',
+                    className,
+                )}
+            >
                 <DialogHeader icon={icon} className="wrap-anywhere">
                     <DialogTitle>{title}</DialogTitle>
                     <DialogDescription>{description}</DialogDescription>
