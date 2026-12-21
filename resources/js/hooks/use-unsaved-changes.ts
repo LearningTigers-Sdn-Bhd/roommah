@@ -6,7 +6,7 @@ type PendingVisit = {
     method: string;
 };
 
-export function useUnsavedChanges(isDirty: boolean) {
+export function useUnsavedChanges(isDirty: boolean, preservedPath?: string) {
     const [pendingVisit, setPendingVisit] = useState<PendingVisit | null>(null);
     const bypassRef = useRef(false);
 
@@ -28,7 +28,13 @@ export function useUnsavedChanges(isDirty: boolean) {
 
             const visit = event.detail.visit;
 
-            if (visit.method.toLowerCase() !== 'get') {
+            if (
+                visit.method.toLowerCase() !== 'get' ||
+                (preservedPath &&
+                    visit.preserveState &&
+                    visit.url.pathname ===
+                        new URL(preservedPath, window.location.href).pathname)
+            ) {
                 return;
             }
 
@@ -40,7 +46,7 @@ export function useUnsavedChanges(isDirty: boolean) {
             window.removeEventListener('beforeunload', handleBeforeUnload);
             removeListener();
         };
-    }, [isDirty]);
+    }, [isDirty, preservedPath]);
 
     function confirmDiscard() {
         if (!pendingVisit) {

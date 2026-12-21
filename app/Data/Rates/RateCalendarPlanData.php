@@ -26,6 +26,10 @@ final class RateCalendarPlanData extends Data
         public ?RateDerivation $derivation,
         public ?string $derivationValue,
         public array $cells,
+        public ?int $fixedNights,
+        public ?string $packageUnit,
+        /** @var list<int> */
+        public array $arrivalDays,
     ) {}
 
     /**
@@ -43,6 +47,9 @@ final class RateCalendarPlanData extends Data
             derivation: $ratePlan->derivation,
             derivationValue: $ratePlan->derivation_value,
             cells: $cells,
+            fixedNights: $ratePlan->fixed_nights,
+            packageUnit: $ratePlan->package_unit?->value,
+            arrivalDays: array_values($ratePlan->arrivalWeekdays->map(static fn ($day): int => $day->weekday->isoNumber())->all()),
         );
     }
 }

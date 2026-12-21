@@ -65,6 +65,7 @@ Route::prefix('p/{property:code}/rates/calendar')
             Route::put('changes', [RateCalendarController::class, 'updateMany'])->name('calendar.changes');
             Route::post('{ratePlan}/extend', [RateCalendarController::class, 'extend'])->name('calendar.extend');
             Route::get('bulk', [RateBulkController::class, 'edit'])->name('calendar.bulk');
+            Route::post('bulk/preview', [RateBulkController::class, 'preview'])->name('calendar.bulk.preview');
             Route::put('bulk', [RateBulkController::class, 'saveMany'])->name('calendar.bulk.save');
             Route::put('bulk/{ratePlan}', [RateBulkController::class, 'updateOne'])->name('calendar.bulk.update');
         });

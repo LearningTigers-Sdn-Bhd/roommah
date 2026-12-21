@@ -12,8 +12,10 @@ use App\Data\Rates\RateCalendarRoomTypeData;
 use App\Data\Rates\RatePlanSavedPricesData;
 use App\Enums\Rates\PricingBasis;
 use App\Models\Property\Property;
+use App\Models\Rates\PackagePrice;
 use App\Models\Rates\Rate;
 use App\Models\Rates\RatePlan;
+use App\Models\Rates\RatePlanInclusion;
 use App\Models\Rooms\RoomType;
 use App\Services\Rates\Pricing\NightPrice;
 use Brick\Money\Money;
@@ -30,6 +32,7 @@ final class RateCalendarService
     public function __construct(
         private DerivedRateResolver $resolver,
         private RatesEndingCheck $ratesEndingCheck,
+        private RateCalendarInventory $inventory,
     ) {}
 
     public function forRange(
@@ -60,7 +63,27 @@ final class RateCalendarService
             dates: $this->datesOf($start, $end),
             roomTypes: $groups,
             ending: $this->ending($property->id, $plans, $roomTypes, $today),
+            inventory: $this->inventory->forRange($roomTypes->only(array_column($groups, 'id')), $start, $end->addDay()),
+            inclusions: $this->inclusions($property->id, $plans->modelKeys()),
         );
+    }
+
+    /**
+     * @param  array<int,int|string>  $ids
+     * @return array<int,list<array{name:string,quantity:int,unit:string}>>
+     */
+    private function inclusions(int $propertyId, array $ids): array
+    {
+        $items = RatePlanInclusion::query()->where('property_id', $propertyId)->whereIn('rate_plan_id', $ids)
+            ->with(['chargeItem' => fn ($query) => $query->where('property_id', $propertyId)])->orderBy('position')->get();
+        $result = [];
+        foreach ($items as $item) {
+            if ($item->chargeItem !== null) {
+                $result[$item->rate_plan_id][] = ['name' => $item->chargeItem->name, 'quantity' => $item->quantity, 'unit' => $item->charging_unit->label()];
+            }
+        }
+
+        return $result;
     }
 
     public function forPlan(
@@ -105,8 +128,8 @@ final class RateCalendarService
     ): array {
         $roomTypes = $property->roomTypes()->active()->ordered()->get();
         $plans = $only === null
-            ? $property->ratePlans()->active()->ordered()->with(['roomTypes', 'parent'])->get()
-            : new EloquentCollection([$only->loadMissing(['roomTypes', 'parent'])]);
+            ? $property->ratePlans()->active()->ordered()->with(['roomTypes', 'parent', 'arrivalWeekdays'])->get()
+            : new EloquentCollection([$only->loadMissing(['roomTypes', 'parent', 'arrivalWeekdays'])]);
 
         $rateSourceIds = $only === null
             ? array_values(array_map(intval(...), $plans->modelKeys()))
@@ -124,6 +147,9 @@ final class RateCalendarService
                 ->get()
                 ->groupBy(static fn (Rate $rate): string => $rate->rate_plan_id.'-'.$rate->room_type_id);
 
+        $packages = PackagePrice::query()->where('property_id', $property->id)->whereIn('rate_plan_id', $rateSourceIds)
+            ->where('arrival_from', '<=', $end->toDateString())->where('arrival_to', '>=', $start->toDateString())
+            ->orderByRaw('min_pax asc nulls first')->get()->groupBy(static fn (PackagePrice $price): string => $price->rate_plan_id.'-'.$price->room_type_id);
         $rows = [];
 
         foreach ($roomTypes as $roomType) {
@@ -136,7 +162,9 @@ final class RateCalendarService
 
                 $planRows[] = RateCalendarPlanData::fromModel(
                     $plan,
-                    $this->cells($plan, $roomType, $rates, $currency),
+                    $plan->pricing_basis === PricingBasis::Package
+                    ? $this->packageCells($plan, $rates->get($plan->id.'-'.$roomType->id) ?? new EloquentCollection, $packages->get(($plan->parent_rate_plan_id ?? $plan->id).'-'.$roomType->id) ?? new EloquentCollection, $start, $end, $currency)
+                    : $this->cells($plan, $roomType, $rates, $currency),
                 );
             }
 
@@ -185,6 +213,34 @@ final class RateCalendarService
         return array_values($cells);
     }
 
+    /**
+     * @param  EloquentCollection<int,Rate>  $rates
+     * @param  EloquentCollection<int,PackagePrice>  $prices
+     * @return list<RateCalendarCellData>
+     */
+    private function packageCells(RatePlan $plan, EloquentCollection $rates, EloquentCollection $prices, CarbonInterface $start, CarbonInterface $end, string $currency): array
+    {
+        $byDate = $rates->keyBy(static fn (Rate $rate): string => $rate->date->toDateString());
+        $cells = [];
+        for ($day = $start->toImmutable(); $day <= $end; $day = $day->addDay()) {
+            $date = $day->toDateString();
+            // Show the whole-stay price for the smallest party tier.
+            $price = $prices->first(static fn (PackagePrice $p): bool => $p->arrival_from->toDateString() <= $date && $p->arrival_to->toDateString() >= $date);
+            $rate = $byDate->get($date);
+            $amount = $price?->amount;
+            if ($amount !== null && $plan->parent_rate_plan_id !== null) {
+                $amount = $this->derivedAmount($plan, $day, $amount, $currency);
+            }
+            if ($rate !== null) {
+                $cells[] = RateCalendarCellData::fromRate($rate, $amount);
+            } elseif ($amount !== null) {
+                $cells[] = RateCalendarCellData::priceOnly($date, $amount);
+            }
+        }
+
+        return $cells;
+    }
+
     private function derivedAmount(RatePlan $plan, CarbonInterface $date, string $amount, string $currency): string
     {
         $zero = Money::zero($currency);
@@ -200,7 +256,7 @@ final class RateCalendarService
      */
     private function ending(int $propertyId, EloquentCollection $plans, EloquentCollection $roomTypes, CarbonInterface $today): array
     {
-        $ownPricePlans = $plans->filter(static fn (RatePlan $plan): bool => $plan->parent_rate_plan_id === null && ! $plan->is_complimentary);
+        $ownPricePlans = $plans->filter(static fn (RatePlan $plan): bool => $plan->parent_rate_plan_id === null && $plan->pricing_basis !== PricingBasis::Package && ! $plan->is_complimentary);
         $planIds = array_values(array_map(intval(...), $ownPricePlans->modelKeys()));
         $pricedUntil = $this->ratesEndingCheck->pricedUntilByPlan($propertyId, $planIds);
 

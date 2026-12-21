@@ -23,6 +23,8 @@ final class RateBulkPlanData extends Data
         public bool $derived,
         public ?string $followsName,
         public bool $hasOwnPrices,
+        public ?int $dayUseMinHours,
+        public ?int $dayUseMaxHours,
         public array $roomTypes,
     ) {}
 
@@ -36,7 +38,9 @@ final class RateBulkPlanData extends Data
             pricingBasis: $ratePlan->pricing_basis,
             derived: $derived,
             followsName: $ratePlan->parent?->name,
-            hasOwnPrices: ! $derived,
+            hasOwnPrices: ! $derived && $ratePlan->pricing_basis !== PricingBasis::Package,
+            dayUseMinHours: $ratePlan->day_use_min_hours,
+            dayUseMaxHours: $ratePlan->day_use_max_hours,
             roomTypes: array_values($ratePlan->roomTypes
                 ->whereNull('archived_at')
                 ->sortBy(['position', 'id'])

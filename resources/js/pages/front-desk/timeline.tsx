@@ -272,15 +272,23 @@ export default function FrontDeskTimeline(props: Props) {
                                 )}
                                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                                     {[
-                                        ['Confirmed', 'bg-[#c9e6f4]'],
-                                        ['Checked in', 'bg-[#b9e8d5]'],
+                                        [
+                                            'Confirmed',
+                                            'border border-primary/60 bg-primary/20',
+                                        ],
+                                        ['Checked in', 'bg-primary'],
                                         ['Checked out', 'bg-muted border'],
                                         [
                                             'Blocked',
                                             'border border-muted-foreground bg-muted',
                                         ],
                                         ...(props.dayUses.length
-                                            ? [['Day use', 'bg-violet-500']]
+                                            ? [
+                                                  [
+                                                      'Day use',
+                                                      'border border-dashed border-primary bg-accent',
+                                                  ],
+                                              ]
                                             : []),
                                         ...(props.permissions.can_view_folio
                                             ? [['Balance due', 'bg-amber-500']]

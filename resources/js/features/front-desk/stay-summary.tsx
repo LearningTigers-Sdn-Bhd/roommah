@@ -18,9 +18,9 @@ import type {
 export function StayStatus({ stay }: { stay: Stay }) {
     const tone =
         stay.status === 'confirmed'
-            ? 'bg-sky-500/10 text-sky-800 dark:text-sky-300'
+            ? 'bg-primary/15 text-foreground'
             : stay.status === 'checked_in'
-              ? 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300'
+              ? 'bg-primary text-primary-foreground'
               : 'bg-muted text-muted-foreground';
     return (
         <span

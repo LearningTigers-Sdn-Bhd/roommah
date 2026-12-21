@@ -2,21 +2,22 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import { savedPrices } from '@/actions/App/Http/Controllers/Rates/RateCalendarController';
 import { index } from '@/actions/App/Http/Controllers/Rates/RatePlanController';
-import { DateRangePicker } from '@/components/app/date-range-picker';
+import { RateCalendarNavigation } from '@/features/rates/rate-calendar-navigation';
 import { EmptyState } from '@/components/app/empty-state';
-import { MoneyText } from '@/components/app/money-text';
+import { useRef, useState } from 'react';
+import { BedDouble } from 'lucide-react';
+import {
+    RateCalendarGrid,
+    type RateRoom,
+} from '@/features/rates/rate-calendar-grid';
+import { FilterSelect } from '@/components/app/filter-select';
+import { edit as editPricing } from '@/actions/App/Http/Controllers/Rates/RatePlanPricingController';
 import { PageHeader } from '@/components/app/page-header';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+
 import { RatePlanTabs } from '@/features/rates/rate-plan-tabs';
 import type { RatePlanItem } from '@/features/rates/rate-plan-types';
 import { usePermissions } from '@/hooks/use-permissions';
-
-type Cell = {
-    date: string;
-    amount: string | null;
-    stopSell: boolean;
-};
 
 type Props = {
     ratePlan: RatePlanItem;
@@ -24,11 +25,7 @@ type Props = {
         from: string;
         to: string;
         dates: string[];
-        roomTypes: {
-            id: number;
-            name: string;
-            plans: { id: number; name: string; cells: Cell[] }[];
-        }[];
+        roomTypes: RateRoom[];
     };
     currency: string;
     today: string;
@@ -41,6 +38,8 @@ export default function RatePlanSavedPrices({
     today,
 }: Props) {
     const { currentProperty, currencyDecimals } = usePage().props;
+    const [room, setRoom] = useState('');
+    const todayHeader = useRef<HTMLTableCellElement>(null);
     const { can } = usePermissions();
 
     if (
@@ -76,28 +75,54 @@ export default function RatePlanSavedPrices({
             />
 
             <div className="flex flex-wrap items-center gap-3">
-                <DateRangePicker
-                    label="Saved prices date range"
-                    businessDate={today}
-                    value={{ from: calendar.from, to: calendar.to }}
-                    onValueChange={(range) => {
-                        if (range?.from && range?.to) {
-                            router.get(
-                                savedPrices.url(
-                                    { property, ratePlan: ratePlan.id },
-                                    {
-                                        query: {
-                                            from: range.from,
-                                            to: range.to,
-                                        },
-                                    },
-                                ),
-                                {},
-                                { preserveState: true, preserveScroll: true },
-                            );
-                        }
-                    }}
+                <RateCalendarNavigation
+                    key={calendar.from}
+                    calendar={calendar}
+                    today={today}
+                    onToday={() =>
+                        todayHeader.current?.scrollIntoView({
+                            block: 'nearest',
+                            inline: 'center',
+                        })
+                    }
+                    onRange={(from, to) =>
+                        router.get(
+                            savedPrices.url(
+                                { property, ratePlan: ratePlan.id },
+                                { query: { from, to } },
+                            ),
+                            {},
+                            { preserveState: true, preserveScroll: true },
+                        )
+                    }
                 />
+                <div className="w-full sm:ml-auto sm:w-48">
+                    <FilterSelect
+                        label="Room type"
+                        icon={BedDouble}
+                        value={room}
+                        onChange={setRoom}
+                    >
+                        <option value="">All room types</option>
+                        {calendar.roomTypes.map((rt) => (
+                            <option key={rt.id} value={rt.id}>
+                                {rt.name}
+                            </option>
+                        ))}
+                    </FilterSelect>
+                </div>
+                {currentProperty.status !== 'pending_approval' && (
+                    <Button asChild variant="outline">
+                        <Link
+                            href={editPricing({
+                                property,
+                                ratePlan: ratePlan.id,
+                            })}
+                        >
+                            Edit pricing rules
+                        </Link>
+                    </Button>
+                )}
             </div>
 
             {calendar.roomTypes.length === 0 ? (
@@ -106,57 +131,17 @@ export default function RatePlanSavedPrices({
                     description="Set prices on the Pricing tab or pick another date range."
                 />
             ) : (
-                <Card className="min-w-0 overflow-hidden p-0">
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs">
-                            <thead className="border-b bg-muted/50 text-muted-foreground">
-                                <tr>
-                                    <th className="sticky left-0 z-10 bg-muted px-3 py-2 font-medium">
-                                        Room type
-                                    </th>
-                                    {calendar.dates.map((date) => (
-                                        <th
-                                            key={date}
-                                            className="px-2.5 py-2 text-right font-medium whitespace-nowrap tabular-nums"
-                                        >
-                                            {date.slice(5)}
-                                        </th>
-                                    ))}
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y">
-                                {calendar.roomTypes.map((rt) => {
-                                    const cells = rt.plans[0]?.cells ?? [];
-                                    return (
-                                        <tr key={rt.id}>
-                                            <th className="sticky left-0 z-10 bg-card px-3 py-2 font-medium whitespace-nowrap">
-                                                {rt.name}
-                                            </th>
-                                            {cells.map((cell) => (
-                                                <td
-                                                    key={cell.date}
-                                                    className={`px-2.5 py-2 text-right whitespace-nowrap tabular-nums ${cell.stopSell ? 'bg-destructive/10 text-destructive' : ''}`}
-                                                >
-                                                    {cell.amount !== null ? (
-                                                        <MoneyText
-                                                            amount={cell.amount}
-                                                            currency={currency}
-                                                            decimals={
-                                                                currencyDecimals
-                                                            }
-                                                        />
-                                                    ) : (
-                                                        '—'
-                                                    )}
-                                                </td>
-                                            ))}
-                                        </tr>
-                                    );
-                                })}
-                            </tbody>
-                        </table>
-                    </div>
-                </Card>
+                <RateCalendarGrid
+                    calendar={calendar}
+                    rooms={calendar.roomTypes.filter(
+                        (rt) => !room || String(rt.id) === room,
+                    )}
+                    room={room}
+                    today={today}
+                    currency={currency}
+                    decimals={currencyDecimals}
+                    todayHeader={todayHeader}
+                />
             )}
         </div>
     );
