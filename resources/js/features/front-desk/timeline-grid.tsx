@@ -46,7 +46,7 @@ function Occupancy({ data }: { data: Props }) {
                     )}
                     title={m.sold + ' sold · ' + m.blocked + ' blocked'}
                 >
-                    <div className="mx-auto mb-1 h-1 w-11 overflow-hidden rounded-full bg-foreground/10">
+                    <div className="mx-auto mb-1 h-1 w-11 overflow-hidden rounded-full bg-primary/15">
                         <div
                             className={cn(
                                 'h-full rounded-full',
@@ -54,7 +54,7 @@ function Occupancy({ data }: { data: Props }) {
                                     ? 'bg-destructive'
                                     : (m.occupancy_percent ?? 0) >= 80
                                       ? 'bg-amber-500'
-                                      : 'bg-teal-500',
+                                      : 'bg-primary',
                             )}
                             style={{ width: (m.occupancy_percent ?? 0) + '%' }}
                         />
@@ -224,7 +224,7 @@ export function TimelineGrid({
         const folded = folds.includes(key);
         const Icon = folded ? ChevronRight : ChevronDown;
         return (
-            <tr className="bg-foreground/[.045]">
+            <tr className="bg-muted">
                 <th
                     colSpan={dates.length + 1}
                     className="border-t p-0 text-left"
@@ -242,7 +242,7 @@ export function TimelineGrid({
                     >
                         <Icon className="size-3.5" />
                         <span className="truncate">{name}</span>
-                        <span className="rounded-full bg-card px-2 py-0.5 text-[11px] text-muted-foreground">
+                        <span className="rounded-full bg-card px-2 py-0.5 text-[11px] text-primary">
                             {count}
                         </span>
                     </button>
@@ -257,7 +257,7 @@ export function TimelineGrid({
             tabIndex={0}
             aria-label="Room timeline"
             className={cn(
-                'grid min-w-0 grid-cols-[max-content_minmax(0,1fr)] overflow-auto border-y bg-card [--border:color-mix(in_oklab,var(--foreground)_10%,var(--card))]',
+                'grid min-w-0 grid-cols-[max-content_minmax(0,1fr)] overflow-auto border-y bg-card',
                 'min-h-60 flex-1 print:flex-none',
                 !expanded &&
                     '-mx-3 sm:-mx-5 md:rounded-b-xl md:border-b-0 print:mx-0',
@@ -297,7 +297,7 @@ export function TimelineGrid({
                                     key={d}
                                     className={cn(
                                         'border-r py-2 text-xs font-medium',
-                                        isWeekend(day) && 'bg-foreground/[.04]',
+                                        isWeekend(day) && 'bg-muted',
                                         d === data.window.today &&
                                             'bg-primary text-primary-foreground',
                                     )}
@@ -381,7 +381,7 @@ export function TimelineGrid({
                                 className={cn(
                                     'border-r p-0',
                                     isWeekend(parseISO(date)) &&
-                                        'bg-foreground/[.025]',
+                                        'bg-primary/[.035]',
                                     date === data.window.today &&
                                         'bg-primary/[.07]',
                                 )}
@@ -395,7 +395,7 @@ export function TimelineGrid({
                     </tfoot>
                 )}
             </table>
-            <div className="@container/spare min-w-0 bg-[repeating-linear-gradient(135deg,transparent_0_6px,var(--border)_6px_7px)]">
+            <div className="@container/spare min-w-0 bg-muted/40 bg-[repeating-linear-gradient(135deg,transparent_0_6px,var(--border)_6px_7px)]">
                 <ExtendDays length={dates.length} extend={extend} />
             </div>
         </div>

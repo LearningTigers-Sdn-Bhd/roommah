@@ -20,9 +20,12 @@ final class HousekeepingPrintPdf
         private SafePdfFactory $pdfFactory,
     ) {}
 
-    public function render(Property $property, User $viewer): string
+    /**
+     * @param  list<int>  $roomIds  Empty means every room.
+     */
+    public function render(Property $property, User $viewer, array $roomIds = []): string
     {
-        $board = $this->boardBuilder->build($property, $viewer);
+        $board = $this->boardBuilder->build($property, $viewer, $roomIds);
 
         $zone = $property->settings()->firstOrFail()->time_zone;
         foreach ($board['rooms'] as $index => $room) {

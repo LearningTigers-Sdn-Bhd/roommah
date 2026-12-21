@@ -306,7 +306,7 @@ test('the house status report flags a tour leader and prints the owner-use block
     $unitRow = collect($rows)->firstWhere('key', 'unit:'.$unit['unit']->id);
     $blockRow = collect($rows)->firstWhere('group', 'Management');
 
-    expect($unitRow->flags)->toBe('TL')
+    expect($unitRow->flags)->toBe(['TL'])
         ->and($unitRow->group)->toBe('OCC (stay-over)')
         ->and($blockRow->room)->toBe('102')
         ->and($blockRow->remark)->toBe('Owner stay');

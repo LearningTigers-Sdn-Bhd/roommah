@@ -9,6 +9,7 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 #[TypeScript]
 enum HousekeepingRefusal: string
 {
+    case RemarkTooLong = 'remark_too_long';
     case OutOfService = 'out_of_service';
     case InvalidTransition = 'invalid_transition';
     case InspectionRequired = 'inspection_required';
@@ -22,6 +23,7 @@ enum HousekeepingRefusal: string
     public function message(): string
     {
         return match ($this) {
+            self::RemarkTooLong => __('The combined note exceeds 500 characters. Shorten it and try again.'),
             self::OutOfService => __('This room or bed is blocked and cannot be updated.'),
             self::InvalidTransition => __('That housekeeping status change is not allowed.'),
             self::InspectionRequired => __('You do not have permission to mark rooms or beds as inspected.'),

@@ -3,7 +3,7 @@ export type Status = Move | 'out_of_service';
 
 export const statuses = {
     dirty: { label: 'Dirty', tone: 'warning' },
-    clean: { label: 'Clean', tone: 'neutral' },
+    clean: { label: 'Clean', tone: 'blue' },
     inspected: { label: 'Inspected', tone: 'success' },
     out_of_service: { label: 'Out of service', tone: 'danger' },
 } as const satisfies Record<Status, { label: string; tone: string }>;

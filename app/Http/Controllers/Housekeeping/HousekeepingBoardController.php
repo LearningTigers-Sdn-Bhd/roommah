@@ -116,7 +116,10 @@ final class HousekeepingBoardController extends Controller
         /** @var User $actor */
         $actor = $request->user();
         $value = (bool) $request->validated('value', false);
-        $setPriority($actor, $room, $value);
+        $note = $request->validated('note');
+        // Toggling the flag without a note keeps the one already written.
+        $note = $request->has('note') ? (is_string($note) ? $note : null) : $room->status?->priority_note;
+        $setPriority($actor, $room, $value, $note);
 
         return response()->json(['is_priority' => $value]);
     }

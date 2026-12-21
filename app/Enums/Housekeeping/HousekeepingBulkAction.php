@@ -15,4 +15,6 @@ enum HousekeepingBulkAction: string
     case Assign = 'assign';
     case SetPriority = 'set_priority';
     case ClearPriority = 'clear_priority';
+    case AddRemark = 'add_remark';
+    case NeedsMaintenance = 'needs_maintenance';
 }

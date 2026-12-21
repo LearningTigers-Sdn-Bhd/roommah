@@ -12,11 +12,8 @@ use App\Http\Requests\Housekeeping\SetRoomFlagRequest;
 use App\Models\Property\Property;
 use App\Models\Rooms\Room;
 use App\Models\User;
-use App\Services\Housekeeping\HousekeepingPrintPdf;
 use App\Services\Staff\ActivePropertyStaff;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 
 final class HousekeepingOperationsController extends Controller
 {
@@ -49,24 +46,8 @@ final class HousekeepingOperationsController extends Controller
             return response()->json(['error' => __('Staff member not found.'), 'code' => 'foreign_housekeeper'], 422);
         }
 
-        $result = $bulkUpdate($actor, $property, $request->roomIds(), $request->bulkAction(), $assignee);
+        $result = $bulkUpdate($actor, $property, $request->roomIds(), $request->bulkAction(), $assignee, $request->validated('remark'));
 
         return response()->json($result);
-    }
-
-    public function printSheet(
-        Request $request,
-        Property $property,
-        HousekeepingPrintPdf $pdf,
-    ): Response {
-        /** @var User $viewer */
-        $viewer = $request->user();
-        $bytes = $pdf->render($property, $viewer);
-
-        return response($bytes, 200, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="housekeeping-tasks.pdf"',
-            'Cache-Control' => 'private, no-store',
-        ]);
     }
 }

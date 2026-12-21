@@ -24,13 +24,15 @@ final class ReportPdf
 
     /**
      * @param  list<ReportRow>  $rows
+     * @param  array<string, mixed>  $extra
      */
-    public function make(Property $property, ReportKey $key, string $title, string $from, string $to, ReportLayoutData $layout, array $rows, ?ReportTotals $totals, ?string $note = null): PDF
+    public function make(Property $property, ReportKey $key, string $title, string $from, string $to, ReportLayoutData $layout, array $rows, ?ReportTotals $totals, ?string $note = null, string $view = 'pdf.report', array $extra = []): PDF
     {
         $currency = (string) ($property->loadMissing('settings')->settings->currency ?? '');
         $columns = $layout->visibleColumns();
 
-        return $this->pdfFactory->fromView('pdf.report', [
+        return $this->pdfFactory->fromView($view, [
+            ...$extra,
             'propertyName' => $property->name,
             'title' => $title,
             'dates' => $this->dates($from, $to),

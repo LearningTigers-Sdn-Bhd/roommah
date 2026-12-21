@@ -25,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $assigned_to
  * @property bool $is_priority
  * @property CarbonImmutable|null $do_not_disturb_on
+ * @property string|null $priority_note
  * @property bool $needs_maintenance
  * @property string|null $remark
  * @property CarbonImmutable|null $created_at
@@ -32,7 +33,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read Room $room
  * @property-read User|null $assignee
  */
-#[Fillable(['status', 'last_changed_by', 'last_changed_at', 'assigned_to', 'is_priority', 'do_not_disturb_on', 'needs_maintenance', 'remark'])]
+#[Fillable(['status', 'last_changed_by', 'last_changed_at', 'assigned_to', 'is_priority', 'priority_note', 'do_not_disturb_on', 'needs_maintenance', 'remark'])]
 final class RoomStatus extends Model
 {
     /** @use HasFactory<RoomStatusFactory> */

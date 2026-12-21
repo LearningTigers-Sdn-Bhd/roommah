@@ -18,7 +18,12 @@ export function useJsonForm<T extends FormDataType<T>>(initial: T) {
         busy.current = false;
         setProcessing(false);
     }
-    function send(route: UrlMethodPair, onSuccess?: (body: string) => void) {
+    function send(
+        route: UrlMethodPair,
+        onSuccess?: (body: string) => void,
+        /** Sends these instead of the form data, for a one-tap action. */
+        data?: Record<string, unknown>,
+    ) {
         if (busy.current) return;
         busy.current = true;
         setProcessing(true);
@@ -28,7 +33,7 @@ export function useJsonForm<T extends FormDataType<T>>(initial: T) {
             .getClient()
             .request({
                 ...route,
-                data: form.data,
+                data: data ?? form.data,
                 headers: { Accept: 'application/json' },
             })
             .then(

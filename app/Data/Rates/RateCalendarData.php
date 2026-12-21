@@ -21,5 +21,9 @@ final class RateCalendarData extends Data
         public array $dates,
         public array $roomTypes,
         public array $ending,
+        /** @var array<int|string, array<string, array{sold:int,units:int,open:int,percent:int}>> */
+        public array $inventory,
+        /** @var array<int,list<array{name:string,quantity:int,unit:string}>> */
+        public array $inclusions,
     ) {}
 }

@@ -17,8 +17,10 @@ final class SetRoomFlagRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        if ($this->has('remark')) {
-            $this->merge(['remark' => Input::optionalText($this->input('remark'))]);
+        foreach (['remark', 'note'] as $field) {
+            if ($this->has($field)) {
+                $this->merge([$field => Input::optionalText($this->input($field))]);
+            }
         }
     }
 
@@ -30,6 +32,7 @@ final class SetRoomFlagRequest extends FormRequest
         return [
             'value' => ['sometimes', 'boolean'],
             'remark' => ['sometimes', 'nullable', 'string', 'max:500'],
+            'note' => ['sometimes', 'nullable', 'string', 'max:200'],
         ];
     }
 }

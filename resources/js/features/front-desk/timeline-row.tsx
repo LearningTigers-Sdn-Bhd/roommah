@@ -152,7 +152,7 @@ export function TimelineRow({
                                 'flex items-center gap-1 rounded-full px-1.5 py-1 text-[10px] font-medium capitalize',
                                 room.housekeeping_status === 'dirty'
                                     ? 'bg-amber-500/10 text-amber-800 dark:text-amber-300'
-                                    : 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300',
+                                    : 'bg-accent text-accent-foreground',
                             )}
                         >
                             <HouseIcon className="size-3.5" />
@@ -196,7 +196,7 @@ export function TimelineRow({
                                     'border-r last:border-r-0',
                                     [0, 6].includes(
                                         new Date(date).getUTCDay(),
-                                    ) && 'bg-foreground/[.025]',
+                                    ) && 'bg-primary/[.035]',
                                     date === calendarToday &&
                                         'bg-primary/[.07]',
                                     selected && 'bg-primary/20',
@@ -396,10 +396,10 @@ export function TimelineRow({
                                             draggable &&
                                                 'cursor-grab active:cursor-grabbing',
                                             s.status === 'checked_in'
-                                                ? 'border-emerald-500 bg-[#b9e8d5] text-[#134e3d]'
+                                                ? 'border-primary bg-primary text-primary-foreground'
                                                 : s.status === 'confirmed'
-                                                  ? 'border-sky-500 bg-[#c9e6f4] text-[#143f57]'
-                                                  : 'border-slate-400 bg-muted text-muted-foreground',
+                                                  ? 'border-primary/60 bg-[color-mix(in_oklab,var(--primary)_20%,var(--card))] text-foreground'
+                                                  : 'border-muted-foreground/50 bg-muted text-muted-foreground',
                                             drop && s.can_drag && 'md:px-2.5',
                                             narrow &&
                                                 'gap-0.5 px-1 text-[11px] md:px-2 [&>[role=img]]:text-xs [&>svg]:size-3.5',
@@ -475,7 +475,7 @@ export function TimelineRow({
                                         <p
                                             key={label}
                                             title={label}
-                                            className="truncate rounded bg-violet-500/15 px-1 py-1 text-xs text-violet-800 dark:text-violet-200"
+                                            className="truncate rounded border border-dashed border-primary/60 bg-accent px-1 py-1 text-xs text-accent-foreground"
                                         >
                                             {label}
                                         </p>

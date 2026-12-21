@@ -2,18 +2,22 @@ import { useState } from 'react';
 import { EnumSelect } from '@/components/app/enum-select';
 import { FormSection } from '@/components/app/form-section';
 import InputError from '@/components/app/input-error';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 
+type Room = App.Data.Rooms.RoomBlockRoomData;
+
 export function BlockUnits({
     rooms,
+    roomGroups,
     selected,
     bedId,
     errors,
     onChange,
 }: {
-    rooms: App.Data.Rooms.RoomBlockRoomData[];
+    rooms: Room[];
+    roomGroups: App.Data.Rooms.RoomGroupData[];
     selected: number[];
     bedId: number | null;
     errors: Record<string, string>;
@@ -21,55 +25,129 @@ export function BlockUnits({
 }) {
     const [search, setSearch] = useState('');
     const needle = search.trim().toLowerCase();
-    const visible = needle
-        ? rooms.filter(
-              (room) =>
-                  room.number.toLowerCase().includes(needle) ||
-                  selected.includes(room.id),
-          )
-        : rooms;
+    const visible = rooms.filter(
+        (room) =>
+            !needle ||
+            selected.includes(room.id) ||
+            room.number.toLowerCase().includes(needle) ||
+            room.room_type_name.toLowerCase().includes(needle),
+    );
+    const sections = [
+        ...roomGroups.map((group) => ({
+            name: group.name,
+            rooms: visible.filter((room) => room.room_group_id === group.id),
+        })),
+        {
+            name: roomGroups.length ? 'Ungrouped' : 'All rooms',
+            rooms: visible.filter(
+                (room) =>
+                    !roomGroups.some(
+                        (group) => group.id === room.room_group_id,
+                    ),
+            ),
+        },
+    ].filter((section) => section.rooms.length);
     const beds =
         selected.length === 1
             ? rooms.find((room) => room.id === selected[0])?.beds
             : undefined;
+    function toggle(ids: number[], on: boolean) {
+        const rest = selected.filter((id) => !ids.includes(id));
+        onChange(on ? [...rest, ...ids] : rest, null);
+    }
     return (
         <FormSection title={'Rooms (' + selected.length + ' selected)'}>
-            {rooms.length > 8 && (
+            <div className="flex gap-2">
                 <Input
                     type="search"
-                    aria-label="Search room numbers"
-                    placeholder="Search room numbers"
+                    aria-label="Search rooms"
+                    placeholder="Search room number or type"
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
                 />
-            )}
-            <div className="grid max-h-40 grid-cols-2 gap-x-3 overflow-y-auto rounded-lg border p-2 sm:grid-cols-3">
-                {visible.map((room) => (
-                    <FieldLabel
-                        key={room.id}
-                        htmlFor={'room-' + room.id}
-                        className="min-h-10 min-w-0 items-center px-1 wrap-anywhere"
-                    >
-                        <Checkbox
-                            id={'room-' + room.id}
-                            checked={selected.includes(room.id)}
-                            disabled={bedId !== null && room.id !== selected[0]}
-                            onCheckedChange={(checked) =>
-                                onChange(
-                                    checked
-                                        ? [...selected, room.id]
-                                        : selected.filter(
-                                              (id) => id !== room.id,
-                                          ),
-                                    null,
-                                )
-                            }
-                        />
-                        {room.number}
-                    </FieldLabel>
-                ))}
-                {!visible.length && (
-                    <p className="col-span-full text-sm text-muted-foreground">
+                <Button
+                    type="button"
+                    variant="outline"
+                    disabled={!selected.length}
+                    onClick={() => onChange([], null)}
+                >
+                    Clear
+                </Button>
+            </div>
+            <div className="max-h-60 divide-y overflow-y-auto rounded-xl border px-3">
+                {sections.map((section) => {
+                    const ids = section.rooms.map((room) => room.id);
+                    const all = ids.every((id) => selected.includes(id));
+                    const types = new Set(
+                        section.rooms.map((room) => room.room_type_name),
+                    );
+                    return (
+                        <div
+                            key={section.name}
+                            role="group"
+                            aria-label={section.name}
+                            className="grid gap-2 py-3 sm:grid-cols-[7rem_minmax(0,1fr)_auto] sm:items-start"
+                        >
+                            <div className="min-w-0 wrap-anywhere">
+                                <p className="text-sm font-medium">
+                                    {section.name}
+                                </p>
+                                {types.size === 1 && (
+                                    <p className="text-xs text-muted-foreground">
+                                        {[...types][0]}
+                                    </p>
+                                )}
+                            </div>
+                            <div className="flex flex-wrap gap-1.5">
+                                {section.rooms.map((room) => {
+                                    const on = selected.includes(room.id);
+                                    return (
+                                        <Button
+                                            key={room.id}
+                                            type="button"
+                                            variant={on ? 'default' : 'outline'}
+                                            aria-pressed={on}
+                                            aria-label={
+                                                'Room ' +
+                                                room.number +
+                                                ', ' +
+                                                room.room_type_name
+                                            }
+                                            title={room.room_type_name}
+                                            className="h-9 min-w-14 tabular-nums"
+                                            disabled={
+                                                bedId !== null &&
+                                                room.id !== selected[0]
+                                            }
+                                            onClick={() =>
+                                                toggle([room.id], !on)
+                                            }
+                                        >
+                                            {room.number}
+                                        </Button>
+                                    );
+                                })}
+                            </div>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="h-9 justify-self-end text-xs"
+                                aria-label={
+                                    (all
+                                        ? 'Unselect all in '
+                                        : 'Select all in ') + section.name
+                                }
+                                disabled={bedId !== null}
+                                onClick={() => toggle(ids, !all)}
+                            >
+                                {all ? 'None' : 'All'}
+                            </Button>
+                        </div>
+                    );
+                })}
+                {!sections.length && (
+                    <p className="py-3 text-sm text-muted-foreground">
                         No matching rooms
                     </p>
                 )}

@@ -11,10 +11,17 @@ use App\Enums\Staff\PermissionEnum;
 use App\Events\Rates\RatesChanged;
 use App\Exceptions\ActionRefused;
 use App\Models\Property\Property;
+use App\Models\Rates\PackagePrice;
 use App\Models\Rates\Rate;
 use App\Models\Rates\RateHourPrice;
 use App\Models\Rates\RateOccupancyPrice;
 use App\Models\Rates\RatePlan;
+use App\Models\Rates\RatePlanInclusion;
+use App\Models\Reservations\Reservation;
+use App\Models\Reservations\ReservationUnit;
+use App\Models\Reservations\UnitNight;
+use App\Models\Rooms\Room;
+use App\Models\Rooms\RoomBlock;
 use App\Models\Rooms\RoomType;
 use App\Models\Staff\Role;
 use App\Models\User;
@@ -52,6 +59,10 @@ test('calendar shows active linked pairs, restriction-only cells, derived prices
     RoomType::factory()->for($property)->create(['name' => 'Unlinked']);
     Rate::factory()->create(['date' => '2026-10-05', 'amount' => '999.00']);
 
+    Room::factory()->for($property)->for($roomType)->create();
+    $included = RatePlanInclusion::factory()->create(['property_id' => $property->id, 'rate_plan_id' => $parent->id]);
+    RatePlanInclusion::factory()->create();
+
     // Parent rates (including occupancy prices).
     $r1 = Rate::factory()->forPlanAndRoom($parent, $roomType)->create(['date' => '2026-10-05', 'amount' => '200.00']);
     RateOccupancyPrice::factory()->for($r1)->create(['adults' => 2, 'amount' => '220.00']);
@@ -74,6 +85,12 @@ test('calendar shows active linked pairs, restriction-only cells, derived prices
         ->assertInertia(fn (Assert $page) => $page
             ->component('rates/calendar')
             ->has('calendar.dates', 3)
+            ->has('calendar.inventory.all', 3)
+            ->where('calendar.inventory.all.2026-10-07.units', 1)
+            ->where("calendar.inventory.{$roomType->id}.2026-10-05.open", 1)
+            ->has('calendar.inclusions', 1)
+            ->where("calendar.inclusions.{$parent->id}.0.name", $included->chargeItem->name)
+            ->missing("calendar.inclusions.{$parent->id}.0.allocated_amount")
             ->has('calendar.roomTypes', 1)
             ->where('calendar.roomTypes.0.name', 'Deluxe')
             ->has('calendar.roomTypes.0.plans', 3)
@@ -302,6 +319,41 @@ test('bulk save handles mixed edits, replays, overlapping saves, and rolls back 
     Event::assertNotDispatched(RatesChanged::class);
 });
 
+test('calendar counts booked and blocked units once per room type across plans', function (): void {
+    [$owner, $property, $plan, $type] = calendarFixture();
+    $second = RatePlan::factory()->for($property)->create();
+    $second->roomTypes()->attach($type);
+    $rooms = Room::factory()->count(3)->for($property)->for($type)->create();
+    $other = RoomType::factory()->for($property)->create();
+    $plan->roomTypes()->attach($other);
+    Room::factory()->for($property)->for($other)->create();
+    RoomBlock::factory()->create([
+        'property_id' => $property->id, 'room_id' => $rooms[0]->id,
+        'starts_on' => '2026-11-02', 'ends_on' => '2026-11-03',
+    ]);
+    $unit = ReservationUnit::factory()->create([
+        'property_id' => $property->id, 'room_type_id' => $type->id, 'rate_plan_id' => $plan->id,
+        'reservation_id' => Reservation::factory()->create(['property_id' => $property->id])->id,
+        'arrival_date' => '2026-11-02', 'departure_date' => '2026-11-03',
+    ]);
+    UnitNight::factory()->create([
+        'reservation_unit_id' => $unit->id, 'date' => '2026-11-02', 'rate_plan_id' => $plan->id, 'room_id' => $rooms[1]->id,
+    ]);
+    $this->actingAs($owner)->get(route('rates.calendar', [$property->code, 'from' => '2026-11-02', 'to' => '2026-11-03']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('calendar.inventory.all.2026-11-02', ['sold' => 1, 'units' => 3, 'open' => 2, 'percent' => 33])
+            ->where("calendar.inventory.{$type->id}.2026-11-02", ['sold' => 1, 'units' => 2, 'open' => 1, 'percent' => 50])
+            ->where('calendar.inventory.all.2026-11-03.sold', 0));
+});
+
+test('calendar shows whole-stay package prices on covered arrival dates only', function () {
+    [$owner,$property,,$room] = calendarFixture();
+    $plan = RatePlan::factory()->for($property)->package()->create(['position' => 12]);
+    $plan->roomTypes()->attach($room);
+    PackagePrice::factory()->create(['property_id' => $property->id, 'rate_plan_id' => $plan->id, 'room_type_id' => $room->id, 'arrival_from' => '2026-10-06', 'arrival_to' => '2026-10-07', 'amount' => '450.00']);
+    $this->actingAs($owner)->get(route('rates.calendar', [$property->code, 'from' => '2026-10-05', 'to' => '2026-10-06']))->assertInertia(fn (Assert $page) => $page->has('calendar.roomTypes.0.plans.1.cells', 1)->where('calendar.roomTypes.0.plans.1.cells.0.date', '2026-10-06')->where('calendar.roomTypes.0.plans.1.cells.0.amount', '450.00'));
+});
+
 test('growing the date range, number of plans, and number of room types does not increase read query count', function () {
     [$owner, $property, $plan, $roomType] = calendarFixture();
     Rate::factory()->forPlanAndRoom($plan, $roomType)->create(['date' => '2026-10-05', 'amount' => '200.00']);
@@ -347,6 +399,22 @@ test('growing the date range, number of plans, and number of room types does not
     expect($largeCount)->toBe($smallCount);
 });
 
+test('bulk previews use the first saved weekday and never write prices', function () {
+    [$owner,$property,$plan,$room] = calendarFixture();
+    foreach (['2026-10-05' => '100.05', '2026-10-12' => '250.00'] as $date => $amount) {
+        Rate::factory()->forPlanAndRoom($plan, $room)->create(compact('date', 'amount'));
+    }
+    $url = route('rates.calendar.bulk.preview', $property->code);
+    $dates = ['from' => '2026-10-05', 'to' => '2026-10-12'];
+    $key = $plan->id.'|'.$room->id;
+    $this->actingAs($owner)->get(route('rates.calendar.bulk', [$property->code, 'plan' => $plan->id]))->assertRedirect(route('rates.calendar', [$property->code, 'bulk' => 1, 'plan' => $plan->id]));
+    $this->postJson($url, $dates + ['mode' => 'percent', 'direction' => 'more', 'value' => '10'])->assertOk()->assertJsonPath("adjusted.$key.1", '110.06')->assertJsonPath("adjusted.$key.2", null);
+    $this->postJson($url, $dates + ['mode' => 'amount', 'direction' => 'less', 'value' => '120'])->assertJsonPath("adjusted.$key.1", '0.00');
+    $this->postJson($url, $dates + ['mode' => 'hours', 'start' => 2, 'end' => 4, 'first' => '50', 'unit' => 'amount', 'value' => '10', 'direction' => 'more', 'cap' => '65'])->assertJsonPath('hours.4', '65.00');
+    $this->postJson($url, $dates + ['mode' => 'load'])->assertJsonPath("saved.$key.1", '100.05')->assertJsonPath('plans.0.id', $plan->id);
+    $this->postJson($url, ['mode' => 'load', 'from' => '2026-01-01', 'to' => '2030-01-01'])->assertUnprocessable();
+});
+
 test('calendar and bulk routes enforce permissions, property scoping, and malformed input hygiene', function () {
     [$owner, $property, $plan, $roomType] = calendarFixture();
     $frontDesk = PropertyTestHelper::addStaff($property, DefaultRoleEnum::FrontDesk);
@@ -361,6 +429,7 @@ test('calendar and bulk routes enforce permissions, property scoping, and malfor
     $this->put(route('rates.calendar.changes', $property->code), ['changes' => []])->assertForbidden();
     $this->post(route('rates.calendar.extend', [$property->code, $plan->id]))->assertForbidden();
     $this->get(route('rates.calendar.bulk', $property->code))->assertForbidden();
+    $this->postJson(route('rates.calendar.bulk.preview', $property->code))->assertForbidden();
     $this->put(route('rates.calendar.bulk.save', $property->code), [])->assertForbidden();
     $this->put(route('rates.calendar.bulk.update', [$property->code, $plan->id]), [])->assertForbidden();
 
@@ -371,6 +440,8 @@ test('calendar and bulk routes enforce permissions, property scoping, and malfor
 
     // Another property -> 404.
     $this->actingAs($owner)->get(route('rates.calendar', $otherProperty->code))->assertNotFound();
+    $this->getJson(route('rates.calendar.bulk', [$property->code, 'plan' => $otherPlan->id]))->assertUnprocessable();
+    $this->postJson(route('rates.calendar.bulk.preview', $otherProperty->code))->assertNotFound();
     $this->post(route('rates.calendar.extend', [$property->code, $otherPlan->id]))->assertNotFound();
     $this->put(route('rates.calendar.bulk.update', [$property->code, $otherPlan->id]), [])->assertNotFound();
     $this->get(route('settings.rate-plans.saved-prices.show', [$property->code, $otherPlan->id]))->assertNotFound();

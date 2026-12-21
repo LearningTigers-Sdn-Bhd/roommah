@@ -176,7 +176,7 @@ export function StayEdges({
             </div>
             {drag && (
                 <div
-                    className="pointer-events-none z-2 mx-0.5 flex items-center justify-center overflow-hidden rounded border-2 border-dashed border-sky-700 bg-sky-100/80 text-xs font-semibold whitespace-nowrap text-sky-950"
+                    className="pointer-events-none z-2 mx-0.5 flex items-center justify-center overflow-hidden rounded border-2 border-dashed border-primary bg-accent text-xs font-semibold whitespace-nowrap text-accent-foreground"
                     style={{
                         gridRow: lane + 1,
                         gridColumn:

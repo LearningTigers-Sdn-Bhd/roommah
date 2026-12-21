@@ -1,9 +1,10 @@
-import { DatePicker } from '@/components/app/date-picker';
-import { EnumSelect, type EnumOption } from '@/components/app/enum-select';
-import { FormSection } from '@/components/app/form-section';
+import { Ban } from 'lucide-react';
+import type { EnumOption } from '@/components/app/enum-select';
 import InputError from '@/components/app/input-error';
-import { Field, FieldLabel, FieldTitle } from '@/components/ui/field';
+import { Field, FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
+import { BlockNights } from '@/features/rooms/block-nights';
+import { BlockReasons } from '@/features/rooms/block-reasons';
 import { BlockUnits } from '@/features/rooms/block-units';
 import { RoomFormDialog } from '@/features/rooms/room-form-dialog';
 import { useRefusableForm } from '@/hooks/use-refusable-form';
@@ -11,6 +12,7 @@ import { store, update } from '@/routes/rooms/room-blocks';
 
 export type BlockOptions = {
     rooms: App.Data.Rooms.RoomBlockRoomData[];
+    roomGroups: App.Data.Rooms.RoomGroupData[];
     reasons: EnumOption<App.Enums.Rooms.RoomBlockReason>[];
     today: string;
     maxNights: number;
@@ -19,6 +21,7 @@ export function RoomBlockForm({
     property,
     block,
     rooms,
+    roomGroups,
     reasons,
     today,
     maxNights,
@@ -64,7 +67,15 @@ export function RoomBlockForm({
                           : ' · Whole room')
                     : 'Block one bed or one or more whole rooms.'
             }
-            label={block ? 'Save changes' : 'Create block'}
+            label={
+                block
+                    ? 'Save changes'
+                    : data.room_ids.length > 1
+                      ? 'Block ' + data.room_ids.length + ' rooms'
+                      : 'Create block'
+            }
+            icon={<Ban />}
+            className="sm:max-w-2xl"
             form={form}
             onSave={save}
             onClose={onClose}
@@ -72,6 +83,7 @@ export function RoomBlockForm({
             {!block && (
                 <BlockUnits
                     rooms={rooms}
+                    roomGroups={roomGroups}
                     selected={data.room_ids}
                     bedId={data.bed_id}
                     errors={errors}
@@ -81,62 +93,23 @@ export function RoomBlockForm({
                     }}
                 />
             )}
-            <FormSection
-                title="Blocked nights"
-                description={
-                    'Both nights are included. Maximum: ' +
-                    maxNights +
-                    ' nights.'
+            <BlockNights
+                startsOn={data.starts_on}
+                endsOn={data.ends_on}
+                today={today}
+                maxNights={maxNights}
+                startLocked={block?.state === 'in_progress'}
+                errors={errors}
+                onChange={(starts_on, ends_on) =>
+                    setData({ ...data, starts_on, ends_on })
                 }
-            >
-                <div className="grid gap-4 sm:grid-cols-2">
-                    <Field>
-                        <FieldTitle>First night</FieldTitle>
-                        <DatePicker
-                            label="First night"
-                            businessDate={today}
-                            disabled={block?.state === 'in_progress'}
-                            value={data.starts_on}
-                            onValueChange={(date) =>
-                                setData({
-                                    ...data,
-                                    starts_on: date ?? '',
-                                    ends_on:
-                                        date && date > data.ends_on
-                                            ? date
-                                            : data.ends_on,
-                                })
-                            }
-                        />
-                        <InputError role="alert" message={errors.starts_on} />
-                    </Field>
-                    <Field>
-                        <FieldTitle>Last night</FieldTitle>
-                        <DatePicker
-                            label="Last night"
-                            businessDate={today}
-                            value={data.ends_on}
-                            onValueChange={(date) =>
-                                setData('ends_on', date ?? '')
-                            }
-                        />
-                        <InputError role="alert" message={errors.ends_on} />
-                    </Field>
-                </div>
-            </FormSection>
-            <Field>
-                <FieldLabel htmlFor="reason">Reason</FieldLabel>
-                <EnumSelect
-                    id="reason"
-                    name="reason"
-                    options={reasons}
-                    value={data.reason}
-                    placeholder="Choose a reason"
-                    aria-invalid={!!errors.reason}
-                    onValueChange={(value) => setData('reason', value)}
-                />
-                <InputError role="alert" message={errors.reason} />
-            </Field>
+            />
+            <BlockReasons
+                reasons={reasons}
+                value={data.reason}
+                error={errors.reason}
+                onChange={(value) => setData('reason', value)}
+            />
             <Field>
                 <FieldLabel htmlFor="notes">
                     Notes{' '}

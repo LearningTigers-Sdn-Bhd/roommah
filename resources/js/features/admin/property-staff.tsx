@@ -51,14 +51,6 @@ export function PropertyStaff({
                 )}
             </div>
             <div className="flex flex-wrap items-center gap-2">
-                <Input
-                    type="search"
-                    className="w-full @2xl:min-w-48 @2xl:flex-1"
-                    aria-label="Search staff"
-                    placeholder="Search by name"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                />
                 <OfficeTabs
                     variant="segmented"
                     label="Filter staff by status"
@@ -77,6 +69,14 @@ export function PropertyStaff({
                         active: filter === item.label,
                         onSelect: () => setFilter(item.label),
                     }))}
+                />
+                <Input
+                    type="search"
+                    className="w-full @2xl:min-w-48 @2xl:flex-1"
+                    aria-label="Search staff"
+                    placeholder="Search by name"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
                 />
             </div>
             <div className="overflow-x-auto rounded-xl border">

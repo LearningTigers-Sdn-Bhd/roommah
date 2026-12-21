@@ -68,7 +68,7 @@ export function SectionRail({
                             aria-pressed={key === shown}
                             className={cn(
                                 button(key === shown),
-                                'flex h-auto w-16 flex-col items-center gap-1 py-2 text-[11px] leading-none font-medium',
+                                'flex size-14 flex-col items-center justify-center gap-1 text-[11px] leading-none font-medium',
                             )}
                             onClick={() => onPick(key)}
                         >

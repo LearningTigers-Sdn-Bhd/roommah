@@ -90,7 +90,7 @@ export function PackageSetup({ code, id }: { code: string; id: number }) {
     const { send, pending, message } = useGuestRequest();
     const [data, setData] = useState<Data>();
     return (
-        <Card className="min-w-0 p-4">
+        <Card id="inclusions" className="min-w-0 scroll-mt-20 p-4">
             {data ? (
                 <Configure
                     code={code}
