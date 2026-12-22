@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import InputError from '@/components/app/input-error';
 import { UnsavedChangesDialog } from '@/components/app/unsaved-changes-dialog';
+import { KindIcon } from '@/features/guest-requests/kind-icon';
 import { Button } from '@/components/ui/button';
 import { Combobox } from '@/components/ui/combobox';
 import {
@@ -74,12 +75,20 @@ export function RequestActionDialog({
             <DialogContent className="max-h-[92dvh] overflow-y-auto">
                 <DialogHeader className="min-w-0">
                     <DialogTitle>{title}</DialogTitle>
-                    <DialogDescription className="wrap-anywhere whitespace-pre-wrap">
-                        {request.room_number &&
-                            'Room ' + request.room_number + ' · '}
-                        {request.details}
-                    </DialogDescription>
                 </DialogHeader>
+                <div className="flex min-w-0 items-start gap-3 rounded-xl border bg-muted/40 p-3">
+                    <KindIcon type={request.type} />
+                    <div className="min-w-0">
+                        <p className="text-sm font-semibold">
+                            {request.room_number
+                                ? 'Room ' + request.room_number
+                                : 'Stay'}
+                        </p>
+                        <DialogDescription className="wrap-anywhere whitespace-pre-wrap">
+                            {request.details}
+                        </DialogDescription>
+                    </div>
+                </div>
                 <form
                     className="grid min-w-0 gap-5"
                     noValidate

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link, router } from '@inertiajs/react';
 import { X } from 'lucide-react';
 import { EnumSelect, type EnumOption } from '@/components/app/enum-select';
@@ -42,7 +43,14 @@ export function RequestFilters({
     types,
     roomFilters,
     assigneeFilters,
-}: RequestFilterProps & { property: string }) {
+    showStatuses = true,
+    leading,
+}: RequestFilterProps & {
+    property: string;
+    showStatuses?: boolean;
+    /** Sits at the left of the filter row, such as the view tabs. */
+    leading?: ReactNode;
+}) {
     function change(key: keyof RequestFilterProps['filters'], value: string) {
         router.visit(
             index(property, {
@@ -56,9 +64,75 @@ export function RequestFilters({
     }
     return (
         <div className="grid min-w-0 gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                {leading}
+                <div className="grid w-full gap-2 sm:ml-auto sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end">
+                    <Field className="min-w-0 sm:w-36">
+                        <FieldLabel
+                            htmlFor="request-type-filter"
+                            className="sr-only"
+                        >
+                            Type
+                        </FieldLabel>
+                        <EnumSelect
+                            id="request-type-filter"
+                            options={[
+                                { value: 'all', label: 'All types' },
+                                ...types,
+                            ]}
+                            value={filters.type ?? 'all'}
+                            onValueChange={(value) => change('type', value)}
+                        />
+                    </Field>
+                    {(
+                        [
+                            ['room_id', 'Room', 'All rooms', roomFilters],
+                            [
+                                'assigned_to',
+                                'Assignee',
+                                'All assignees',
+                                assigneeFilters,
+                            ],
+                        ] as const
+                    ).map(([key, label, all, options]) => (
+                        <Field key={key} className="min-w-0 sm:w-36">
+                            <FieldTitle className="sr-only">{label}</FieldTitle>
+                            <Combobox
+                                label={'Filter by ' + label.toLowerCase()}
+                                options={[
+                                    { value: 'all', label: all },
+                                    ...options,
+                                ]}
+                                value={filters[key] ?? 'all'}
+                                onValueChange={(value) => change(key, value)}
+                                placeholder={'Find ' + label.toLowerCase()}
+                            />
+                        </Field>
+                    ))}
+                    {Object.values(filters).some(Boolean) && (
+                        <Button
+                            variant="ghost"
+                            asChild
+                            className="justify-self-start"
+                        >
+                            <Link
+                                href={index(
+                                    property,
+                                    showStatuses
+                                        ? { query: { view: 'history' } }
+                                        : {},
+                                )}
+                                preserveScroll
+                            >
+                                <X aria-hidden /> Clear filters
+                            </Link>
+                        </Button>
+                    )}
+                </div>
+            </div>
             <nav
                 aria-label="Property request totals by status"
-                className="flex flex-wrap gap-2"
+                className={showStatuses ? 'flex flex-wrap gap-2' : 'hidden'}
             >
                 {statuses.map((status) => {
                     const selected = status === (filters.status ?? 'all');
@@ -72,6 +146,7 @@ export function RequestFilters({
                             <Link
                                 href={index(property, {
                                     query: {
+                                        view: 'history',
                                         ...filters,
                                         status:
                                             status === 'all' ? null : status,
@@ -95,53 +170,6 @@ export function RequestFilters({
                     );
                 })}
             </nav>
-            <div className="grid items-end gap-3 sm:grid-cols-3 xl:grid-cols-[repeat(3,minmax(0,14rem))_auto]">
-                <Field className="min-w-0 gap-2">
-                    <FieldLabel htmlFor="request-type-filter">Type</FieldLabel>
-                    <EnumSelect
-                        id="request-type-filter"
-                        options={[
-                            { value: 'all', label: 'All types' },
-                            ...types,
-                        ]}
-                        value={filters.type ?? 'all'}
-                        onValueChange={(value) => change('type', value)}
-                    />
-                </Field>
-                {(
-                    [
-                        ['room_id', 'Room', 'All rooms', roomFilters],
-                        [
-                            'assigned_to',
-                            'Assignee',
-                            'All assignees',
-                            assigneeFilters,
-                        ],
-                    ] as const
-                ).map(([key, label, all, options]) => (
-                    <Field key={key} className="min-w-0 gap-2">
-                        <FieldTitle>{label}</FieldTitle>
-                        <Combobox
-                            label={'Filter by ' + label.toLowerCase()}
-                            options={[{ value: 'all', label: all }, ...options]}
-                            value={filters[key] ?? 'all'}
-                            onValueChange={(value) => change(key, value)}
-                            placeholder={'Find ' + label.toLowerCase()}
-                        />
-                    </Field>
-                ))}
-                {Object.values(filters).some(Boolean) && (
-                    <Button
-                        variant="ghost"
-                        asChild
-                        className="justify-self-start"
-                    >
-                        <Link href={index(property)} preserveScroll>
-                            <X aria-hidden /> Clear filters
-                        </Link>
-                    </Button>
-                )}
-            </div>
         </div>
     );
 }

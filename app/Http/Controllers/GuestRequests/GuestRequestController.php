@@ -22,7 +22,9 @@ use App\Models\GuestRequests\GuestRequest;
 use App\Models\Property\Property;
 use App\Models\Reservations\ReservationUnit;
 use App\Models\User;
+use App\Services\GuestRequests\GuestRequestDay;
 use App\Services\GuestRequests\GuestRequestListBuilder;
+use App\Services\GuestRequests\GuestRequestMetrics;
 use App\Services\GuestRequests\GuestRequestOptions;
 use App\Services\Staff\ActivePropertyStaff;
 use Illuminate\Http\JsonResponse;
@@ -38,6 +40,8 @@ final class GuestRequestController extends Controller
         GuestRequestListBuilder $listBuilder,
         GuestRequestOptions $options,
         ActivePropertyStaff $staff,
+        GuestRequestDay $day,
+        GuestRequestMetrics $metrics,
     ): Response {
         /** @var User $viewer */
         $viewer = $request->user();
@@ -52,6 +56,7 @@ final class GuestRequestController extends Controller
             'counts' => fn (): array => $list()['counts'],
             'requests' => fn (): array => $list()['requests'],
             'filters' => $filters,
+            'metrics' => Inertia::defer(fn (): array => $metrics->forPeriod($property, $day->for($property)->subDays(29), $day->for($property))),
             'roomFilters' => fn (): array => $options->rooms($property, forFilter: true),
             'assigneeFilters' => fn (): array => $options->assignees($property),
             'rooms' => fn (): array => $canManage ? $options->rooms($property) : [],

@@ -9,6 +9,7 @@ use App\Enums\GuestRequests\GuestRequestSource;
 use App\Enums\GuestRequests\GuestRequestStatus;
 use App\Enums\GuestRequests\GuestRequestType;
 use App\Enums\Reservations\UnitStatus;
+use App\Events\GuestRequests\GuestRequestReceived;
 use App\Exceptions\ActionRefused;
 use App\Models\GuestRequests\GuestRequest;
 use App\Models\Property\Property;
@@ -35,6 +36,7 @@ final class SubmitGuestStayRequest
             if ($result->request === null) {
                 throw ActionRefused::because(__('Ask the front desk for help with this request.'), 'assistance_required', 409);
             }
+            event(new GuestRequestReceived($property->id, $result->request->room?->number));
         });
     }
 }

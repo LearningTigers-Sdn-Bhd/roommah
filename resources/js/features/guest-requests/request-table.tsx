@@ -5,6 +5,8 @@ import { EmptyState } from '@/components/app/empty-state';
 import type { EnumOption } from '@/components/app/enum-select';
 import { StatusBadge } from '@/components/app/status-badge';
 import { Button } from '@/components/ui/button';
+import { KindIcon } from '@/features/guest-requests/kind-icon';
+import { RequestMenu } from '@/features/guest-requests/request-menu';
 import { statusLabels } from '@/features/guest-requests/request-filters';
 import { usePermissions } from '@/hooks/use-permissions';
 
@@ -67,45 +69,50 @@ export function RequestTable({
             accessorKey: 'details',
             header: 'Request',
             cell: ({ row: { original: request } }) => (
-                <div className="grid gap-1.5 wrap-anywhere whitespace-normal xl:max-w-md">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-semibold">
-                            {request.room_number
-                                ? 'Room ' + request.room_number
-                                : 'Stay'}
-                        </span>
-                        <span className="text-muted-foreground">
-                            {
-                                types.find(
-                                    ({ value }) => value === request.type,
-                                )?.label
-                            }
-                        </span>
-                        {showNames && request.guest_name && (
-                            <span>{request.guest_name}</span>
+                <div className="flex min-w-0 items-start gap-3">
+                    <KindIcon type={request.type} />
+                    <div className="grid min-w-0 gap-1.5 wrap-anywhere whitespace-normal xl:max-w-md">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-semibold">
+                                {request.room_number
+                                    ? 'Room ' + request.room_number
+                                    : 'Stay'}
+                            </span>
+                            <span className="text-muted-foreground">
+                                {
+                                    types.find(
+                                        ({ value }) => value === request.type,
+                                    )?.label
+                                }
+                            </span>
+                            {showNames && request.guest_name && (
+                                <span>{request.guest_name}</span>
+                            )}
+                        </div>
+                        <p className="whitespace-pre-wrap">{request.details}</p>
+                        <p className="text-xs text-muted-foreground">
+                            {request.source === 'concierge'
+                                ? 'Concierge'
+                                : sources.find(
+                                      ({ value }) => value === request.source,
+                                  )?.label}
+                            {' · '}
+                            <DateText
+                                value={request.opened_at}
+                                timeZone={timeZone}
+                            />
+                            {request.opened_by_name &&
+                                ' · ' + request.opened_by_name}
+                        </p>
+                        {request.resolution_note && (
+                            <p className="border-l-2 pl-3 whitespace-pre-wrap text-muted-foreground">
+                                {request.cancelled_at
+                                    ? 'Reason: '
+                                    : 'Resolution: '}
+                                {request.resolution_note}
+                            </p>
                         )}
                     </div>
-                    <p className="whitespace-pre-wrap">{request.details}</p>
-                    <p className="text-xs text-muted-foreground">
-                        {request.source === 'concierge'
-                            ? 'Concierge'
-                            : sources.find(
-                                  ({ value }) => value === request.source,
-                              )?.label}
-                        {' · '}
-                        <DateText
-                            value={request.opened_at}
-                            timeZone={timeZone}
-                        />
-                        {request.opened_by_name &&
-                            ' · ' + request.opened_by_name}
-                    </p>
-                    {request.resolution_note && (
-                        <p className="border-l-2 pl-3 whitespace-pre-wrap text-muted-foreground">
-                            {request.cancelled_at ? 'Reason: ' : 'Resolution: '}
-                            {request.resolution_note}
-                        </p>
-                    )}
                 </div>
             ),
         },
@@ -158,28 +165,41 @@ export function RequestTable({
         columns.push({
             id: 'actions',
             header: () => <span className="block text-right">Actions</span>,
-            cell: ({ row: { original: request } }) => (
-                <div className="flex flex-wrap gap-2 sm:justify-end xl:ml-auto xl:max-w-48">
-                    {request.available_actions.filter(allowed).map((action) => (
-                        <Button
-                            key={action}
-                            type="button"
-                            variant={action === 'cancel' ? 'ghost' : 'outline'}
-                            size="sm"
-                            className="max-sm:min-h-11"
-                            onClick={() => onAction(request, action)}
-                        >
-                            {actionLabels[action]}
-                            {request.room_number && (
-                                <span className="sr-only">
-                                    {' '}
-                                    for room {request.room_number}
-                                </span>
+            cell: ({ row: { original: request } }) => {
+                const actions = request.available_actions.filter(allowed);
+                const primary = actions.find(
+                    (action) =>
+                        action ===
+                        (request.status === 'open' ? 'start' : 'resolve'),
+                );
+                const where = request.room_number
+                    ? 'room ' + request.room_number
+                    : 'this stay';
+                return (
+                    <div className="flex items-center gap-1 sm:justify-end">
+                        {primary && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="max-sm:min-h-11"
+                                onClick={() => onAction(request, primary)}
+                            >
+                                {actionLabels[primary]}
+                                <span className="sr-only"> for {where}</span>
+                            </Button>
+                        )}
+                        <RequestMenu
+                            request={request}
+                            actions={actions.filter(
+                                (action) => action !== primary,
                             )}
-                        </Button>
-                    ))}
-                </div>
-            ),
+                            where={where}
+                            onAction={onAction}
+                        />
+                    </div>
+                );
+            },
         });
     }
     return (
