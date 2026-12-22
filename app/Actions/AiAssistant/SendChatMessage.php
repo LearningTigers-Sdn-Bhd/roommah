@@ -56,6 +56,11 @@ final class SendChatMessage
                 return $replay;
             }
 
+            // A chat staff closed is over: this message starts a new one without its history.
+            if ($thread?->closed_at !== null) {
+                $thread = null;
+            }
+
             return $this->send($context, $owner, $thread, ChatText::redact($message), $handover, $key, $fingerprint);
         } finally {
             $lock->release();

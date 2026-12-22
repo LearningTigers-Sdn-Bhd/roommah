@@ -113,7 +113,7 @@ export default function BankAccounts({ accounts }: Props) {
     if (editable) {
         columns.push({
             id: 'actions',
-            header: () => <span className="sr-only">Actions</span>,
+            header: () => <span className="block text-right">Actions</span>,
             cell: ({ row }) => {
                 const a = row.original;
                 return (

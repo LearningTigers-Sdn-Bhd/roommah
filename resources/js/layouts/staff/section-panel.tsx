@@ -10,6 +10,7 @@ import {
     SidebarGroup,
     SidebarGroupLabel,
     SidebarMenu,
+    SidebarMenuBadge,
     SidebarMenuButton,
     SidebarMenuItem,
     useSidebar,
@@ -92,6 +93,17 @@ export function SectionPanel({
                                                 <span>{item.title}</span>
                                             </Link>
                                         </SidebarMenuButton>
+                                    )}
+                                    {!!item.badge && (
+                                        <SidebarMenuBadge className="rounded-full bg-sidebar-primary text-sidebar-primary-foreground!">
+                                            {item.badge > 99
+                                                ? '99+'
+                                                : item.badge}
+                                            <span className="sr-only">
+                                                {' '}
+                                                waiting
+                                            </span>
+                                        </SidebarMenuBadge>
                                     )}
                                 </SidebarMenuItem>
                             ))}

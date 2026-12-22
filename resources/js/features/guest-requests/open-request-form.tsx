@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dialog';
 import { Field, FieldLabel, FieldTitle } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
+import { kinds } from '@/features/guest-requests/request-kinds';
 import { PastStayPicker } from '@/features/guest-requests/past-stay-picker';
 import type { GuestRequest } from '@/features/guest-requests/request-table';
 import { useJsonForm } from '@/hooks/use-json-form';
@@ -35,6 +36,7 @@ export function OpenRequestForm({
     rooms,
     stays,
     matchedStays,
+    initialStay,
     onClose,
 }: {
     property: string;
@@ -43,6 +45,8 @@ export function OpenRequestForm({
     rooms: EnumOption[];
     stays: EnumOption[];
     matchedStays?: EnumOption[];
+    /** Preselects a checked-in stay, for a request opened from a guest chat. */
+    initialStay?: string;
     onClose: () => void;
 }) {
     const { can } = usePermissions();
@@ -54,19 +58,34 @@ export function OpenRequestForm({
         details: string;
     }>({
         type: types[0].value,
-        source: sources[0].value,
+        source:
+            (initialStay &&
+                sources.find(({ value }) => value === 'message')?.value) ||
+            sources[0].value,
         room_id: null,
-        reservation_unit_id: null,
+        reservation_unit_id: initialStay ?? null,
         details: '',
     });
     const { data, setData, errors, processing } = form;
     const [discard, setDiscard] = useState(false);
-    const [target, setTarget] = useState<Target>('room');
+    const [target, setTarget] = useState<Target>(
+        initialStay ? 'current' : 'room',
+    );
     function close() {
         if (processing) return;
         if (form.isDirty) setDiscard(true);
         else onClose();
     }
+    const chooseType = (type: GuestRequest['type']) => {
+        if (target === 'past' && type !== 'complaint' && type !== 'other') {
+            setTarget('current');
+            setData({
+                ...data,
+                type,
+                reservation_unit_id: null,
+            });
+        } else setData('type', type);
+    };
     const allowPast = data.type === 'complaint' || data.type === 'other';
     const targetKey = target === 'room' ? 'room_id' : 'reservation_unit_id';
     return (
@@ -84,33 +103,35 @@ export function OpenRequestForm({
                         and payments out of staff notes.
                     </DialogDescription>
                 </DialogHeader>
-                <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-                    <Field>
-                        <FieldLabel htmlFor="type">Request type</FieldLabel>
-                        <EnumSelect
-                            id="type"
-                            name="type"
-                            value={data.type}
-                            options={types}
-                            disabled={processing}
-                            aria-invalid={!!errors.type}
-                            onValueChange={(type) => {
-                                if (
-                                    target === 'past' &&
-                                    type !== 'complaint' &&
-                                    type !== 'other'
-                                ) {
-                                    setTarget('current');
-                                    setData({
-                                        ...data,
-                                        type,
-                                        reservation_unit_id: null,
-                                    });
-                                } else setData('type', type);
-                            }}
-                        />
-                        <InputError role="alert" message={errors.type} />
-                    </Field>
+                <fieldset className="grid gap-2" disabled={processing}>
+                    <legend className="mb-2 text-sm font-medium">
+                        What is it about?
+                    </legend>
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                        {types.map(({ value, label }) => {
+                            const { icon: Icon } = kinds[value];
+                            return (
+                                <label
+                                    key={value}
+                                    className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border p-3 text-center text-sm has-checked:border-primary has-checked:bg-primary/5 has-checked:ring-1 has-checked:ring-primary has-focus-visible:outline-2 has-focus-visible:outline-ring"
+                                >
+                                    <input
+                                        type="radio"
+                                        name="type"
+                                        value={value}
+                                        checked={data.type === value}
+                                        onChange={() => chooseType(value)}
+                                        className="sr-only"
+                                    />
+                                    <Icon aria-hidden className="size-5" />
+                                    {label}
+                                </label>
+                            );
+                        })}
+                    </div>
+                    <InputError role="alert" message={errors.type} />
+                </fieldset>
+                <div className="grid min-w-0 gap-4">
                     <Field>
                         <FieldLabel htmlFor="source">Source</FieldLabel>
                         <EnumSelect

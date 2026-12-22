@@ -23,6 +23,7 @@ declare module '@inertiajs/core' {
             accessibleGroups: { id: number; name: string }[];
             propertyPermissions: App.Data.Staff.PropertyPermissionsData | null;
             unreadNotificationsCount: number | null;
+            waitingChatsCount: number;
             businessDate: string | null;
             propertyTimeZone: string | null;
             propertyCurrency: string | null;

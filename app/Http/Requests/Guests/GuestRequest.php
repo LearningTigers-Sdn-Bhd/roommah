@@ -12,6 +12,7 @@ use App\Models\Property\Property;
 use App\Services\Guests\CountryOptions;
 use App\Services\Guests\IdentityNumber;
 use App\Support\Input;
+use App\Support\SupportViewer;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
@@ -32,7 +33,9 @@ final class GuestRequest extends FormRequest
             return true;
         }
 
-        return $this->user()?->can(PermissionEnum::GuestsViewDocuments->value) ?? false;
+        // Support sessions never touch guest ID documents (D-053).
+        return ! $this->attributes->has(SupportViewer::ATTRIBUTE)
+            && $this->user()?->can(PermissionEnum::GuestsViewDocuments->value) === true;
     }
 
     protected function prepareForValidation(): void

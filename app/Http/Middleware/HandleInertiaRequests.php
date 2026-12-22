@@ -24,6 +24,7 @@ use App\Features\UnitOwners;
 use App\Http\Requests\Catalogues\CatalogueRules;
 use App\Models\Property\Property;
 use App\Models\User;
+use App\Services\AiAssistant\StaffChatInbox;
 use App\Services\BusinessDates\PropertyBusinessDate;
 use App\Services\BusinessDates\PropertyToday;
 use App\Services\Commissions\PropertyPayouts;
@@ -167,6 +168,12 @@ class HandleInertiaRequests extends Middleware
                     ];
                 }
                 : null,
+            // After propertyFeatures, which loads the flag this reads.
+            'waitingChatsCount' => $staffProperty instanceof Property
+                && in_array(PermissionEnum::FrontDeskView->value, $propertyPermissions->permissions ?? [], true)
+                    ? fn (): int => Feature::for($staffProperty)->active(AiAssistant::class)
+                        ? app(StaffChatInbox::class)->waitingCount($staffProperty) : 0
+                    : 0,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

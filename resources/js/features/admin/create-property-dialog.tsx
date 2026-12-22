@@ -22,6 +22,7 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { CountryFlag } from '@/components/app/country-flag';
 import { Label } from '@/components/ui/label';
 import { useRefusableForm } from '@/hooks/use-refusable-form';
 import { store } from '@/routes/admin/properties';
@@ -35,12 +36,8 @@ function countryOptions(codes: string[]) {
         .sort((a, b) => a.label.localeCompare(b.label, 'en'))
         .map(({ value, label }) => ({
             value,
-            label:
-                String.fromCodePoint(
-                    ...Array.from(value, (c) => 127397 + c.charCodeAt(0)),
-                ) +
-                ' ' +
-                label,
+            label,
+            icon: <CountryFlag code={value} />,
         }));
 }
 

@@ -26,6 +26,7 @@ Before choosing components, name the person, their task and what they need to se
 
 - On operational pages, put the records close to the title, controls and filters. Start with 12–16 px between related sections and 36–40 px desktop controls. Adjust for content, zoom and touch. Preserve comfortable hit areas and readable type.
 - Let tables use available width. Keep identity, status and frequent actions easy to scan. Use a comfortable reading width for forms and instructions. Empty space is useful when it separates tasks or makes a decision easier.
+- Give every row-action column a visible, right-aligned **Actions** header.
 - Avoid decorative banners, repeated introductions, nested cards, arbitrary gradients, redundant icons and summary tiles that repeat the table. Remove an element if it adds no information, action or useful grouping. Never invent metrics to fill space.
 - Use existing theme tokens, typography and icons. Reserve strong color for selection, action and exceptions. Pair color with words or symbols. Check light and dark themes.
 - On narrow screens, wrap controls in task order. Keep the most important columns visible and confine horizontal scrolling to the table. Never shrink text until it fits.

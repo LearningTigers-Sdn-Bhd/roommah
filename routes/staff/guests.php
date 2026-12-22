@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Enums\Guests\GuestBulkAction;
 use App\Enums\Staff\PermissionEnum;
 use App\Http\Controllers\Guests\GuestAnonymizeController;
+use App\Http\Controllers\Guests\GuestBulkController;
 use App\Http\Controllers\Guests\GuestController;
 use App\Http\Controllers\Guests\GuestDocumentSearchController;
 use App\Http\Controllers\Guests\GuestIdentityDocumentController;
@@ -11,6 +13,7 @@ use App\Http\Controllers\Guests\GuestMatchController;
 use App\Http\Controllers\Guests\GuestMergeController;
 use App\Http\Controllers\Guests\GuestNoteController;
 use App\Http\Controllers\Guests\GuestStatusController;
+use App\Http\Controllers\Guests\MykadReaderDownloadController;
 use App\Http\Middleware\EnsureGuestIsNotMerged;
 use Illuminate\Support\Facades\Route;
 
@@ -26,6 +29,11 @@ Route::prefix('p/{property:code}/guests')
             ->middleware(['can:'.PermissionEnum::GuestsView->value, 'can:'.PermissionEnum::GuestsViewDocuments->value])
             ->name('document-search');
 
+        Route::get('mykad-reader/{platform}', MykadReaderDownloadController::class)
+            ->whereIn('platform', ['windows', 'mac'])
+            ->middleware('can:'.PermissionEnum::GuestsView->value)
+            ->name('mykad-reader.download');
+
         Route::post('matches', GuestMatchController::class)
             ->middleware('can:'.PermissionEnum::GuestsView->value)
             ->name('matches');
@@ -34,6 +42,13 @@ Route::prefix('p/{property:code}/guests')
             ->middleware('can:'.PermissionEnum::GuestsManage->value)
             ->name('store');
 
+        foreach (GuestBulkAction::cases() as $action) {
+            Route::post('bulk/'.$action->value, GuestBulkController::class)
+                ->middleware('can:'.$action->permission()->value)
+                ->defaults('action', $action->value)
+                ->name('bulk.'.$action->value);
+        }
+
         Route::scopeBindings()
             ->prefix('{guest}')
             ->middleware(EnsureGuestIsNotMerged::class)
@@ -41,6 +56,7 @@ Route::prefix('p/{property:code}/guests')
                 Route::middleware('can:'.PermissionEnum::GuestsView->value)->group(function (): void {
                     Route::get('/', [GuestController::class, 'show'])->name('show');
                     Route::get('notes', [GuestController::class, 'notes'])->name('notes.index');
+                    Route::get('stays', [GuestController::class, 'stays'])->middleware('can:'.PermissionEnum::ReservationsView->value)->name('stays.index');
                 });
 
                 Route::middleware('can:'.PermissionEnum::GuestsManage->value)->group(function (): void {

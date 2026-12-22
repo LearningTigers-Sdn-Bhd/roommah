@@ -75,12 +75,47 @@ declare namespace App.Data {
             fullName: string;
             email: string | null;
             phone: string | null;
+            nationalityCode: string | null;
             nationalityName: string | null;
             isVip: boolean;
             isBlacklisted: boolean;
             isAnonymized: boolean;
             tags: string[];
             createdAt: string;
+            stays: number;
+            spend: string | null;
+            lastVisit: string | null;
+            inHouse: boolean;
+            source: string | null;
+        };
+        export type GuestStayData = {
+            unitId: number;
+            reservationId: number;
+            reference: string;
+            arrivalDate: string;
+            departureDate: string;
+            isDayUse: boolean;
+            status: string;
+            statusLabel: string;
+            isInHouse: boolean;
+            isCheckedOut: boolean;
+            room: string;
+            source: string | null;
+            sourceKind: string | null;
+            nights: number;
+            isPrimary: boolean;
+            spend: string | null;
+        };
+        export type GuestStaySummaryData = {
+            stays: number;
+            staysLastYear: number;
+            nights: number;
+            dayUses: number;
+            spend: string;
+            lastVisit: string | null;
+            inHouse: boolean;
+            source: string | null;
+            sourceKind: string | null;
         };
         export type IdentityDocumentInputData = {
             type: App.Enums.Guests.IdentityDocumentType;
@@ -96,6 +131,12 @@ declare namespace App.Data {
 }
 declare namespace App.Enums {
     namespace Guests {
+        export type GuestBulkAction =
+            | 'mark-vip'
+            | 'unmark-vip'
+            | 'blacklist'
+            | 'unblacklist'
+            | 'anonymize';
         export type Gender = 'male' | 'female';
         export type GuestMatchReason =
             | 'phone'

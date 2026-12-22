@@ -13,6 +13,7 @@ final class SupportRestrictions
     /** @var list<string> */
     private const array BLOCKED = [
         'guests.documents.*',
+        'guests.document-search',
         'property.onboarding.go-live.*',
     ];
 

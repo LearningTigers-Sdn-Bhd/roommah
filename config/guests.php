@@ -15,4 +15,7 @@ return [
     |
     */
     'index_key' => env('GUEST_INDEX_KEY'),
+
+    /* The released MyKad Reader version that the download link sends staff to. */
+    'mykad_reader_version' => env('MYKAD_READER_VERSION', '2.0.0'),
 ];

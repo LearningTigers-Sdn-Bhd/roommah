@@ -91,7 +91,7 @@ export default function SettingsWebhooksDeliveries({
         },
         {
             id: 'actions',
-            header: () => <span className="sr-only">Inspect</span>,
+            header: () => <span className="block text-right">Actions</span>,
             cell: ({ row: { original: d } }) => (
                 <div className="flex justify-end">
                     <Button asChild size="sm" variant="outline">

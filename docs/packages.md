@@ -24,6 +24,7 @@ Install a package in the phase that first needs it, not before. Run `composer au
 | `propaganistas/laravel-phone`                    | No       | 07        | Phone validation to E.164                                          | 6.1.1, 2026-12            |
 | `barryvdh/laravel-dompdf`                        | No       | 09        | PDF with no headless browser on the server                         | 3.1.2, 2026-02            |
 | `spatie/simple-excel`                            | No       | 14        | Streams CSV and Excel with low memory                              | 3.11.2, 2026-11           |
+| `country-flag-icons` (npm)                       | No       | frontend  | Flag images. Windows has no flag emoji. No dependencies, MIT       | 1.6.20                    |
 | `league/flysystem-aws-s3-v3`                     | No       | 24        | Laravel's own S3 driver needs it. Only when files move to R2 or S3 | -                         |
 
 ## In estatell, not needed here

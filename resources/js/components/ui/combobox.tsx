@@ -27,7 +27,13 @@ export function Combobox({
     children,
     ...trigger
 }: Pick<ComponentProps<typeof Button>, 'id' | 'aria-invalid' | 'aria-describedby'> & {
-    options: { value: string; label: string; group?: string }[];
+    options: {
+        value: string;
+        label: string;
+        group?: string;
+        /** Shown before the label. */
+        icon?: ReactNode;
+    }[];
     value?: string;
     onValueChange: (value: string) => void;
     label: string;
@@ -54,8 +60,11 @@ export function Combobox({
                 >
                     <span className="sr-only">{label}: </span>
                     {children ?? (
-                        <span className="truncate">
-                            {selected?.label ?? placeholder}
+                        <span className="flex min-w-0 items-center gap-2">
+                            {selected?.icon}
+                            <span className="truncate">
+                                {selected?.label ?? placeholder}
+                            </span>
                         </span>
                     )}
                     <ChevronsUpDown className="text-muted-foreground" />
@@ -87,6 +96,7 @@ export function Combobox({
                                                     onValueChange(option.value);
                                             }}
                                         >
+                                            {option.icon}
                                             {option.label}
                                             {option.value === value && (
                                                 <Check className="ml-auto" />

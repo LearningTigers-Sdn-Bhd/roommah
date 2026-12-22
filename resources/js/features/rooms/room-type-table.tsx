@@ -74,7 +74,7 @@ export function RoomTypeTable({
         },
         {
             id: 'actions',
-            header: () => <span className="sr-only">Actions</span>,
+            header: () => <span className="block text-right">Actions</span>,
             cell: ({ row: { original: type } }) => {
                 const action = editable && !type.archived ? 'Edit' : 'View';
                 return (
