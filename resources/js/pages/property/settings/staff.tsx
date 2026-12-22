@@ -142,7 +142,7 @@ export default function PropertySettingsStaff({
         },
         {
             id: 'actions',
-            header: () => <span className="sr-only">Actions</span>,
+            header: () => <span className="block text-right">Actions</span>,
             cell: ({ row: { original: m } }) => {
                 if (!editable) return null;
                 const isSelf = m.id === auth.user?.id;
@@ -232,7 +232,7 @@ export default function PropertySettingsStaff({
         },
         {
             id: 'actions',
-            header: () => <span className="sr-only">Actions</span>,
+            header: () => <span className="block text-right">Actions</span>,
             cell: ({ row: { original: inv } }) => {
                 if (!editable || !assignableRoleIds.has(inv.role_id)) {
                     return null;

@@ -133,7 +133,7 @@ export function RoomTable({
     if (editable)
         columns.push({
             id: 'actions',
-            header: () => <span className="sr-only">Actions</span>,
+            header: () => <span className="block text-right">Actions</span>,
             cell: ({ row: { original: room } }) => (
                 <div className="flex flex-wrap justify-end gap-1">
                     {!room.archived && (

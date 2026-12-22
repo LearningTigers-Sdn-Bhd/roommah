@@ -45,7 +45,9 @@ export default function Admins({
                             <TableHead>Two-factor authentication</TableHead>
                             <TableHead>Joined</TableHead>
                             <TableHead>
-                                <span className="sr-only">Actions</span>
+                                <span className="block text-right">
+                                    Actions
+                                </span>
                             </TableHead>
                         </TableRow>
                     </TableHeader>

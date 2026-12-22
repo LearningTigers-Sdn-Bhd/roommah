@@ -131,7 +131,7 @@ export default function SettingsUnitOwnersIndex({
     if (editable) {
         columns.push({
             id: 'actions',
-            header: () => <span className="sr-only">Actions</span>,
+            header: () => <span className="block text-right">Actions</span>,
             cell: ({ row: { original: o } }) => (
                 <div className="flex justify-end gap-1">
                     <Button

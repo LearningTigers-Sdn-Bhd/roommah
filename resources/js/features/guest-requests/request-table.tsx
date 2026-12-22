@@ -157,7 +157,7 @@ export function RequestTable({
     if (requests.some((request) => request.available_actions.some(allowed))) {
         columns.push({
             id: 'actions',
-            header: () => <span className="sr-only">Actions</span>,
+            header: () => <span className="block text-right">Actions</span>,
             cell: ({ row: { original: request } }) => (
                 <div className="flex flex-wrap gap-2 sm:justify-end xl:ml-auto xl:max-w-48">
                     {request.available_actions.filter(allowed).map((action) => (
