@@ -25,6 +25,7 @@ import {
     Table,
     TableBody,
     TableCell,
+    TableFooter,
     TableHead,
     TableHeader,
     TableRow,
@@ -38,6 +39,10 @@ type Server = {
     sort?: string;
     search?: string;
     searchKey?: string;
+    /** Searches while typing, with no button. */
+    liveSearch?: boolean;
+    /** Filters that sit on the search row. */
+    filters?: ReactNode;
     pagination?: Pick<
         Illuminate.LengthAwarePaginator<number, unknown>['meta'],
         'current_page' | 'last_page'
@@ -51,6 +56,8 @@ type Props<T> = {
     label: string;
     empty?: ReactNode;
     server?: Server;
+    /** Total rows under the body. */
+    footer?: ReactNode;
 };
 
 function pageNumbers(current: number, last: number) {
@@ -68,6 +75,7 @@ export function DataTable<T>({
     label,
     empty,
     server,
+    footer,
 }: Props<T>) {
     'use no memo'; // TanStack exposes a stable table whose row model changes between visits.
     const table = useReactTable({
@@ -95,11 +103,14 @@ export function DataTable<T>({
             {server?.search !== undefined && (
                 <FilterBar
                     search={server.search}
+                    live={server.liveSearch}
                     label={'Search ' + label}
                     onSearch={(value) =>
                         visit({ [server.searchKey ?? 'search']: value || null })
                     }
-                />
+                >
+                    {server.filters}
+                </FilterBar>
             )}
             <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
                 <Table aria-label={label}>
@@ -190,6 +201,9 @@ export function DataTable<T>({
                             </TableRow>
                         )}
                     </TableBody>
+                    {footer && data.length > 0 && (
+                        <TableFooter>{footer}</TableFooter>
+                    )}
                 </Table>
                 {pagination &&
                     (pagination.last_page > 1 || server?.paginationSummary) && (

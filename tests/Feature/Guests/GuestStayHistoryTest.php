@@ -9,7 +9,6 @@ use App\Models\Reservations\Reservation;
 use App\Models\Reservations\ReservationUnit;
 use App\Models\Reservations\UnitGuest;
 use App\Models\Staff\Role;
-use App\Services\Guests\Contracts\GuestStayHistory;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\PropertyTestHelper;
@@ -30,51 +29,28 @@ test('a guest profile shows actual stays as an occupant, latest arrival first', 
     $otherUnit = $unit->for($bookedForOthers)->checkedOut()->create();
     UnitGuest::factory()->for($otherUnit)->create();
 
-    $this->actingAs($staff)->get(route('guests.show', [$property->code, $guest]))
+    $this->actingAs($staff)->get(route('guests.stays.index', [$property->code, $guest]))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('tab', 'details')
-            ->has('stayHistory.data', 2)
-            ->where('stayHistory.data.0', [
-                'id' => $current->id,
-                'reference' => $current->reservation->reference,
-                'roomType' => $current->roomType->name,
-                'arrivalDate' => '2026-12-12',
-                'departureDate' => '2026-12-14',
-                'status' => 'checked_in',
-                'statusLabel' => 'Checked in',
-            ])
-            ->where('stayHistory.data.1.id', $previous->id)
-            ->where('stayHistory.data.1.status', 'checked_out'));
-});
+            ->where('tab', 'stays')
+            ->has('stays', 2)
+            ->where('stays.0.unitId', $current->id)
+            ->where('stays.0.reference', $current->reservation->reference)
+            ->where('stays.0.status', 'checked_in')
+            ->where('stays.0.nights', 2)
+            ->where('stays.0.spend', null)
+            ->where('stays.1.unitId', $previous->id)
+            ->where('stays.1.isDayUse', true)
+            ->where('stays.1.spend', '0.00')
+            ->where('staySummary.stays', 2)
+            ->where('staySummary.dayUses', 1)
+            ->where('staySummary.inHouse', true));
 
-test('history pages have stable boundaries for equal arrival dates without per-stay queries', function () {
-    $property = PropertyTestHelper::createProperty();
-    $guest = Guest::factory()->for($property)->create();
-    $staff = PropertyTestHelper::addStaff($property);
-    $first = ReservationUnit::factory()->for($property)->checkedOut()->create();
-    UnitGuest::factory()->for($guest)->for($first)->create();
-    ReservationUnit::factory()->for($property)->checkedOut()->count(10)
-        ->has(UnitGuest::factory()->for($guest), 'guests')
-        ->create([
-            'reservation_id' => $first->reservation_id,
-            'room_type_id' => $first->room_type_id,
-            'rate_plan_id' => $first->rate_plan_id,
-        ]);
-
-    DB::flushQueryLog();
-    DB::enableQueryLog();
-    $history = app(GuestStayHistory::class)->paginate($guest);
-    DB::disableQueryLog();
-    expect($history->items())->toHaveCount(10)
-        ->and($history->total())->toBe(11)
-        ->and(DB::getQueryLog())->toHaveCount(2);
-
-    $this->actingAs($staff)->get(route('guests.show', [$property->code, $guest, 'page' => 2]))
+    $this->get(route('guests.index', [$property->code, 'filter' => ['returning' => 'returning'], 'sort' => '-stays']))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('stayHistory.current_page', 2)
-            ->where('stayHistory.last_page', 2)
-            ->has('stayHistory.data', 1)
-            ->where('stayHistory.data.0.id', $first->id));
+            ->has('guests.data', 1)
+            ->where('guests.data.0.id', $guest->id)
+            ->where('guests.data.0.stays', 2)
+            ->where('statusCounts.all', 1));
 });
 
 test('an archived profile or a guest viewer without reservation access gets no stay history', function () {
@@ -89,10 +65,10 @@ test('an archived profile or a guest viewer without reservation access gets no s
 
     $this->actingAs(PropertyTestHelper::addStaff($property, $viewer))
         ->get(route('guests.show', [$property->code, $guest]))
-        ->assertInertia(fn (Assert $page) => $page->where('stayHistory', null));
+        ->assertInertia(fn (Assert $page) => $page->where('staySummary', null));
     $this->actingAs(PropertyTestHelper::addStaff($property))
         ->get(route('guests.show', [$property->code, $archived]))
-        ->assertInertia(fn (Assert $page) => $page->where('stayHistory', null));
+        ->assertInertia(fn (Assert $page) => $page->where('staySummary', null));
 });
 
 test('stay history cannot be read without guest access or through another property', function () {
@@ -104,4 +80,25 @@ test('stay history cannot be read without guest access or through another proper
         ->get(route('guests.show', [$property->code, $guest]))->assertForbidden();
     $this->actingAs(PropertyTestHelper::addStaff($other))
         ->get(route('guests.show', [$other->code, $guest]))->assertNotFound();
+});
+
+test('the stay history costs the same queries for one stay or many', function () {
+    $property = PropertyTestHelper::createProperty();
+    $staff = PropertyTestHelper::addStaff($property, DefaultRoleEnum::FrontDesk);
+    $guest = Guest::factory()->for($property)->create();
+    $add = fn () => UnitGuest::factory()->for($guest)->for(ReservationUnit::factory()->for($property)->checkedOut()->create())->create();
+    $count = function () use ($property, $guest, $staff): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->actingAs($staff)->get(route('guests.stays.index', [$property->code, $guest]))->assertOk();
+
+        return count(DB::getQueryLog());
+    };
+    $add();
+    $count();
+    $one = $count();
+    $add();
+    $add();
+
+    expect($count())->toBe($one);
 });
