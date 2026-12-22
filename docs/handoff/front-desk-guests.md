@@ -56,7 +56,7 @@
 - `php artisan test --parallel tests/Feature/Guests`: 75 passed.
 - `php artisan test --parallel tests/Feature/SupportAccess`: 6 passed.
 - `php artisan test --parallel tests/Arch`: 9 passed.
-- `composer audit`: one medium advisory, `league/commonmark` below 2.11.1 (GHSA-3jp3-hwvj-8g9p), reported 2026-12-22. This branch does not change `composer.lock`; not fixed here.
+- `composer audit`: no advisories, after updating `league/commonmark` to 2.11.1 (GHSA-3jp3-hwvj-8g9p).
 - `npm run check`, `npm run types:check`, `npm run build`, `composer lint:check`: passed.
 
 ## Open
