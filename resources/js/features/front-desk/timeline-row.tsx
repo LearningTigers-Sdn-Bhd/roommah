@@ -1,3 +1,4 @@
+import { CountryFlag } from '@/components/app/country-flag';
 import { differenceInCalendarDays, parseISO } from 'date-fns';
 import {
     CircleCheck,
@@ -47,33 +48,6 @@ type Props = {
     drop?: (id: number, room: Room, date: string) => void;
     cell: string;
 };
-const countries = new Intl.DisplayNames(['en'], {
-    type: 'region',
-    fallback: 'none',
-});
-
-function GuestFlag({ code }: { code: string | null }) {
-    const region = code?.trim().toUpperCase();
-    if (!region || !/^[A-Z]{2}$/.test(region) || region === 'ZZ') return null;
-    const country = countries.of(region);
-    if (!country) return null;
-    return (
-        <span
-            role="img"
-            aria-label={country}
-            title={country}
-            className="shrink-0 text-sm leading-none"
-        >
-            {String.fromCodePoint(
-                ...Array.from(
-                    region,
-                    (letter) => 0x1f1e6 + letter.charCodeAt(0) - 65,
-                ),
-            )}
-        </span>
-    );
-}
-
 const dragType = 'application/x-roommah-stay';
 
 export function TimelineRow({
@@ -429,7 +403,8 @@ export function TimelineRow({
                                             <span className="ml-auto size-2 shrink-0 rounded-full bg-amber-500" />
                                         )}
                                         {showGuest && right - left >= 2 && (
-                                            <GuestFlag
+                                            <CountryFlag
+                                                labelled
                                                 code={s.nationality_code}
                                             />
                                         )}
