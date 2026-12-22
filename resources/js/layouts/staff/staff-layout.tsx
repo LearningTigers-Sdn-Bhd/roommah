@@ -23,6 +23,7 @@ export default function StaffLayout(layout: AppLayoutProps) {
         supportAccess,
         unreadNotificationsCount,
         businessDate,
+        waitingChatsCount,
     } = usePage().props;
     const { can } = usePermissions();
     useBusinessDateRefresh();
@@ -31,12 +32,18 @@ export default function StaffLayout(layout: AppLayoutProps) {
         currentProperty?.status === 'suspended'
             ? undefined
             : currentProperty?.code;
-    const items = staffNav(code, reportMenu).filter(
-        (item) =>
-            (!item.permission || can(item.permission)) &&
-            (!item.liveOnly || currentProperty?.status === 'live') &&
-            (!item.feature || propertyFeatures?.[item.feature]),
-    );
+    const items = staffNav(code, reportMenu)
+        .filter(
+            (item) =>
+                (!item.permission || can(item.permission)) &&
+                (!item.liveOnly || currentProperty?.status === 'live') &&
+                (!item.feature || propertyFeatures?.[item.feature]),
+        )
+        .map((item) =>
+            item.feature === 'aiAssistant'
+                ? { ...item, badge: waitingChatsCount }
+                : item,
+        );
     const breadcrumbs = useStaffBreadcrumbs(items, code, layout.breadcrumbs);
     const bell = !supportAccess && unreadNotificationsCount !== null && (
         <Button

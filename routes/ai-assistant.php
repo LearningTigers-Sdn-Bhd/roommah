@@ -35,6 +35,7 @@ Route::prefix('p/{property:code}/ai-chats')->name('ai-assistant.inbox.')
         Route::get('/', 'index')->name('index');
         Route::get('{thread}', 'show')->whereUuid('thread')->name('show');
         Route::post('{thread}/resolve', 'resolve')->whereUuid('thread')->name('resolve');
+        Route::post('{thread}/close', 'close')->whereUuid('thread')->name('close');
     });
 
 Route::prefix('p/{property:code}/settings/ai-assistant')->name('ai-assistant.settings.')

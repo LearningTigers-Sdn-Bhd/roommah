@@ -24,6 +24,7 @@ use App\Features\UnitOwners;
 use App\Http\Requests\Catalogues\CatalogueRules;
 use App\Models\Property\Property;
 use App\Models\User;
+use App\Services\AiAssistant\StaffChatInbox;
 use App\Services\BusinessDates\PropertyBusinessDate;
 use App\Services\BusinessDates\PropertyToday;
 use App\Services\Commissions\PropertyPayouts;
@@ -127,6 +128,11 @@ class HandleInertiaRequests extends Middleware
                 ? fn (): array => $this->groupAccess->switcherFor($properties)
                 : [],
             'unreadNotificationsCount' => $unreadNotificationsCount,
+            'waitingChatsCount' => $staffProperty instanceof Property
+                && in_array(PermissionEnum::FrontDeskView->value, $propertyPermissions->permissions ?? [], true)
+                    ? fn (): int => Feature::for($staffProperty)->active(AiAssistant::class)
+                        ? app(StaffChatInbox::class)->waitingCount($staffProperty) : 0
+                    : 0,
             // Closures, so partial reloads that do not ask for them skip the queries.
             'businessDate' => $staffProperty instanceof Property
                 ? fn (): string => $this->propertyBusinessDate->date($staffProperty)->toDateString()

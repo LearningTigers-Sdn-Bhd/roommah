@@ -15,6 +15,7 @@ use App\Models\Notifications\PropertyDatabaseNotification;
 use App\Models\Property\Property;
 use App\Models\Reservations\ReservationUnit;
 use App\Models\SelfCheckIn\BookingPreCheckInToken;
+use App\Services\BusinessDates\PropertyToday;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Pennant\Feature;
@@ -107,5 +108,47 @@ test('guest handover notifies only the correct front desk once and staff can res
         ->assertInertia(fn (AssertableInertia $page) => $page->component('ai-assistant/inbox')->where('threads.0.id', $thread));
     $this->getJson($detail)->assertOk()->assertJsonPath('turns.1.message', 'Still waiting.');
     $this->postJson(route('ai-assistant.inbox.resolve', [$property, $thread]))->assertNoContent();
-    $this->getJson($detail)->assertOk()->assertJsonPath('thread.waitingForStaff', false);
+    $this->getJson($detail)->assertOk()->assertJsonPath('thread.status', 'resolved')->assertJsonPath('thread.resolvedByName', $staff->name);
+});
+
+test('staff see every chat on the All view and closing one starts the guest on a new chat', function (): void {
+    PropertyAssistant::fake(['First answer.', 'Second answer.']);
+    $property = chatProperty();
+    $other = chatProperty();
+    $staff = PropertyTestHelper::addStaff($property);
+    $url = route('ai-assistant.lobby.store', $property);
+    $thread = $this->postJson($url, ['message' => 'Is breakfast served?'])->assertCreated()->json('thread.id');
+
+    $this->actingAs($staff)->get(route('ai-assistant.inbox.index', $property))
+        ->assertInertia(fn (AssertableInertia $page) => $page->has('threads', 0)->where('waitingCount', 0));
+    $this->get(route('ai-assistant.inbox.index', [$property, 'view' => 'all']))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('threads.0.id', $thread)
+            ->where('threads.0.status', 'assistant')->where('threads.0.preview', 'Is breakfast served?'));
+    $this->postJson(route('ai-assistant.inbox.close', [$other, $thread]))->assertNotFound();
+    $this->postJson(route('ai-assistant.inbox.close', [$property, $thread]))->assertNoContent();
+    $this->getJson(route('ai-assistant.inbox.show', [$property, $thread]))->assertJsonPath('thread.status', 'closed');
+
+    $next = $this->postJson($url, ['thread_id' => $thread, 'message' => 'Hello again.'])->assertCreated()->json('thread.id');
+    expect($next)->not->toBe($thread);
+});
+
+test('a chat of another property cannot be closed', function (): void {
+    $property = chatProperty();
+    $other = chatProperty();
+    $thread = $this->postJson(route('ai-assistant.lobby.store', $property), ['message' => 'Help.', 'handover' => true])->json('thread.id');
+
+    $this->actingAs(PropertyTestHelper::addStaff($other))
+        ->postJson(route('ai-assistant.inbox.close', [$other, $thread]))->assertNotFound();
+});
+
+test('chats can be narrowed to the days of their last message', function (): void {
+    $property = chatProperty();
+    $staff = PropertyTestHelper::addStaff($property);
+    $this->postJson(route('ai-assistant.lobby.store', $property), ['message' => 'Help.', 'handover' => true])->assertCreated();
+    $today = app(PropertyToday::class)->date($property)->toDateString();
+
+    $this->actingAs($staff)->get(route('ai-assistant.inbox.index', [$property, 'from' => $today, 'to' => $today]))
+        ->assertInertia(fn (AssertableInertia $page) => $page->has('threads', 1));
+    $this->get(route('ai-assistant.inbox.index', [$property, 'from' => '2020-01-01', 'to' => '2020-01-02']))
+        ->assertInertia(fn (AssertableInertia $page) => $page->has('threads', 0));
 });

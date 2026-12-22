@@ -9,7 +9,6 @@ use App\Data\AiAssistant\ChatThreadData;
 use App\Data\AiAssistant\ChatTurnData;
 use App\Models\AiAssistant\AiThread;
 use App\Models\AiAssistant\AiTurn;
-use App\Models\Property\Property;
 use Illuminate\Database\Eloquent\Builder;
 
 final class ChatThreads
@@ -44,22 +43,5 @@ final class ChatThreads
         }
 
         return ['thread' => $thread === null ? null : ChatThreadData::forThread($thread), 'turns' => $turns];
-    }
-
-    /** @return list<ChatThreadData> */
-    public function inbox(Property $property): array
-    {
-        $threads = [];
-        foreach (AiThread::query()->where('property_id', $property->id)->whereNotNull('escalated_at')
-            ->whereNull('resolved_at')->latest('escalated_at')->orderBy('id')->limit(100)->get() as $thread) {
-            $threads[] = ChatThreadData::forThread($thread);
-        }
-
-        return $threads;
-    }
-
-    public function escalated(Property $property, string $id): AiThread
-    {
-        return AiThread::query()->where('property_id', $property->id)->whereNotNull('escalated_at')->findOrFail($id);
     }
 }
