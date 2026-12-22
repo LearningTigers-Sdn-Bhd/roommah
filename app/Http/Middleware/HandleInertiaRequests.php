@@ -128,11 +128,6 @@ class HandleInertiaRequests extends Middleware
                 ? fn (): array => $this->groupAccess->switcherFor($properties)
                 : [],
             'unreadNotificationsCount' => $unreadNotificationsCount,
-            'waitingChatsCount' => $staffProperty instanceof Property
-                && in_array(PermissionEnum::FrontDeskView->value, $propertyPermissions->permissions ?? [], true)
-                    ? fn (): int => Feature::for($staffProperty)->active(AiAssistant::class)
-                        ? app(StaffChatInbox::class)->waitingCount($staffProperty) : 0
-                    : 0,
             // Closures, so partial reloads that do not ask for them skip the queries.
             'businessDate' => $staffProperty instanceof Property
                 ? fn (): string => $this->propertyBusinessDate->date($staffProperty)->toDateString()
@@ -173,6 +168,12 @@ class HandleInertiaRequests extends Middleware
                     ];
                 }
                 : null,
+            // After propertyFeatures, which loads the flag this reads.
+            'waitingChatsCount' => $staffProperty instanceof Property
+                && in_array(PermissionEnum::FrontDeskView->value, $propertyPermissions->permissions ?? [], true)
+                    ? fn (): int => Feature::for($staffProperty)->active(AiAssistant::class)
+                        ? app(StaffChatInbox::class)->waitingCount($staffProperty) : 0
+                    : 0,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }
