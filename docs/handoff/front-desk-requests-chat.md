@@ -1,6 +1,6 @@
 # Front desk: guest requests and guest chats
 
-Branch `feat/front-desk-requests-chat`, on top of `feat/front-desk-guest-pages` (PR 23).
+Branch `feat/front-desk-guest-pages` (PR 23).
 
 ## What was done
 
