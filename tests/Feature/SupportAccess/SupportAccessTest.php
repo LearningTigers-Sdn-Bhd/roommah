@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\Staff\DefaultRoleEnum;
+use App\Models\Guests\Guest;
 use App\Models\Platform\Activity;
 use App\Models\Platform\Partner;
 use App\Models\Platform\SupportAccessSession;
@@ -134,4 +135,20 @@ test('partner support grants stop when the property is reassigned', function ():
     $property->forceFill(['partner_id' => $otherPartner->id])->save();
     $this->getJson(route('property.dashboard', $property))->assertForbidden();
     expect(SupportAccessSession::query()->sole()->ended_at)->not->toBeNull();
+});
+
+test('support cannot search or write guest ID documents', function (): void {
+    Notification::fake();
+    $admin = User::factory()->admin()->withTwoFactor()->create();
+    $property = PropertyTestHelper::createProperty(live: true);
+    $owner = PropertyTestHelper::addStaff($property);
+    $guest = Guest::factory()->for($property)->create();
+    $this->actingAs($admin)->post(route('support.access.start', $property), ['staff_id' => $owner->id, 'reason' => 'support']);
+
+    $this->postJson(route('guests.document-search', $property), ['number' => '900101121234'])->assertForbidden();
+    $this->putJson(route('guests.update', [$property, $guest]), [
+        'full_name' => 'Changed', 'identity_type' => 'mykad', 'identity_number' => '900101121234',
+    ])->assertForbidden();
+    $this->get(route('guests.show', [$property, $guest]))
+        ->assertInertia(fn (Assert $page) => $page->where('canViewDocuments', false));
 });
